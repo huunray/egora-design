@@ -1,0 +1,22 @@
+/* the approver's footer: same look as a form's sticky footer */
+.wf-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 14px 14px;
+  background: var(--surface-2, #fcfcfd);
+  box-shadow: 0 -8px 20px rgba(60, 36, 100, 0.06);
+}
+
+.wf-bar__side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

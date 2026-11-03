@@ -1,0 +1,256 @@
+import { useEffect, useId, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Info, Plus, Search, X } from 'lucide-react';
+import FilterSelect, { ALL } from './FilterSelect.jsx';
+import Button from './Button.jsx';
+import EmptyState from './EmptyState.jsx';
+import { LOOKUPS } from '../data/lookups.jsx';
+import './LookupField.css';
+
+/**
+ * Reference field used instead of a dropdown: a read-only input with a "+" that opens a lookup pop-up
+ * (and "×" to clear once filled). `lookup` names a definition in data/lookups.jsx.
+ * - single: value is an id; double-click a row to pick it.
+ * - multiple: value is an array of ids, shown as chips; `canRemove(id)` may return a reason a chip can't go.
+ * `filter(record)` narrows what the pop-up offers.
+ * - editable: the field can also be typed into (the value is the text); the "+" still picks from the pop-up.
+ * - info: a small ⓘ beside the label whose tooltip explains the field.
+ */
+export default function LookupField({ label, tag, required, error, lookup, value, onChange, multiple = false, filter, canRemove, placeholder, addLabel = 'Add', disabled = false, info, editable = false }) {
+  const cfg = LOOKUPS[lookup];
+  const inputId = useId();
+  const [open, setOpen] = useState(false);
+  const [blocked, setBlocked] = useState('');
+
+  const ids = multiple ? (value ?? []) : value ? [value] : [];
+  const text = multiple ? (ids.length ? `${ids.length} selected` : '') : value ? cfg.label(cfg.get(value)) || value : '';
+
+  const remove = (id) => {
+    const reason = canRemove?.(id);
+    if (reason) return setBlocked(`Can’t remove ${id} — ${reason}.`);
+    setBlocked('');
+    onChange(ids.filter((x) => x !== id));
+  };
+
+  const shownError = blocked || error;
+
+  return (
+    <div className={`field lookup-field${shownError ? ' field--error' : ''}`}>
+      <label className="field__label" htmlFor={inputId}>
+        {label}
+        {tag && <span className="field__tag">{tag}</span>}
+        {required && <span className="field__req">*</span>}
+        {info && (
+          <span className="lookup-field__info" title={info} aria-label={info} tabIndex={0}>
+            <Info size={13} />
+          </span>
+        )}
+      </label>
+      <div className="field__control lookup-field__control">
+        <input
+          id={inputId}
+          className="field__input"
+          readOnly={!editable}
+          value={editable ? (value ?? '') : text}
+          onChange={editable ? (e) => onChange(e.target.value) : undefined}
+          placeholder={placeholder ?? (multiple ? 'Select roles' : 'Select')}
+          disabled={disabled}
+          aria-invalid={shownError ? true : undefined}
+          onClick={() => !disabled && !editable && setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !editable) {
+              e.preventDefault();
+              !disabled && setOpen(true);
+            }
+          }}
+        />
+        {!multiple && !editable && value && !disabled && (
+          <button type="button" className="lookup-field__clear" aria-label={`Clear ${label}`} onClick={() => onChange('')}>
+            <X size={14} />
+          </button>
+        )}
+        <button type="button" className="lookup-field__plus" aria-label={`Select ${label}`} disabled={disabled} onClick={() => setOpen(true)}>
+          <Plus size={16} />
+        </button>
+      </div>
+
+      {multiple && ids.length > 0 && (
+        <ul className="lookup-chips">
+          {ids.map((id) => (
+            <li key={id} className="lookup-chip">
+              {cfg.label(cfg.get(id)) || id}
+              {!disabled && (
+                <button type="button" aria-label={`Remove ${id}`} onClick={() => remove(id)}>
+                  <X size={12} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {shownError && <p className="field__error">{shownError}</p>}
+
+      {open && (
+        <LookupDialog
+          cfg={cfg}
+          multiple={multiple}
+          selected={ids}
+          filter={filter}
+          addLabel={addLabel}
+          canRemove={canRemove}
+          onClose={() => setOpen(false)}
+          onPick={(picked) => {
+            setBlocked('');
+            onChange(multiple ? picked : (picked[0] ?? ''));
+            setOpen(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function LookupDialog({ cfg, multiple, selected, filter, addLabel, canRemove, onClose, onPick }) {
+  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState({});
+  const [picked, setPicked] = useState(selected);
+  const [message, setMessage] = useState('');
+
+  const all = useMemo(() => cfg.items().filter((r) => !filter || filter(r)), [cfg, filter]);
+
+  // Esc closes just this pop-up, even when it was opened from inside a dialog
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return all.filter((r) => (!q || cfg.searchText(r).toLowerCase().includes(q)) && (cfg.filters ?? []).every((f) => !filters[f.key] || filters[f.key] === ALL || f.get(r) === filters[f.key]));
+  }, [all, cfg, query, filters]);
+
+  const toggle = (id) => {
+    setMessage('');
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  };
+
+  const confirmMulti = () => {
+    // roles that were already on the record can't be dropped while something relies on them
+    for (const id of selected.filter((s) => !picked.includes(s))) {
+      const reason = canRemove?.(id);
+      if (reason) return setMessage(`Can’t remove ${id} — ${reason}.`);
+    }
+    onPick(picked);
+  };
+
+  return createPortal(
+    <div className="lookup" role="presentation">
+      <div className="lookup__scrim" onClick={onClose} />
+      <div className="lookup__sheet" role="dialog" aria-modal="true" aria-label={cfg.title}>
+        <header className="lookup__head">
+          <h2>{cfg.title}</h2>
+          <button type="button" className="lookup__close" aria-label="Close" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+
+        <div className="lookup__tools">
+          <label className="lookup__search">
+            <Search size={16} />
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={cfg.searchPlaceholder} aria-label="Search" />
+          </label>
+          {(cfg.filters ?? []).map((f) => (
+            <FilterSelect
+              key={f.key}
+              label={f.label}
+              value={filters[f.key] ?? ALL}
+              options={[...new Set(all.map(f.get))].filter(Boolean).sort()}
+              onChange={(v) => setFilters((s) => ({ ...s, [f.key]: v }))}
+            />
+          ))}
+        </div>
+
+        {cfg.note && <p className="lookup__note">{cfg.note}</p>}
+
+        <div className="lookup__body">
+          {rows.length === 0 ? (
+            <EmptyState icon={Search} title="Nothing matches" description="Try a different search or clear the filters." />
+          ) : multiple ? (
+            <ul className="lookup__list">
+              {rows.map((r) => {
+                const id = cfg.id(r);
+                return (
+                  <li key={id}>
+                    <label className="lookup__option">
+                      <input type="checkbox" checked={picked.includes(id)} onChange={() => toggle(id)} />
+                      <span>
+                        <b>{cfg.label(r)}</b>
+                        <small>{cfg.describe ? cfg.describe(r) : r.description}</small>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <table className="lookup__table">
+              <thead>
+                <tr>
+                  <th aria-label="Select" />
+                  {cfg.columns.map((c) => (
+                    <th key={c.key}>{c.header}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const id = cfg.id(r);
+                  const on = picked[0] === id;
+                  return (
+                    <tr key={id} className={on ? 'is-picked' : undefined} onClick={() => setPicked([id])} onDoubleClick={() => onPick([id])}>
+                      <td>
+                        <input type="radio" name="lookup-pick" checked={on} onChange={() => setPicked([id])} aria-label={`Select ${cfg.label(r)}`} />
+                      </td>
+                      {cfg.columns.map((c) => (
+                        <td key={c.key}>{c.render ? c.render(r) : r[c.key]}</td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <footer className="lookup__foot">
+          <span className="lookup__count">{multiple ? `Selected (${picked.length})` : `${rows.length} record${rows.length === 1 ? '' : 's'}`}</span>
+          {message && <span className="lookup__message">{message}</span>}
+          <div className="lookup__buttons">
+            <Button type="button" variant="neutral" block={false} onClick={onClose}>
+              Cancel
+            </Button>
+            {multiple ? (
+              <Button type="button" block={false} disabled={picked.length === 0 && selected.length === 0} onClick={confirmMulti}>
+                {addLabel}
+              </Button>
+            ) : (
+              <Button type="button" block={false} disabled={picked.length === 0} onClick={() => onPick(picked)}>
+                Select
+              </Button>
+            )}
+          </div>
+        </footer>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+export { ALL };

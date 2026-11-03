@@ -1,0 +1,58 @@
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.callout--info { border-color: var(--purple-line, #e4dcf3); background: var(--purple-50); --callout-ink: var(--purple-700); }
+.callout--warning { border-color: var(--amber-line, #f6dfb4); background: var(--amber-soft, #fffaf0); --callout-ink: var(--amber-ink); }
+.callout--success { border-color: var(--green-line, #c8ebd6); background: var(--surface-2, #f3fbf6); --callout-ink: var(--green-ink); }
+.callout--danger { border-color: var(--red-line, #f5c9c9); background: var(--surface-2, #fef6f6); --callout-ink: var(--red-ink); }
+
+.callout__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--callout-ink);
+}
+
+.callout__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.callout__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.callout__text {
+  color: var(--ink-2);
+}
+
+.callout__title + .callout__text {
+  margin-top: 2px;
+}
+
+.callout__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .callout {
+    flex-wrap: wrap;
+  }
+
+  .callout__actions {
+    width: 100%;
+    padding-left: 30px;
+  }
+}

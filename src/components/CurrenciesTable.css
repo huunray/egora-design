@@ -1,0 +1,101 @@
+/* Shared currency bits: code with flag, type tag, risk shield, pair label */
+.ccy-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--purple-700);
+  text-decoration: none;
+}
+
+.ccy-code:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ccy-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ccy-type__tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ccy-type__tag--major { background: var(--purple-50); color: var(--purple-700); }
+.ccy-type__tag--minor { background: var(--blue-bg); color: var(--blue-ink); }
+.ccy-type__tag--exotic { background: var(--amber-bg); color: var(--amber-ink); }
+
+.ccy-type__risk {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+
+.pair-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.pair-cell__flags {
+  display: inline-flex;
+}
+
+.pair-cell__flags .flag + .flag {
+  margin-left: -6px;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
+.risk-yes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--red-ink);
+}
+
+.pos-ref {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pos-ref--primary {
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+.pos-ref--mirror {
+  background: var(--slate-bg);
+  color: var(--ink-3);
+}
+
+.spot-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spot-cell__src {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.spot-cell__src.is-override {
+  font-weight: 600;
+  color: var(--amber-ink);
+}

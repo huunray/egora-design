@@ -1,0 +1,26 @@
+
+
+.signin__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.signin__policy {
+  display: flex;
+  gap: 8px;
+  margin: 28px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.signin__policy svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.signin__policy a {
+  color: var(--ink-2);
+  text-decoration: underline;
+}

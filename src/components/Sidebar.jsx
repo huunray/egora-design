@@ -1,0 +1,228 @@
+import { useMemo, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Check, ChevronDown, ChevronRight, LogOut, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import Logo from './Logo.jsx';
+import IconButton from './IconButton.jsx';
+import { accountingSectionAt, navigationFor } from '../config/navigation.js';
+import { useAppVersion } from '../state/appVersion.js';
+import { ICON, ICON_SM } from '../config/icons.js';
+import { useBankProfile } from '../data/bankProfile.js';
+import './Sidebar.css';
+
+// Sidebar looks: the normal white one, a dark purple one, and a grey one. The choice lasts for the current
+// page load only — a reload always goes back to white.
+const THEMES = [
+  { id: 'light', label: 'White', swatch: '#ffffff' },
+  { id: 'purple', label: 'Dark purple', swatch: '#3d2260' },
+  { id: 'gray', label: 'Grey', swatch: '#e9e8ee' },
+];
+
+// earlier builds remembered the choice; clear it so nothing stale is left behind
+try {
+  window.localStorage.removeItem('egora.sidebarTheme');
+} catch {
+  /* storage unavailable — nothing to clear */
+}
+
+function useSidebarTheme() {
+  return useState('light');
+}
+
+// Palette icon beside Sign out: hover (or focus) to pick a sidebar version, click to step to the next one
+function ThemeSwitch({ theme, onChange }) {
+  const next = THEMES[(THEMES.findIndex((t) => t.id === theme) + 1) % THEMES.length];
+  return (
+    <div className="theme-switch">
+      <button type="button" className="theme-switch__btn" aria-label="Switch sidebar version" title="Switch sidebar version" onClick={() => onChange(next.id)}>
+        <Palette {...ICON} />
+      </button>
+      <div className="theme-switch__menu" role="menu" aria-label="Sidebar version">
+        <p>Sidebar version</p>
+        {THEMES.map((t) => (
+          <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === theme} className={t.id === theme ? 'is-active' : undefined} onClick={() => onChange(t.id)}>
+            <span className="theme-switch__swatch" style={{ background: t.swatch }} />
+            {t.label}
+            {t.id === theme && <Check size={14} />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const groupContains = (item, pathname) => item.children?.some((c) => pathname.startsWith(c.match ?? c.to));
+
+// A parent item opens its sub-menu as a second panel beside the (then collapsed) main sidebar — no dropdowns
+function NavItem({ item, collapsed, panelOpen, onPanel }) {
+  const { pathname } = useLocation();
+  const Icon = item.icon;
+
+  if (!item.children) {
+    return (
+      <li className="nav__item">
+        <NavLink to={item.to} className={({ isActive }) => `nav__link${isActive ? ' is-active' : ''}`}>
+          <Icon className="nav__icon" {...ICON} />
+          <span className="nav__label">{item.label}</span>
+        </NavLink>
+        {collapsed && <span className="nav__tooltip">{item.label}</span>}
+      </li>
+    );
+  }
+
+  const active = groupContains(item, pathname);
+
+  return (
+    <li className="nav__item">
+      <button
+        type="button"
+        className={`nav__link${panelOpen ? ' is-open-parent' : active ? ' is-active-parent' : ''}`}
+        aria-expanded={panelOpen}
+        aria-haspopup="true"
+        onClick={() => onPanel(item.id)}
+      >
+        <Icon className="nav__icon" {...ICON} />
+        <span className="nav__label">{item.label}</span>
+        <ChevronRight className="nav__chevron" {...ICON_SM} />
+      </button>
+      {collapsed && !panelOpen && <span className="nav__tooltip">{item.label}</span>}
+    </li>
+  );
+}
+
+// A sub-menu entry with its own pages (Accounting): a fold-out list, open while one of its pages is showing
+function SubGroup({ child }) {
+  const { pathname, search } = useLocation();
+  const section = accountingSectionAt(pathname, search);
+  const [open, setOpen] = useState(Boolean(section));
+  return (
+    <li>
+      <button type="button" className={`subpanel__link subpanel__group${section && !open ? ' is-active' : ''}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {child.label}
+        <ChevronDown size={14} className="subpanel__chevron" />
+      </button>
+      {open && (
+        <ul className="subpanel__sublist">
+          {child.children.map((c) => {
+            const active = section?.tab === c.tab;
+            return (
+              <li key={c.to}>
+                <NavLink to={c.to} className={`subpanel__link subpanel__link--sub${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+                  {c.label}
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+// The second sidebar: the open group's pages, compact, with a soft purple highlight on the current one
+function SubPanel({ item, theme, minimized, onMin }) {
+  const { pathname } = useLocation();
+  return (
+    <aside className={`subpanel subpanel--${theme}${minimized ? ' subpanel--min' : ''}`} aria-label={`${item.label} menu`}>
+      <div className="subpanel__head">
+        {minimized ? (
+          <>
+            <IconButton label={`Open ${item.label} menu`} className="subpanel__close" onClick={() => onMin(false)}>
+              <PanelLeftOpen {...ICON} />
+            </IconButton>
+            <button type="button" className="subpanel__tab" onClick={() => onMin(false)} title={`Open ${item.label} menu`}>
+              {item.label}
+            </button>
+          </>
+        ) : (
+          <>
+            <h2 className="subpanel__title">{item.label}</h2>
+            <IconButton label="Collapse menu" className="subpanel__close" onClick={() => onMin(true)}>
+              <PanelLeftClose {...ICON} />
+            </IconButton>
+          </>
+        )}
+      </div>
+      {!minimized && (
+      <ul className="subpanel__list">
+        {item.children.map((child) => {
+          if (child.children) return <SubGroup key={child.to} child={child} />;
+          const active = pathname.startsWith(child.match ?? child.to);
+          return (
+            <li key={child.to}>
+              <NavLink to={child.to} className={`subpanel__link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+                {child.label}
+              </NavLink>
+            </li>
+          );
+        })}
+      </ul>
+      )}
+    </aside>
+  );
+}
+
+export default function Sidebar({ collapsed, onToggle, panelId, onPanel, panelMin, onPanelMin }) {
+  const navigate = useNavigate();
+  const [theme, setTheme] = useSidebarTheme();
+  const version = useAppVersion();
+  const bank = useBankProfile();
+  const nav = useMemo(() => navigationFor(version), [version]);
+  const panelItem = nav.find((i) => i.id === panelId);
+
+  return (
+    <>
+    <aside className={`sidebar sidebar--${theme}${collapsed ? ' sidebar--collapsed' : ''}`}>
+      <div className="sidebar__brand">
+        {collapsed ? (
+          // Collapsed: the mark doubles as the expand button — hovering swaps it for the panel icon.
+          <button type="button" className="sidebar__expand" aria-label="Expand sidebar" title="Expand sidebar" onClick={onToggle}>
+            <Logo markOnly width={32} className="sidebar__expand-mark" color={theme === 'purple' ? '#ffffff' : undefined} />
+            <PanelLeftOpen {...ICON} className="sidebar__expand-icon" />
+          </button>
+        ) : (
+          <>
+            <Link to="/home" aria-label="Egora home" className="sidebar__logo">
+              <Logo width={116} color={theme === 'purple' ? '#ffffff' : undefined} />
+            </Link>
+            <IconButton label="Collapse sidebar" className="sidebar__collapse" onClick={onToggle}>
+              <PanelLeftClose {...ICON} />
+            </IconButton>
+          </>
+        )}
+      </div>
+
+      <nav className="sidebar__nav" aria-label="Main">
+        <ul className="nav__list">
+          {nav.map((item) => (
+            <NavItem key={item.id} item={item} collapsed={collapsed} panelOpen={panelId === item.id} onPanel={onPanel} />
+          ))}
+        </ul>
+      </nav>
+
+      <div className="sidebar__footer">
+        <div className="sidebar__actions">
+          <ul className="nav__list">
+            <li className="nav__item">
+              <button type="button" className="nav__link nav__link--danger" onClick={() => navigate('/login')}>
+                <LogOut className="nav__icon" {...ICON} />
+                <span className="nav__label">Sign out</span>
+              </button>
+              {collapsed && <span className="nav__tooltip">Sign out</span>}
+            </li>
+          </ul>
+          {!collapsed && <ThemeSwitch theme={theme} onChange={setTheme} />}
+        </div>
+
+        <div className="tenant" title={`${bank.name} ${bank.type}`}>
+          {bank.logo ? <img className="tenant__mark tenant__logo" src={bank.logo} alt="" /> : <span className="tenant__mark">{(bank.name[0] ?? '?').toUpperCase()}</span>}
+          <span className="tenant__text">
+            <span className="tenant__name">{bank.name}</span>
+            <span className="tenant__type">{bank.type}</span>
+          </span>
+        </div>
+      </div>
+    </aside>
+    {panelItem && <SubPanel key={panelItem.id} item={panelItem} theme={theme} minimized={panelMin} onMin={onPanelMin} />}
+    </>
+  );
+}

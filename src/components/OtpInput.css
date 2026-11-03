@@ -1,0 +1,27 @@
+.otp {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.otp__box {
+  width: 56px;
+  height: 60px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: center;
+  font-size: 20px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.otp__box:focus {
+  border-color: var(--purple-600);
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+.otp__box--filled {
+  border-color: var(--purple-200);
+}

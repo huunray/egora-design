@@ -1,0 +1,43 @@
+import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import './Modal.css';
+
+/**
+ * Centred dialog. tone colours the icon tile: neutral | danger | warning.
+ * `actions` renders in the footer; focus moves into the dialog when it opens.
+ */
+export default function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral', size = 'sm', children, actions }) {
+  const titleId = useId();
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const first = cardRef.current?.querySelector('textarea, input, button, [href]');
+    first?.focus();
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return createPortal(
+    <div className="modal">
+      <div className="modal__scrim" onClick={onClose} />
+      <div ref={cardRef} className={`modal__card modal__card--${size}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        {Icon && (
+          <span className={`modal__icon modal__icon--${tone}`}>
+            <Icon size={20} />
+          </span>
+        )}
+        <h2 id={titleId} className="modal__title">
+          {title}
+        </h2>
+        {description && <p className="modal__desc">{description}</p>}
+        {children && <div className="modal__body">{children}</div>}
+        {actions && <div className="modal__actions">{actions}</div>}
+      </div>
+    </div>,
+    document.body
+  );
+}

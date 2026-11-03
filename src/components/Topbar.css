@@ -1,0 +1,140 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--surface);
+}
+
+.topbar__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* sidebar toggle lives in the sidebar; this only opens it on small screens */
+.topbar__menu {
+  display: none;
+}
+
+.topbar .icon-btn.is-active {
+  background: var(--purple-100);
+  color: var(--purple-700);
+}
+
+.topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.topbar__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-right: 8px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--purple-50);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.topbar__date b {
+  font-weight: 600;
+  color: var(--purple-700);
+}
+
+.topbar__divider {
+  width: 1px;
+  height: 28px;
+  margin: 0 8px;
+  background: var(--line);
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.profile:hover {
+  background: var(--purple-50);
+}
+
+.profile__avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8a5cc4, #643a93);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile__text {
+  display: flex;
+  flex-direction: column;
+  max-width: 150px;
+}
+
+.profile__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile__role {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.profile__chevron {
+  color: var(--ink-3);
+}
+
+@media (max-width: 1100px) {
+  .topbar__date {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar__menu {
+    display: grid;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar__bar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .profile__text,
+  .profile__chevron,
+  .topbar__divider {
+    display: none;
+  }
+}
+
+/* keep room for breadcrumbs on smaller laptops */
+@media (max-width: 1500px) {
+  .topbar__date-label {
+    display: none;
+  }
+}

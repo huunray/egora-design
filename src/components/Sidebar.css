@@ -1,0 +1,871 @@
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  transition: width 0.22s ease, transform 0.22s ease;
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  height: 64px;
+  padding: 0 14px 0 24px;
+}
+
+.sidebar__logo {
+  display: flex;
+}
+
+.sidebar--collapsed .sidebar__brand {
+  justify-content: center;
+  padding: 0;
+}
+
+/* collapsed: logo mark that turns into the expand button on hover */
+.sidebar__expand {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--purple-700);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.sidebar__expand > * {
+  grid-area: 1 / 1;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.sidebar__expand-icon {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.sidebar__expand:hover,
+.sidebar__expand:focus-visible {
+  background: var(--purple-50);
+}
+
+.sidebar__expand:hover .sidebar__expand-mark,
+.sidebar__expand:focus-visible .sidebar__expand-mark {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.sidebar__expand:hover .sidebar__expand-icon,
+.sidebar__expand:focus-visible .sidebar__expand-icon {
+  opacity: 1;
+  transform: none;
+}
+
+.sidebar__nav {
+  flex: 1;
+  padding: 10px 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.sidebar__nav::-webkit-scrollbar {
+  display: none;
+}
+
+/* flyouts need to escape the rail when collapsed */
+.sidebar--collapsed .sidebar__nav {
+  overflow: visible;
+}
+
+.nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav__item {
+  position: relative;
+}
+
+.nav__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nav__link:hover {
+  background: var(--purple-50);
+  color: var(--ink);
+}
+
+.nav__link.is-active {
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.nav__link.is-active-parent {
+  color: var(--purple-700);
+}
+
+.nav__link--danger:hover {
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+
+.nav__icon {
+  flex-shrink: 0;
+}
+
+.nav__label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav__chevron {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: transform 0.2s;
+}
+
+/* a parent whose sub-menu is open: soft purple, chevron points the way the panel opened */
+.nav__link.is-open-parent {
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.nav__link.is-open-parent .nav__chevron {
+  color: var(--purple-700);
+}
+
+.sidebar--collapsed .nav__link {
+  justify-content: center;
+  width: 48px;
+  padding: 0;
+}
+
+.sidebar--collapsed .nav__label,
+.sidebar--collapsed .nav__chevron {
+  display: none;
+}
+
+/* expandable sub-menu (grid-rows trick animates to auto height) */
+.nav__sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s ease;
+}
+
+.nav__sub.is-open {
+  grid-template-rows: 1fr;
+}
+
+.nav__sub-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.nav__sub ul {
+  margin: 2px 0 6px 22px;
+  padding: 2px 0 2px 12px;
+  border-left: 1px solid var(--line);
+  list-style: none;
+}
+
+.nav__sublink {
+  position: relative;
+  display: block;
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav__sublink:hover {
+  background: var(--purple-50);
+  color: var(--ink);
+}
+
+.nav__sublink.is-active {
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.nav__sub .nav__sublink.is-active::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--purple-600);
+}
+
+/* collapsed: tooltips + flyout menus */
+.nav__tooltip,
+.nav__flyout {
+  display: none;
+  position: absolute;
+  z-index: 50;
+}
+
+.nav__tooltip {
+  top: 50%;
+  left: calc(100% + 12px);
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 12.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.nav__flyout {
+  top: -8px;
+  left: 100%;
+  padding-left: 12px;
+}
+
+.nav__flyout-card {
+  min-width: 210px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(27, 27, 31, 0.12);
+}
+
+.nav__flyout-title {
+  margin: 0;
+  padding: 6px 12px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.nav__flyout ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar--collapsed .nav__item:hover > .nav__tooltip,
+.sidebar--collapsed .nav__item:focus-within > .nav__tooltip,
+.sidebar--collapsed .nav__item:hover > .nav__flyout,
+.sidebar--collapsed .nav__item:focus-within > .nav__flyout {
+  display: block;
+}
+
+/* footer */
+.sidebar__footer {
+  flex-shrink: 0;
+  padding: 12px 14px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.tenant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.tenant__mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #1f5c3a;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tenant__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tenant__name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tenant-ink, #1f5c3a);
+}
+
+.tenant__type {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.sidebar--collapsed .tenant {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.sidebar--collapsed .tenant__text {
+  display: none;
+}
+
+/* ---------- sign-out row + version switch ---------- */
+.sidebar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sidebar__actions .nav__list {
+  flex: 1;
+  min-width: 0;
+}
+
+.theme-switch {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.theme-switch__btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.theme-switch__btn:hover,
+.theme-switch__btn:focus-visible,
+.theme-switch:hover .theme-switch__btn {
+  background: var(--purple-50);
+  color: var(--purple-700);
+  outline: none;
+}
+
+/* opens above the button; the padding bridges the gap so hover doesn't drop */
+.theme-switch__menu {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 188px;
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(27, 27, 31, 0.16);
+}
+
+.theme-switch__menu::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -10px;
+  left: 0;
+  height: 10px;
+}
+
+.theme-switch:hover .theme-switch__menu,
+.theme-switch:focus-within .theme-switch__menu {
+  display: flex;
+}
+
+.theme-switch__menu p {
+  margin: 2px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.theme-switch__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-switch__menu button:hover {
+  background: var(--purple-50);
+  color: var(--ink);
+}
+
+.theme-switch__menu button.is-active {
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.theme-switch__menu button svg {
+  margin-left: auto;
+}
+
+.theme-switch__swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(27, 27, 31, 0.18);
+  border-radius: 50%;
+}
+
+/* ---------- version 2: dark purple ---------- */
+.sidebar--purple {
+  background: var(--purple-900);
+  border-right-color: rgba(255, 255, 255, 0.06);
+}
+
+.sidebar--purple .nav__link {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.sidebar--purple .nav__link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.sidebar--purple .nav__link.is-active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.sidebar--purple .nav__link.is-active-parent {
+  color: #fff;
+}
+
+.sidebar--purple .nav__chevron {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.sidebar--purple .nav__link--danger:hover {
+  background: rgba(255, 120, 120, 0.16);
+  color: #ffc2c2;
+}
+
+.sidebar--purple .nav__sub ul {
+  border-left-color: rgba(255, 255, 255, 0.16);
+}
+
+.sidebar--purple .nav__sublink {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sidebar--purple .nav__sublink:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.sidebar--purple .nav__sublink.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.sidebar--purple .nav__sub .nav__sublink.is-active::before {
+  background: var(--purple-200);
+}
+
+.sidebar--purple .sidebar__footer {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar--purple .tenant {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sidebar--purple .tenant__name {
+  color: #fff;
+}
+
+.sidebar--purple .tenant__type {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.sidebar--purple .sidebar__expand,
+.sidebar--purple .sidebar__collapse {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.sidebar--purple .sidebar__expand:hover,
+.sidebar--purple .sidebar__expand:focus-visible,
+.sidebar--purple .sidebar__collapse:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.sidebar--purple .theme-switch__btn {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.sidebar--purple .theme-switch__btn:hover,
+.sidebar--purple .theme-switch__btn:focus-visible,
+.sidebar--purple .theme-switch:hover .theme-switch__btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* ---------- version 3: grey ---------- */
+.sidebar--gray {
+  background: var(--surface-3, #eeedf1);
+  border-right-color: var(--line-2, #e0dee6);
+}
+
+.sidebar--gray .nav__link:hover,
+.sidebar--gray .nav__sublink:hover {
+  background: rgba(27, 27, 31, 0.06);
+}
+
+.sidebar--gray .nav__link.is-active {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+.sidebar--gray .nav__sublink.is-active {
+  background: var(--surface);
+}
+
+.sidebar--gray .nav__sub ul,
+.sidebar--gray .sidebar__footer {
+  border-color: var(--line-2, #dcdae3);
+}
+
+.sidebar--gray .sidebar__expand:hover,
+.sidebar--gray .sidebar__expand:focus-visible {
+  background: rgba(27, 27, 31, 0.06);
+}
+
+.sidebar--gray .theme-switch__btn:hover,
+.sidebar--gray .theme-switch__btn:focus-visible,
+.sidebar--gray .theme-switch:hover .theme-switch__btn {
+  background: rgba(27, 27, 31, 0.06);
+}
+
+/* an uploaded bank logo replaces the letter mark */
+.tenant__logo {
+  object-fit: contain;
+  background: var(--surface);
+}
+
+/* ---------- second sidebar (sub-menu panel) ---------- */
+.subpanel {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: var(--sidebar-w);
+  z-index: 39;
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+  background: var(--surface-2, #f7f3fd);
+  border-right: 1px solid var(--purple-line, #e9e1f6);
+  animation: subpanel-in 0.22s ease;
+}
+
+@keyframes subpanel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.subpanel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 64px;
+  padding: 0 10px 0 18px;
+}
+
+.subpanel__title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--purple-700);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.subpanel__close {
+  color: var(--purple-700);
+}
+
+.subpanel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  margin: 0;
+  padding: 4px 10px 16px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.subpanel__list::-webkit-scrollbar {
+  display: none;
+}
+
+.subpanel__link {
+  position: relative;
+  display: block;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.subpanel__link:hover {
+  background: rgba(117, 71, 173, 0.08);
+  color: var(--ink);
+}
+
+.subpanel__link.is-active {
+  background: var(--surface);
+  color: var(--purple-700);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(80, 40, 130, 0.12);
+}
+
+.subpanel__link.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--purple-600);
+}
+
+.subpanel__link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+/* an entry with its own pages (Accounting): a fold-out list, indented under a thin guide line */
+.subpanel__group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.subpanel__chevron {
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: transform 0.15s;
+}
+
+.subpanel__group[aria-expanded='false'] .subpanel__chevron {
+  transform: rotate(-90deg);
+}
+
+.subpanel__sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px 12px;
+  padding: 0 0 0 8px;
+  border-left: 1px solid rgba(117, 71, 173, 0.18);
+  list-style: none;
+}
+
+.subpanel__link--sub {
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+.subpanel--purple .subpanel__sublist {
+  border-left-color: rgba(255, 255, 255, 0.14);
+}
+
+.subpanel--gray .subpanel__sublist {
+  border-left-color: var(--line-2, #dcd9e3);
+}
+
+/* folded: a slim strip that stays on screen with the way back in */
+.subpanel {
+  transition: width 0.2s ease;
+}
+
+.subpanel--min {
+  width: 44px;
+}
+
+.subpanel--min .subpanel__head {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  height: auto;
+  padding: 18px 0;
+}
+
+.subpanel__tab {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--purple-700);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+
+.subpanel__tab:hover {
+  text-decoration: underline;
+}
+
+.subpanel--purple .subpanel__tab {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.subpanel--gray .subpanel__tab {
+  color: var(--ink-2);
+}
+
+/* panel in the other sidebar looks */
+.subpanel--purple {
+  background: #2f1a4a;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+.subpanel--purple .subpanel__title,
+.subpanel--purple .subpanel__close {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.subpanel--purple .subpanel__close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.subpanel--purple .subpanel__link {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.subpanel--purple .subpanel__link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.subpanel--purple .subpanel__link.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  box-shadow: none;
+}
+
+.subpanel--purple .subpanel__link.is-active::before {
+  background: var(--purple-200);
+}
+
+.subpanel--gray {
+  background: var(--surface-2, #f6f5f8);
+  border-right-color: var(--line-2, #e0dee6);
+}
+
+.subpanel--gray .subpanel__title,
+.subpanel--gray .subpanel__close {
+  color: var(--ink-2);
+}
+
+.subpanel--gray .subpanel__link:hover {
+  background: rgba(27, 27, 31, 0.06);
+}
+
+/* small screens: the panel opens next to the slide-over sidebar, and only while that is showing */
+@media (max-width: 900px) {
+  .subpanel {
+    display: none;
+  }
+
+  .app--mobile-open .subpanel {
+    display: flex;
+    box-shadow: 0 0 40px rgba(27, 27, 31, 0.2);
+  }
+}

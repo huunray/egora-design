@@ -1,0 +1,51 @@
+.used-by {
+  margin: 0;
+  padding: 0 24px 18px;
+  list-style: none;
+}
+
+.used-by__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.used-by li:last-child .used-by__row {
+  border-bottom: 0;
+}
+
+.used-by__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--surface-2, #f6f5f9);
+  color: var(--ink-2);
+}
+
+.used-by__label {
+  flex: 1;
+  font-size: 13.5px;
+}
+
+.used-by__count {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.used-by__row:hover .used-by__label {
+  color: var(--purple-700);
+}

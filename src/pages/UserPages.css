@@ -1,0 +1,185 @@
+/* Users (Administration) — list, Add User and the user view page. Builds on CountryPages.css. */
+
+/* ---------- list ---------- */
+
+/* "48 users" between the toolbar and the table */
+.user-count {
+  margin: -4px 0 0;
+  padding: 0 20px 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.user-count b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* "Manage Users  48" */
+.user-page .page-header__title-combo .panel__count {
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+/* authority codes are identifiers, not links */
+.user-code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+/* ---------- form fields ---------- */
+
+/* a field with its hint underneath, as one grid cell */
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* country code + number */
+.user-mobile {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* in place on the view page: full-width rows inside the compact two-column grid */
+.user-page .country-edit > .form-section__full {
+  grid-column: 1 / -1;
+}
+
+.user-page .country-edit textarea.field__input {
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.user-page .country-edit .callout {
+  margin: 2px 0;
+}
+
+.user-page .country-edit .field__hint {
+  font-size: 11.5px;
+}
+
+/* ---------- view page ---------- */
+
+/* the password is never shown: a row of dots stands in for it */
+.user-password {
+  letter-spacing: 0.18em;
+  color: var(--ink-2);
+}
+
+.user-password small {
+  margin-left: 8px;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+/* the authorities table sits flush inside its section card */
+.user-authorities .table-wrap {
+  margin: 0 -22px;
+}
+
+.user-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.user-roles li {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* ---------- dialogs ---------- */
+.user-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.user-dialog--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.user-dialog__full {
+  grid-column: 1 / -1;
+}
+
+.user-dialog__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* the one-time temporary password */
+.temp-password {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--purple-line, #dcd6e8);
+  border-radius: 10px;
+  background: var(--surface-2, #fbfafd);
+}
+
+.temp-password__value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.temp-password .btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 640px) {
+  .user-mobile {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+
+  .user-dialog--grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.user-activity-empty {
+  padding: 0 24px 20px;
+}
+
+/* Enforce Password Reset: the switch lines up with the inputs beside it */
+.user-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 22px;
+}
+
+.user-toggle .toggle-field {
+  padding: 9px 12px;
+}
+
+
+.user-page .country-edit .user-toggle .toggle-field {
+  padding: 6px 12px;
+}

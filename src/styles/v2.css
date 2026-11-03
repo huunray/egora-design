@@ -1,0 +1,413 @@
+/*
+ * Version 2 — everything as compact as possible, so a whole table and its tabs fit on one screen.
+ * Scoped to `.app--v2` (set by AppLayout); Version 1 is untouched.
+ */
+
+/* ---------- page frame ---------- */
+.app--v2 .app__content {
+  padding: 12px 20px 28px;
+}
+
+/* the page wrapper each screen renders: tighter rhythm between its blocks */
+.app--v2 .app__content > div:not(.category-tabs) {
+  gap: 12px;
+}
+
+/* ---------- category tabs (the tables of a category, as one row across the top) ---------- */
+.category-tabs {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  margin: -12px -20px 12px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.category-tabs .tabs {
+  gap: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.category-tabs .tabs__tab {
+  padding: 11px 12px;
+  font-size: 13.5px;
+}
+
+/* ---------- page header: small title, no description ---------- */
+.app--v2 .page-header {
+  align-items: center;
+  gap: 8px;
+}
+
+.app--v2 .page-header__title {
+  font-size: 18px;
+}
+
+.app--v2 .page-header__title-row {
+  gap: 8px;
+}
+
+.app--v2 .page-header__back {
+  width: 28px;
+  height: 28px;
+}
+
+.app--v2 .page-header__subtitle--text {
+  display: none;
+}
+
+.app--v2 .page-header__actions {
+  gap: 8px;
+}
+
+.app--v2 .btn--inline {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* ---------- panels, toolbars, tables ---------- */
+.app--v2 .panel__head {
+  padding: 12px 16px;
+}
+
+.app--v2 .table-toolbar {
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+.app--v2 .search-field {
+  height: 32px;
+  font-size: 13px;
+}
+
+.app--v2 .search-field input {
+  font-size: 13px;
+}
+
+.app--v2 .table-toolbar__search {
+  flex-basis: 220px;
+  max-width: 320px;
+}
+
+.app--v2 .filter-select {
+  height: 30px;
+  gap: 4px;
+  padding: 0 8px 0 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+}
+
+.app--v2 .filter-select__value {
+  max-width: 120px;
+}
+
+.app--v2 .table-toolbar__clear {
+  height: 30px;
+  font-size: 12.5px;
+}
+
+.app--v2 .table-toolbar .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.app--v2 .table-toolbar .icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.app--v2 .table th {
+  padding: 7px 10px;
+  font-size: 11.5px;
+}
+
+.app--v2 .table td {
+  height: 38px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+.app--v2 .pagination {
+  padding: 8px 16px;
+}
+
+.app--v2 .pagination .filter-select {
+  height: 28px;
+}
+
+.app--v2 .pagination__pages button {
+  min-width: 28px;
+  height: 28px;
+}
+
+/* ---------- forms: just the cards, compact, side by side, no helper text ---------- */
+.app--v2 .form-layout {
+  max-width: none;
+  margin: 0;
+}
+
+.app--v2 .form-layout__card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app--v2 .form-layout .dc-note,
+.app--v2 .form-layout__note {
+  display: none;
+}
+
+.app--v2 .form-layout .field {
+  gap: 3px;
+}
+
+.app--v2 .form-layout .field__label {
+  font-size: 12px;
+}
+
+.app--v2 .form-layout .field__input:not(textarea) {
+  height: 32px;
+  padding: 0 9px;
+  font-size: 12.5px;
+}
+
+.app--v2 .form-layout .field__textarea {
+  min-height: 52px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+
+.app--v2 .form-layout .btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.app--v2 .form-layout .btn.btn--icon-only {
+  width: 32px;
+  padding: 0;
+}
+
+.app--v2 .form-layout__foot {
+  position: static;
+  margin-top: 10px;
+  padding: 0;
+  justify-content: flex-end;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app--v2 .form-section--card .callout {
+  display: none;
+}
+
+/* calendar panes (generic / specific dates) become cards too */
+.app--v2 .form-layout .cal-pane {
+  grid-template-columns: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.app--v2 .form-layout .cal-pane + .cal-pane {
+  border-top: 1px solid var(--line);
+}
+
+.app--v2 .form-layout .cal-pane > :not(.form-section__head) {
+  margin: 0 12px;
+}
+
+.app--v2 .form-layout .cal-pane .form-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px 8px 0 0;
+  background: var(--surface-2, #f6f4fb);
+}
+
+.app--v2 .form-layout .cal-pane .form-section__head h2 {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.app--v2 .form-layout .cal-pane .form-section__head p,
+.app--v2 .form-layout .cal-add__help,
+.app--v2 .form-layout .cal-note {
+  display: none;
+}
+
+.app--v2 .form-layout .cal-add {
+  gap: 8px 10px;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.app--v2 .form-layout .cal-add--generic {
+  grid-template-columns: 78px 110px minmax(0, 1fr);
+}
+
+.app--v2 .form-layout .cal-add--generic > :last-child,
+.app--v2 .form-layout .cal-add--specific > :last-child {
+  justify-self: end;
+  grid-column: -2 / -1;
+}
+
+.app--v2 .form-layout .cal-add--specific {
+  grid-template-columns: 140px minmax(0, 1fr);
+}
+
+.app--v2 .form-layout .cal-add--specific .cal-add__check {
+  height: 32px;
+}
+
+.app--v2 .form-layout .cal-list {
+  border-radius: 8px;
+}
+
+.app--v2 .form-layout .cal-row {
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+.app--v2 .form-layout .cal-row--head {
+  padding: 6px 10px;
+}
+
+.app--v2 .form-layout .cal-inline {
+  height: 28px;
+  font-size: 12.5px;
+}
+
+.app--v2 .form-layout #cal-specific {
+  min-height: 0;
+}
+
+/* ---------- details pages ---------- */
+.app--v2 .detail-body {
+  gap: 12px;
+}
+
+.app--v2 .detail-cols,
+.app--v2 .detail-cols__main,
+.app--v2 .detail-cols__side {
+  gap: 12px;
+}
+
+.category-tabs .sub-tabs {
+  margin-top: 0;
+  border-top: 1px solid var(--line-soft, #f0eff3);
+}
+
+.category-tabs .sub-tabs .tabs {
+  padding: 0;
+}
+
+.category-tabs .sub-tabs .tabs__tab {
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+
+/* lookup fields and calendar details, tightened for the narrower cards */
+.app--v2 .form-layout .lookup-field__control .field__input {
+  padding-right: 54px;
+}
+
+.app--v2 .form-layout .lookup-field__plus,
+.app--v2 .form-layout .lookup-field__clear {
+  width: 24px;
+  height: 24px;
+}
+
+.app--v2 .form-layout .lookup-field__plus {
+  right: 5px;
+}
+
+.app--v2 .form-layout .lookup-field__clear {
+  right: 29px;
+}
+
+.app--v2 .form-layout .cal-pane .form-section__head {
+  min-height: 32px;
+}
+
+.app--v2 .form-layout .cal-pane__head .btn {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.app--v2 .form-layout .day-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.app--v2 .form-layout .day-grid .check {
+  padding: 8px 12px;
+}
+
+/* form action buttons live in the page header, top right, and stay in view */
+.app--v2 .page-header:has(.page-header__slot > *) {
+  position: sticky;
+  top: 64px;
+  z-index: 15;
+  margin: -12px -20px 0;
+  padding: 10px 20px;
+  background: var(--surface);
+}
+
+.app--v2 .page-header__slot:empty {
+  display: none;
+}
+
+.app--v2 .page-header__slot .form-layout__buttons {
+  gap: 6px;
+}
+
+.app--v2 .page-header__slot .btn {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.app--v2 .page-header__slot .btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Version 2 reads a touch larger: the whole app is scaled up 5% */
+.app.app--v2 {
+  zoom: 1.05;
+  min-height: calc(100vh / 1.05);
+}
+
+/* the sidebar keeps its normal (Version 1) size: undo the 5% zoom on it and on the space reserved for it */
+.app--v2 .sidebar {
+  zoom: calc(1 / 1.05);
+}
+
+.app--v2 .subpanel {
+  zoom: calc(1 / 1.05);
+}
+
+.app--v2 .app__main {
+  margin-left: calc((var(--sidebar-w) + var(--panel-w, 0px)) / 1.05);
+}
+
+@media (max-width: 900px) {
+  .app--v2 .app__main {
+    margin-left: 0;
+  }
+}

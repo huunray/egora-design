@@ -1,0 +1,96 @@
+/* Configuration › Accounting — Audit Trail */
+
+.acc-dl {
+  display: grid;
+  grid-template-columns: minmax(130px, 40%) 1fr;
+  gap: 7px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.acc-dl dt {
+  color: var(--ink-3);
+}
+
+.acc-dl dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+/* drawer */
+.acc-au-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 24px 24px;
+}
+
+.acc-au-drawer .callout {
+  margin: 0;
+}
+
+.acc-au-drawer section h3 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.acc-au-drawer__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+
+/* ---------- Audit Trail ---------- */
+
+.acc-au-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, #f8f8fa);
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.acc-au-notice b {
+  color: var(--ink-2);
+}
+
+.acc-au-drawer .acc-au-notice {
+  margin: 0;
+}
+
+.acc-au-action {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.acc-au-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 230px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.acc-au-change small {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--slate-bg);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}

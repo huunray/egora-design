@@ -1,0 +1,200 @@
+.form-section {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px 18px;
+}
+
+.form-section + .form-section {
+  border-top: 1px solid var(--line);
+}
+
+.form-section__head h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-section__optional {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--slate-bg);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* descriptions are kept in the API (some callers still pass one) but not shown in v1/v1.1 —
+   the section title plus the field labels already say what's needed, and this buys back a row
+   of vertical space on every section. */
+.form-section__head p {
+  display: none;
+}
+
+.form-section__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-content: start;
+}
+
+.form-section__full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  .form-section {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .form-section__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Version 2: compact cards, side by side ---------- */
+.form-section--card {
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.form-section--card + .form-section--card {
+  border-top: 1px solid var(--line);
+}
+
+.form-section__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px 8px 0 0;
+  background: var(--surface-2, #f6f4fb);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.form-section__toggle .form-section__optional {
+  background: var(--surface-3, #ebe8f3);
+  color: var(--ink-3);
+}
+
+.form-section--card .form-section__grid {
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 10px;
+  padding: 10px 12px 12px;
+}
+
+.form-section--cols-2 .form-section__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- folding a section (every version but 2) ---------- */
+/* the Collapse / Expand button gets its own column, hard against the section's right edge — only
+   when one is actually rendered (fold={false} sections skip this, no space reserved for a button). */
+.form-section:has(> .form-section__toggle-btn) {
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+}
+
+.form-section:has(> .form-section__toggle-btn) > .form-section__head {
+  grid-area: 1 / 1;
+}
+
+.form-section:has(> .form-section__toggle-btn) > .form-section__grid {
+  grid-area: 1 / 2;
+}
+
+/* ---------- stacked: title above the fields instead of beside them (see FormSection's `stacked` prop) ---------- */
+.form-section.form-section--stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form-section--stacked > .form-section__head {
+  grid-area: auto;
+  margin-bottom: 8px;
+}
+
+.form-section--stacked > .form-section__grid {
+  grid-area: auto;
+}
+
+/* a plain + / − in the section's top-right corner */
+.form-section__toggle-btn {
+  grid-area: 1 / 3;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--purple-700);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.form-section__toggle-btn:hover {
+  background: var(--purple-50);
+}
+
+.form-section__toggle-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+.form-section.is-collapsed > :not(.form-section__head):not(.form-section__toggle-btn) {
+  display: none;
+}
+
+.form-section.is-collapsed {
+  min-height: 0;
+}
+
+/* sections that build their own header (the calendar's date panes) keep the button in that header */
+.cal-pane > .form-section__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cal-pane > .form-section__head p {
+  display: none;
+}
+
+.cal-pane .form-section__toggle-btn {
+  grid-area: auto;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .form-section:has(> .form-section__toggle-btn) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .form-section:has(> .form-section__toggle-btn) > .form-section__grid {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .form-section__toggle-btn {
+    grid-area: 1 / 2;
+  }
+}

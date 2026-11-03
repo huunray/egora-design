@@ -1,0 +1,56 @@
+.kv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kv__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kv__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 8px;
+}
+
+.kv__input {
+  height: 42px;
+}
+
+.kv__remove {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.kv__remove:hover {
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+
+.kv__add {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px dashed var(--purple-line, #d8d2e6);
+  border-radius: 8px;
+  background: none;
+  color: var(--purple-700);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kv__add:hover {
+  border-color: var(--purple-200);
+  background: var(--purple-50);
+}

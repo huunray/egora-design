@@ -1,0 +1,53 @@
+/* search + dropdown filters + export, shared by every data table */
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.table-toolbar__search {
+  flex: 1 1 260px;
+  width: auto;
+  max-width: 420px;
+}
+
+.table-toolbar__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.table-toolbar__clear:hover {
+  background: var(--slate-bg);
+  color: var(--ink);
+}
+
+.table-toolbar__end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* buttons sharing the row with search and filters match their height */
+.table-toolbar .btn--inline {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  gap: 6px;
+}
+
+.table-toolbar .icon-btn {
+  width: 34px;
+  height: 34px;
+}

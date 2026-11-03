@@ -1,0 +1,146 @@
+/* Operation › Batch Deals: list, upload page, view and the approver's review */
+.batch-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.batch-page .page-header {
+  align-items: flex-start;
+}
+
+/* ---------- upload: the chosen file, with its progress bar ---------- */
+.batch-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.batch-file__icon {
+  flex: none;
+  color: var(--purple-600);
+}
+
+.batch-file__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.batch-file__line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.batch-file__name {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-file__size {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.batch-file__bar {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-2);
+}
+
+.batch-file__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--purple-600);
+  transition: width 0.05s linear;
+}
+
+.batch-file__done {
+  flex: none;
+  color: var(--green-ink);
+}
+
+.batch-file__remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.batch-file__remove:hover {
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+/* "Don't have the template?" [Download template ▾] */
+.batch-template {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.batch-template .batch-template__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--purple-600);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--purple-700);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.batch-template .batch-template__btn:hover,
+.batch-template .batch-template__btn[aria-expanded='true'] {
+  background: var(--purple-50);
+}
+
+/* ---------- the approver's review: the decision bar sits under the page's last card ---------- */
+.batch-review .wf-bar {
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+/* the list's reference reads as the link (purple, underlined on hover only) */
+.batch-page a.ref {
+  text-decoration: none;
+}
+
+.batch-page a.ref:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

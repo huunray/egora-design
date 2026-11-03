@@ -1,0 +1,6 @@
+/* the layout toggle looks pressed while the two-column layout is on */
+.layout-toggle.is-active {
+  background: var(--purple-50);
+  border-color: var(--purple-200);
+  color: var(--purple-700);
+}

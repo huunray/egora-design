@@ -1,0 +1,18 @@
+/* Contact list: cells are tighter so all 16 columns fit a 1600px screen; the table scrolls sideways below that */
+.contact-table .table td {
+  padding: 5px;
+}
+
+.contact-table .table th {
+  padding: 8px 5px;
+}
+
+.contact-table .table th:first-child,
+.contact-table .table td:first-child {
+  padding-left: 12px;
+}
+
+.contact-table .table th:last-child,
+.contact-table .table td:last-child {
+  padding-right: 10px;
+}

@@ -1,0 +1,350 @@
+/* Shared by the trading book list, form and details pages, and the deal capture page */
+.tb-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.tb-page .page-header {
+  align-items: flex-start;
+}
+
+/* trial: the balanced-layout toggle in the header, pressed-looking while the trial layout is on */
+.layout-toggle.is-active {
+  background: var(--purple-50);
+  border-color: var(--purple-200);
+  color: var(--purple-700);
+}
+
+/* trial: the create page's form stretches to the page's own width instead of the usual centered 920px */
+.tb-page--wide .form-layout {
+  max-width: none;
+  margin: 0;
+}
+
+/* ...and the Cancel/Clear/Save bar sits at the bottom of the page even when the two columns
+   don't fill the viewport, instead of trailing right under the last field. */
+.tb-page--wide .form-layout__card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 200px);
+}
+
+.tb-page--wide .form-layout__foot {
+  margin-top: auto;
+}
+
+/* a little breathing room between the two balanced columns (the shared .form-row default is tighter,
+   tuned for Version 2's bordered cards sitting right next to each other) */
+.tb-page--wide .form-row {
+  gap: 28px;
+}
+
+/* Additional information sits on its own full-width row below the two columns — this is the one
+   place a divider line belongs, since there's no adjacent .form-section for the usual border-top
+   rule to match (the row above it is a .form-row, not a section). Extra top padding so the content
+   doesn't crowd the line. */
+.tb-page--wide .form-row + .form-section {
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+}
+
+/* within either balanced column, sections read as one continuous block — no divider lines, and no
+   gap between them beyond the column's own field-row gap (each section's own top/bottom padding
+   was stacking on top of that gap, so the right column — three stacked sections — drifted out of
+   row alignment with the left column's one section more with every row). */
+.tb-page--wide .form-row .form-section + .form-section {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.tb-page--wide .form-row .form-section:has(+ .form-section) {
+  padding-bottom: 0;
+}
+
+/* Book identity (the left column's only section) stretches to match the right column's height —
+   whatever that ends up being — and hands the extra space to Description, its last field, instead
+   of a guessed-at fixed size. */
+.tb-page--wide .form-row .form-col:first-child > .form-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.tb-page--wide .form-row .form-col:first-child > .form-section > .form-section__grid {
+  flex: 1;
+  grid-template-rows: auto auto 1fr;
+  min-height: 0;
+}
+
+.tb-page--wide .form-row .form-col:first-child .form-section__full {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.tb-page--wide .form-row .form-col:first-child .form-section__full .field {
+  flex: 1;
+  min-height: 0;
+}
+
+.tb-page--wide .form-row .form-col:first-child .field__textarea {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  resize: none;
+}
+
+.tb-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tb-tag button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.tb-tag button:hover {
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+.tb-kids {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tb-progress {
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-progress.is-done {
+  color: var(--green-ink);
+  font-weight: 600;
+}
+
+/* form: "3 attribute(s) defined [ … ]" */
+.tb-attrs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 48px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14.5px;
+}
+
+/* attributes pop-up grid */
+.tb-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.tb-grid__tools {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tb-grid__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.tb-grid__row--head {
+  padding: 6px 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tb-grid__input {
+  height: 40px;
+  font-size: 14px;
+}
+
+/* deal capture */
+.dc-locked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dc-locked svg {
+  flex-shrink: 0;
+  color: var(--ink-3);
+}
+
+.dc-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.dc-prompt {
+  padding: 12px 14px;
+  border: 1px dashed var(--purple-200);
+  border-radius: 10px;
+  background: var(--purple-50);
+  font-size: 13px;
+  color: var(--purple-700);
+}
+
+.dc-derived {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2, #fcfbfe);
+}
+
+.dc-derived dt {
+  margin-bottom: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.dc-derived dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dc-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green-bg);
+  color: var(--green-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Version 2 attributes: labelled value fields plus one-click chips for the attributes still available */
+.tb-attrs2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tb-attrs2__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px 8px;
+}
+
+.tb-attr {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.tb-attr:focus-within {
+  border-color: var(--purple-400, #9b7fd1);
+  box-shadow: 0 0 0 3px rgba(122, 78, 200, 0.12);
+}
+
+.tb-attr__name {
+  flex: 0 0 auto;
+  max-width: 46%;
+  padding: 0 9px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--line);
+  background: var(--surface-2, #f6f4fb);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-attr__value {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.tb-attr__x {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.tb-attr__x:hover {
+  color: #c0392b;
+}
+
+.tb-attrs2__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px 0 7px;
+  border: 1px dashed var(--purple-300, var(--purple-line, #c5b3e6));
+  border-radius: 999px;
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tb-chip:hover {
+  border-style: solid;
+  background: var(--purple-soft, #ece6f8);
+}
+
+/* the inline edit's Description spans both columns */
+.tb-page .country-edit__full {
+  grid-column: 1 / -1;
+}

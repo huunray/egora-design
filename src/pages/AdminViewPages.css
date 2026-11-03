@@ -1,0 +1,237 @@
+/* Authorities, Policies and Audits (Administration) — list, view and form pages */
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.admin-page .page-header {
+  align-items: flex-start;
+}
+
+.admin-page .btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+/* ---------- tables ---------- */
+
+/* "49 authorities" / "70 records · Times shown in UTC" between the toolbar and the table */
+.admin-count {
+  margin: -4px 0 0;
+  padding: 0 20px 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.admin-count b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.admin-code {
+  font-weight: 600;
+}
+
+/* an authority has two summary cards: they share the row */
+.authority-facts .fact-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* name with the object it belongs to underneath */
+.audit-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.audit-name small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.audit-value {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- view pages ---------- */
+.admin-mini__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the 13 operational privileges an authority offers */
+.privilege-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.privilege-chips li {
+  padding: 4px 10px;
+  border: 1px solid var(--purple-line, #e4dcf3);
+  border-radius: 999px;
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* six summary cards on the audit record: three per row */
+.audit-facts .fact-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .audit-facts .fact-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.audit-empty-value {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* ---------- policies form ---------- */
+.policy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.policy-field .toggle-field {
+  align-items: center;
+  height: 100%;
+  padding: 9px 12px;
+}
+
+.policy-field .toggle {
+  margin-top: 0;
+}
+
+.policy-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .policy-toggles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.policy-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.policy-csp {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+}
+
+/* ---------- Authorities › System Roles, Book Authority, Workflow Authority ---------- */
+
+/* an authority now has three summary cards */
+.authority-facts .fact-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* role or book names in one line, cut with an ellipsis (the full list is in the tooltip) */
+.authz-names {
+  display: block;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.authz-roles {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 300px;
+}
+
+.authz-roles .authz-names {
+  min-width: 0;
+}
+
+.authz-count {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* access on a book: View, or View + Trade */
+.authz-access {
+  color: var(--ink-2);
+}
+
+.authz-access.is-trade {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* tick-all boxes in a table header read like the other headers */
+.table th .check {
+  font: inherit;
+  color: inherit;
+}
+
+/* workflow × action matrix */
+.authz-wf {
+  font-weight: 600;
+}
+
+.authz-yes {
+  color: var(--purple-600);
+  vertical-align: middle;
+}
+
+.authz-no {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-2, #dcd9e3);
+  vertical-align: middle;
+}
+
+.authz-na {
+  color: var(--ink-3);
+  opacity: 0.6;
+}
+
+.table td.align-center .check {
+  justify-content: center;
+}
+
+.table .check span:empty {
+  display: none;
+}
+
+.authz-note {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+}

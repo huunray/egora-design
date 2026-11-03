@@ -1,0 +1,21 @@
+.text-filter {
+  cursor: text;
+}
+
+.date-range.text-filter input {
+  width: 110px;
+}
+
+.text-filter__clear {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.text-filter__clear:hover {
+  color: var(--ink);
+}

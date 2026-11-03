@@ -1,0 +1,901 @@
+/* Configuration › Accounting — Events (SCR-02) and Rules (SCR-04): tabs, forms, wizard and views */
+
+/* ---------- Events tab: browser + grid ---------- */
+
+.acc-tab.acc-ev {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.acc-ev-browser {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.acc-ev-browser h3 {
+  margin: 0 6px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.acc-ev-browser ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acc-ev-browser button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.acc-ev-browser button:hover {
+  background: var(--surface-2, #f8f7fb);
+}
+
+.acc-ev-browser button.is-current {
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.acc-ev-browser button small {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--slate-bg);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.acc-ev-browser button.is-current small {
+  background: var(--purple-100);
+  color: var(--purple-700);
+}
+
+.acc-ev-browser .acc-help {
+  margin: 6px 6px 0;
+  font-size: 11.5px;
+}
+
+.acc-ev-name,
+.acc-rl-two,
+.acc-ev-two {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.acc-ev-name small,
+.acc-rl-two small,
+.acc-ev-two small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.acc-ev-cat {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.acc-ev-desc {
+  display: -webkit-box;
+  min-width: 140px;
+  max-width: 190px;
+  white-space: normal;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: var(--ink-3);
+}
+
+/* ---------- Event form ---------- */
+
+.acc-ev-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.acc-ev-check input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--purple-600);
+}
+
+.acc-ev-check span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.acc-ev-check b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.acc-ev-check small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.acc-ev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.acc-ev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.acc-ev-chip:hover {
+  border-color: var(--purple-200);
+}
+
+.acc-ev-chip.is-key:not(.is-on) {
+  border-style: dashed;
+  border-color: var(--purple-200);
+}
+
+.acc-ev-chip.is-on {
+  border-color: var(--purple-600);
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+/* ---------- Event view ---------- */
+
+.acc-ev-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.acc-ev-tags span {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--slate-bg);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.acc-ev-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acc-ev-rules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2, #eceaf1);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.acc-ev-rules a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.acc-ev-rules a:hover {
+  color: var(--purple-700);
+}
+
+.acc-ev-rules b {
+  margin-right: 6px;
+  font-weight: 600;
+}
+
+.acc-ev-activity {
+  padding: 0 24px 20px;
+}
+
+/* ---------- Rules tab ---------- */
+
+.acc-rl-events {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Rule Mapping view, in-place Edit: the debit and credit legs side by side, each under its name */
+.acc-rl-legcol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.acc-rl-legcol h3 {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* Accounting Rules: tabs flush with the page title, like the EOD Setup tabs */
+.acc-rl-tabs > .tabs {
+  padding: 0;
+}
+
+.acc-rl-tabs > .tabs .tabs__tab:first-child {
+  padding-left: 0;
+}
+
+.acc-page .table tr.is-selected td {
+  background: var(--purple-50);
+}
+
+/* ---------- Rule wizard: stepper ---------- */
+
+.acc-rl-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acc-rl-steps button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2, #eceaf1);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.acc-rl-steps button:hover:not(:disabled) {
+  border-color: var(--purple-200);
+}
+
+.acc-rl-steps li.is-current button {
+  border-color: var(--purple-600);
+  box-shadow: 0 0 0 3px var(--purple-50);
+}
+
+.acc-rl-steps li.is-locked button {
+  background: var(--surface-2, #fafafb);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.acc-rl-steps__no {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.acc-rl-steps li.is-done:not(.is-current) .acc-rl-steps__no {
+  background: var(--green-bg);
+  color: var(--green-ink);
+}
+
+.acc-rl-steps li.is-locked .acc-rl-steps__no {
+  background: var(--slate-bg);
+  color: var(--ink-3);
+}
+
+.acc-rl-steps__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.acc-rl-steps__text b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.acc-rl-steps__text small {
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* step 1: reversal explainer (Table 24) */
+.acc-rl-rev {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, #f8f8fa);
+}
+
+.acc-rl-rev__title {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.acc-rl-rev dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.acc-rl-rev .is-wide {
+  grid-column: 1 / -1;
+}
+
+.acc-rl-rev dt {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.acc-rl-rev dd {
+  margin: 1px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* step 2: mapped events tree + posting line editor */
+.acc-rl-map {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.acc-rl-tree .panel__head {
+  padding-bottom: 8px;
+}
+
+.acc-rl-tree__body {
+  padding: 0 24px 20px;
+}
+
+.acc-rl-tree__root {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* Accounting Rules › Rule Mapping: the rule and its events are buttons that filter the table */
+button.acc-rl-tree__root,
+button.acc-rl-tree__event {
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-family: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.acc-rl-tree__root:hover,
+button.acc-rl-tree__event:hover {
+  background: var(--surface-2, #f8f7fb);
+}
+
+button.acc-rl-tree__root.is-current,
+button.acc-rl-tree__event.is-current {
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+.acc-rl-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acc-rl-tree ul ul {
+  margin: 2px 0 6px 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line-2, #eceaf1);
+}
+
+.acc-rl-tree__event {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.acc-rl-tree__event small {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--slate-bg);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.acc-rl-tree ul ul button {
+  display: block;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.acc-rl-tree ul ul button:hover {
+  background: var(--surface-2, #f8f7fb);
+}
+
+.acc-rl-tree ul ul button.is-current {
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.acc-rl-tree ul ul button.is-missing {
+  color: var(--amber-ink);
+  font-style: italic;
+}
+
+.acc-rl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.acc-rl-bar .btn--sm-danger,
+.acc-rl-actions .btn--sm-danger {
+  color: var(--red-ink);
+  border-color: var(--red-line, #f0b4b4);
+}
+
+.acc-rl-bar .btn--sm-danger:hover:not(:disabled),
+.acc-rl-actions .btn--sm-danger:hover:not(:disabled) {
+  background: var(--red-bg);
+  border-color: var(--red-ink);
+}
+
+.acc-rl-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 24px 20px;
+}
+
+.acc-rl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.acc-rl-grid__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 10px 12px;
+}
+
+.acc-rl-legs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.acc-rl-legs fieldset {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line-2, #eceaf1);
+  border-radius: 10px;
+}
+
+.acc-rl-legs legend {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.acc-rl-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, #f8f8fa);
+}
+
+.acc-rl-preview span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.acc-rl-preview small {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.acc-rl-preview b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.acc-rl-preview svg {
+  color: var(--ink-3);
+}
+
+.acc-rl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+
+.acc-rl-foot__msg {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.acc-rl-foot__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.acc-rl-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* step 3: book mapping fields */
+.acc-rl-books {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+/* ---------- Rule overview ---------- */
+
+.acc-rl-sub {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.acc-rl-sub .acc-code {
+  color: var(--ink);
+}
+
+.acc-rl-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acc-rl-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr) minmax(0, 1.25fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.acc-rl-panels .panel__head {
+  padding: 16px 18px 10px;
+}
+
+.acc-rl-ph {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+}
+
+.acc-rl-ph i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.acc-rl-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--purple-700);
+  text-decoration: none;
+}
+
+.acc-rl-edit:hover {
+  text-decoration: underline;
+}
+
+.acc-rl-dl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 18px 16px;
+}
+
+.acc-rl-dl div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+}
+
+.acc-rl-dl div:last-child {
+  border-bottom: 0;
+}
+
+.acc-rl-dl dt {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.acc-rl-dl dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.acc-rl-mini {
+  width: calc(100% - 36px);
+  margin: 0 18px 12px;
+  font-size: 12.5px;
+}
+
+.acc-rl-mini th,
+.acc-rl-mini td {
+  padding: 7px 8px 7px 0;
+}
+
+.acc-rl-mini td:first-child {
+  width: auto;
+}
+
+.acc-rl-mini td:last-child {
+  font-weight: 400;
+}
+
+.acc-rl-mini {
+  table-layout: fixed;
+}
+
+.acc-rl-mini td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.acc-rl-mini th:first-child {
+  width: 30%;
+}
+
+.acc-rl-mini--books th:first-child {
+  width: 52%;
+}
+
+.acc-rl-mini--books th:last-child {
+  width: 58px;
+}
+
+.acc-rl-mini__ev {
+  white-space: nowrap;
+}
+
+.acc-rl-mini .acc-rl-two small,
+.acc-rl-mini .acc-rl-two a {
+  font-size: 11.5px;
+}
+
+.acc-rl-mini .is-pos {
+  font-weight: 700;
+  color: var(--green-ink);
+}
+
+.acc-rl-mini .is-neg {
+  font-weight: 700;
+  color: var(--red-ink);
+}
+
+.acc-rl-mini a {
+  color: var(--purple-700);
+  text-decoration: none;
+}
+
+.acc-rl-empty {
+  margin: 0;
+  padding: 0 18px 16px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.acc-rl-empty--pad {
+  padding: 0 24px 20px;
+}
+
+.acc-rl-warn,
+.acc-rl-ok {
+  margin: 0 18px 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.acc-rl-warn {
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+}
+
+.acc-rl-ok {
+  background: var(--green-bg);
+  color: var(--green-ink);
+}
+
+.acc-rl-collapse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 1280px) {
+  .acc-rl-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acc-rl-panels > :first-child {
+    grid-column: 1 / -1;
+  }
+  .acc-rl-books {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .acc-tab.acc-ev,
+  .acc-rl-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acc-ev-browser {
+    position: static;
+  }
+  .acc-rl-legs,
+  .acc-rl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* view headers: record actions, then the Acting as switch */
+.acc-rl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+
+
+.acc-rl-mini b,
+.acc-rl-mini td {
+  white-space: normal;
+}
+
+.acc-rl-mini--books th:first-child {
+  width: 46%;
+}
+
+.attr-table.acc-rl-mini {
+  width: calc(100% - 36px);
+  max-width: calc(100% - 36px);
+}
+
+.acc-rl-mini th {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

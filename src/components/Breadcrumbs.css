@@ -1,0 +1,90 @@
+.crumbs {
+  flex: 1;
+  min-width: 0;
+}
+
+.crumbs ol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.crumbs a {
+  border-radius: 4px;
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.crumbs a:hover {
+  color: var(--purple-700);
+}
+
+.crumbs a:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+.crumbs li.is-current {
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.crumbs li.is-current span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumbs__sep {
+  flex-shrink: 0;
+  color: #c4c3cc;
+}
+
+/* small screens: only the last two steps */
+@media (max-width: 640px) {
+  .crumbs li:not(:nth-last-child(-n + 2)) {
+    display: none;
+  }
+}
+
+/* only the current page truncates; earlier steps keep their full width */
+.crumbs li:not(.is-current) {
+  flex-shrink: 0;
+}
+
+.crumbs li.is-current {
+  flex: 0 1 auto;
+}
+
+.crumbs {
+  overflow: hidden;
+}
+
+/* long record names are cut with an ellipsis (full text in the tooltip) */
+.crumbs li > a,
+.crumbs li > span {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.crumbs li:not(.is-current) > a {
+  max-width: 150px;
+}

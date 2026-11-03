@@ -1,0 +1,409 @@
+/* Shared by the country list, form and details pages */
+.country-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.country-page .page-header {
+  align-items: flex-start;
+}
+
+/* trial: the balanced-layout toggle in the header, pressed-looking while the trial layout is on */
+.layout-toggle.is-active {
+  background: var(--purple-50);
+  border-color: var(--purple-200);
+  color: var(--purple-700);
+}
+
+/* trial: the create page's form stretches to the page's own width instead of the usual centered 920px */
+.country-page--wide .form-layout {
+  max-width: none;
+  margin: 0;
+}
+
+/* ...and the Cancel/Submit bar sits at the bottom of the page even when the two columns
+   don't fill the viewport, instead of trailing right under the last field. */
+.country-page--wide .form-layout__card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 200px);
+}
+
+.country-page--wide .form-layout__foot {
+  margin-top: auto;
+}
+
+/* a little breathing room between the two balanced columns */
+.country-page--wide .form-row {
+  gap: 28px;
+}
+
+/* Additional information sits on its own full-width row below the two columns — the one place a
+   divider line belongs, since there's no adjacent .form-section for the usual border-top rule to
+   match. */
+.country-page--wide .form-row + .form-section {
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+}
+
+/* within either balanced column, sections read as one continuous block — no divider lines, and no
+   gap between them beyond the column's own field-row gap. */
+.country-page--wide .form-row .form-section + .form-section {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.country-page--wide .form-row .form-section:has(+ .form-section) {
+  padding-bottom: 0;
+}
+
+/* Messaging (the left column's only section) stretches to match the right column's height —
+   whatever that ends up being — and hands the extra space to the Address Format textarea, its
+   first field, instead of a guessed-at fixed size. The SWIFT preview below it keeps its own
+   natural size and just sits lower on the now-taller card. */
+.country-page--wide .form-row .form-col:first-child > .form-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.country-page--wide .form-row .form-col:first-child > .form-section > .form-section__grid {
+  flex: 1;
+  grid-template-rows: 1fr auto;
+  min-height: 0;
+}
+
+.country-page--wide .form-row .form-col:first-child .form-section__full:first-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.country-page--wide .form-row .form-col:first-child .form-section__full:first-child .field {
+  flex: 1;
+  min-height: 0;
+}
+
+.country-page--wide .form-row .form-col:first-child .field__textarea {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  resize: none;
+}
+
+/* ---------- form ---------- */
+.field-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.address-input {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+}
+
+.token-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.token {
+  padding: 3px 9px;
+  border: 1px solid var(--purple-line, #e4dcf3);
+  border-radius: 999px;
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.token:hover {
+  border-color: var(--purple-200);
+  background: var(--purple-100);
+}
+
+.swift-label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.swift-preview {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--purple-line, #dcd6e8);
+  border-radius: 10px;
+  background: var(--surface-2, #fbfafd);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.swift-preview .is-long {
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+
+.swift-preview .is-empty {
+  color: var(--ink-3);
+}
+
+.country-preview__id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- details ---------- */
+.muted-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+
+/* flag + country name */
+.country-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- Version 1: mini list + details (same pattern as the Account module) ---------- */
+.country-split {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.country-mini {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 100px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.country-mini__search {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.country-mini__search .search-field {
+  width: 100%;
+  height: 32px;
+  font-size: 13px;
+}
+
+.country-mini__list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.country-mini__list::-webkit-scrollbar {
+  display: none;
+}
+
+.country-mini .picker__item {
+  gap: 1px;
+  padding: 7px 14px;
+}
+
+.country-mini .picker__title {
+  font-size: 12.5px;
+}
+
+.country-mini .picker__subtitle {
+  font-size: 11.5px;
+}
+
+.country-mini__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.country-mini__name-text {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.country-mini__none {
+  padding: 16px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.country-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.country-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.country-page .btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.country-page .btn--sm-danger {
+  color: var(--red-ink);
+  border-color: var(--red-line, #f0b4b4);
+}
+
+.country-page .btn--sm-danger:hover {
+  background: var(--red-bg);
+  border-color: var(--red-ink);
+}
+
+/* recycle lives at the very bottom of the view, quietly */
+.country-danger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 40px;
+  padding: 14px 18px;
+  border: 1px dashed var(--red-line, #f0b4b4);
+  border-radius: 12px;
+}
+
+.country-danger div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.country-danger b {
+  font-size: 13.5px;
+}
+
+.country-danger small {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* inline edit on the view page */
+.country-edit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+
+.country-edit .field {
+  gap: 3px;
+}
+
+.country-edit .field__label {
+  font-size: 12px;
+}
+
+.country-edit .field__input:not(textarea) {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.country-edit-extra {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+
+.country-edit-extra h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.country-edit-extra .kv {
+  gap: 8px;
+}
+
+.country-edit-extra .kv__rows {
+  gap: 6px;
+}
+
+.country-edit-extra .kv__input {
+  height: 32px;
+  font-size: 12.5px;
+}
+
+.country-edit-extra .kv__row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
+}
+
+.country-edit-extra .kv__add {
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+.country-main .detail-section:has(.country-edit) {
+  padding: 14px 22px 6px;
+}
+
+.country-main .detail-section:has(.country-edit) .detail-section__head {
+  padding-bottom: 10px;
+}
+
+.country-main .detail-section:has(.country-edit) .detail-section__head h2 {
+  margin: 0;
+  font-size: 14.5px;
+}
+
+.country-main .detail-section:has(.country-edit) .detail-section__content {
+  padding: 12px 0 10px;
+}
+
+@media (max-width: 1100px) {
+  .country-split {
+    grid-template-columns: 1fr;
+  }
+
+  .country-mini {
+    position: static;
+    max-height: 320px;
+  }
+}
+
+@media (max-width: 640px) {
+  .country-edit {
+    grid-template-columns: 1fr;
+  }
+}

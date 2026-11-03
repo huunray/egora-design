@@ -1,0 +1,106 @@
+.filter-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 8px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.filter-select:hover {
+  border-color: var(--line-2, #d4d2dc);
+}
+
+.filter-select:focus-visible,
+.filter-select.is-open {
+  border-color: var(--purple-500);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+.filter-select__label {
+  color: var(--ink-3);
+}
+
+.filter-select__value {
+  max-width: 140px;
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+
+.filter-select__chevron {
+  color: var(--ink-3);
+  transition: transform 0.2s;
+}
+
+.filter-select.is-open .filter-select__chevron {
+  transform: rotate(180deg);
+}
+
+/* a filter that's narrowing results gets a soft tint */
+.filter-select.is-active {
+  border-color: var(--purple-200);
+  background: var(--purple-50);
+}
+
+.filter-select.is-active .filter-select__value {
+  color: var(--purple-700);
+}
+
+.filter-select__list {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  max-height: min(280px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(27, 27, 31, 0.12);
+  animation: menu-in 0.12s ease;
+}
+
+.filter-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-select__option:hover,
+.filter-select__option:focus-visible {
+  background: var(--purple-50);
+  outline: none;
+}
+
+.filter-select__option.is-selected {
+  font-weight: 600;
+  color: var(--purple-700);
+}
+
+.filter-select > svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}

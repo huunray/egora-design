@@ -1,0 +1,85 @@
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-header__title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-header__subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.page-header__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.page-header__title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-header__back {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+button.page-header__back {
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.page-header__back:hover {
+  border-color: var(--purple-200);
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+/* "+" trigger placed right after a view screen's title, to create a new record without leaving it */
+.page-header__title-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* the extra specificity (nested under the combo) beats the base button classes
+   (.icon-btn, .menu__trigger) reliably, regardless of CSS import order */
+.page-header__title-combo .page-header__title-add {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px dashed var(--line);
+  border-radius: 50%;
+  color: var(--purple-600);
+}
+
+.page-header__title-combo .page-header__title-add:hover {
+  border-style: solid;
+  border-color: var(--purple-300, var(--purple-200));
+  background: var(--purple-50);
+}

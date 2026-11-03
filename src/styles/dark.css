@@ -1,0 +1,109 @@
+/*
+ * Dark theme — set by state/theme.js on <html data-theme="dark">.
+ * Deep navy slate: the canvas sits darkest, cards and the sidebar one step up, and the purple accent
+ * turns to a bright lavender with dark text so primary actions stand out. Every colour is a token; the
+ * few component touches underneath are the places a token alone can't carry.
+ *
+ * The generic tokens (--surface-2/3, --line-soft/2, --<hue>-soft/line, --on-accent) are only defined
+ * here: in the light theme each use falls back to the exact colour that spot always had.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --purple-900: #1c1b42;
+  --purple-700: #c3b1f7;
+  --purple-600: #a689ee;
+  --purple-500: #a689ee;
+  --purple-200: #3d4378;
+  --purple-100: #262c54;
+  --purple-50: #1d2443;
+  --on-accent: #161033;
+
+  --ink: #e8ecf3;
+  --ink-2: #bcc5d4;
+  --ink-3: #8794aa;
+  --line: #27344b;
+  --green: #34c77b;
+
+  --bg-canvas: #0d1526;
+  --surface: #131d30;
+  --surface-2: #172337;
+  --surface-3: #1c2a40;
+  --line-soft: #1f2b40;
+  --line-2: #2c3a53;
+
+  --green-bg: #123a29;
+  --green-ink: #4ade80;
+  --blue-bg: #14284a;
+  --blue-ink: #7fb2ff;
+  --amber-bg: #3d2b0e;
+  --amber-ink: #fbbf24;
+  --red-bg: #3b1722;
+  --red-ink: #f87171;
+  --slate-bg: #1f2b3f;
+
+  --purple-soft: #171e38;
+  --purple-line: #353c6c;
+  --amber-soft: #231c10;
+  --amber-line: #4d3a17;
+  --red-soft: #23141f;
+  --red-line: #55232f;
+  --green-soft: #0f2320;
+  --green-line: #1d4a3a;
+  --blue-soft: #0f1c33;
+  --blue-line: #24406f;
+
+  --tenant-ink: #6fcf97;
+  --act-bg: #0f182a;
+}
+
+[data-theme='dark'] ::selection {
+  background: rgba(166, 137, 238, 0.35);
+}
+
+/* frosted top bar in the canvas colour */
+[data-theme='dark'] .topbar {
+  background: rgba(13, 21, 38, 0.82);
+  backdrop-filter: saturate(140%) blur(14px);
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+}
+
+/* primary: bright lavender, dark text */
+[data-theme='dark'] .btn--primary:hover:not(:disabled) {
+  background: #b7a0f3;
+}
+
+[data-theme='dark'] .btn--primary:disabled {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* outline buttons read as a lavender ring with light text */
+[data-theme='dark'] .btn--outline {
+  color: var(--ink);
+}
+
+[data-theme='dark'] .btn--danger {
+  background: #e05252;
+}
+
+[data-theme='dark'] .btn--danger:hover {
+  background: #e86464;
+}
+
+/* popovers lift off the dark with a deeper shadow */
+[data-theme='dark'] .menu__list {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] .modal__card {
+  border: 1px solid var(--line);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='dark'] .drawer__panel {
+  box-shadow: -16px 0 56px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] .drawer--left .drawer__panel {
+  box-shadow: 16px 0 56px rgba(0, 0, 0, 0.45);
+}

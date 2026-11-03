@@ -1,0 +1,126 @@
+.form-layout {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.form-layout__card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.form-layout__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 14px 14px;
+  background: var(--surface-2, #fcfcfd);
+  /* long forms keep Cancel / Submit in reach while scrolling */
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  box-shadow: 0 -8px 20px rgba(60, 36, 100, 0.06);
+}
+
+.form-layout__note {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.form-layout__buttons {
+  display: flex;
+  gap: 10px;
+}
+
+/* Version 2: no outer box — just the cards, in equal-height rows of stacked columns */
+.form-layout__sections--cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.form-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.form-col--full {
+  grid-column: 1 / -1;
+}
+
+.form-col > .form-section--card:last-child,
+.form-col > .cal-pane:last-child {
+  flex: 1;
+}
+
+@media (max-width: 1050px) {
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* three columns: a wide first card, a narrow middle one and a medium last one */
+.form-row--3 {
+  grid-template-columns: minmax(0, 2.2fr) minmax(200px, 0.62fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1150px) {
+  .form-row--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Version 1's compact two-column layout (<FormLayout wide>, switched on by the header's layout toggle):
+   the form uses the page's full width, sections sit in two balanced columns, and Cancel / Submit stay at
+   the bottom of the page. Sections on a row of their own sit full-width below, with a divider. */
+.form-layout--wide {
+  max-width: none;
+  margin: 0;
+}
+
+.form-layout--wide .form-layout__card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 200px);
+}
+
+.form-layout--wide .form-layout__foot {
+  margin-top: auto;
+}
+
+.form-layout--wide .form-row {
+  gap: 28px;
+}
+
+.form-layout--wide .form-row + .form-section,
+.form-layout--wide .form-section + .form-row,
+.form-layout--wide .form-row + .form-row {
+  border-top: 1px solid var(--line);
+}
+
+.form-layout--wide .form-row + .form-section {
+  padding-top: 28px;
+}
+
+/* within a column, sections read as one continuous block — no divider lines */
+.form-layout--wide .form-col .form-section + .form-section {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.form-layout--wide .form-col .form-section:has(+ .form-section) {
+  padding-bottom: 0;
+}

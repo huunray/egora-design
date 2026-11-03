@@ -1,0 +1,466 @@
+/* Shared by the legal entity type + legal entity list, form and details pages */
+.le-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.le-page .page-header {
+  align-items: flex-start;
+}
+
+/* trial: the balanced-layout toggle in the header, pressed-looking while the trial layout is on */
+.layout-toggle.is-active {
+  background: var(--purple-50);
+  border-color: var(--purple-200);
+  color: var(--purple-700);
+}
+
+/* trial: the create/edit page's form stretches to the page's own width instead of the usual
+   centered 920px. Only the simple sections (Identity, Location, Status, Roles, Reference, Audit)
+   sit in two balanced columns — Additional Information and Contact are rich list editors, not a
+   couple of fields, so they always stay full-width below, exactly as in the original layout. */
+.le-page--wide .form-layout {
+  max-width: none;
+  margin: 0;
+}
+
+.le-page--wide .form-layout__card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 200px);
+}
+
+.le-page--wide .form-layout__foot {
+  margin-top: auto;
+}
+
+.le-page--wide .form-row {
+  gap: 28px;
+}
+
+.le-page--wide .form-row .form-section + .form-section {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.le-page--wide .form-row .form-section:has(+ .form-section) {
+  padding-bottom: 0;
+}
+
+/* Reference (the left column's last section) stretches to match the right column's height —
+   whatever that ends up being — and hands the extra space to the Comment textarea, its last
+   field, instead of a guessed-at fixed size. */
+.le-page--wide .form-row .form-col:first-child > .form-section:last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.le-page--wide .form-row .form-col:first-child > .form-section:last-child > .form-section__grid {
+  flex: 1;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+}
+
+.le-page--wide .form-row .form-col:first-child > .form-section:last-child .form-section__full {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.le-page--wide .form-row .form-col:first-child > .form-section:last-child .form-section__full .field {
+  flex: 1;
+  min-height: 0;
+}
+
+.le-page--wide .form-row .form-col:first-child > .form-section:last-child .field__textarea {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  resize: none;
+}
+
+.le-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.le-roles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.role-chip--purple { background: var(--purple-100); color: var(--purple-700); }
+.role-chip--blue { background: var(--blue-bg); color: var(--blue-ink); }
+.role-chip--green { background: var(--green-bg); color: var(--green-ink); }
+.role-chip--amber { background: var(--amber-bg); color: var(--amber-ink); }
+.role-chip--red { background: var(--red-bg); color: var(--red-ink); }
+.role-chip--slate { background: var(--slate-bg); color: var(--ink-2); }
+
+.role-chip--more {
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+  font-weight: 700;
+}
+
+.le-counter-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.le-counter-hint b {
+  flex-shrink: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- legal entity type side panel ---------- */
+.le-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 24px 24px;
+}
+
+.le-drawer dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 18px;
+  margin: 0;
+}
+
+.le-drawer dt {
+  margin-bottom: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.le-drawer dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.le-drawer__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.le-drawer__note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--amber-ink);
+}
+
+/* ---------- details page ---------- */
+.le-hier {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.le-hier h3 {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.le-tree,
+.le-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.le-tree ul {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px dashed var(--line-2, #d9d5e3);
+}
+
+.le-tree li {
+  padding: 4px 0;
+  font-size: 13.5px;
+}
+
+.le-tree li small {
+  margin-left: 8px;
+  color: var(--ink-3);
+}
+
+.le-tree li.is-current > b {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+.le-tree a {
+  color: var(--purple-700);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.le-tree a:hover {
+  text-decoration: underline;
+}
+
+.le-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.le-id button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.le-id button:hover {
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+.src {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--slate-bg);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.src--inherited {
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+/* ---------- sub-table form pop-up ---------- */
+.le-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  text-align: left;
+}
+
+.le-modal-grid--single {
+  grid-template-columns: 1fr;
+}
+
+.le-modal-grid .is-wide {
+  grid-column: 1 / -1;
+}
+
+.lei-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2, #f8f8fa);
+  list-style: none;
+  font-size: 13px;
+}
+
+.lei-checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lei-checks .is-ok {
+  color: var(--green-ink);
+}
+
+.lei-checks .is-bad {
+  color: var(--red-ink);
+}
+
+.lei-checks .is-warn {
+  color: var(--amber-ink);
+}
+
+.lei {
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.lei-renewal {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.lei-renewal small {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.lei-renewal .is-bad {
+  color: var(--red-ink);
+}
+
+.lei-renewal .is-warn {
+  color: var(--amber-ink);
+}
+
+/* ---------- delete blocked: where it's used ---------- */
+.le-refs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  list-style: none;
+  text-align: left;
+}
+
+.le-refs li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-size: 13.5px;
+}
+
+.le-refs li + li {
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+
+@media (max-width: 700px) {
+  .le-modal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.src-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* Additional Information / Contact */
+.le-textlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--purple-700);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.le-textlink:hover {
+  text-decoration: underline;
+}
+
+.ai-type-form {
+  display: grid;
+  gap: 16px;
+}
+
+.le-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: -4px;
+}
+
+/* compact inline "create" form that takes the place of a section's table (Contact, Additional Information) */
+.le-inline-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 14px;
+  padding: 4px 24px 22px;
+}
+
+.le-inline-form .span-2 {
+  grid-column: span 2;
+}
+
+.le-inline-form__actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .le-inline-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .le-inline-form {
+    grid-template-columns: 1fr;
+  }
+
+  .le-inline-form .span-2 {
+    grid-column: auto;
+  }
+}
+
+/* legal entity has a lot of fields — three per row reads better than two (scoped to .le-page so it
+   doesn't affect the other modules that share .country-main / .detail-cols__main) */
+.le-page .country-main .detail-section__fields,
+.le-page .detail-cols__main .detail-section__fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 28px;
+}
+
+.le-page .country-main .detail-section__fields > div:nth-last-child(-n + 3),
+.le-page .detail-cols__main .detail-section__fields > div:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+  .le-page .country-main .detail-section__fields,
+  .le-page .detail-cols__main .detail-section__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .le-page .country-main .detail-section__fields,
+  .le-page .detail-cols__main .detail-section__fields {
+    grid-template-columns: 1fr;
+  }
+}

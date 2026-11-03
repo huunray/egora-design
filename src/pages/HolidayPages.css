@@ -1,0 +1,340 @@
+/* Shared by the holiday calendar list, form and details pages */
+.holiday-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.holiday-page .page-header {
+  align-items: flex-start;
+}
+
+/* trial: the balanced-layout toggle in the header, pressed-looking while the trial layout is on */
+.layout-toggle.is-active {
+  background: var(--purple-50);
+  border-color: var(--purple-200);
+  color: var(--purple-700);
+}
+
+/* trial: the create/edit page's form stretches to the page's own width instead of the usual
+   centered 920px. Only Calendar details and Non-Business Days sit side by side — Generic Dates and
+   Specific Dates are rich list editors, not a couple of fields, so they always stay full-width
+   below, exactly as in the original layout. */
+.holiday-page--wide .form-layout {
+  max-width: none;
+  margin: 0;
+}
+
+.holiday-page--wide .form-row {
+  gap: 28px;
+}
+
+.cal-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- form ---------- */
+.day-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.day-grid .check {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.day-grid .check:has(input:checked) {
+  border-color: var(--purple-200);
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-weight: 500;
+}
+
+.cal-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  grid-template-columns: none;
+}
+
+.cal-pane__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cal-pane__head p {
+  max-width: 560px;
+}
+
+.cal-add {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2, #fcfbfe);
+}
+
+.cal-add--generic {
+  grid-template-columns: 80px 120px minmax(0, 1fr) 96px 96px auto;
+}
+
+.cal-add--specific {
+  grid-template-columns: 190px minmax(0, 1fr) auto auto;
+}
+
+.cal-add__check {
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.cal-error {
+  margin: -6px 0 0;
+}
+
+.cal-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.cal-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+}
+
+.cal-row + .cal-row {
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+
+.cal-row--specific {
+  grid-template-columns: 120px minmax(0, 1fr) 110px 36px;
+}
+
+.cal-row--head {
+  padding: 10px 14px;
+  background: var(--surface-2, #faf9fc);
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cal-inline {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13.5px;
+}
+
+.cal-working {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cal-working input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--purple-600);
+}
+
+.cal-remove {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.cal-remove:hover {
+  background: var(--slate-bg);
+  color: var(--red-ink);
+}
+
+.cal-empty {
+  margin: 0;
+  padding: 24px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.cal-note {
+  margin-top: 4px;
+}
+
+/* "Set Range" popover */
+.cal-pop-anchor {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.cal-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 480px;
+  max-width: calc(100vw - 48px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgba(60, 36, 100, 0.16);
+}
+
+.cal-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-popover__hint {
+  margin: -6px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.cal-popover__form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.cal-popover__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  scrollbar-width: none;
+}
+
+.cal-popover__list::-webkit-scrollbar {
+  display: none;
+}
+
+.cal-gen {
+  display: grid;
+  grid-template-columns: 18px 130px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cal-gen + .cal-gen {
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+
+.cal-gen input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--purple-600);
+}
+
+.cal-gen.is-added {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.cal-gen__date small {
+  margin-left: 4px;
+  color: var(--ink-3);
+}
+
+.cal-popover__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- details ---------- */
+.day-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.day-chip {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+@media (max-width: 1100px) {
+  .cal-add--generic,
+  .cal-add--specific {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* the last section can scroll all the way up under the tabs when its tab is clicked */
+#cal-specific {
+  min-height: calc(100vh - 250px);
+}
+
+/* generic list: date | name | applies | menu */
+.cal-row--generic {
+  grid-template-columns: 110px minmax(0, 1fr) 110px 36px;
+}
+
+.cal-row--specific {
+  grid-template-columns: 120px minmax(0, 1fr) 150px 36px;
+}
+
+.cal-working {
+  gap: 8px;
+}
+
+.cal-working small {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.cal-add__help {
+  margin: -6px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* Set Range: holiday picker spans the row */
+.cal-popover__form--range {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+.cal-popover__wide {
+  grid-column: 1 / -1;
+}

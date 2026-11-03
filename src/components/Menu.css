@@ -1,0 +1,135 @@
+.menu__trigger {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.menu__list {
+  position: fixed;
+  z-index: 100;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(27, 27, 31, 0.12);
+  animation: menu-in 0.12s ease;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu__item svg {
+  color: var(--ink-3);
+}
+
+.menu__item:hover {
+  background: var(--purple-50);
+}
+
+.menu__item--danger,
+.menu__item--danger svg {
+  color: var(--red-ink);
+}
+
+.menu__item--danger:hover {
+  background: var(--red-bg);
+}
+
+.menu__item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.menu__item:disabled:hover {
+  background: none;
+}
+
+.menu__item > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.menu__item-hint {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.menu__item--muted,
+.menu__item--muted svg {
+  color: var(--ink-3);
+}
+
+.menu__item--divider {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* item with a sub-menu: the flyout opens to the left of the list */
+.menu__group {
+  position: relative;
+}
+
+.menu__item--parent .menu__chev {
+  margin-left: -4px;
+}
+
+.menu__flyout {
+  position: absolute;
+  top: -6px;
+  right: 100%;
+  display: none;
+  padding-right: 6px;
+}
+
+.menu__group:hover > .menu__flyout,
+.menu__group:focus-within > .menu__flyout {
+  display: block;
+}
+
+.menu__group:hover > .menu__item--parent {
+  background: var(--purple-50);
+}
+
+.menu__flyout-card {
+  min-width: 170px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(27, 27, 31, 0.12);
+}
+
+.menu__item.is-checked {
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.menu__check {
+  margin-left: auto;
+  color: var(--purple-600);
+}

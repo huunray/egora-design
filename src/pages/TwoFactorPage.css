@@ -1,0 +1,141 @@
+.verify {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* back link on the left, OTP | Authenticator switch on the right */
+.tfa__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: -6px;
+}
+
+.verify__badge {
+  margin-bottom: -10px;
+}
+
+.verify__title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.verify__text {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+.verify__text b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tfa__form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* countdown: time left, red in the last 10 seconds */
+.tfa__timer {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.tfa__timer b {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tfa__timer.is-low b {
+  color: var(--red-ink);
+}
+
+/* number matching: the number to select in the authenticator app, kept small beside its instruction */
+.tfa__match {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tfa__number {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--purple-200);
+  border-radius: 12px;
+  background: var(--purple-50);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--purple-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.tfa__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.tfa__status.is-approved {
+  font-weight: 600;
+  color: var(--green-ink);
+}
+
+.tfa__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--purple-200);
+  border-top-color: var(--purple-600);
+  border-radius: 50%;
+  animation: tfa-spin 0.8s linear infinite;
+}
+
+@keyframes tfa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* the code or request ran out */
+.tfa__expired {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.tfa__expired-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+
+.tfa__expired h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}

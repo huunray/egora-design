@@ -1,0 +1,52 @@
+.attr-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.attr-grid__item {
+  min-width: 0;
+  padding: 10px 12px 11px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+  background: var(--surface-2, #fbfafd);
+}
+
+/* the name stays on one line (full name on hover); the value wraps only between words */
+.attr-grid__item dt {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+.attr-grid__item dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1280px) {
+  .attr-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .attr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .attr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

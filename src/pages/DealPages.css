@@ -1,0 +1,621 @@
+/* Operation › My Deals: list, create / edit / review page and view page */
+.deal-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.deal-page .page-header {
+  align-items: flex-start;
+}
+
+.deal-page .btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.deal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* header: the reference with its queue badge */
+.deal-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-title .badge {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- create page: Deal Setup menu + the form ---------- */
+.deal-form {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.deal-form__main {
+  min-width: 0;
+}
+
+.deal-setup {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.deal-setup h2 {
+  margin: 0;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.deal-setup ul {
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+}
+
+.deal-setup__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.deal-setup__item:hover {
+  background: var(--surface-2);
+}
+
+.deal-setup__item:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--purple-200);
+}
+
+.deal-setup__item.is-current {
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+
+.deal-setup__item.is-current::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--purple-600);
+}
+
+.deal-setup__count {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--slate-bg);
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-setup__count.is-done {
+  background: var(--green-bg);
+  color: var(--green-ink);
+}
+
+.deal-setup__count.is-error {
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+
+.deal-setup__gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.deal-setup__bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3, var(--slate-bg));
+}
+
+.deal-setup__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--purple-600);
+  transition: width 0.25s;
+}
+
+.deal-setup__gauge small {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-attention {
+  font-weight: 500;
+  color: var(--red-ink);
+}
+
+/* the balanced layout: the form card keeps Cancel / Submit at the bottom of the page */
+.deal-form--wide .form-layout__card {
+  min-height: calc(100vh - 220px);
+}
+
+/* Version 2 cards: the balanced columns have no titles, so no empty title bar */
+.deal-form .form-section__toggle:empty {
+  display: none;
+}
+
+/* the approver's bar replaces the form's own footer */
+.deal-page--review .form-layout__foot {
+  display: none;
+}
+
+.deal-page--review .form-layout__card {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  min-height: 0;
+}
+
+.deal-page--review .wf-bar {
+  border: 1px solid var(--line);
+  border-top: 0;
+}
+
+/* Face Value: currency + amount */
+.deal-amount {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 6px;
+}
+
+/* Currency Reporting: the amount beside the rate used */
+.deal-reporting {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.deal-table-empty {
+  padding: 14px 12px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.deal-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.deal-file {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.deal-upload {
+  cursor: pointer;
+}
+
+/* ---------- product picker: three steps side by side ---------- */
+.deal-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.deal-picker__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 440px;
+}
+
+.deal-picker__col + .deal-picker__col {
+  border-left: 1px solid var(--line-soft, #f2f1f5);
+}
+
+/* the first step sits on a soft tint, the way a sidebar does */
+.deal-picker__col--cats {
+  background: var(--surface-2, #fbfafd);
+}
+
+.deal-picker__step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.deal-picker__num {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+.deal-picker__step.is-active {
+  color: var(--purple-700);
+}
+
+.deal-picker__step.is-active .deal-picker__num {
+  border-color: var(--purple-600);
+  background: var(--purple-600);
+  color: var(--on-accent, #fff);
+}
+
+.deal-picker__step.is-done .deal-picker__num {
+  border-color: var(--purple-100);
+  background: var(--purple-100);
+  color: var(--purple-700);
+}
+
+.deal-picker__col ul {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 8px 10px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.deal-picker__col ul::-webkit-scrollbar {
+  display: none;
+}
+
+.deal-picker__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.deal-picker__item:hover {
+  background: var(--purple-50);
+}
+
+.deal-picker__item:focus-visible,
+.deal-picker__sub:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--purple-200);
+}
+
+.deal-picker__item.is-current {
+  background: var(--purple-50);
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
+.deal-picker__item.is-current::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--purple-600);
+}
+
+.deal-picker__name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.deal-picker__name small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.deal-picker__chev {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: transform 0.15s;
+}
+
+.deal-picker__item:hover .deal-picker__chev,
+.deal-picker__item.is-current .deal-picker__chev {
+  color: var(--purple-600);
+  transform: translateX(2px);
+}
+
+/* a quiet icon per category: one colour, purple only on the chosen one */
+.deal-picker__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-soft, #f2f1f5);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-3);
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.deal-picker__item:hover .deal-picker__icon {
+  color: var(--ink-2);
+}
+
+.deal-picker__item.is-current .deal-picker__icon {
+  border-color: var(--purple-200);
+  color: var(--purple-700);
+}
+
+.deal-picker__count {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-picker__item.is-current .deal-picker__count {
+  color: var(--purple-600);
+}
+
+/* sub-products: small cards with their facts */
+.deal-picker__col--subs ul {
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.deal-picker__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--line-soft, #f2f1f5);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.deal-picker__sub:hover {
+  border-color: var(--purple-200);
+  background: var(--purple-50);
+}
+
+.deal-picker__sub.is-current {
+  border-color: var(--purple-600);
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+.deal-picker__sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deal-picker__sub-head b {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.deal-picker__sub small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.deal-picker__ccy {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.deal-picker__empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.deal-picker__empty span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--ink-3);
+}
+
+.deal-picker__empty b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.deal-picker__none {
+  padding: 12px 6px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* the footer reads back what has been chosen */
+.deal-picker__path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--purple-700);
+}
+
+.deal-picker__path > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.deal-picker__path svg {
+  color: var(--ink-3);
+}
+
+/* ---------- read-only summary (review pop-up and the view page) ---------- */
+.deal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal .deal-summary .panel {
+  border: 1px solid var(--line);
+}
+
+.deal-tabs {
+  overflow: hidden;
+}
+
+/* the view page's twelve tabs wrap instead of scrolling out of sight */
+.deal-tabs .tabs {
+  flex-wrap: wrap;
+  padding: 0 12px;
+}
+
+@media (max-width: 1000px) {
+  .deal-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .deal-setup {
+    position: static;
+  }
+
+  .deal-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .deal-picker__col + .deal-picker__col {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* ---------- review before you submit: a step of the deal page ---------- */
+.deal-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.deal-review__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 -8px 20px rgba(60, 36, 100, 0.06);
+}
+
+.deal-review__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.deal-review__note svg {
+  color: var(--purple-600);
+}
+
+.deal-review__actions {
+  display: flex;
+  gap: 10px;
+}

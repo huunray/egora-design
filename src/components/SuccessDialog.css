@@ -1,0 +1,336 @@
+/* Success card shown after a form is saved: a quiet celebration — animated check, one confetti burst, a progress hint */
+.success {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.success__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(27, 27, 31, 0.34);
+  backdrop-filter: blur(3px);
+  animation: success-fade 0.25s ease both;
+}
+
+.success__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(480px, 100%);
+  padding: 48px 40px 32px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 28px 70px rgba(40, 24, 72, 0.28);
+  text-align: center;
+  animation: success-card 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* soft pastel wash behind the badge */
+.success__glow {
+  position: absolute;
+  top: -90px;
+  left: 50%;
+  width: 360px;
+  height: 260px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(143, 211, 176, 0.38), rgba(183, 155, 224, 0.2) 55%, transparent 80%);
+  pointer-events: none;
+}
+
+/* ---------- badge ---------- */
+.success__badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 22px;
+}
+
+.success__disc {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #3fb381, #23885a);
+  box-shadow: 0 10px 24px rgba(35, 136, 90, 0.35);
+  animation: success-pop 0.55s 0.12s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.success__tick {
+  stroke-dasharray: 44;
+  stroke-dashoffset: 44;
+  animation: success-draw 0.38s 0.5s ease-out forwards;
+}
+
+.success__ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(46, 158, 107, 0.45);
+  border-radius: 50%;
+  opacity: 0;
+  animation: success-ring 1.3s ease-out both;
+}
+
+.success__ring--1 {
+  animation-delay: 0.3s;
+}
+
+.success__ring--2 {
+  animation-delay: 0.55s;
+}
+
+.success__bit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  border-radius: 2px;
+  opacity: 0;
+  animation: success-burst 1s 0.42s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+
+.success__bit.is-round {
+  border-radius: 50%;
+}
+
+/* ---------- text ---------- */
+.success__title,
+.success__lead,
+.success__more,
+.success__steps,
+.success__actions {
+  animation: success-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.success__title {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  animation-delay: 0.3s;
+}
+
+.success__lead {
+  margin: 0;
+  max-width: 380px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  animation-delay: 0.36s;
+}
+
+.success__more {
+  margin: 6px 0 0;
+  max-width: 380px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  animation-delay: 0.4s;
+}
+
+/* ---------- progress hint: Submitted → Approval → Live ---------- */
+.success__steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  animation-delay: 0.46s;
+}
+
+.success__steps li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 92px;
+}
+
+.success__steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line-2, #e4e1ec);
+}
+
+.success__steps li.is-done + li::before,
+.success__steps li.is-done + li.is-now::before {
+  background: linear-gradient(90deg, #3fb381, var(--purple-500));
+}
+
+.success__steps li > span {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line-2, #e4e1ec);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.success__steps li.is-done {
+  color: var(--green-ink);
+}
+
+.success__steps li.is-done > span {
+  border-color: #2e9e6b;
+  background: #2e9e6b;
+  color: #fff;
+}
+
+.success__steps li.is-now {
+  color: var(--purple-700);
+}
+
+.success__steps li.is-now > span {
+  border-color: var(--purple-500);
+}
+
+.success__steps li.is-now > span::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--purple-500);
+  animation: success-blink 1.4s ease-in-out infinite;
+}
+
+/* ---------- actions ---------- */
+/* the main action spans the card on top; the others share the row below it, equal width */
+.success__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  margin-top: 28px;
+  animation-delay: 0.52s;
+}
+
+.success__actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 42px;
+}
+
+.success__actions .success__primary {
+  order: -1;
+  flex-basis: 100%;
+}
+
+/* ---------- motion ---------- */
+@keyframes success-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes success-card {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+}
+
+@keyframes success-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes success-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes success-ring {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes success-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 14px)) scale(1) rotate(var(--rot));
+  }
+}
+
+@keyframes success-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes success-blink {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success__scrim,
+  .success__card,
+  .success__disc,
+  .success__title,
+  .success__lead,
+  .success__more,
+  .success__steps,
+  .success__actions {
+    animation: none;
+  }
+
+  .success__tick {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .success__ring,
+  .success__bit,
+  .success__steps li.is-now > span::after {
+    display: none;
+  }
+}
+
+/* the autofocused primary button gets a soft ring, not the browser outline */
+.success__actions .btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100), 0 0 0 1px var(--purple-500);
+}

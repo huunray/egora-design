@@ -1,0 +1,41 @@
+.section-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.section-page > .page-header {
+  align-items: flex-start;
+}
+
+.section-tabs {
+  margin: -6px 0 -2px;
+}
+
+.section-tabs .tabs {
+  padding: 0;
+}
+
+.section-tabs .tabs__tab:first-child {
+  padding-left: 0;
+}
+
+.section-tabs .tabs__tab:first-child.is-active::after {
+  left: 0;
+}
+
+/* second row: the screens inside a section */
+.sub-tabs {
+  margin-top: -10px;
+}
+
+.sub-tabs .tabs {
+  padding: 0 24px;
+}
+
+.sub-tabs .tabs__tab {
+  padding: 9px 10px;
+  font-size: 13px;
+}
