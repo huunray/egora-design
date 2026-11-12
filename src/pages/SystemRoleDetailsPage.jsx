@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, CalendarPlus, History, KeyRound, Layers, ListChecks, MoreHorizontal, Pencil, Plus, Recycle, SearchX, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, BookLock, CalendarPlus, ChevronDown, History, KeyRound, Layers, Pencil, Plus, Recycle, SearchX, Settings2, ShieldCheck, Trash2, Users } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -25,11 +25,15 @@ import { AUTHORITIES_BASE, CAN_MODIFY_AUTHORITIES, ROLES_BASE, USERS_BASE } from
 import { findRoleView, roleStatus, rolesView, savedIdOf, stage, stagedFor, stagedGrantsFor, unstage, useStaged } from '../data/adminStaging.js';
 import { commentError, findRole, roleName, roleNameError, rolesApproval, useSystemRoles } from '../data/systemRoles.js';
 import { approvedAuthorityRows, authorityRecordFor, roleAuthoritiesApproval, useRoleAuthorities } from '../data/roleAuthorities.js';
+import { bookAuthorityApproval, bookAuthorityFor, bookChanges, roleBooks, submitBookAuthority, useBookAuthorities } from '../data/bookAuthorities.js';
+import { allTradingBooks, useTradingBooks } from '../data/tradingBooks.js';
 import { fullName, useUsers, usersWithRole } from '../data/users.js';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
-import useSystemRoleActions, { assignBlock, configureBlock, editBlock, recycleBlock, roleDay, stagedRoleNames } from '../hooks/useSystemRoleActions.jsx';
+import useSystemRoleActions, { booksBlock, configureBlock, editBlock, recycleBlock, roleDay, stagedRoleNames } from '../hooks/useSystemRoleActions.jsx';
+import { BOOKS_BASE } from '../hooks/useBookActions.jsx';
 import { formatDateTime } from '../utils/format.js';
 import RoleAuthorityConfig, { grantSummary } from './SystemRoleAuthorityConfigPage.jsx';
+import RoleBooksConfig, { draftToBooks } from './SystemRoleBooksConfigPage.jsx';
 import SystemRoleFormPage from './SystemRoleFormPage.jsx';
 import '../components/RecordPicker.css';
 import './CountryPages.css';
@@ -38,10 +42,24 @@ import './RolePages.css';
 const RECYCLE_NOTE = 'The role will be recycled: retired and kept for audit, and hidden from the roles list.';
 const authoritiesText = (n) => `${n} ${n === 1 ? 'authority' : 'authorities'}`;
 const cloneGrants = (grants) => grants.map((g) => ({ ...g, privileges: [...g.privileges] }));
+const booksMap = (roleId) => new Map(roleBooks(roleId).map((b) => [b.bookId, b.access]));
+
+// an approval store's own history, without the seeded set-up entries (they repeat the role's own), as timeline items
+const extraActivity = (rec, prefix, label) =>
+  (rec?.activity ?? [])
+    .filter((a) => !String(a.id).startsWith('s'))
+    .map((a) => ({
+      ...toTimelineItems([a], formatDateTime)[0],
+      key: `${prefix}-${a.id}`,
+      title: `${label} — ${a.action.charAt(0).toLowerCase()}${a.action.slice(1)}`,
+      changes: a.changes?.filter((c) => c.from !== c.to),
+      at: a.at,
+    }));
 
 /**
- * System role view page (standard master/detail). Edit and Configure Authorities happen in place on this page
- * (`mode` = 'edit' | 'configure' opens straight into one). Every Save only stages the change.
+ * System role view page (standard master/detail). Edit and Configure ▾ (Authority, Books) happen in place on this
+ * page (`mode` = 'edit' | 'configure' | 'books' opens straight into one). Edit and Configure › Authority only stage
+ * the change; Configure › Books sends it straight for approval.
  */
 export default function SystemRoleDetailsPage({ mode }) {
   const { id } = useParams();
@@ -49,6 +67,8 @@ export default function SystemRoleDetailsPage({ mode }) {
   useStaged();
   useSystemRoles();
   useRoleAuthorities();
+  useBookAuthorities();
+  useTradingBooks();
   useUsers();
   const role = findRoleView(id);
 
@@ -84,10 +104,12 @@ function RoleDetails({ role, mode }) {
 
   const eBlock = editBlock(role);
   const cBlock = configureBlock(role);
+  const bBlock = booksBlock(role);
   const rBlock = recycleBlock(role);
-  const aBlock = assignBlock(role);
 
-  const [view, setView] = useState(() => (mode === 'edit' && !eBlock ? 'edit' : mode === 'configure' && !cBlock ? 'configure' : 'record'));
+  const [view, setView] = useState(() =>
+    mode === 'edit' && !eBlock ? 'edit' : mode === 'configure' && !cBlock ? 'configure' : mode === 'books' && !bBlock ? 'books' : 'record'
+  );
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -97,9 +119,12 @@ function RoleDetails({ role, mode }) {
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
 
-  // configure
+  // configure › authority
   const [baseline, setBaseline] = useState(() => cloneGrants(stagedGrantsFor(role.id)));
   const [draft, setDraft] = useState(baseline);
+
+  // configure › books
+  const [bookDraft, setBookDraft] = useState(() => booksMap(role.id));
 
   const startEdit = () => {
     const v = { name: role.name, comment: role.comment ?? '' };
@@ -115,13 +140,19 @@ function RoleDetails({ role, mode }) {
     setDraft(g);
     setView('configure');
   };
+  const startBooks = () => {
+    setBookDraft(booksMap(role.id));
+    setView('books');
+  };
 
-  const { dialogs, askRecycle, askUsers, askAuthorities, askAssign } = useSystemRoleActions({ includeView: false, onEdit: startEdit, onConfigure: startConfigure });
+  const { dialogs, askRecycle } = useSystemRoleActions({ includeView: false, onEdit: startEdit, onConfigure: startConfigure, onBooks: startBooks });
 
+  const savedBooks = roleBooks(role.id);
   const editDirty = values.name !== startValues.name || values.comment !== startValues.comment;
   const configDirty = grantSummary(baseline, draft).total > 0;
-  const dirty = (view === 'edit' && editDirty) || (view === 'configure' && configDirty);
-  const { leave, dialog: leaveDialog } = useUnsavedChanges(dirty, { title: 'Discard changes?', description: 'Your changes to this role haven’t been staged. Discard them and leave?' });
+  const booksDirty = view === 'books' && bookChanges(savedBooks, draftToBooks(bookDraft)).length > 0;
+  const dirty = (view === 'edit' && editDirty) || (view === 'configure' && configDirty) || booksDirty;
+  const { leave, dialog: leaveDialog } = useUnsavedChanges(dirty, { title: 'Discard changes?', description: 'Your changes to this role haven’t been saved. Discard them and leave?' });
 
   const search = q.trim().toLowerCase();
   const list = rolesView().filter((r) => !search || r.name.toLowerCase().includes(search));
@@ -163,7 +194,7 @@ function RoleDetails({ role, mode }) {
     exitMode();
   };
 
-  /* ---------- configure ---------- */
+  /* ---------- configure › authority ---------- */
   const saveConfigure = () => {
     if (!configDirty) {
       toast('No changes to stage');
@@ -180,28 +211,31 @@ function RoleDetails({ role, mode }) {
     exitMode();
   };
 
+  /* ---------- configure › books (straight for approval, not staged) ---------- */
+  const saveBooks = () => {
+    if (bBlock) return;
+    const n = submitBookAuthority(role.id, draftToBooks(bookDraft));
+    toast(n ? `Book access for “${role.name}” submitted for approval` : 'No changes to submit');
+    exitMode();
+  };
+
   /* ---------- record ---------- */
   const status = roleStatus(role);
   const holders = usersWithRole(role.id);
   const rows = approvedAuthorityRows(role.id);
   const authRec = role.staged ? null : authorityRecordFor(role.id);
+  const bookRec = role.staged ? null : bookAuthorityFor(role.id);
   const stagedRole = role.staged ? null : stagedFor('role', role.id);
   const stagedAuth = stagedFor('roleAuthorities', role.id);
   const saved = role.staged ? null : findRole(role.id);
+  const books = allTradingBooks();
+  const bookRows = savedBooks.map((g) => books.find((b) => b.id === g.bookId)).filter(Boolean);
 
   const activity = [
     ...toTimelineItems(role.activity, formatDateTime).map((t, i) => ({ ...t, at: role.activity[i].at })),
-    // authority changes made after the role was set up (its seeded history repeats the role's own)
-    ...(authRec?.activity ?? [])
-      .filter((a) => !String(a.id).startsWith('s'))
-      .map((a) => ({
-        ...toTimelineItems([a], formatDateTime)[0],
-        key: `auth-${a.id}`,
-        title: `Authorities — ${a.action.charAt(0).toLowerCase()}${a.action.slice(1)}`,
-        // the store records only the count ("4 authorities → 4 authorities"); keep real differences only
-        changes: a.changes?.filter((c) => c.from !== c.to),
-        at: a.at,
-      })),
+    // authority and book changes made after the role was set up
+    ...extraActivity(authRec, 'auth', 'Authorities'),
+    ...extraActivity(bookRec, 'books', 'Trading books'),
   ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
 
   const authorityColumns = [
@@ -220,6 +254,21 @@ function RoleDetails({ role, mode }) {
     { key: 'privileges', header: 'Operational Privileges', wrap: true, render: (r) => r.privileges.join(', ') },
   ];
 
+  const bookColumns = [
+    {
+      key: 'id',
+      header: 'Book ID',
+      sortable: true,
+      render: (b) => (
+        <Link to={`${BOOKS_BASE}/${b.id}`} className="cell-link">
+          <b className="ref">{b.id}</b>
+        </Link>
+      ),
+    },
+    { key: 'name', header: 'Book Name', sortable: true, wrap: true },
+    { key: 'baseCurrency', header: 'Currency', sortable: true },
+  ];
+
   const stagedEditChanges = stagedRole?.action === 'edit' && saved
     ? [
         ['Name', saved.name, role.name],
@@ -228,6 +277,16 @@ function RoleDetails({ role, mode }) {
     : [];
   const authSummary = stagedAuth ? grantSummary(authRec?.grants ?? [], stagedAuth.data.grants) : null;
 
+  // Configure ▾ — Authority and Books, each blocked with its own reason; the whole button when both are blocked
+  const configureAll = cBlock && bBlock ? (cBlock === bBlock ? cBlock : `${cBlock} ${bBlock}`) : null;
+  const configureLabel = (
+    <>
+      <Settings2 size={14} />
+      Configure
+      <ChevronDown size={14} />
+    </>
+  );
+
   const headerActions =
     view === 'record' ? (
       <div className="country-actions">
@@ -235,30 +294,28 @@ function RoleDetails({ role, mode }) {
           <Pencil size={14} />
           Edit
         </Button>
-        <Button block={false} variant="neutral" className="btn--sm" disabled={Boolean(cBlock)} title={cBlock ?? undefined} onClick={startConfigure}>
-          <KeyRound size={14} />
-          Configure Authorities
-        </Button>
-        <Button block={false} variant="neutral" className="btn--sm" disabled={Boolean(aBlock)} title={aBlock ?? undefined} onClick={() => askAssign(role)}>
-          <UserPlus size={14} />
-          Assign
-        </Button>
-        <Menu
-          label={`More actions for ${role.name}`}
-          triggerClassName="page-more"
-          trigger={<MoreHorizontal size={18} />}
-          items={[
-            { label: 'View Users', icon: Users, onClick: () => askUsers(role) },
-            { label: 'Show Authorities', icon: ListChecks, onClick: () => askAuthorities(role) },
-          ]}
-        />
+        {configureAll ? (
+          <Button block={false} variant="neutral" className="btn--sm" disabled title={configureAll}>
+            {configureLabel}
+          </Button>
+        ) : (
+          <Menu
+            label={`Configure ${role.name}`}
+            triggerClassName="btn btn--neutral btn--inline btn--sm role-configure"
+            trigger={configureLabel}
+            items={[
+              { label: 'Authority', icon: KeyRound, disabled: Boolean(cBlock), disabledReason: cBlock, onClick: startConfigure },
+              { label: 'Books', icon: BookLock, disabled: Boolean(bBlock), disabledReason: bBlock, onClick: startBooks },
+            ]}
+          />
+        )}
       </div>
     ) : (
       <div className="country-actions">
         <Button block={false} variant="neutral" className="btn--sm" onClick={cancel}>
           Cancel
         </Button>
-        <Button block={false} className="btn--sm" onClick={view === 'edit' ? saveEdit : saveConfigure}>
+        <Button block={false} className="btn--sm" onClick={view === 'edit' ? saveEdit : view === 'configure' ? saveConfigure : saveBooks}>
           Save
         </Button>
       </div>
@@ -266,6 +323,16 @@ function RoleDetails({ role, mode }) {
 
   // the + shows the Create System Role form in place; back / Cancel return to this role
   if (creating) return <SystemRoleFormPage onCancel={() => setCreating(false)} />;
+
+  const hero = (
+    <RecordHero
+      visual={<ShieldCheck size={26} strokeWidth={1.7} />}
+      tag={role.id}
+      title={role.name}
+      subtitle={role.builtIn ? 'Built-in system role' : 'System role'}
+      status={status}
+    />
+  );
 
   return (
     <div className="country-page role-page">
@@ -318,9 +385,10 @@ function RoleDetails({ role, mode }) {
               {/* banners */}
               {!role.staged && <ApprovalBanner record={role} name={role.name} subject="role" store={rolesApproval} editTo={!eBlock} onEdit={startEdit} deactivateNote={RECYCLE_NOTE} />}
               {authRec && <ApprovalBanner record={authRec} name={`Authorities of ${role.name}`} subject="authority set" label="Authority changes" store={roleAuthoritiesApproval} editTo={!cBlock} onEdit={startConfigure} />}
+              {bookRec && <ApprovalBanner record={bookRec} name={`Trading books of ${role.name}`} subject="book access" label="Book changes" store={bookAuthorityApproval} editTo={!bBlock} onEdit={startBooks} />}
               {role.staged && (
                 <Callout tone="info" icon={Layers} title="Staged — not saved yet">
-                  {role.copyOf ? `A copy of “${roleName(role.copyOf)}”. ` : ''}This new role exists only in your staged changes. Save all to submit it for approval; authorities can be configured once it’s saved.
+                  {role.copyOf ? `A copy of “${roleName(role.copyOf)}”. ` : ''}This new role exists only in your staged changes. Save all to submit it for approval; it can be configured once it’s saved.
                 </Callout>
               )}
               {stagedRole?.action === 'edit' && (
@@ -353,13 +421,7 @@ function RoleDetails({ role, mode }) {
                 </Callout>
               )}
 
-              <RecordHero
-                visual={<ShieldCheck size={26} strokeWidth={1.7} />}
-                tag={role.id}
-                title={role.name}
-                subtitle={role.builtIn ? 'Built-in system role' : 'System role'}
-                status={status}
-              />
+              {hero}
 
               <FactCards
                 facts={[
@@ -380,18 +442,21 @@ function RoleDetails({ role, mode }) {
                 ]}
               />
 
-              <DetailSection title="Authorities">
+              <DetailSection title="Assigned Authorities">
+                <DataTable columns={authorityColumns} rows={rows} rowKey="code" pageSize={10} compact empty={<EmptyState icon={KeyRound} title="No authorities configured" />} />
+              </DetailSection>
+
+              <DetailSection title="Activated Trading Books">
                 <DataTable
-                  columns={authorityColumns}
-                  rows={rows}
-                  rowKey="code"
+                  columns={bookColumns}
+                  rows={bookRows}
                   pageSize={10}
                   compact
-                  empty={<EmptyState icon={KeyRound} title="No authorities configured" description={cBlock ? undefined : 'Use Configure Authorities to give this role access.'} />}
+                  empty={<EmptyState icon={BookLock} title="No trading books" description="Users with only this role can’t see any trading book." />}
                 />
               </DetailSection>
 
-              <DetailSection title="All Users">
+              <DetailSection title="Users">
                 {holders.length ? (
                   <div className="role-users">
                     {holders.map((u) => (
@@ -442,14 +507,32 @@ function RoleDetails({ role, mode }) {
             </DetailSection>
           )}
 
-          {view === 'configure' && <RoleAuthorityConfig grants={draft} baseline={baseline} onChange={setDraft} />}
+          {view === 'configure' && (
+            <>
+              {hero}
+              <RoleAuthorityConfig grants={draft} baseline={baseline} onChange={setDraft} />
+            </>
+          )}
+
+          {view === 'books' && (
+            <>
+              {hero}
+              <RoleBooksConfig draft={bookDraft} saved={savedBooks} onChange={setBookDraft} />
+            </>
+          )}
         </div>
       </div>
 
       <ConfirmDialog
         open={confirmCancel}
         title="Discard changes?"
-        message={view === 'configure' ? 'Your authority changes haven’t been staged. They’ll be thrown away.' : 'Your edits to this role haven’t been staged. They’ll be thrown away.'}
+        message={
+          view === 'configure'
+            ? 'Your authority changes haven’t been staged. They’ll be thrown away.'
+            : view === 'books'
+              ? 'Your book changes haven’t been submitted. They’ll be thrown away.'
+              : 'Your edits to this role haven’t been staged. They’ll be thrown away.'
+        }
         confirmLabel="Discard"
         onCancel={() => setConfirmCancel(false)}
         onConfirm={exitMode}

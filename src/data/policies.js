@@ -1,10 +1,11 @@
 import { createApprovalStore, seedActivity } from './approvalStore.js';
 
 /*
- * Application policies: sign-in, cookie and password settings for the whole of Egora, kept as ONE record.
+ * Security Policy: sign-in, two-factor, cookie and password settings for the whole of Egora, kept as ONE record.
  * Changes are staged, then submitted for approval with Save all; only the approved values (the record's own
  * fields — a pending change waits in `pending.values`) are read by the rest of the app.
- * Enforced here: Max. Inactivity, Max. Failed Logins, Max. Proxy Duration, password rules, IP enforcement, and the
+ * Enforced here: Max. Inactivity, Max. Failed Logins, Max. Proxy Duration, Allow Proxy Users (stored, not on the form),
+ * password rules, IP enforcement, and the
  * sign-in second step (Two-Factor Method, OTP Validity).
  * Stored only (the sign-in service / web server must enforce): Save Login, new-device alert, SID in request,
  * secure cookies, Force SSL, Content Security Policy.
@@ -19,6 +20,7 @@ export const POLICY_DEFAULTS = {
   maxInactivityDays: 90,
   maxFailedLogins: 5,
   maxProxyDays: 30,
+  allowProxyUsers: true, // stored and enforced, but not shown on the Security Policy page
   saveLogin: false,
   alertNewDevice: true,
   allowSidInRequest: false,
@@ -46,6 +48,7 @@ export const POLICY_FIELDS = {
   maxInactivityDays: 'Max. Inactivity (Days)',
   maxFailedLogins: 'Max. Failed Logins (Attempts)',
   maxProxyDays: 'Max. Proxy Duration (Days)',
+  allowProxyUsers: 'Allow Proxy Users',
   saveLogin: 'Save Login',
   alertNewDevice: 'Alert login from new device',
   allowSidInRequest: 'Allow SID in request',
@@ -73,7 +76,7 @@ export const TWO_FACTOR_METHODS = [
   { value: 'number', label: 'Authenticator (number matching)' },
 ];
 
-export const BOOLEAN_POLICIES = ['saveLogin', 'alertNewDevice', 'allowSidInRequest', 'enforceIpByUser', 'secureCookies', 'forceSsl', 'pwEnforceReset'];
+export const BOOLEAN_POLICIES = ['allowProxyUsers', 'saveLogin', 'alertNewDevice', 'allowSidInRequest', 'enforceIpByUser', 'secureCookies', 'forceSsl', 'pwEnforceReset'];
 
 // whole-number settings: [min, max]
 export const POLICY_RANGES = {

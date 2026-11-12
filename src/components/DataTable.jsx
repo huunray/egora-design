@@ -12,7 +12,8 @@ import './DataTable.css';
  * compact: tighter cells for wide tables (many numeric columns). rowClass(row) adds a class to a row.
  * Sorting and pagination are handled here so they work across the whole dataset.
  */
-export default function DataTable({ columns: given, rows, rowKey = 'id', pageSize = 8, initialSort = null, empty, onRowClick, totals, compact = false, rowClass }) {
+// pageSizes: the rows-per-page choices when they differ from the standard ones
+export default function DataTable({ columns: given, rows, rowKey = 'id', pageSize = 8, pageSizes = PAGE_SIZES, initialSort = null, empty, onRowClick, totals, compact = false, rowClass }) {
   const [sort, setSort] = useState(initialSort);
   // the record's own column stays on the left and the row menu on the right while the rest scrolls past
   const columns = useMemo(
@@ -117,8 +118,8 @@ export default function DataTable({ columns: given, rows, rowKey = 'id', pageSiz
         </table>
       </div>
       {/* stays visible once there are more rows than the smallest size, so the size can always be changed back */}
-      {sorted.length > Math.min(size, PAGE_SIZES[0]) && (
-        <Pagination page={page} pageCount={pageCount} pageSize={size} total={sorted.length} onChange={setPage} onPageSizeChange={changeSize} />
+      {sorted.length > Math.min(size, pageSizes[0]) && (
+        <Pagination page={page} pageCount={pageCount} pageSize={size} total={sorted.length} onChange={setPage} onPageSizeChange={changeSize} pageSizes={pageSizes} />
       )}
     </>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Pencil, Power, Trash2, Building2, CalendarClock, CalendarPlus, Coins, Columns2, History, MoreVertical, Plus, Send, SearchX, Wallet } from 'lucide-react';
+import { Pencil, Power, Trash2, Building2, CalendarClock, CalendarPlus, Coins, Columns2, History, MoreVertical, Plus, SearchX, Wallet } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import TableToolbar from '../components/TableToolbar.jsx';
@@ -10,6 +10,7 @@ import ColumnPicker from '../components/ColumnPicker.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import IconButton from '../components/IconButton.jsx';
 import Menu from '../components/Menu.jsx';
 import SearchField from '../components/SearchField.jsx';
@@ -522,6 +523,7 @@ export function AccountFormV1({ id, onCancel }) {
   const [submitted, setSubmitted] = useState(false);
   // lets you compare the original layout against the balanced two-column one — defaults to the original
   const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const saveDraft = useFormDraft(values, setValues);
 
   if (isEdit && !existing) {
     return (
@@ -537,6 +539,7 @@ export function AccountFormV1({ id, onCancel }) {
   const awaiting = existing?.status === 'Pending approval';
   const backTo = isEdit ? `${ACCOUNTS_BASE}/${id}` : ACCOUNTS_BASE;
   const errors = validate(values, existing);
+  const ready = Object.keys(errors).length === 0;
   const errorFor = (f) => ((touched[f] || submitted) && errors[f]) || undefined;
   const set = (f) => (v) => setValues((s) => ({ ...s, [f]: v }));
   const change = (f) => (e) => set(f)(e.target.value);
@@ -639,15 +642,16 @@ export function AccountFormV1({ id, onCancel }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => (onCancel ? onCancel() : navigate(backTo))}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={awaiting}>
-              <Send size={15} />
-              Submit for approval
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            disabled={awaiting}
+            onCancel={() => (onCancel ? onCancel() : navigate(backTo))}
+            onDraft={() => {
+              saveDraft();
+              if (onCancel) onCancel();
+              else navigate(backTo);
+            }}
+          />
         }
       >
         {wide ? (

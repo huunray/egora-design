@@ -1,7 +1,18 @@
+import { NAVIGATION } from '../config/navigation.js';
+import { STATIC_DATA_GROUPS } from '../config/staticData.js';
+
 /*
- * The central, read-only list of authorities a role can be given (51). The Authorities page and a role's
- * Configure Authorities both read this list, so they can't disagree. A role's grants are matched to it by
+ * The central, read-only list of authorities a role can be given. The Authority page and a role's
+ * Configure › Authority both read this list, so they can't disagree. A role's grants are matched to it by
  * `key` (the code), so renaming an authority never loses a grant. No create / edit / delete.
+ *
+ * Built in this order:
+ *   1. the reference list, with its exact codes and spelling;
+ *   2. every other page in the sidebar navigation (`sidebar.<page>`), read from config/navigation.js — a page
+ *      added to the menu (a Business Process page, a Market Risk section, …) appears here automatically.
+ *      A menu entry with its own sub-entries (Products, Settlement, Configuration › Limits) is ONE authority;
+ *      its tabs are not separate authorities;
+ *   3. every Static Data table (`staticdata.<table>`), read from config/staticData.js.
  * TODO(backend): served by an endpoint, with created / updated dates.
  */
 
@@ -14,7 +25,7 @@ const REFERENCE = [
   ['sidebar.generalservice', 'General Service', 'Sidebar', '/configuration/general-service'],
   ['sidebar.workflow', 'Workflow', 'Sidebar', '/configuration/workflows'],
   ['sidebar.deal', 'Deal', 'Sidebar', '/operation/my-deals'],
-  ['sidebar.marketrisk', 'Market Risk', 'Sidebar', '/operation/market-risks'],
+  ['sidebar.marketrisk', 'Market Risk', 'Sidebar', '/market-risk'],
   ['sidebar.dashboard', 'Dashboard', 'Sidebar', '/dashboard'],
   ['sidebar.auxilliaryservice', 'Auxilliary Service', 'Sidebar', '/operation/auxiliary-services'],
   ['sidebar.message', 'Message', 'Sidebar', null],
@@ -37,48 +48,60 @@ const REFERENCE = [
   ['sidebar.integrations', 'Integrations', 'Sidebar', null],
 ];
 
-// every other page in the navigation
-const SIDEBAR_PAGES = [
-  ['sidebar.home', 'Home', '/home'],
-  ['sidebar.roles', 'Roles', '/administration/system-roles'],
-  ['sidebar.users', 'Users', '/administration/users'],
-  ['sidebar.applications', 'Applications', '/administration/applications'],
-  ['sidebar.authorities', 'Authorities', '/administration/authorities'],
-  ['sidebar.bookauthority', 'Book Authority', '/administration/book-authority'],
-  ['sidebar.workflowauthority', 'Workflow Authority', '/administration/workflow-authority'],
-  ['sidebar.policies', 'Policies', '/administration/policies'],
-  ['sidebar.audits', 'Audits', '/administration/manage-audit-trail'],
-  ['sidebar.products', 'Products', '/configuration/products'],
-  ['sidebar.batchoperations', 'Batch Operations', '/batch-operations'],
-  ['sidebar.mydeals', 'My Deals', '/operation/my-deals'],
-  ['sidebar.batchdeals', 'Batch Deals', '/operation/batch-deals'],
-];
+// pages that keep the code they were first given (so existing grants still match)
+const PAGE_CODES = {
+  '/administration/authorities': 'sidebar.authorities',
+  '/administration/policies': 'sidebar.policies',
+};
+// Static Data tables whose card label is too generic to stand alone in this list
+const TABLE_NAMES = { 'change-history': 'Domain Data Audit' };
 
-// every Static Data table
-const STATIC_DATA_TABLES = [
-  ['staticdata.accounts', 'Account Definition', '/static-data/account/accounts'],
-  ['staticdata.countryconfiguration', 'Country Configuration', '/static-data/countries/country-configuration'],
-  ['staticdata.currencydefinition', 'Currency Definition', '/static-data/currency/currency-definition'],
-  ['staticdata.pairs', 'Currency Pair', '/static-data/currency/pairs'],
-  ['staticdata.legalentity', 'Legal Entity', '/static-data/legal-entity/legal-entity'],
-  ['staticdata.additionalinformation', 'Additional Information', '/static-data/legal-entity/additional-information'],
-  ['staticdata.contact', 'Contact', '/static-data/legal-entity/contact'],
-  ['staticdata.tradingbooks', 'Trading Book', '/static-data/trading-books/trading-books'],
-  ['staticdata.domainsvalues', 'Domains & Values', '/static-data/domain-manager/domains-values'],
-  ['staticdata.domainregistry', 'Domain Registry', '/static-data/domain-manager/domain-registry'],
-  ['staticdata.constraints', 'Constraints', '/static-data/domain-manager/constraints'],
-  ['staticdata.importexport', 'Import / Export', '/static-data/domain-manager/import-export'],
-  ['staticdata.changehistory', 'Domain Data Audit', '/static-data/domain-manager/change-history'],
-  ['staticdata.holidaycalendars', 'Holiday Calendar', '/static-data/holiday-calendar/holiday-calendars'],
-];
+const slug = (label) => label.toLowerCase().replace(/[^a-z0-9]/g, '');
+const make = (code, name, module, page, group = null) => ({ code, key: code, name, description: name.toLowerCase(), module, page, group, privileges: PRIVILEGES });
 
-const make = (code, name, module, page) => ({ code, key: code, name, description: name.toLowerCase(), module, page, privileges: PRIVILEGES });
+function build() {
+  const list = REFERENCE.map(([code, name, module, page]) => make(code, name, module, page));
+  const byCode = new Map(list.map((a) => [a.code, a]));
+  const pages = new Set(list.map((a) => a.page).filter(Boolean));
 
-export const AUTHORITIES = [
-  ...REFERENCE.map(([code, name, module, page]) => make(code, name, module, page)),
-  ...SIDEBAR_PAGES.map(([code, name, page]) => make(code, name, 'Sidebar', page)),
-  ...STATIC_DATA_TABLES.map(([code, name, page]) => make(code, name, 'Static Data', page)),
-];
+  const addPage = (label, to, group) => {
+    if (!to || pages.has(to)) return; // already covered by the reference list (Deals, Reports, Analysis)
+    pages.add(to);
+    const code = PAGE_CODES[to] ?? `sidebar.${slug(label)}`;
+    const existing = byCode.get(code);
+    // a reference entry of the same name with no page yet (e.g. Integrations) becomes that page
+    if (existing) {
+      if (!existing.page) Object.assign(existing, { page: to, group });
+      return;
+    }
+    const a = make(code, label, 'Sidebar', to, group);
+    byCode.set(code, a);
+    list.push(a);
+  };
+
+  for (const item of NAVIGATION) {
+    if (item.id === 'static-data') continue; // its tables are listed one by one below
+    if (item.children) item.children.forEach((c) => addPage(c.label, c.to, item.label));
+    else addPage(item.label, item.to, null);
+  }
+
+  for (const g of STATIC_DATA_GROUPS) {
+    for (const t of g.tables) {
+      const code = `staticdata.${t.slug.replace(/-/g, '')}`;
+      if (byCode.has(code)) continue;
+      const a = make(code, TABLE_NAMES[t.slug] ?? t.label, 'Static Data', t.to, 'Static Data');
+      byCode.set(code, a);
+      list.push(a);
+    }
+  }
+  return list;
+}
+
+export const AUTHORITIES = build();
 
 export const findAuthority = (code) => AUTHORITIES.find((a) => a.code === code);
-export const authorityForPage = (path) => AUTHORITIES.find((a) => a.page && path.startsWith(a.page));
+// the authority of the page at `path` (the longest matching page wins, so /configuration/limits/country is Limits, not Configuration)
+export const authorityForPage = (path) =>
+  AUTHORITIES.filter((a) => a.page && (path === a.page || path.startsWith(`${a.page}/`) || path.startsWith(`${a.page}?`))).sort((a, b) => b.page.length - a.page.length)[0];
+// the authorities of one sidebar group, e.g. 'Market Risk' or 'Business Process'
+export const authoritiesInGroup = (group) => AUTHORITIES.filter((a) => a.group === group);

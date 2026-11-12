@@ -11,8 +11,6 @@ import Menu from '../components/Menu.jsx';
 import AdminStagedBar from '../components/AdminStagedBar.jsx';
 import { AUTHORITIES, MODULES } from '../data/authorityRegistry.js';
 import { AUTHORITIES_BASE } from '../data/adminAccess.js';
-import { liveRoles, useSystemRoles } from '../data/systemRoles.js';
-import { approvedAuthorityRows, useRoleAuthorities } from '../data/roleAuthorities.js';
 import './AdminViewPages.css';
 
 const authorityPath = (code) => `${AUTHORITIES_BASE}/${encodeURIComponent(code)}`;
@@ -24,17 +22,6 @@ export default function AuthoritiesListPage() {
   const [query, setQuery] = useState('');
   const [module, setModule] = useState(ALL);
   const [name, setName] = useState(ALL);
-  const [role, setRole] = useState(ALL);
-  const roles = useSystemRoles();
-  const grants = useRoleAuthorities();
-
-  // authority code → names of the live roles that hold it (approved grants)
-  const holders = useMemo(() => {
-    const map = new Map();
-    for (const r of liveRoles()) for (const g of approvedAuthorityRows(r.id)) map.set(g.code, [...(map.get(g.code) ?? []), r.name]);
-    return map;
-  }, [roles, grants]);
-  const roleNames = useMemo(() => liveRoles().map((r) => r.name).sort((a, b) => a.localeCompare(b)), [roles]);
 
   // filtering keeps the registry order, which is the table's default order
   const rows = useMemo(() => {
@@ -43,10 +30,9 @@ export default function AuthoritiesListPage() {
       (a) =>
         (module === ALL || a.module === module) &&
         (name === ALL || a.name === name) &&
-        (role === ALL || holders.get(a.code)?.includes(role)) &&
         (!q || [a.code, a.name, a.description, a.module].some((v) => v.toLowerCase().includes(q)))
     );
-  }, [query, module, name, role, holders]);
+  }, [query, module, name]);
 
   const columns = [
     { key: 'sn', header: 'S/N', width: 56, render: (_a, i) => <span className="muted num">{i + 1}</span> },
@@ -64,22 +50,6 @@ export default function AuthoritiesListPage() {
     { key: 'name', header: 'Name', sortable: true, wrap: true },
     { key: 'description', header: 'Description', sortable: true, wrap: true },
     { key: 'module', header: 'Module', sortable: true },
-    {
-      key: 'roles',
-      header: 'System Roles',
-      sortable: true,
-      sortValue: (a) => holders.get(a.code)?.length ?? 0,
-      render: (a) => {
-        const list = holders.get(a.code) ?? [];
-        if (!list.length) return <span className="muted">None</span>;
-        return (
-          <span className="authz-roles" title={list.join(', ')}>
-            <span className="authz-names">{list.join(', ')}</span>
-            {list.length > 1 && <span className="authz-count">{list.length}</span>}
-          </span>
-        );
-      },
-    },
     {
       key: 'actions',
       header: <span className="sr-only">Actions</span>,
@@ -100,7 +70,7 @@ export default function AuthoritiesListPage() {
 
   return (
     <div className="admin-page">
-      <PageHeader title="Authorities" subtitle="View and manage system authorities across Egora modules." />
+      <PageHeader title="Authority" subtitle="View and manage system authorities across Egora modules." />
       <AdminStagedBar />
       <Panel>
         <TableToolbar
@@ -110,7 +80,6 @@ export default function AuthoritiesListPage() {
           filters={[
             { key: 'module', label: 'Module', allLabel: 'All', value: module, options: MODULES, onChange: setModule },
             { key: 'name', label: 'Authority Name', allLabel: 'All', value: name, options: NAMES, onChange: setName },
-            { key: 'role', label: 'System Role', allLabel: 'All', value: role, options: roleNames, onChange: setRole },
           ]}
         />
         <p className="admin-count">

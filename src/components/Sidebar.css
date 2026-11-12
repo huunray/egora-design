@@ -245,17 +245,32 @@
   z-index: 50;
 }
 
+/* a clear label beside the icon, with a small pointer back to it */
 .nav__tooltip {
   top: 50%;
-  left: calc(100% + 12px);
+  left: calc(100% + 10px);
   transform: translateY(-50%);
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--surface);
-  font-size: 12.5px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--ink, #1b1b1f);
+  color: var(--surface, #fff);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(27, 27, 31, 0.18);
   pointer-events: none;
+}
+.nav__tooltip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  border-radius: 1px;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .nav__flyout {
@@ -290,7 +305,7 @@
 }
 
 .sidebar--collapsed .nav__item:hover > .nav__tooltip,
-.sidebar--collapsed .nav__item:focus-within > .nav__tooltip,
+.sidebar--collapsed .nav__item:has(:focus-visible) > .nav__tooltip,
 .sidebar--collapsed .nav__item:hover > .nav__flyout,
 .sidebar--collapsed .nav__item:focus-within > .nav__flyout {
   display: block;

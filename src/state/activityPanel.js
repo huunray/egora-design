@@ -37,6 +37,22 @@ export function registerActivity() {
   };
 }
 
+// new entries waiting on a feed (a red count on the activity icon), cleared once its panel has been opened
+let badge = 0;
+const seen = new Set();
+export const useActivityBadge = () => useSyncExternalStore(subscribe, () => badge);
+export const isActivitySeen = (path) => seen.has(path);
+export function setActivityBadge(path, count) {
+  const next = path && !seen.has(path) ? count : 0;
+  if (badge === next) return;
+  badge = next;
+  emit();
+}
+export function markActivitySeen(path) {
+  seen.add(path);
+  setActivityBadge(path, 0);
+}
+
 const NONE = [];
 export const useActivityEntries = (path) => useSyncExternalStore(subscribe, () => entries[path] ?? NONE);
 export function addActivityEntry(path, entry) {

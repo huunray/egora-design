@@ -11,22 +11,25 @@ import EmptyState from '../components/EmptyState.jsx';
 import Button from '../components/Button.jsx';
 import Menu from '../components/Menu.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { ACCOUNTING_BOOKS, BUSINESS_ACTIVITIES, bookOwnerName, findAccountingBook, findLedgerBook, useTradingBooks } from '../data/tradingBooks.js';
+import { BUSINESS_ACTIVITIES, FINANCIAL_STANDARDS, bookOwnerName, bookStatus, findCategory, standardShort, useTradingBooks } from '../data/tradingBooks.js';
+import { tradingBookRules, useRules } from '../data/rulesEngine.js';
 import { ddmmyyyy } from '../data/holidayCalendars.js';
 import useBookActions, { BOOKS_BASE, CAN_MAINTAIN_BOOKS, NO_PERMISSION } from '../hooks/useBookActions.jsx';
 import { downloadExcel } from '../utils/csv.js';
 import './TradingBookPages.css';
 
 const day = (iso) => ddmmyyyy(iso.slice(0, 10));
-const bookTypeName = (id) => findAccountingBook(id)?.name ?? id;
+const categoryName = (b) => findCategory(b.accountingCategory)?.label ?? '—';
+const rulesCount = (b) => tradingBookRules(b.id).length;
 
 export default function TradingBooksListPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const books = useTradingBooks();
+  useRules();
   const { itemsFor, dialogs } = useBookActions();
   const [query, setQuery] = useState('');
-  const [bookType, setBookType] = useState(ALL);
+  const [standard, setStandard] = useState(ALL);
   const [activity, setActivity] = useState(ALL);
   const [owner, setOwner] = useState(ALL);
   const [currency, setCurrency] = useState(ALL);
@@ -38,14 +41,14 @@ export default function TradingBooksListPage() {
     const q = query.trim().toLowerCase();
     return books.filter(
       (b) =>
-        (bookType === ALL || b.accountingBook === bookType) &&
+        (standard === ALL || b.financialStandard === standard) &&
         (activity === ALL || b.businessActivity === activity) &&
         (owner === ALL || bookOwnerName(b) === owner) &&
         (currency === ALL || b.baseCurrency === currency) &&
-        (status === ALL || b.status === status) &&
+        (status === ALL || bookStatus(b) === status) &&
         (!q || [b.id, b.name].some((v) => v.toLowerCase().includes(q)))
     );
-  }, [books, query, bookType, activity, owner, currency, status]);
+  }, [books, query, standard, activity, owner, currency, status]);
 
   const exportExcel = () => {
     downloadExcel(
@@ -54,13 +57,15 @@ export default function TradingBooksListPage() {
         { header: 'Book ID', value: (b) => b.id },
         { header: 'Name', value: (b) => b.name },
         { header: 'Business Activity', value: (b) => b.businessActivity },
-        { header: 'Book Type', value: (b) => bookTypeName(b.accountingBook) },
-        { header: 'Accounting Book', value: (b) => findLedgerBook(b.ledgerBookId)?.name ?? '' },
+        { header: 'Financial Standard', value: (b) => standardShort(b.financialStandard) },
+        { header: 'Category', value: categoryName },
+        { header: 'Products', value: (b) => (b.products ?? []).join(', ') },
+        { header: 'Posting Rules', value: rulesCount },
         { header: 'Legal Entity', value: bookOwnerName },
         { header: 'Base Currency', value: (b) => b.baseCurrency },
         { header: 'Time Zone', value: (b) => b.timeZone },
-        { header: 'EOD', value: (b) => b.eod },
-        { header: 'Status', value: (b) => b.status },
+        { header: 'Trading Cut-off', value: (b) => b.eod },
+        { header: 'Status', value: bookStatus },
         { header: 'Created By', value: (b) => b.createdBy },
         { header: 'Created Date', value: (b) => day(b.createdAt) },
         { header: 'Last Updated', value: (b) => day(b.updatedAt) },
@@ -84,11 +89,21 @@ export default function TradingBooksListPage() {
     },
     { key: 'name', header: 'Name', sortable: true, wrap: true },
     { key: 'businessActivity', header: 'Business Activity', sortable: true },
-    { key: 'accountingBook', header: 'Book Type', sortable: true, sortValue: (b) => bookTypeName(b.accountingBook), render: (b) => bookTypeName(b.accountingBook) },
+    {
+      key: 'accounting',
+      header: 'Standard · Category',
+      sortable: true,
+      sortValue: (b) => `${b.financialStandard} ${categoryName(b)}`,
+      render: (b) => (
+        <span className="tb-std">
+          <b>{standardShort(b.financialStandard)}</b> · {categoryName(b)}
+        </span>
+      ),
+    },
     { key: 'legalEntityId', header: 'Legal Entity', sortable: true, sortValue: bookOwnerName, render: bookOwnerName },
     { key: 'baseCurrency', header: 'Base Ccy', sortable: true, render: (b) => <span className="code-link">{b.baseCurrency}</span> },
-    { key: 'createdAt', header: 'Created Date', sortable: true, render: (b) => day(b.createdAt) },
-    { key: 'status', header: 'Status', sortable: true, render: (b) => <StatusPill status={b.status} /> },
+    { key: 'rules', header: 'Rules', sortable: true, align: 'right', sortValue: rulesCount, render: (b) => <span className="num">{rulesCount(b)}</span> },
+    { key: 'status', header: 'Status', sortable: true, sortValue: bookStatus, render: (b) => <StatusPill status={bookStatus(b)} /> },
     {
       key: 'actions',
       header: <span className="sr-only">Actions</span>,
@@ -106,7 +121,7 @@ export default function TradingBooksListPage() {
     <div className="tb-page">
       <PageHeader
         title="Trading Books"
-        subtitle="Configured Trading Books — create, view, update and deactivate the books that own every deal."
+        subtitle="Every deal is booked into one trading book, and every trading book reports to one accounting book."
         actions={
           CAN_MAINTAIN_BOOKS ? (
             <Button block={false} onClick={() => navigate(`${BOOKS_BASE}/new`)}>
@@ -126,11 +141,11 @@ export default function TradingBooksListPage() {
           onSearch={setQuery}
           searchPlaceholder="Search by book ID or name…"
           filters={[
+            { key: 'standard', label: 'Financial Standard', allLabel: 'All', value: standard, options: FINANCIAL_STANDARDS.map((s) => ({ value: s.value, label: s.short })), onChange: setStandard },
             { key: 'activity', label: 'Business Activity', allLabel: 'All', value: activity, options: BUSINESS_ACTIVITIES, onChange: setActivity },
             { key: 'owner', label: 'Legal Entity', allLabel: 'All', value: owner, options: owners, onChange: setOwner },
             { key: 'currency', label: 'Base Ccy', allLabel: 'All', value: currency, options: currencies, onChange: setCurrency },
-            { key: 'bookType', label: 'Book Type', allLabel: 'All', value: bookType, options: ACCOUNTING_BOOKS.map((a) => ({ value: a.id, label: a.name })), onChange: setBookType },
-            { key: 'status', label: 'Status', allLabel: 'All', value: status, options: ['Active', 'Inactive'], onChange: setStatus },
+            { key: 'status', label: 'Status', allLabel: 'All', value: status, options: ['Active', 'Inactive', 'Pending approval'], onChange: setStatus },
           ]}
           onExport={exportExcel}
         />

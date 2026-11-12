@@ -20,12 +20,13 @@ function pageItems(page, count) {
 
 export const PAGE_SIZES = [10, 20, 30, 50, 100];
 
-export default function Pagination({ page, pageCount, pageSize, total, onChange, onPageSizeChange }) {
+// `pageSizes` replaces the standard rows-per-page choices (e.g. Deals: 8 / 16 / 32)
+export default function Pagination({ page, pageCount, pageSize, total, onChange, onPageSizeChange, pageSizes = PAGE_SIZES }) {
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
   // a table's own default (5, 8…) stays selectable
   const compact = useAppVersion() === 'v1';
-  const sizes = [...new Set([...PAGE_SIZES, pageSize])].sort((a, b) => a - b);
+  const sizes = [...new Set([...pageSizes, pageSize])].sort((a, b) => a - b);
 
   return (
     <div className="pagination">

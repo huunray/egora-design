@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Send } from 'lucide-react';
+import { ArrowLeftRight } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -11,7 +11,7 @@ import SelectField from '../components/SelectField.jsx';
 import TextField from '../components/TextField.jsx';
 import KeyValueEditor from '../components/KeyValueEditor.jsx';
 import Callout from '../components/Callout.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import { activeCurrencies, findCurrency } from '../data/currencies.js';
@@ -57,6 +57,7 @@ export function PairForm({ id, onCancel }) {
   const [values, setValues] = useState(() => (existing ? pick(existing) : { ...EMPTY, base: prefill }));
   const [submitted, setSubmitted] = useState(false);
   const { wide, toggle } = useWideLayout();
+  const saveDraft = useFormDraft(values, setValues);
 
   const backTo = isEdit ? `${PAIRS_BASE}/${id}` : fromCurrency ? `${CURRENCY_BASE}/${fromCurrency.id}` : PAIRS_BASE;
 
@@ -91,6 +92,7 @@ export function PairForm({ id, onCancel }) {
   if (values.amountToleranceRoundDown === '') errors.amountToleranceRoundDown = 'Enter the round-down tolerance.';
   if (values.attributes.some((a) => !a.key.trim() && a.value.trim())) errors.attributes = 'Give every attribute a name.';
   const errorFor = (f) => (submitted && errors[f]) || undefined;
+  const ready = Object.keys(errors).length === 0;
 
   const options = activeCurrencies().map((c) => ({ value: c.code, label: `${c.code} — ${c.name}` }));
   const swap = () => set({ base: values.quote, quote: values.base });
@@ -148,15 +150,16 @@ export function PairForm({ id, onCancel }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => (onCancel ? onCancel() : navigate(backTo))}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={awaitingApproval}>
-              <Send size={15} />
-              Submit for approval
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            disabled={awaitingApproval}
+            onCancel={() => (onCancel ? onCancel() : navigate(backTo))}
+            onDraft={() => {
+              saveDraft();
+              if (onCancel) onCancel();
+              else navigate(backTo);
+            }}
+          />
         }
       >
         <FormSection row={1} col={1} title="Currency pair" description="1 unit of the base currency is priced in the quote currency.">

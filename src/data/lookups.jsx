@@ -202,9 +202,9 @@ export const LOOKUPS = {
     columns: [
       { key: 'id', header: 'Book ID', render: (b) => <b>{b.id}</b> },
       { key: 'name', header: 'Name' },
-      { key: 'productCategory', header: 'Product category' },
+      { key: 'businessActivity', header: 'Business Activity' },
     ],
-    filters: [{ key: 'category', label: 'Product category', get: (b) => b.productCategory }],
+    filters: [{ key: 'activity', label: 'Business Activity', get: (b) => b.businessActivity }],
   },
   tradingBook: {
     title: 'Select Trading Book',
@@ -218,7 +218,7 @@ export const LOOKUPS = {
     columns: [
       { key: 'id', header: 'Book ID', render: (b) => <b>{b.id}</b> },
       { key: 'name', header: 'Name' },
-      { key: 'productCategory', header: 'Product category' },
+      { key: 'businessActivity', header: 'Business Activity' },
       { key: 'baseCurrency', header: 'Base Currency' },
     ],
     filters: [{ key: 'ccy', label: 'Base Currency', get: (b) => b.baseCurrency }],
@@ -396,7 +396,7 @@ Object.assign(LOOKUPS, {
 
 export { hasRole };
 
-/* ---------- Operation › My Deals ---------- */
+/* ---------- Operation › All Deals ---------- */
 
 Object.assign(LOOKUPS, {
   // individuals, banks and corporate organizations that are Enabled (config/dealProducts.js)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Lock, SearchX } from 'lucide-react';
+import { Link2, Lock, SearchX, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
@@ -9,13 +9,19 @@ import FormSection from '../components/FormSection.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
-import LookupField from '../components/LookupField.jsx';
 import Callout from '../components/Callout.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import LookupField from '../components/LookupField.jsx';
+import IconButton from '../components/IconButton.jsx';
+import RuleAttachModal from '../components/RuleAttachModal.jsx';
 import { useToast } from '../components/Toast.jsx';
+import { findRule, readsOf, shownVersion, useRules } from '../data/rulesEngine.js';
+import { attachRuleToBook } from '../data/bookRules.js';
+import { allTradingBooks } from '../data/tradingBooks.js';
 import {
   BOOK_STATUSES,
+  eligibility,
   CLASSIFICATION_INFO,
   CURRENCIES,
   bookHasPostings,
@@ -34,7 +40,88 @@ import {
 import './AccountingPages.css';
 import './AccSetup.css';
 
-const BLANK = { name: '', description: '', classification: '', gaap: '', currency: '', processingOrg: '', status: 'Active' };
+// tradingBooks and rules are only on the New page: linked and attached as the book is created
+const BLANK = { name: '', description: '', classification: '', gaap: '', currency: '', status: 'Active', tradingBooks: [], rules: [] };
+
+// New book › Linked trading books: only books that fit the classification are offered
+function TradingBooksField({ v, set, err }) {
+  const draft = { name: v.name || 'this book', classification: v.classification, gaap: v.gaap, status: 'Active' };
+  return (
+    <div className="form-section__full">
+      <LookupField
+        label="Trading books"
+        lookup="tradingBook"
+        multiple
+        value={v.tradingBooks}
+        onChange={(ids) => set('tradingBooks')(ids)}
+        filter={(t) => !v.classification || !eligibility(draft, t)}
+        placeholder="Select trading books"
+        addLabel="Link"
+        error={err('tradingBooks')}
+      />
+    </div>
+  );
+}
+
+// New book › Attached rules: Account Rules from the Rules Engine, each for an accounting event
+function AttachedRulesField({ v, set }) {
+  useRules();
+  const [open, setOpen] = useState(false);
+  const categories = allTradingBooks().filter((t) => v.tradingBooks.includes(t.id)).map((t) => t.productCategory);
+  const remove = (i) => set('rules')(v.rules.filter((_, j) => j !== i));
+  return (
+    <div className="form-section__full">
+      {v.rules.length > 0 && (
+        <table className="attr-table acc-bk-table book-rules">
+          <thead>
+            <tr>
+              <th>Accounting event</th>
+              <th>Rule</th>
+              <th>Reads</th>
+              <th aria-label="Remove" />
+            </tr>
+          </thead>
+          <tbody>
+            {v.rules.map((a, i) => {
+              const r = findRule(a.code);
+              const d = r && shownVersion(r).data;
+              return (
+                <tr key={`${a.code}-${a.context}`}>
+                  <td>{a.context}</td>
+                  <td>
+                    <b>{a.code}</b>
+                    <small className="acc-bk-sub">{d?.description}</small>
+                  </td>
+                  <td className="book-rules__reads">{d ? readsOf({ conditions: d.conditions }) : '—'}</td>
+                  <td className="acc-bk-cell-end">
+                    <IconButton label={`Remove ${a.code}`} variant="ghost" onClick={() => remove(i)}>
+                      <X size={15} />
+                    </IconButton>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <button type="button" className="rule-link" onClick={() => setOpen(true)}>
+        <Link2 size={14} />
+        Attach rule
+      </button>
+      {open && (
+        <RuleAttachModal
+          productCategories={categories}
+          onClose={() => setOpen(false)}
+          onAttach={({ context, code }) => {
+            if (v.rules.some((a) => a.code === code && a.context === context)) return { ok: false, error: `That rule is already attached for ${context}.` };
+            set('rules')([...v.rules, { context, code }]);
+            return { ok: true };
+          }}
+        />
+      )}
+    </div>
+  );
+}
 
 // The book's fields, shared by New and the view's in-place Edit: { details, classification, status }
 export function bookFields({ v, set, blur, err, book }) {
@@ -49,8 +136,9 @@ export function bookFields({ v, set, blur, err, book }) {
         <div className="form-section__full">
           <TextField label="Description" maxLength={255} value={v.description} onChange={set('description')} onBlur={blur('description')} error={err('description')} placeholder="e.g. Amortized Value (Available For Sale)" />
         </div>
-        <SelectField label="Functional Currency" required value={v.currency} placeholder="Select currency" options={CURRENCIES} onChange={set('currency')} onBlur={blur('currency')} error={err('currency')} />
-        <LookupField label="Processing Organisation" required lookup="processingOrg" value={v.processingOrg} onChange={(x) => (set('processingOrg')(x), blur('processingOrg')())} error={err('processingOrg')} placeholder="Select organisation" />
+        <div className="form-section__full">
+          <SelectField label="Functional Currency" required value={v.currency} placeholder="Select currency" options={CURRENCIES} onChange={set('currency')} onBlur={blur('currency')} error={err('currency')} />
+        </div>
       </>
     ),
     classification: (
@@ -68,7 +156,7 @@ export function bookFields({ v, set, blur, err, book }) {
           />
         </div>
         <div className="form-section__full">
-          <SelectField label="GAAP" required value={v.gaap} placeholder="Select accounting standard" options={gaaps()} onChange={set('gaap')} onBlur={blur('gaap')} error={err('gaap')} />
+          <SelectField label="Financial Standard" required value={v.gaap} placeholder="Select financial standard" options={gaaps()} onChange={set('gaap')} onBlur={blur('gaap')} error={err('gaap')} />
         </div>
         {override && (
           <div className="form-section__full">
@@ -86,7 +174,7 @@ export function bookFields({ v, set, blur, err, book }) {
     ),
   };
 }
-export const formOf = (b) =>({ name: b.name, description: b.description ?? '', classification: b.classification, gaap: b.gaap, currency: b.currency, processingOrg: b.processingOrg ?? '', status: b.status });
+export const formOf = (b) =>({ name: b.name, description: b.description ?? '', classification: b.classification, gaap: b.gaap, currency: b.currency, status: b.status });
 
 // SCR-01 Accounting Book: new, edit, or Save As New (?from=<id>, every field copied but the name)
 export default function AccBookFormPage() {
@@ -124,7 +212,7 @@ function BookForm({ book, from, back }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { wide, toggle } = useWideLayout();
-  const initial = useMemo(() => (book ? formOf(book) : from ? { ...formOf(from), name: '' } : BLANK), [book, from]);
+  const initial = useMemo(() => (book ? formOf(book) : from ? { ...BLANK, ...formOf(from), name: '' } : BLANK), [book, from]);
   const [v, setV] = useState(initial);
   const [touched, setTouched] = useState({});
   const [tried, setTried] = useState(false);
@@ -147,7 +235,10 @@ function BookForm({ book, from, back }) {
       return navigate(bookPath(book.id));
     }
     const newId = createBook(v);
+    // rules picked on this page are attached to the new book straight away
+    const failed = v.rules.map((a) => ({ a, r: attachRuleToBook(newId, a) })).filter((x) => !x.r.ok);
     toast(`Saved successfully · ${newId} sent for approval`);
+    if (failed.length) toast(`Not attached: ${failed.map((x) => `${x.a.code} (${x.r.error})`).join('; ')}`, { tone: 'warning' });
     navigate(bookPath(newId));
   }, [v, book, toast, navigate]);
   const cancel = useCallback(() => (dirty ? setLeaving(true) : navigate(back)), [dirty, navigate, back]);
@@ -200,6 +291,16 @@ function BookForm({ book, from, back }) {
         <FormSection row={1} col={2} title="Status" fold={false}>
           {fields.status}
         </FormSection>
+        {!book && (
+          <FormSection row={2} title="Linked trading books" fold={false}>
+            <TradingBooksField v={v} set={set} err={err} />
+          </FormSection>
+        )}
+        {!book && (
+          <FormSection row={3} title="Attached rules" fold={false}>
+            <AttachedRulesField v={v} set={set} />
+          </FormSection>
+        )}
       </FormLayout>
 
       <ConfirmDialog

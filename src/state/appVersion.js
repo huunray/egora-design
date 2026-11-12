@@ -1,11 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
 /*
- * Which version of the app is showing. Version 1 is the original layout; Version 1.1 is the same layout
- * with less text, tighter spacing and a clearer hierarchy (the landing-page review notes); Version 2 puts the Static Data
- * categories in the sidebar as a dropdown, shows each category's tables as top tabs, and tightens every
- * screen. Switched from the avatar menu → Versions. It lasts for the current page load only: a reload
- * always starts on Version 1.
+ * The app runs on Version 1 only; there is no version switch (the avatar menu's Versions entry was removed).
+ * The Version 1.1 / Version 2 code paths stay behind this store but are never selected.
  */
 export const VERSIONS = [
   { id: 'v1', label: 'Version 1' },

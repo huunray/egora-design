@@ -82,7 +82,7 @@ function PrivilegesModal({ authority, initial, onCancel, onSave }) {
 }
 
 /**
- * Configure Authorities, shown in place on a role's view page (the page owns Save / Cancel in its header).
+ * Configure › Authority, shown in place on a role's view page (the page owns Save / Cancel in its header).
  * Lists every registered authority with an Access switch and its privileges. `grants` is the working copy,
  * `baseline` what it started from (the staged grants, or the approved ones). Grants for codes outside the
  * registry are left untouched; wildcards live elsewhere on the record and are never changed here.
@@ -166,7 +166,7 @@ export default function RoleAuthorityConfig({ grants, baseline, onChange }) {
         </Callout>
       )}
 
-      <Panel title="Configure Authorities">
+      <Panel title="Configure Authority">
         <TableToolbar
           search={query}
           onSearch={setQuery}

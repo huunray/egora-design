@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { todayIso } from '../utils/format.js';
 
 /*
- * EOD Setup (Configuration › EOD Setup): what runs at end of day, in what order, when, and under what
+ * Processing Cycle Setup (Configuration › Processing Cycle Setup): what runs at end of day, in what order, when, and under what
  * safety checks. In-memory mock store; everything resets on reload. Every change writes a configuration
  * history entry, and history entries are never edited or deleted.
  */
@@ -921,7 +921,7 @@ export function saveSchedule(data) {
   });
 }
 
-// removing a schedule leaves the pipeline manual-only (it can still be started from EOD Operations)
+// removing a schedule leaves the pipeline manual-only (it can still be started from Processing Cycle)
 export function removeSchedule(id) {
   const s = state.schedules.find((x) => x.id === id);
   set((st) => ({ schedules: st.schedules.filter((x) => x.id !== id) }));

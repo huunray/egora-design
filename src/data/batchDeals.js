@@ -1,16 +1,26 @@
 import { useSyncExternalStore } from 'react';
-import { BATCH_QUEUES, IN_WORKFLOW, findProduct, findSubProduct, subProductsFor } from '../config/dealProducts.js';
+import { BATCH_QUEUES, IN_WORKFLOW, batchPath, findProduct, findSubProduct, subProductsFor } from '../config/dealProducts.js';
 import { entitiesStore } from './legalEntities.js';
+import { dealsStore } from './deals.js';
 import { CURRENT_USER } from './mockData.js';
 
 /*
- * Operation › Batch Deals: one uploaded file of deals for one product and sub-type, approved through
+ * FOR BUSINESS PROCESS › WORKFLOW HISTORY › BATCHED DEAL (read-only):
+ *   useBatches()          → every batch, newest first (re-renders on change); batchesStore.getAll() outside React
+ *   batchHistoryRow(b)    → one row for the tab: { ref, product, subType, event: 'Batch Deal Approval', originator,
+ *                           deals, startAmount, currency, whereNow (the queue, or 'Finished' when Activated),
+ *                           submittedAt (ISO date and time), status, path (the batch view page) }
+ *   BATCH_STATUSES        → the Status filter: Submitted, Pending, Rejected, Activated
+ *   The same fields on a batch itself: ref, product, subType, uploadedBy (originator), dealCount, batchTotals(b).start,
+ *   queue (null when Activated), submittedAt, status. batchPath(ref) (config/dealProducts.js) opens the view page.
+ *
+ * Batch deals: one uploaded file of deals for one product and sub-type, approved through
  * BATCH_QUEUES (FO Input › BO Authorizer › Internal Control › Management Sign-off).
  * A batch: { id, ref, productId, product, subTypeId, subType, currency, dealCount, dealSeed, fileName,
  *   uploadedBy, submittedAt, status, queue, history: [{ id, action, by, at, note? }] (oldest first) }
  * Status is Submitted / Pending / Rejected while in the workflow (queue set), Activated once the last
- * queue approves it (queue cleared). There is no spreadsheet parser: a batch's deals are generated,
- * deterministically, from its seed.
+ * queue approves it (queue cleared). An uploaded batch keeps the deals read from its file (and edited on the upload page)
+ * in deals; a seeded batch's deals are generated, deterministically, from its seed.
  */
 
 const LAST_QUEUE = BATCH_QUEUES[BATCH_QUEUES.length - 1];
@@ -51,6 +61,7 @@ const dealCache = new Map();
 
 // The deals in a batch: [{ id, ref, counterparty, product, currency, startAmount, balanceAmount, settlementDate, tradeDate }]
 export function dealsOf(batch) {
+  if (batch.deals) return batch.deals;
   const key = `${batch.ref}:${batch.dealSeed}:${batch.dealCount}`;
   if (dealCache.has(key)) return dealCache.get(key);
   const rand = rng(batch.dealSeed);
@@ -79,23 +90,23 @@ const APPROVERS = { 'FO Input': 'Sarah Ojomo', 'BO Authorizer': 'Omotoyosi Iodey
 // [product, sub-product, submitted, deal count, status, queue the batch reached, reason (Pending / Rejected)]
 const SEED_ROWS = [
   ['zcb', 'ntb-91', '2026-10-06T09:14:00', 24, 'Activated'],
-  ['fgn-bond', 'fgn-2029', '2026-10-07T11:02:00', 12, 'Activated'],
-  ['commercial-paper', 'cp-dangote-270', '2026-10-09T10:40:00', 8, 'Activated'],
+  ['bond', 'fgn-2029', '2026-10-07T11:02:00', 12, 'Activated'],
+  ['promissory-note', 'cp-dangote-270', '2026-10-09T10:40:00', 8, 'Activated'],
   ['deposit', 'term-30', '2026-10-12T14:25:00', 31, 'Activated'],
-  ['interbank-call', 'term-overnight', '2026-10-14T08:55:00', 17, 'Activated'],
+  ['lending', 'term-overnight', '2026-10-14T08:55:00', 17, 'Activated'],
   ['zcb', 'ntb-182', '2026-10-16T13:10:00', 22, 'Activated'],
   ['repo', 'cbn-slf', '2026-10-19T09:30:00', 6, 'Activated'],
-  ['mutual-fund', 'fund-money-market', '2026-10-21T15:45:00', 14, 'Activated'],
-  ['equity-buy', 'eq-dangcem', '2026-10-23T10:05:00', 19, 'Activated'],
-  ['fgn-bond', 'fgn-2034', '2026-10-26T12:20:00', 9, 'Activated'],
-  ['sdf', 'cbn-sdf', '2026-10-27T09:48:00', 11, 'Rejected', 'BO Authorizer', 'Settlement dates fall on a public holiday. Correct the file and upload it again.'],
+  ['fund', 'fund-money-market', '2026-10-21T15:45:00', 14, 'Activated'],
+  ['equity', 'eq-ordinary', '2026-10-23T10:05:00', 19, 'Activated'],
+  ['bond', 'fgn-2034', '2026-10-26T12:20:00', 9, 'Activated'],
+  ['deposit', 'cbn-sdf', '2026-10-27T09:48:00', 11, 'Rejected', 'BO Authorizer', 'Settlement dates fall on a public holiday. Correct the file and upload it again.'],
   ['deposit', 'term-90', '2026-10-28T16:12:00', 27, 'Pending', 'Internal Control', 'Waiting for the counterparty limits to be confirmed by Risk.'],
-  ['commercial-paper', 'cp-mtn-180', '2026-10-29T11:36:00', 15, 'Rejected', 'Management Sign-off', 'Exceeds the approved programme size for this issuer.'],
+  ['promissory-note', 'cp-mtn-180', '2026-10-29T11:36:00', 15, 'Rejected', 'Management Sign-off', 'Exceeds the approved programme size for this issuer.'],
   ['zcb', 'ntb-364', '2026-10-30T10:18:00', 36, 'Pending', 'BO Authorizer', 'Two deals are missing the counterparty settlement account.'],
   ['fee', 'fee-brokerage', '2026-10-31T14:02:00', 5, 'Submitted', 'Management Sign-off'],
-  ['interbank-call', 'term-30', '2026-11-02T09:22:00', 13, 'Submitted', 'Internal Control'],
+  ['lending', 'term-30', '2026-11-02T09:22:00', 13, 'Submitted', 'Internal Control'],
   ['zcb', 'ntb-91', '2026-11-02T15:40:00', 40, 'Submitted', 'BO Authorizer'],
-  ['fgn-bond', 'fgn-2029', '2026-11-03T08:47:00', 21, 'Submitted', 'FO Input'],
+  ['bond', 'fgn-2029', '2026-11-03T08:47:00', 21, 'Submitted', 'FO Input'],
 ];
 
 const plusMinutes = (iso, m) => new Date(new Date(iso).getTime() + m * 60e3).toISOString();
@@ -118,7 +129,7 @@ function seedHistory(uploadedBy, submittedAt, status, queue, reason) {
   return out;
 }
 
-const make = ({ ref, productId, subTypeId, dealCount, dealSeed, fileName, uploadedBy, submittedAt, status, queue, history }) => {
+const make = ({ ref, productId, subTypeId, dealCount, dealSeed, deals, fileName, uploadedBy, submittedAt, status, queue, history }) => {
   const product = findProduct(productId);
   const sub = findSubProduct(productId, subTypeId);
   return {
@@ -131,6 +142,7 @@ const make = ({ ref, productId, subTypeId, dealCount, dealSeed, fileName, upload
     currency: sub?.currency ?? 'NGN',
     dealCount,
     dealSeed,
+    ...(deals ? { deals } : {}),
     fileName,
     uploadedBy,
     submittedAt,
@@ -194,23 +206,24 @@ export const nextQueue = (b) => {
 // totals across the batch's deals (all deals in a batch share the sub-type's currency)
 export const batchTotals = (b) => dealsOf(b).reduce((t, d) => ({ start: t.start + d.startAmount, balance: t.balance + d.balanceAmount }), { start: 0, balance: 0 });
 
-// No spreadsheet parser: the deal count (5–40) comes from the file size
-export const dealCountForFile = (size) => 5 + (Math.max(0, Math.floor(size)) % 36);
+// A file the browser can't read (.xlsx): its deal count (5–40) comes from the file size
+const dealCountForFile = (size) => 5 + (Math.max(0, Math.floor(size)) % 36);
 
 export const batchesStore = {
   getAll: () => state,
   get: findBatch,
 
-  // Upload: saved as Submitted in the first queue
-  submit({ productId, subTypeId, file }) {
+  // Upload: saved as Submitted in the first queue, with the deals as checked on the upload page
+  submit({ productId, subTypeId, file, deals }) {
     const ref = nextBatchRef();
     const at = now();
     const batch = make({
       ref,
       productId,
       subTypeId,
-      dealCount: dealCountForFile(file.size),
-      dealSeed: (Number(ref.slice(4)) * 7919 + file.size) >>> 0,
+      dealCount: deals.length,
+      dealSeed: 0,
+      deals: deals.map((d, i) => ({ ...d, id: `${i + 1}-${d.ref}`, product: d.product || findProduct(productId)?.name || '' })),
       fileName: file.name,
       uploadedBy: CURRENT_USER.name,
       submittedAt: at,
@@ -222,16 +235,18 @@ export const batchesStore = {
     return batch;
   },
 
-  // Moves to the next queue; at the last queue the batch is activated and leaves the workflow
+  // Moves to the next queue; at the last queue the batch is activated, leaves the workflow and its deals join
+  // Deals as single, Activated deals (dealsStore.addFromBatch)
   approve(ref) {
     let result = null;
     patch(ref, (b) => {
       const next = nextQueue(b);
       const approved = entry(`Approved at ${b.queue}`, CURRENT_USER.name, now());
-      result = next ? { activated: false, queue: next } : { activated: true, queue: null };
+      result = next ? { activated: false, queue: next } : { activated: true, queue: null, batch: b };
       if (next) return { ...b, status: 'Submitted', queue: next, history: [...b.history, approved] };
       return { ...b, status: 'Activated', queue: null, history: [...b.history, approved, entry('Activated', CURRENT_USER.name, now())] };
     });
+    if (result?.activated) result.added = dealsStore.addFromBatch(result.batch, dealsOf(result.batch));
     return result;
   },
 
@@ -261,6 +276,34 @@ export const batchWorkflowTasks = (batches) =>
     submitted: b.submittedAt,
     status: b.status,
   }));
+
+/* ---------- Business Process › Workflow History › Batched Deal ---------- */
+
+export const BATCH_STATUSES = ['Submitted', 'Pending', 'Rejected', 'Activated'];
+// where the batch is now: its queue, or Finished once Activated
+export const whereNow = (b) => (b.status === 'Activated' ? 'Finished' : (b.queue ?? '—'));
+export const batchHistoryRow = (b) => ({
+  id: b.ref,
+  ref: b.ref,
+  product: b.product,
+  subType: b.subType,
+  event: 'Batch Deal Approval',
+  originator: b.uploadedBy,
+  deals: b.dealCount,
+  startAmount: batchTotals(b).start,
+  currency: b.currency,
+  whereNow: whereNow(b),
+  submittedAt: b.submittedAt,
+  status: b.status,
+  path: batchPath(b.ref),
+});
+
+// Rows for a file the browser can't read (.xlsx): generated from its size, like a seeded batch
+export function sampleDealsForFile({ productId, subTypeId, name, size }) {
+  const sub = findSubProduct(productId, subTypeId);
+  const fake = { ref: name, dealSeed: (size * 7919) >>> 0, dealCount: dealCountForFile(size), productId, product: findProduct(productId)?.name ?? '', currency: sub?.currency ?? 'NGN', submittedAt: now() };
+  return dealsOf(fake);
+}
 
 // sub-types offered on the upload page for a deal type
 export const subTypeOptions = (productId) => subProductsFor(productId).map((s) => ({ value: s.id, label: s.name }));

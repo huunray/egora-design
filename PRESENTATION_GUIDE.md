@@ -1,6 +1,6 @@
 # Egora: Presenter's Guide
 
-Plain-English notes for presenting **Static Data**, **Configuration (Accounting and EOD Setup)**, **EOD Operations** and **Administration**. Each module gives you:
+Plain-English notes for presenting **Static Data**, **Configuration (Accounting and Processing Cycle Setup)**, **Processing Cycle** and **Administration**. Each module gives you:
 
 - what it is in one sentence
 - why the bank needs it
@@ -22,8 +22,8 @@ For that to work, the system first needs to know the bank's "facts of life":
 |---|---|---|
 | **Static Data** | The reference facts every deal depends on: accounts, countries, currencies, calendars, counterparties, books, pick-lists. | The bank's address book and rule book. |
 | **Configuration › Accounting** | How every deal turns into debit and credit entries in the ledger. | The accountant's recipe book. |
-| **Configuration › EOD Setup** | The list of jobs the system runs every night after the desk closes, in what order and when. | The night-shift checklist. |
-| **Operation › EOD Operations** | The control room where you watch tonight's run, fix problems and close the month or year. | The night-shift control room. |
+| **Configuration › Processing Cycle Setup** | The list of jobs the system runs every night after the desk closes, in what order and when. | The night-shift checklist. |
+| **Operation › Processing Cycle** | The control room where you watch tonight's run, fix problems and close the month or year. | The night-shift control room. |
 | **Administration** | Who can sign in, what each person can see and do, and the security rules. | The security desk. |
 
 ### Rules that apply almost everywhere (mention once, then point at them)
@@ -61,7 +61,7 @@ For that to work, the system first needs to know the bank's "facts of life":
 
 - You're signed in as **Pamela Ogochukwu (Administrator)**. Anything Pamela creates shows "You can't approve your own change". That's correct behaviour, so present it as a feature.
 - To **show an approval live**, use the records that were seeded as made by *other people* (cheat sheet in section 6).
-- **Quick-fill on New forms:** press **Tab** on an empty field to fill a sample value. Press Tab twice quickly to fill the whole form.
+- **Quick-fill on New forms:** press **Tab** once, anywhere in the form, and every empty field is filled with a sample value. After that, Tab moves between fields as normal.
 - Reloading the page resets all demo data.
 
 ---
@@ -683,9 +683,6 @@ Every save needs a different person to approve it (code ACC-010).
 - **Functional Currency** \*
   - The currency the book keeps its accounts in. Postings in other currencies are converted into it.
   - Options: USD, EUR, GBP, NGN.
-- **Processing Organisation** \*
-  - The bank entity that owns the book.
-  - *Example:* EGORA, MERISTEM.
 - **Classification** \*
   - How the instruments in this book are measured under IFRS 9. It decides whether market value changes hit profit, equity, or nothing.
   - **AmortizedCost** (HTM / AMC): held to collect cash flows; no market revaluation. *Loans, held-to-maturity bills.*
@@ -748,8 +745,6 @@ A book with postings can't be recycled. You **close** it instead: the system fir
   - **Incremental**: post only the difference (e.g. yesterday's MTM was 100, today 120, post +20).
   - **Reversal**: reverse the old figure and post the new one in full (reverse 100, post 120).
   - **N/A**: not applicable. INVENTORY events must use Incremental or Reversal.
-- **Prompt** \*
-  - When the posting happens: **EOD (batch)**, during the nightly run, or **REAL_TIME**, the moment the trigger fires.
 - **Trigger Events** \*
   - Which system happenings fire this event. At least one is required.
   - Options: trade creation, trade valuation, position valuation, payment, trade termination, settlement, FX revaluation, impairment, maturity.
@@ -861,9 +856,9 @@ Filter by entity, user, action and date. Export to CSV or PDF.
 
 ---
 
-## 3. Configuration › EOD Setup
+## 3. Configuration › Processing Cycle Setup
 
-**One sentence:** EOD Setup defines the night-shift jobs the system runs after the trading day closes: which jobs, in what order, at what time, and with what safety checks.
+**One sentence:** Processing Cycle Setup defines the night-shift jobs the system runs after the trading day closes: which jobs, in what order, at what time, and with what safety checks.
 
 **Why the bank needs it:** every night the bank must:
 
@@ -966,7 +961,7 @@ If it isn't done correctly and on time, the next business day can't open on corr
 
 ### 3.3 Schedules
 
-**What it is:** when each pipeline starts by itself. Each pipeline has at most one schedule. A pipeline with no schedule is "Manual only" and is started from EOD Operations.
+**What it is:** when each pipeline starts by itself. Each pipeline has at most one schedule. A pipeline with no schedule is "Manual only" and is started from Processing Cycle.
 
 **Fields:**
 
@@ -1042,7 +1037,7 @@ A permanent log of every EOD setup change. Records can't be edited.
 
 ---
 
-## 4. Operation › EOD Operations
+## 4. Operation › Processing Cycle
 
 **One sentence:** the control room for tonight's end-of-day run. You start it, watch it live, fix failures without rerunning everything, and later close the month or year.
 
@@ -1360,7 +1355,7 @@ These were made by other people, so you can approve them as Pamela:
 | Domain Data › Audit | Bond.subtype constraint | Length 2–30 → 2–25 |
 | Accounting Books | ACB-015 Deriv_USGAAP | New book |
 | Accounting Rules | BR000124 Bond Amortisation Rule | Rule activation |
-| EOD Setup › Processors | P07 Export Document Validation | New processor |
+| Processing Cycle Setup › Processors | P07 Export Document Validation | New processor |
 | Admin › Roles | SR-0015 Report Viewer | Comment change |
 | Admin › Users | grace.williams | New user |
 | Admin › Book Authority | Trader | Adds Hedging and Structured Products books |

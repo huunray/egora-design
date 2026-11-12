@@ -16,7 +16,7 @@ import StatusPill from './StatusPill.jsx';
 import EmptyState from './EmptyState.jsx';
 import { useToast } from './Toast.jsx';
 import { CHANNELS, PIPELINE_IDS, RUN_HISTORY, SCHEDULE_DEFAULTS, SCHEDULE_NEW, TIMEZONE, removeSchedule, resumeSchedule, scheduleEditPath, scheduleStatus, startLabel, suspendSchedule, useEod } from '../data/eodSetup.js';
-import { formatDay, todayIso } from '../utils/format.js';
+import { formatDay, isoDay, todayIso } from '../utils/format.js';
 
 /* ---------- time helpers (shared with the schedule form page) ---------- */
 
@@ -29,7 +29,7 @@ export const roundUp = (min, step = 15) => Math.ceil(min / step) * step;
 const isoPlus = (days) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return isoDay(d);
 };
 const weekday = (d) => d.getDay() !== 0 && d.getDay() !== 6;
 
@@ -49,7 +49,7 @@ function nextRun(pid) {
   const d = new Date();
   if (pid === 'EOD') {
     while (!weekday(d)) d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0, 10);
+    return isoDay(d);
   }
   const lastBusiness = (y, m) => {
     const x = new Date(y, m + 1, 0);
@@ -178,7 +178,7 @@ export default function EodSchedulesTab() {
   ];
 
   const manualText = (p) =>
-    p.id === 'EOY' ? 'EOY runs manually. Start it from EOD Operations when year-end is ready.' : `${p.id} runs manually until it has a schedule. Start it from EOD Operations.`;
+    p.id === 'EOY' ? 'EOY runs manually. Start it from Processing Cycle when year-end is ready.' : `${p.id} runs manually until it has a schedule. Start it from Processing Cycle.`;
   const addFor = (p) => (
     <Button
       variant="soft"
@@ -320,7 +320,7 @@ export default function EodSchedulesTab() {
       <ConfirmDialog
         open={Boolean(removing)}
         title={removing ? `Remove ${removing.name}?` : ''}
-        message={removing ? `${removing.pipelineId} won't start automatically any more. It can still be started manually from EOD Operations, and you can add a new schedule later.` : ''}
+        message={removing ? `${removing.pipelineId} won't start automatically any more. It can still be started manually from Processing Cycle, and you can add a new schedule later.` : ''}
         confirmLabel="Remove schedule"
         onCancel={() => setRemoving(null)}
         onConfirm={() => {
@@ -370,7 +370,7 @@ function SuspendModal({ schedule, onClose }) {
       <div className="eod-form">
         <TextField label="Suspend until" type="date" required min={min} max={max} value={until} error={outOfRange ? `Must be within 7 days from today (max ${formatDay(max)}).` : undefined} onChange={(e) => setUntil(e.target.value)} />
         <TextAreaField label="Reason" required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
-        <Callout tone="info">{schedule.pipelineId} won't start automatically. It can still be started manually from EOD Operations.</Callout>
+        <Callout tone="info">{schedule.pipelineId} won't start automatically. It can still be started manually from Processing Cycle.</Callout>
       </div>
     </Modal>
   );

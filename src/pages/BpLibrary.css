@@ -1,0 +1,309 @@
+/* Business Process library pages (queues, rules, integrations, checklist items, AI skills, templates) */
+
+.bp-full {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* list: status with a "change pending" flag */
+.bp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.bp-flag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--amber-bg, #fdf5e6);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--amber-ink, #9a6400);
+}
+
+.bp-late {
+  font-weight: 600;
+  color: var(--red-ink, #b42318);
+}
+
+.bp-endpoint b {
+  margin-right: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--purple-600, #6d3fb0);
+}
+
+.bp-url,
+.bp-page code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--ink-2, #4a4757);
+}
+
+/* test results */
+.bp-test {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bp-test--ok {
+  color: var(--green-ink, #1f7a50);
+}
+
+.bp-test--bad {
+  color: var(--red-ink, #b42318);
+}
+
+.bp-test--none {
+  color: var(--ink-3, #8a8797);
+}
+
+/* editable rows (inputs, outputs, mappings, decision table, tests) */
+.bp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bp-rows__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.bp-rows__table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line, #e4e2ea);
+  background: var(--surface-2, #fafafb);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--ink-3, #8a8797);
+}
+
+.bp-rows__table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+  vertical-align: middle;
+}
+
+.bp-rows__input.field__input {
+  width: 100%;
+  min-width: 90px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+
+.bp-rows__check {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--purple-600, #6d3fb0);
+}
+
+.bp-rows__x {
+  width: 34px;
+  text-align: right;
+}
+
+.bp-rows .kv__add {
+  align-self: flex-start;
+}
+
+.bp-rows.field--error .bp-rows__table {
+  box-shadow: inset 0 0 0 1px var(--red-line, #f0b4b4);
+}
+
+.bp-cond {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(70px, 1fr);
+  gap: 4px;
+}
+
+.bp-tests-run {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.bp-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--purple-line, #e1d4f3);
+  border-radius: 8px;
+  background: var(--purple-soft, #f6f1fc);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--purple-700, #5b3196);
+  cursor: pointer;
+}
+
+.bp-mini-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bp-designer-slot {
+  min-width: 0;
+}
+
+.bp-code,
+textarea.bp-code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2, #fafafb);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink-2, #4a4757);
+}
+
+textarea.bp-code {
+  border: 1px solid var(--line, #e4e2ea);
+}
+
+.bp-prose {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--ink-2, #4a4757);
+}
+
+/* read-only tables on view pages */
+.bp-table-wrap {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.bp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bp-table th {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line, #e4e2ea);
+  background: var(--surface-2, #fafafb);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--ink-3, #8a8797);
+}
+
+.bp-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+  vertical-align: top;
+  color: var(--ink-2, #4a4757);
+}
+
+.bp-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.bp-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3, #8a8797);
+}
+
+.bp-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bp-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--purple-50, #f7f3fd);
+  font-size: 12px;
+  color: var(--purple-700, #5b3196);
+}
+
+/* API test card */
+.bp-testcard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bp-testcard__line,
+.bp-testline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-2, #4a4757);
+}
+
+.bp-testline {
+  margin-top: 10px;
+}
+
+/* transformation rule: compared with the previous version */
+.bp-compare__list {
+  margin: 0 0 12px;
+}
+
+.bp-compare {
+  display: grid;
+  gap: 16px;
+}
+
+.bp-compare h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3, #8a8797);
+}
+
+.bp-compare__live {
+  color: var(--green-ink, #1f7a50);
+}
+
+/* approval dialog */
+.bp-dialog-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+/* in-place edit: sections share the view page's compact grid */
+.bp-edit .toggle-field {
+  align-self: end;
+  min-height: 32px;
+}
+
+
+.bp-edit .field__textarea {
+  padding: 8px 10px;
+  font-size: 12.5px;
+}

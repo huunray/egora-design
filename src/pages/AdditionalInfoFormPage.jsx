@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, Save, SearchX } from 'lucide-react';
+import { Plus, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -11,7 +11,7 @@ import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import LookupField from '../components/LookupField.jsx';
 import AttributeTypeModal from '../components/AttributeTypeModal.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import { ALL, ATTRIBUTE_GROUPS, findAttribute, findAttributeType, formatById, nextAttributeId, processingOrgText, saveAttribute, useAttributeTypes, validateAttribute } from '../data/additionalInfo.js';
@@ -78,6 +78,8 @@ function AttributeForm({ id }) {
     }
   };
 
+  const saveDraft = useFormDraft(values, setValues);
+  const ready = Object.keys(errors).length === 0;
   const { leave, dialog } = useUnsavedChanges(dirty, { onSave: save, saveLabel: 'Save', description: 'You have unsaved changes on this page. Save them, or discard them and leave.' });
 
   if (isEdit && !existing) {
@@ -111,15 +113,14 @@ function AttributeForm({ id }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => leave(backTo)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false}>
-              <Save size={15} />
-              Save
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            onCancel={() => leave(backTo)}
+            onDraft={() => {
+              saveDraft();
+              navigate(backTo);
+            }}
+          />
         }
       >
         <FormSection row={1} col={1} title="Entity Association" description="Specify the legal entity and context to which this information applies.">

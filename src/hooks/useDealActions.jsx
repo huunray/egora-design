@@ -1,41 +1,44 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Copy, Eye, Pencil, Power, Trash2 } from 'lucide-react';
+import { Copy, Eye, Power } from 'lucide-react';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { DEALS_BASE, dealPath, refToSlug } from '../config/dealProducts.js';
-import { deactivateBlock, dealsStore, deleteBlock, editBlock, liquidateBlock } from '../data/deals.js';
+import { amendBlock, deactivateBlock, dealsStore, deleteBlock, duplicateBlock, editBlock, liquidateBlock, reverseBlock } from '../data/deals.js';
 
 export const newDealPath = (query) => `${DEALS_BASE}/new?${new URLSearchParams(query)}`;
 export const editDealPath = (ref, amend = false) => `${dealPath(ref)}/edit${amend ? '?amend=1' : ''}`;
 
 /**
- * Row and page actions for a deal: View Details, Edit Deal, Duplicate Deal, Deactivate, Delete Deal (plus Liquidate
- * through `askLiquidate`). Each is disabled, with the reason, when the deal's status doesn't allow it. Render `dialogs` once.
+ * Row actions for a deal: View Details, Duplicate Deal, Deactivate. Each is disabled, with the reason, when the
+ * deal doesn't allow it. The deal page also asks through `askCancel`, `askLiquidate`, `askReverse` and `askDelete`.
+ * Render `dialogs` once.
  */
 export default function useDealActions({ onDeleted } = {}) {
   const navigate = useNavigate();
   const toast = useToast();
-  const [asking, setAsking] = useState(null); // { kind: 'deactivate' | 'delete' | 'liquidate', deal }
+  const [asking, setAsking] = useState(null); // { kind: 'deactivate' | 'cancel' | 'delete' | 'liquidate' | 'reverse', deal }
   const close = () => setAsking(null);
 
   const itemsFor = (d) => [
     { label: 'View Details', icon: Eye, onClick: () => navigate(dealPath(d.ref)) },
-    { label: 'Edit Deal', icon: Pencil, disabled: Boolean(editBlock(d)), disabledReason: editBlock(d), onClick: () => navigate(editDealPath(d.ref)) },
-    { label: 'Duplicate Deal', icon: Copy, onClick: () => navigate(newDealPath({ duplicate: refToSlug(d.ref) })) },
+    { label: 'Duplicate Deal', icon: Copy, disabled: Boolean(duplicateBlock(d)), disabledReason: duplicateBlock(d), onClick: () => navigate(newDealPath({ duplicate: refToSlug(d.ref) })) },
     { label: 'Deactivate', icon: Power, disabled: Boolean(deactivateBlock(d)), disabledReason: deactivateBlock(d), onClick: () => setAsking({ kind: 'deactivate', deal: d }) },
-    { label: 'Delete Deal', icon: Trash2, danger: true, disabled: Boolean(deleteBlock(d)), disabledReason: deleteBlock(d), onClick: () => setAsking({ kind: 'delete', deal: d }) },
   ];
 
   const confirm = () => {
     const { kind, deal } = asking;
-    if (kind === 'deactivate') {
+    if (kind === 'deactivate' || kind === 'cancel') {
       dealsStore.deactivate(deal.ref);
-      toast(`${deal.ref} deactivated`);
+      toast(`${deal.ref} ${kind === 'cancel' ? 'cancelled' : 'deactivated'}`);
     }
     if (kind === 'liquidate') {
       dealsStore.liquidate(deal.ref);
       toast(`${deal.ref} liquidated`);
+    }
+    if (kind === 'reverse') {
+      dealsStore.reverse(deal.ref);
+      toast(`${deal.ref} reversed`);
     }
     if (kind === 'delete') {
       dealsStore.remove(deal.ref);
@@ -45,10 +48,13 @@ export default function useDealActions({ onDeleted } = {}) {
     close();
   };
 
+  const reverseMessage = asking?.deal?.status === 'Liquidated' ? 'Its last liquidation is reversed and it becomes Activated again.' : 'It will be deactivated as Reversed.';
   const COPY = {
     deactivate: { title: 'Deactivate', message: 'It will be marked Inactive and can no longer be edited.', label: 'Deactivate', tone: 'primary' },
-    liquidate: { title: 'Liquidate', message: 'Its balance will be paid out and it will be marked Liquidated. This can’t be undone.', label: 'Liquidate', tone: 'danger' },
-    delete: { title: 'Delete', message: 'It will be removed from My Deals and the workflow. This can’t be undone.', label: 'Delete Deal', tone: 'danger' },
+    cancel: { title: 'Cancel', message: 'It will be cancelled and marked Inactive. This can’t be undone.', label: 'Cancel Deal', tone: 'danger' },
+    liquidate: { title: 'Liquidate', message: 'Its balance will be liquidated and it will be marked Liquidated. This can’t be undone.', label: 'Liquidate', tone: 'danger' },
+    reverse: { title: 'Reverse', message: `${reverseMessage} This can’t be undone.`, label: 'Reverse Deal', tone: 'danger' },
+    delete: { title: 'Delete', message: 'It will be removed from Deals and the workflow. This can’t be undone.', label: 'Delete Deal', tone: 'danger' },
   };
   const c = asking && COPY[asking.kind];
 
@@ -68,8 +74,10 @@ export default function useDealActions({ onDeleted } = {}) {
     itemsFor,
     dialogs,
     askDeactivate: (deal) => setAsking({ kind: 'deactivate', deal }),
+    askCancel: (deal) => setAsking({ kind: 'cancel', deal }),
     askDelete: (deal) => setAsking({ kind: 'delete', deal }),
     askLiquidate: (deal) => setAsking({ kind: 'liquidate', deal }),
-    blocks: (d) => ({ edit: editBlock(d), deactivate: deactivateBlock(d), delete: deleteBlock(d), liquidate: liquidateBlock(d) }),
+    askReverse: (deal) => setAsking({ kind: 'reverse', deal }),
+    blocks: (d) => ({ edit: editBlock(d), amend: amendBlock(d), duplicate: duplicateBlock(d), deactivate: deactivateBlock(d), delete: deleteBlock(d), liquidate: liquidateBlock(d), reverse: reverseBlock(d) }),
   };
 }

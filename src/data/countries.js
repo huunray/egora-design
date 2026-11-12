@@ -1,5 +1,6 @@
 import { createApprovalStore, isLive, seedActivity } from './approvalStore.js';
 import { CURRENT_USER } from './mockData.js';
+import { todayIso } from '../utils/format.js';
 
 /*
  * Countries (mock data until the API is wired up). Countries are pulled in from the ISO 3166
@@ -138,7 +139,7 @@ export const countriesStore = {
       store.amend(existing.id, (r) => ({ ...r, name: ref.name }), { action: 'Refreshed from ISO 3166', changes: store.diff(existing, { name: ref.name }) });
       return { added: false, refreshed: true };
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     store.insert(
       { iso2: ref.iso2, name: ref.name, timeZone: ref.timeZone, currency: ref.currency, effectiveFrom: today, effectiveTo: '2099-12-31', addressFormat: DEFAULT_ADDRESS_FORMAT, attributes: [{ key: 'Region', value: ref.region }] },
       { usage: { legalEntities: 0, accounts: 0 } },

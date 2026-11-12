@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { BookCopy, Landmark, Layers, Lock, Pencil, Plus, Scale, SearchX, Trash2, Unlink, Wallet } from 'lucide-react';
+import { BookCopy, Landmark, Layers, Link2, Lock, Pencil, Plus, Scale, SearchX, Trash2, Unlink, Wallet } from 'lucide-react';
+import RuleAttachModal from '../components/RuleAttachModal.jsx';
+import { bookAttachments, findRule, latestVersion, readsOf, rulePath, ruleStatus, shownVersion, useRules } from '../data/rulesEngine.js';
+import { attachRuleToBook, detachRuleFromBook } from '../data/bookRules.js';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
@@ -38,7 +41,6 @@ import {
   linkedTradingBooks,
   msg,
   openTradesFor,
-  orgName,
   rejectBook,
   ruleDefinitionPath,
   tabPath,
@@ -66,6 +68,7 @@ export default function AccBookDetailsPage() {
   const toast = useToast();
   const { books, role } = useAccounting();
   useTradingBooks();
+  useRules();
   const admin = canConfigure(role);
   const [q, setQ] = useState('');
   const [dialog, setDialog] = useState(null);
@@ -135,6 +138,7 @@ export default function AccBookDetailsPage() {
     toast('Trading book linked. Its trades now post to this book too.');
   };
   const open = openTradesFor(book.id);
+  const attached = bookAttachments(book.id);
   const editErrors = editing ? validateBook(v, book.id) : {};
   const editErr = (k) => ((touched[k] || tried) && editErrors[k]) || undefined;
   const editFields = editing && bookFields({ v, set: (k) => (e) => setV((s) => ({ ...s, [k]: e?.target ? e.target.value : e })), blur: (k) => () => setTouched((t) => ({ ...t, [k]: true })), err: editErr, book });
@@ -235,7 +239,7 @@ export default function AccBookDetailsPage() {
           <FactCards
             facts={[
               { label: 'Classification', value: book.classification, icon: Layers, tone: 'purple' },
-              { label: 'GAAP', value: book.gaap, icon: Scale, tone: 'blue' },
+              { label: 'Financial Standard', value: book.gaap, icon: Scale, tone: 'blue' },
               { label: 'Functional currency', value: book.currency, icon: Wallet, tone: 'green' },
               { label: 'Postings', value: posted.toLocaleString('en-US'), icon: Landmark, tone: 'amber' },
             ]}
@@ -263,11 +267,10 @@ export default function AccBookDetailsPage() {
               ['Book ID', book.id],
               ['Description', book.description || '—', { wide: true }],
               ['Classification', info ? `${book.classification} (${info.aka})` : book.classification],
-              ['GAAP', book.gaap],
+              ['Financial Standard', book.gaap],
               ['Measurement', info?.measurement ?? '—'],
               ['Gains and losses go to', info?.gains ?? '—'],
               ['Functional Currency', book.currency],
-              ['Processing Organisation', orgName(book.processingOrg)],
               ['Status', <AccStatus key="s" status={book.status} approval={book.approval} />],
               ['Status means', BOOK_STATUS_NOTE[book.status]],
               ['Created', `${dateTime(book.createdAt)} · ${book.createdBy}`],
@@ -331,6 +334,70 @@ export default function AccBookDetailsPage() {
               <div className="acc-bk-link">
                 <LookupField label="Link trading book" lookup="tradingBook" value="" onChange={link} filter={(t) => !links.some((x) => x.id === t.id)} error={linkError || undefined} placeholder="Select a trading book" />
               </div>
+            )}
+          </DetailSection>
+
+          <DetailSection
+            title="Attached rules"
+            actions={
+              admin &&
+              !closed && (
+                <Button block={false} variant="neutral" className="btn--sm" onClick={() => setDialog({ type: 'attach' })}>
+                  <Link2 size={14} />
+                  Attach rule
+                </Button>
+              )
+            }
+          >
+            {attached.length ? (
+              <table className="attr-table acc-bk-table book-rules">
+                <thead>
+                  <tr>
+                    <th>Accounting event</th>
+                    <th>Rule</th>
+                    <th>Reads</th>
+                    <th>Version</th>
+                    <th>Status</th>
+                    {admin && <th aria-label="Actions" />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {attached.map((a) => {
+                    const r = findRule(a.code);
+                    const d = r && shownVersion(r).data;
+                    return (
+                      <tr key={a.id}>
+                        <td>{a.context}</td>
+                        <td>
+                          <Link to={rulePath(a.code)} className="acc-bk-a">
+                            {a.code}
+                          </Link>
+                          <small className="acc-bk-sub">{d?.description ?? 'Recycled'}</small>
+                        </td>
+                        <td className="book-rules__reads">{d ? readsOf({ conditions: d.conditions }) : '—'}</td>
+                        <td>{r ? `v${latestVersion(r).no}` : '—'}</td>
+                        <td>{r ? <StatusPill status={ruleStatus(r)} /> : '—'}</td>
+                        {admin && (
+                          <td className="acc-bk-cell-end">
+                            <IconButton
+                              label={`Detach ${a.code}`}
+                              variant="ghost"
+                              onClick={() => {
+                                const res = detachRuleFromBook(a.id);
+                                toast(res.ok ? `${a.code} detached from ${a.context}.` : res.error, res.ok ? undefined : { tone: 'warning' });
+                              }}
+                            >
+                              <Unlink size={15} />
+                            </IconButton>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ) : (
+              <p className="muted-note">No business rule is attached yet.</p>
             )}
           </DetailSection>
 
@@ -438,6 +505,17 @@ export default function AccBookDetailsPage() {
             <SelectField label="Reason code" required value={dialog.reason} placeholder="Select a reason code" options={CLOSE_REASONS} onChange={(e) => setDialog({ ...dialog, reason: e.target.value })} />
           )}
         </Modal>
+      )}
+      {dialog?.type === 'attach' && (
+        <RuleAttachModal
+          productCategories={links.map((t) => t.productCategory)}
+          onClose={close}
+          onAttach={(a) => {
+            const r = attachRuleToBook(book.id, a);
+            if (r.ok) toast(`${a.code} attached for ${a.context}.`);
+            return r;
+          }}
+        />
       )}
       <ConfirmDialog
         open={dialog?.type === 'delete'}

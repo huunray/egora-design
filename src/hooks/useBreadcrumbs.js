@@ -1,5 +1,7 @@
 import { matchPath, useLocation } from 'react-router-dom';
-import { NAV_ROUTES, accountingSectionAt } from '../config/navigation.js';
+import { NAV_ROUTES, SETTLEMENT_BASE, SETTLEMENT_SECTIONS, accountingSectionAt, settlementSectionAt } from '../config/navigation.js';
+import { SETTLEMENT_ENTITIES } from '../config/settlementEntities.jsx';
+import { useTransfers } from '../data/settlement.js';
 import { STATIC_DATA_GROUPS } from '../config/staticData.js';
 import { useAccounts } from '../data/accounts.js';
 import { useCountries } from '../data/countries.js';
@@ -30,6 +32,11 @@ import { findAuditRow } from '../data/auditTrail.js';
 import { EOD_BASE, PYTHON_NEW, useEod } from '../data/eodSetup.js';
 import { ACC_BASE, eventLabel, useAccounting } from '../data/accounting.js';
 import { BATCHES_BASE, DEALS_BASE, slugToRef } from '../config/dealProducts.js';
+import { DASHBOARDS_BASE, useDashboards } from '../data/dashboards.js';
+import { findTemplate } from '../config/dashboardCards.js';
+import { RULES_BASE, useRules } from '../data/rulesEngine.js';
+import useBpCrumbs from './useBpCrumbs.js';
+import useLimitCrumbs from './useLimitCrumbs.js';
 
 const HOME = { label: 'Home', to: '/home' };
 const STATIC_DATA = { label: 'Static Data', to: '/static-data' };
@@ -73,30 +80,54 @@ export default function useBreadcrumbs() {
   useStaged();
   const eod = useEod();
   const acc = useAccounting();
+  const dashboards = useDashboards();
+  useRules();
+  useTransfers();
+  SETTLEMENT_ENTITIES.forEach((e) => e.use()); // eslint-disable-line react-hooks/rules-of-hooks
+  // Business Process and Configuration › Limits build their own trails below the menu entry
+  const bpTrail = useBpCrumbs();
+  const limitTrail = useLimitCrumbs();
+  if (bpTrail) return bpTrail;
+  if (limitTrail) return limitTrail;
 
-  if (at('/home')) return [{ label: 'Home' }];
+  if (at('/home')) return new URLSearchParams(search).get('tab') === 'dashboard' ? [HOME, { label: 'Dashboard' }] : [{ label: 'Home' }];
 
-  // Operation › My Deals / Batch Deals (› New / Upload / reference), and the approver's Home › Workflow › reference
+  // Operation › Deals (› New / New batch / reference › Edit / Amend), and the approver's Home › Workflow › reference
+  // (the batch view page sits under Business Process: its trail is useBpCrumbs')
   const OPERATION = { label: 'Operation' };
-  const MY_DEALS = { label: 'My Deals', to: DEALS_BASE };
-  const BATCH_DEALS = { label: 'Batch Deals', to: BATCHES_BASE };
-  if (at(`${DEALS_BASE}/new`)) return [HOME, OPERATION, MY_DEALS, { label: 'New' }];
+  const DEALS = { label: 'Deals', to: DEALS_BASE };
+  if (at(`${DEALS_BASE}/new`)) return [HOME, OPERATION, DEALS, { label: 'New' }];
   const dealEdit = at(`${DEALS_BASE}/:ref/edit`);
-  if (dealEdit) return [HOME, OPERATION, MY_DEALS, { label: slugToRef(dealEdit.params.ref), to: `${DEALS_BASE}/${dealEdit.params.ref}` }, { label: search.includes('amend=1') ? 'Amend' : 'Edit' }];
+  if (dealEdit) return [HOME, OPERATION, DEALS, { label: slugToRef(dealEdit.params.ref), to: `${DEALS_BASE}/${dealEdit.params.ref}` }, { label: search.includes('amend=1') ? 'Amend' : 'Edit' }];
   const dealView = at(`${DEALS_BASE}/:ref`);
-  if (dealView) return [HOME, OPERATION, MY_DEALS, { label: slugToRef(dealView.params.ref) }];
-  if (at(`${BATCHES_BASE}/new`)) return [HOME, OPERATION, BATCH_DEALS, { label: 'Upload' }];
-  const batchView = at(`${BATCHES_BASE}/:ref`);
-  if (batchView) return [HOME, OPERATION, BATCH_DEALS, { label: slugToRef(batchView.params.ref) }];
+  if (dealView) return [HOME, OPERATION, DEALS, { label: slugToRef(dealView.params.ref) }];
+  if (at(`${BATCHES_BASE}/new`)) return [HOME, OPERATION, DEALS, { label: 'New batch' }];
   const review = at('/workflow/deals/:ref') ?? at('/workflow/batch-deals/:ref');
   if (review) return [HOME, { label: 'Workflow', to: '/home' }, { label: slugToRef(review.params.ref) }];
 
-  // Configuration › EOD Setup › Python processor editor
-  const EOD_SETUP = [HOME, { label: 'Configuration' }, { label: 'EOD Setup', to: `${EOD_BASE}?tab=processors` }];
+  // Configuration › Rules Engine › New / <rule>
+  const RULES_ENGINE = [HOME, { label: 'Configuration' }, { label: 'Rules Engine', to: RULES_BASE }];
+  if (at(`${RULES_BASE}/new`)) return [...RULES_ENGINE, { label: 'New' }];
+  const ruleView = at(`${RULES_BASE}/:code`);
+  if (ruleView) return [...RULES_ENGINE, { label: decodeURIComponent(ruleView.params.code) }];
+
+  // Configuration › Dashboards › New (› template) / <dashboard>
+  const DASHBOARDS = [HOME, { label: 'Configuration' }, { label: 'Dashboards', to: DASHBOARDS_BASE }];
+  if (at(`${DASHBOARDS_BASE}/new`)) return [...DASHBOARDS, { label: 'New' }];
+  const dashNew = at(`${DASHBOARDS_BASE}/new/:template`);
+  if (dashNew) return [...DASHBOARDS, { label: 'New', to: `${DASHBOARDS_BASE}/new` }, { label: findTemplate(dashNew.params.template)?.name ?? 'Not found' }];
+  const dashView = at(`${DASHBOARDS_BASE}/:id`);
+  if (dashView) {
+    const name = dashboards.find((d) => d.id === dashView.params.id)?.name ?? 'Not found';
+    return search.includes('edit=1') ? [...DASHBOARDS, { label: name, to: `${DASHBOARDS_BASE}/${dashView.params.id}` }, { label: 'Edit' }] : [...DASHBOARDS, { label: name }];
+  }
+
+  // Configuration › Processing Cycle Setup › Python processor editor
+  const EOD_SETUP = [HOME, { label: 'Configuration' }, { label: 'Processing Cycle Setup', to: `${EOD_BASE}?tab=processors` }];
   if (at(PYTHON_NEW)) return [...EOD_SETUP, { label: 'New Python processor' }];
   const pyEdit = at(`${EOD_BASE}/processors/python/:id`);
   if (pyEdit) return [...EOD_SETUP, { label: eod.processors.find((p) => p.id === pyEdit.params.id)?.displayName ?? 'Not found' }];
-  const SCHEDULES = [HOME, { label: 'Configuration' }, { label: 'EOD Setup', to: EOD_BASE }, { label: 'Schedules', to: `${EOD_BASE}?tab=schedules` }];
+  const SCHEDULES = [HOME, { label: 'Configuration' }, { label: 'Processing Cycle Setup', to: EOD_BASE }, { label: 'Schedules', to: `${EOD_BASE}?tab=schedules` }];
   if (at(`${EOD_BASE}/schedules/new`)) return [...SCHEDULES, { label: 'New' }];
   const schedEdit = at(`${EOD_BASE}/schedules/:id/edit`);
   if (schedEdit) return [...SCHEDULES, { label: eod.schedules.find((s) => s.id === schedEdit.params.id)?.name ?? 'Not found' }, { label: 'Edit' }];
@@ -133,11 +164,27 @@ export default function useBreadcrumbs() {
     accTrail('rules', 'rules', 'Accounting Rules', (id) => acc.rules.find((r) => r.id === id)?.name);
   if (accCrumbs) return accCrumbs;
   if (pathname === ACC_BASE) return [...ACC, { label: accountingSectionAt(pathname, search).label }];
-  // Administration records: Home › Administration › Roles › <role> (› Edit / Configure Authorities)
-  const adminTrail = (base, listLabel, name, configureLabel = 'Configure Authorities') => {
+  // Configuration › Settlement › <section> (› <tab>) › <record> / New
+  const SET = [HOME, { label: 'Configuration' }, { label: 'Settlement', to: SETTLEMENT_BASE }];
+  if (pathname === SETTLEMENT_BASE) return [...SET, { label: settlementSectionAt(pathname, search).label }];
+  const trfView = at(`${SETTLEMENT_BASE}/transfers/:id`);
+  if (trfView) return [...SET, { label: 'Transfer Workbench', to: `${SETTLEMENT_BASE}?tab=transfers` }, { label: trfView.params.id }];
+  for (const e of SETTLEMENT_ENTITIES) {
+    const section = SETTLEMENT_SECTIONS.find((s) => s.tab === e.tab);
+    const trail = [...SET, { label: section.label, to: `${SETTLEMENT_BASE}?tab=${e.tab}` }, ...(e.view ? [{ label: e.title, to: e.listPath }] : [])];
+    if (at(`${SETTLEMENT_BASE}/${e.seg}/new`)) return [...trail, { label: 'New' }];
+    const rec = at(`${SETTLEMENT_BASE}/${e.seg}/:id`);
+    if (rec) {
+      const r = e.store.get(rec.params.id);
+      return [...trail, { label: r ? e.name(r) : 'Not found' }];
+    }
+  }
+  // Administration: Home › Administration › System Roles › <role> (› Edit / Configure Authority / Configure Books)
+  const adminTrail = (base, listLabel, name, configures = [['configure', 'Configure Authority']]) => {
     const list = { label: listLabel, to: base };
+    if (at(base)) return [HOME, ADMIN, { label: listLabel }];
     if (at(`${base}/new`)) return [HOME, ADMIN, list, { label: 'New' }];
-    for (const [suffix, last] of [['edit', 'Edit'], ['configure', configureLabel]]) {
+    for (const [suffix, last] of [['edit', 'Edit'], ...configures]) {
       const m = at(`${base}/:id/${suffix}`);
       if (m) return [HOME, ADMIN, list, { label: name(m.params.id) ?? 'Not found', to: `${base}/${m.params.id}` }, { label: last }];
     }
@@ -146,12 +193,13 @@ export default function useBreadcrumbs() {
     return null;
   };
   const adminCrumbs =
-    adminTrail(ROLES_BASE, 'Roles', (id) => findRoleView(id)?.name) ??
-    adminTrail(USERS_BASE, 'Users', (id) => (findUserView(id) ?? findUser(id))?.username) ??
-    adminTrail(AUTHORITIES_BASE, 'Authorities', (code) => findAuthority(code)?.code) ??
-    adminTrail(BOOK_AUTHORITY_BASE, 'Book Authority', (id) => findRole(id)?.name, 'Configure Books') ??
-    adminTrail(WORKFLOW_AUTHORITY_BASE, 'Workflow Authority', (id) => findRole(id)?.name, 'Configure Workflows') ??
-    adminTrail(AUDIT_BASE, 'Audits', (id) => findAuditRow(id)?.id);
+    adminTrail(ROLES_BASE, 'System Roles', (id) => findRoleView(id)?.name, [['configure', 'Configure Authority'], ['books', 'Configure Books']]) ??
+    adminTrail(USERS_BASE, 'System Users', (id) => (findUserView(id) ?? findUser(id))?.username) ??
+    adminTrail(AUTHORITIES_BASE, 'Authority', (code) => findAuthority(code)?.code) ??
+    adminTrail(BOOK_AUTHORITY_BASE, 'Book Authority', (id) => findRole(id)?.name, [['configure', 'Configure Books']]) ??
+    adminTrail(WORKFLOW_AUTHORITY_BASE, 'Workflow Authority', (id) => findRole(id)?.name, [['configure', 'Configure Workflows']]) ??
+    adminTrail(AUDIT_BASE, 'Audits', (id) => findAuditRow(id)?.id) ??
+    (at('/administration/policies') ? [HOME, ADMIN, { label: 'Security Policy' }] : null);
   if (adminCrumbs) return adminCrumbs;
 
   if (at('/static-data')) {
@@ -264,7 +312,7 @@ export default function useBreadcrumbs() {
   }
 
   const route = NAV_ROUTES.find((r) => r.to === pathname);
-  if (route) return [HOME, ...(route.group ? [{ label: route.group }] : []), { label: route.label }];
+  if (route) return [HOME, ...(route.group ? [{ label: route.group }] : []), ...(route.parent ? [route.parent] : []), { label: route.label }];
 
   return [HOME];
 }

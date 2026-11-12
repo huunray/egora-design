@@ -13,7 +13,7 @@ import { downloadCsv } from '../utils/csv.js';
 const SECRET = /password|token|secret|\bpin\b|api.?key|private.?key|credential|\botp\b/i;
 export const MASK = '********';
 export const isSecretField = (field) => SECRET.test(field);
-const clean = (field, value) => (value == null || value === '' || value === '—' ? '' : isSecretField(field) ? MASK : String(value));
+const clean = (field, value) => (value == null || value === '' || value === '—' ? '' : isSecretField(field) ? MASK : typeof value === 'object' ? JSON.stringify(value) : String(value));
 
 let seq = 0;
 const nextId = () => `AUD-${String(++seq).padStart(6, '0')}`;
@@ -125,14 +125,30 @@ export const historyOf = (objectType, objectId) => rows.filter((r) => r.objectTy
 const utcNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 /**
- * Records one approved change. `created`: a single "Record created" row; otherwise one row per entry in
- * `changes` ([{ field, from, to }]). `user` is who made the change; `kind` 'System' for automatic ones.
+ * Records one approved change. Any module may call it, with any object type: the Audits table's Object filter and
+ * the record page are built from whatever types are in the log, so a new type (e.g. 'Limit Country',
+ * 'Business Process Queue') shows up without touching Administration.
+ *
+ * The usual way in is the approval store's audit hook, which calls this on every approved create / edit /
+ * deactivation:
+ *   createApprovalStore({ seed, fields, audit: { object: 'Limit Country', id: (r) => r.code, name: (r) => r.name } })
+ * (`id` and `name` are optional: they default to the record's id and its name / shortName / code / id.)
+ * For changes made outside an approval store, call it directly:
+ *   recordChange({ objectType: 'Limit Country', objectId: 'NG', name: 'Nigeria', user: 'Sarah Ojomo',
+ *                  changes: [{ field: 'Limit Amount', from: '1,000,000', to: '1,500,000' }] })
+ *
+ * `created`: a single "Record created" row; otherwise one row per entry in `changes` ([{ field, from, to }]).
+ * `user` is who made the change; `kind` 'System' for automatic ones. Secret fields are masked; times are UTC.
  */
 export function recordChange({ objectType, objectId, name, user, created = false, changes = [], kind }) {
   const at = utcNow();
+  const type = String(objectType || 'Record');
+  const oid = objectId == null ? '' : String(objectId);
+  const label = name == null || name === '' ? oid : String(name);
+  const who = user || 'System';
   const added = created
-    ? [row(objectType, objectId, name, 'Record created', user, '', '', at, 'Created')]
-    : changes.map((c) => row(objectType, objectId, name, c.field, user, c.from, c.to, at, kind ?? 'Updated'));
+    ? [row(type, oid, label, 'Record created', who, '', '', at, 'Created')]
+    : (changes ?? []).map((c) => row(type, oid, label, String(c.field ?? 'Value'), who, c.from, c.to, at, kind ?? 'Updated'));
   if (!added.length) return;
   rows = [...rows, ...added];
   emit();

@@ -39,7 +39,9 @@ export const initials = (name) =>
 // "01 Jan 2020" from an ISO date (yyyy-mm-dd)
 export const formatDay = (isoDate) => formatBusinessDate(new Date(`${isoDate}T00:00:00`));
 
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+// a Date as YYYY-MM-DD on the user's own calendar (toISOString would give the UTC day, a day off near midnight)
+export const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const todayIso = () => isoDay();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

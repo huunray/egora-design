@@ -1,7 +1,7 @@
 import { Children, createContext, Fragment, isValidElement, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { attachQuickFill } from '../utils/quickFill.js';
+import { attachQuickFill, fillForm } from '../utils/quickFill.js';
 import { useAppVersion } from '../state/appVersion.js';
 import './FormLayout.css';
 
@@ -67,15 +67,22 @@ export function WideColumns({ left, right }) {
 
 export default function FormLayout({ onSubmit, children, note, actions, wide = false }) {
   const formRef = useRef(null);
-  const isNew = useLocation().pathname.endsWith('/new');
+  const { pathname, search } = useLocation();
+  const isNew = /\/new(-[a-z]+)?$/.test(pathname);
   const cards = useAppVersion() === 'v2';
   // Version 2 keeps the action buttons in the page header (top right) instead of a footer
   const [slot, setSlot] = useState(null);
   useEffect(() => setSlot(cards ? document.querySelector('.page-header__slot') : null), [cards]);
   const inHeader = cards && slot;
 
-  // On "create new" screens, Tab fills the field it leaves; Tab twice quickly fills the whole form
+  // On "create new" screens, one Tab fills the whole form
   useEffect(() => (isNew && formRef.current ? attachQuickFill(formRef.current) : undefined), [isNew]);
+  // Every create page opens already filled with sample values (empty fields only), ready to review and submit
+  useEffect(() => {
+    if (!isNew) return undefined;
+    const t = setTimeout(() => formRef.current && fillForm(formRef.current), 350);
+    return () => clearTimeout(t);
+  }, [isNew, pathname, search]);
 
   return (
     <div className={`form-layout${wide && !cards ? ' form-layout--wide' : ''}`}>

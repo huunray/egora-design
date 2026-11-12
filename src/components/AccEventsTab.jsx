@@ -12,7 +12,7 @@ import ConfirmDialog from './ConfirmDialog.jsx';
 import { useToast } from './Toast.jsx';
 import { AccStatus } from './AccShared.jsx';
 import { downloadExcel } from '../utils/csv.js';
-import { ALL, EVENT_CATEGORIES, EVENT_NEW, PRODUCTS, PROMPTS, canConfigure, deleteEvent, eventEditPath, eventHasPostings, eventLabel, eventPath, retroText, setEventStatus, useAccounting } from '../data/accounting.js';
+import { ALL, EVENT_CATEGORIES, EVENT_NEW, PRODUCTS, canConfigure, deleteEvent, eventEditPath, eventHasPostings, eventLabel, eventPath, retroText, setEventStatus, useAccounting } from '../data/accounting.js';
 import '../pages/AccRules.css';
 
 const EXPORT = [
@@ -22,7 +22,6 @@ const EXPORT = [
   { header: 'Category', value: (e) => e.category },
   { header: 'Booking Method', value: (e) => e.bookingMethod },
   { header: 'Retroactivity', value: (e) => retroText(e) },
-  { header: 'Prompt', value: (e) => e.prompt },
   { header: 'Fee', value: (e) => (e.fee ? 'Yes' : 'No') },
   { header: 'Property', value: (e) => e.property },
   { header: 'Trigger Events', value: (e) => e.triggers.join(', ') },
@@ -92,7 +91,6 @@ export default function AccEventsTab() {
   const [node, setNode] = useState(ALL);
   const [q, setQ] = useState('');
   const [category, setCategory] = useState(ANY);
-  const [prompt, setPrompt] = useState(ANY);
   const { itemsFor, dialogs } = useEventActions();
   const admin = canConfigure(role);
 
@@ -102,7 +100,6 @@ export default function AccEventsTab() {
     (e) =>
       e.product === node &&
       (category === ANY || e.category === category) &&
-      (prompt === ANY || e.prompt === prompt) &&
       (!needle || [e.id, e.eventType, e.description, e.retroactivity, e.bookingMethod, ...e.triggers].some((t) => t?.toLowerCase().includes(needle)))
   );
   const nodeLabel = node === ALL ? 'All' : node;
@@ -132,17 +129,7 @@ export default function AccEventsTab() {
       ),
     },
     { key: 'retroactivity', header: 'Retroactivity', sortable: true, render: (e) => retroText(e) },
-    {
-      key: 'prompt',
-      header: 'Prompt · Fee',
-      sortable: true,
-      render: (e) => (
-        <span className="acc-ev-name">
-          {e.prompt}
-          <small>Fee: {e.fee ? 'Yes' : 'No'}</small>
-        </span>
-      ),
-    },
+    { key: 'fee', header: 'Fee', sortable: true, render: (e) => (e.fee ? 'Yes' : 'No') },
     { key: 'description', header: 'Description', wrap: true, render: (e) => <span className="acc-ev-desc">{e.description || '—'}</span> },
     { key: 'status', header: 'Status', sortable: true, render: (e) => <AccStatus status={e.status} approval={e.approval} /> },
     {
@@ -180,7 +167,6 @@ export default function AccEventsTab() {
           searchPlaceholder="Search event, trigger or description…"
           filters={[
             { key: 'category', label: 'Category', value: category, options: EVENT_CATEGORIES, onChange: setCategory },
-            { key: 'prompt', label: 'Prompt', value: prompt, options: PROMPTS, onChange: setPrompt },
           ]}
           actions={
             <>
@@ -203,7 +189,7 @@ export default function AccEventsTab() {
           rows={rows}
           columns={columns}
           onRowClick={(e) => navigate(eventPath(e.id))}
-          empty={<EmptyState icon={Zap} title={`No events in ‘${nodeLabel}’`} description={needle || category !== ANY || prompt !== ANY ? 'Try a different search or filter.' : 'Events valid for every product sit under “All”.'} />}
+          empty={<EmptyState icon={Zap} title={`No events in ‘${nodeLabel}’`} description={needle || category !== ANY ? 'Try a different search or filter.' : 'Events valid for every product sit under “All”.'} />}
         />
       </Panel>
       {dialogs}

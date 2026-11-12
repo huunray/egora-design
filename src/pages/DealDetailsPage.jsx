@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Ban, Briefcase, CalendarCheck, CalendarDays, Coins, Copy, FilePen, MoreHorizontal, Pencil, Power, SearchX, Trash2, Wallet } from 'lucide-react';
+import { Ban, Briefcase, CalendarCheck, CalendarDays, ChevronDown, Coins, Eye, FilePen, FileStack, MailCheck, MoreVertical, NotebookPen, SearchX, Trash2, Undo2, Wallet, XCircle } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -13,12 +13,15 @@ import DetailSection from '../components/DetailSection.jsx';
 import DataTable from '../components/DataTable.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import Tabs from '../components/Tabs.jsx';
+import Callout from '../components/Callout.jsx';
+import Modal from '../components/Modal.jsx';
+import { useToast } from '../components/Toast.jsx';
 import RecordActivity from '../components/ActivityPanel.jsx';
 import { toTimelineItems } from '../components/ActivityTimeline.jsx';
 import { DealSummary } from '../components/DealSections.jsx';
-import { DEALS_BASE, dealPath, refToSlug, slugToRef } from '../config/dealProducts.js';
-import { accountLabel, amendBlock, dealFigures, formatAmount, productName, subProductName, useDeals } from '../data/deals.js';
-import useDealActions, { editDealPath, newDealPath } from '../hooks/useDealActions.jsx';
+import { DEALS_BASE, IN_WORKFLOW, dealPath, slugToRef } from '../config/dealProducts.js';
+import { accountLabel, dealFigures, formatAmount, nextQueueOf, productName, subProductName, useDeals } from '../data/deals.js';
+import useDealActions, { editDealPath } from '../hooks/useDealActions.jsx';
 import { formatDate, formatDateTime, formatMoney, todayIso } from '../utils/format.js';
 import '../components/RecordPicker.css';
 import './CountryPages.css';
@@ -28,22 +31,24 @@ const TABS = ['Summary', 'Service History', 'Posting', 'Charges', 'Swift Message
 // once a deal is live it has postings, messages and a settlement
 const BOOKED = ['Activated', 'Matured', 'Liquidated', 'Inactive'];
 
-function TabTable({ columns, rows, empty }) {
+function TabTable({ columns, rows, empty, title, actions }) {
   return (
-    <Panel>
+    <Panel title={title} actions={actions}>
       <DataTable columns={columns} rows={rows} pageSize={10} compact empty={<EmptyState icon={SearchX} title={empty} />} />
     </Panel>
   );
 }
 
-// Operation › My Deals › reference: the mini list of deals on the left, the deal on the right
+// Operation › Deals › reference: the mini list of deals on the left, the deal on the right
 export default function DealDetailsPage() {
   const { ref: slug } = useParams();
   const navigate = useNavigate();
   const deals = useDeals();
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('Summary');
-  const { dialogs, askDeactivate, askDelete, askLiquidate, blocks } = useDealActions({ onDeleted: () => navigate(DEALS_BASE) });
+  const toast = useToast();
+  const [viewing, setViewing] = useState(null); // a Service History entry
+  const { dialogs, askCancel, askDelete, askLiquidate, askReverse, blocks } = useDealActions({ onDeleted: () => navigate(DEALS_BASE) });
   const ref = slugToRef(slug);
   const deal = deals.find((d) => d.ref === ref);
 
@@ -67,7 +72,6 @@ export default function DealDetailsPage() {
   const figures = dealFigures(v);
   const extra = { dealStatus: deal.status, dealer: deal.createdBy };
   const b = blocks(deal);
-  const amend = amendBlock(deal);
   const booked = BOOKED.includes(deal.status);
   const money = (n) => <span className="num">{n == null ? '—' : `${deal.currency} ${formatAmount(n)}`}</span>;
 
@@ -85,6 +89,23 @@ export default function DealDetailsPage() {
               { key: 'action', header: 'Service', wrap: true },
               { key: 'by', header: 'User' },
               { key: 'note', header: 'Note', wrap: true, render: (a) => a.note || '—' },
+              {
+                key: 'actions',
+                header: <span className="sr-only">Actions</span>,
+                width: 36,
+                align: 'right',
+                render: (a) => (
+                  <Menu
+                    label={`Actions for ${a.action}`}
+                    triggerClassName="row-action"
+                    trigger={<MoreVertical size={16} />}
+                    items={[
+                      { label: 'View details', icon: Eye, onClick: () => setViewing(a) },
+                      { label: 'Reverse Deal', icon: Undo2, danger: true, disabled: Boolean(b.reverse), disabledReason: b.reverse, onClick: () => askReverse(deal) },
+                    ]}
+                  />
+                ),
+              },
             ]}
           />
         );
@@ -185,6 +206,15 @@ export default function DealDetailsPage() {
       case 'Liquidation':
         return (
           <TabTable
+            actions={
+              <span title={b.liquidate || undefined}>
+                <Button block={false} className="btn--sm" disabled={Boolean(b.liquidate)} onClick={() => askLiquidate(deal)}>
+                  <Ban size={14} />
+                  Liquidate
+                </Button>
+              </span>
+            }
+            title="Liquidation"
             empty="No liquidations"
             rows={deal.liquidations}
             columns={[
@@ -217,22 +247,21 @@ export default function DealDetailsPage() {
         title="Deal"
         actions={
           <div className="country-actions">
-            <Button block={false} className="btn--sm" disabled={Boolean(b.edit)} title={b.edit || undefined} onClick={() => navigate(editDealPath(deal.ref))}>
-              <Pencil size={14} />
-              Edit
-            </Button>
-            <Button block={false} variant="neutral" className="btn--sm" onClick={() => navigate(newDealPath({ duplicate: refToSlug(deal.ref) }))}>
-              <Copy size={14} />
-              Duplicate
-            </Button>
             <Menu
-              label={`Actions for ${deal.ref}`}
-              triggerClassName="page-more"
-              trigger={<MoreHorizontal size={18} />}
+              label={`Manage service for ${deal.ref}`}
+              triggerClassName="btn btn--primary btn--inline btn--sm deal-manage"
+              trigger={
+                <>
+                  Manage service
+                  <ChevronDown size={14} />
+                </>
+              }
               items={[
-                { label: 'Amend Deal', icon: FilePen, disabled: Boolean(amend), disabledReason: amend, onClick: () => navigate(editDealPath(deal.ref, true)) },
-                { label: 'Liquidate', icon: Ban, disabled: Boolean(b.liquidate), disabledReason: b.liquidate, onClick: () => askLiquidate(deal) },
-                { label: 'Deactivate', icon: Power, disabled: Boolean(b.deactivate), disabledReason: b.deactivate, onClick: () => askDeactivate(deal) },
+                { label: 'Amend Deal', icon: FilePen, disabled: Boolean(b.amend), disabledReason: b.amend, onClick: () => navigate(editDealPath(deal.ref, true)) },
+                { label: 'Cancel', icon: XCircle, disabled: Boolean(b.deactivate), disabledReason: b.deactivate, onClick: () => askCancel(deal) },
+                { label: 'Dematerialize', icon: FileStack, onClick: () => toast('Dematerialize isn’t available yet') },
+                { label: 'Confirmation', icon: MailCheck, onClick: () => setTab('Swift Message') },
+                { label: 'Manual Posting', icon: NotebookPen, onClick: () => setTab('Posting') },
               ]}
             />
           </div>
@@ -263,6 +292,15 @@ export default function DealDetailsPage() {
         </aside>
 
         <div className="country-main" key={deal.ref}>
+          {IN_WORKFLOW.includes(deal.status) && deal.queue && (
+            <Callout tone={deal.status === 'Rejected' ? 'danger' : deal.status === 'Pending' ? 'warning' : 'info'} title={`In the workflow · ${deal.status} in the ${deal.queue} queue`}>
+              {deal.status === 'Rejected'
+                ? `Amend it and save to resubmit it from the ${deal.queueHistory[0]?.queue ?? 'FO Input'} queue.`
+                : nextQueueOf(deal)
+                  ? `Once approved here it moves to the ${nextQueueOf(deal)} queue.`
+                  : 'This is its last approval: once approved it is activated.'}
+            </Callout>
+          )}
           <RecordHero
             visual={<Briefcase size={26} strokeWidth={1.7} />}
             tag={deal.ref}
@@ -308,6 +346,28 @@ export default function DealDetailsPage() {
         </div>
       </div>
       {dialogs}
+      <Modal
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        icon={Eye}
+        title={viewing?.action}
+        actions={
+          <Button variant="neutral" block={false} onClick={() => setViewing(null)}>
+            Close
+          </Button>
+        }
+      >
+        {viewing && (
+          <DetailSection
+            fields={[
+              ['Date & Time', formatDateTime(viewing.at)],
+              ['User', viewing.by],
+              ['Note', viewing.note || '—', { wide: true }],
+              ...(viewing.changes ?? []).map((c) => [c.field, `${c.from} → ${c.to}`]),
+            ]}
+          />
+        )}
+      </Modal>
     </div>
   );
 }

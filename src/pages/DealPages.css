@@ -1,4 +1,4 @@
-/* Operation › My Deals: list, create / edit / review page and view page */
+/* Operation › All Deals: list, create / edit / review page and view page */
 .deal-page {
   display: flex;
   flex-direction: column;
@@ -42,8 +42,8 @@
 /* ---------- create page: Deal Setup menu + the form ---------- */
 .deal-form {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 14px;
   align-items: start;
 }
 
@@ -57,21 +57,21 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface);
 }
 
 .deal-setup h2 {
   margin: 0;
-  padding: 14px 16px 10px;
+  padding: 10px 12px 8px;
   border-bottom: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
 .deal-setup ul {
   margin: 0;
-  padding: 6px 0;
+  padding: 4px 0;
   list-style: none;
 }
 
@@ -80,14 +80,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 10px 16px;
+  padding: 7px 12px;
   border: 0;
   background: none;
   color: var(--ink-2);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -120,11 +120,11 @@
 
 .deal-setup__count {
   flex-shrink: 0;
-  padding: 1px 8px;
+  padding: 0 6px;
   border-radius: 999px;
   background: var(--slate-bg);
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -142,13 +142,13 @@
 .deal-setup__gauge {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 16px 14px;
+  gap: 5px;
+  padding: 9px 12px 10px;
   border-top: 1px solid var(--line);
 }
 
 .deal-setup__bar {
-  height: 6px;
+  height: 5px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--surface-3, var(--slate-bg));
@@ -163,7 +163,7 @@
 }
 
 .deal-setup__gauge small {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -612,10 +612,82 @@
 }
 
 .deal-review__note svg {
+  flex: none;
   color: var(--purple-600);
+}
+
+.deal-review__note > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.deal-review__note b {
+  font-weight: 600;
+  color: var(--text, #1d1b26);
+}
+
+.deal-review__note small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3, #6b6880);
+}
+
+.deal-callouts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .deal-review__actions {
   display: flex;
   gap: 10px;
+}
+
+/* Add document: the file picker row */
+.deal-file-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px dashed var(--brand-200, #d8c8f0);
+  border-radius: 10px;
+  background: var(--brand-50, #f8f4fd);
+  cursor: pointer;
+}
+.deal-file-pick__btn {
+  padding: 5px 12px;
+  border: 1px solid var(--brand, #6b3fa0);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand, #6b3fa0);
+  background: var(--surface, #fff);
+}
+.deal-file-pick__name {
+  font-size: 13px;
+  color: var(--ink-2, #4a4658);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deal-file-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* a calculated amount sits in one field's room: a narrow currency box beside the value */
+.deal-amount--calc {
+  grid-template-columns: 54px minmax(0, 1fr);
+}
+.deal-amount--calc .field__input {
+  padding-inline: 9px;
+  font-size: 14px;
+}
+
+/* a section's small add button (Link document, Add document), at the top right of its table */
+.deal-rec-actions {
+  display: flex;
+  justify-content: flex-end;
 }

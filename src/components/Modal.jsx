@@ -10,14 +10,19 @@ export default function Modal({ open, onClose, title, description, icon: Icon, t
   const titleId = useId();
   const cardRef = useRef(null);
 
+  // the latest onClose, so a parent re-rendering (e.g. on every keystroke) doesn't re-run the focus below
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  // focus moves into the dialog once, when it opens
   useEffect(() => {
     if (!open) return;
     const first = cardRef.current?.querySelector('textarea, input, button, [href]');
     first?.focus();
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && closeRef.current?.();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

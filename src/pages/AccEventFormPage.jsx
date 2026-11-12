@@ -10,15 +10,14 @@ import SelectField from '../components/SelectField.jsx';
 import TextField from '../components/TextField.jsx';
 import { useToast } from '../components/Toast.jsx';
 import {
-  ALL, BOOKING_METHODS, EVENT_CATEGORIES, PRODUCTS, PROMPTS, VALUATION_TRIGGERS,
+  ALL, BOOKING_METHODS, EVENT_CATEGORIES, PRODUCTS, VALUATION_TRIGGERS,
   createEvent, eventPath, eventProperties, eventTypes, retroactivityModes, tabPath, triggerEvents, validateEvent,
 } from '../data/accounting.js';
 import './AccountingPages.css';
 import './AccRules.css';
 
 const BACK = tabPath('events');
-const BLANK = { eventType: '', product: ALL, description: '', retroactivity: '', retroDate: '', bookingMethod: '', category: '', property: 'NONE', triggers: [], prompt: 'EOD', fee: false };
-const PROMPT_LABEL = { EOD: 'EOD (batch)', REAL_TIME: 'REAL_TIME' };
+const BLANK = { eventType: '', product: ALL, description: '', retroactivity: '', retroDate: '', bookingMethod: '', category: '', property: 'NONE', triggers: [], fee: false };
 // MM/DD/YYYY ↔ the date input's YYYY-MM-DD
 const toIso = (mdy) => (/^\d{2}\/\d{2}\/\d{4}$/.test(mdy ?? '') ? `${mdy.slice(6)}-${mdy.slice(0, 2)}-${mdy.slice(3, 5)}` : '');
 const toMdy = (iso) => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : '');
@@ -123,11 +122,8 @@ export function eventFields({ form, set, err }) {
               <TextField label="Cut-over date" required type="date" value={toIso(form.retroDate)} onChange={(e) => set({ retroDate: toMdy(e.target.value) })} error={err('retroDate')} />
             </div>
           )}
-          <div>
+          <div className="form-section__full">
             <SelectField label="Booking Method" required={inventory} value={form.bookingMethod} placeholder="Select booking method" options={BOOKING_METHODS} onChange={(e) => set({ bookingMethod: e.target.value })} error={err('bookingMethod')} />
-          </div>
-          <div>
-            <SelectField label="Prompt" required value={form.prompt} options={PROMPTS.map((p) => ({ value: p, label: PROMPT_LABEL[p] }))} onChange={(e) => set({ prompt: e.target.value })} error={err('prompt')} />
           </div>
           <div className="form-section__full">
             <p className="field__label">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Layers, Pencil, Plus, Power, RotateCcw, SearchX, Timer, Trash2, Zap } from 'lucide-react';
+import { CalendarClock, Layers, Pencil, Plus, Power, RotateCcw, SearchX, Trash2, Zap } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
@@ -182,7 +182,6 @@ export default function AccEventDetailsPage() {
               { label: 'Category', value: event.category, icon: Layers, tone: 'purple' },
               { label: 'Booking Method', value: event.bookingMethod, icon: RotateCcw, tone: 'blue' },
               { label: 'Retroactivity', value: retroText(event), icon: CalendarClock, tone: 'amber' },
-              { label: 'Prompt', value: event.prompt === 'EOD' ? 'EOD (batch)' : 'REAL_TIME', icon: Timer, tone: 'green' },
             ]}
           />
 
@@ -197,7 +196,6 @@ export default function AccEventDetailsPage() {
               ['Event Category', <span className="acc-ev-two">{event.category}<small>{CATEGORY_NOTE[event.category]}</small></span>],
               ['Event Property', <span className="acc-ev-two">{event.property}<small>{propertyNote(event.property)}</small></span>],
               ['Trigger Events', <span className="acc-ev-tags">{event.triggers.map((t) => <span key={t}>{t}</span>)}</span>],
-              ['Prompt', event.prompt === 'EOD' ? 'EOD (batch)' : 'REAL_TIME'],
               ['Fee Event', event.fee ? 'Yes' : 'No'],
               ['Status', <AccStatus key="s" status={event.status} approval={event.approval} />],
               ['Created', `${formatDateTime(event.createdAt)} · ${event.createdBy}`],

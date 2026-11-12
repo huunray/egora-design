@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AccountFormV1 } from './AccountPagesV1.jsx';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAppVersion } from '../state/appVersion.js';
-import { Columns2, SearchX, Send } from 'lucide-react';
+import { Columns2, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -15,7 +15,7 @@ import LookupField from '../components/LookupField.jsx';
 import Checkbox from '../components/Checkbox.jsx';
 import KeyValueEditor from '../components/KeyValueEditor.jsx';
 import Callout from '../components/Callout.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import IconButton from '../components/IconButton.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
@@ -111,6 +111,7 @@ function AccountForm({ id }) {
   const [newId] = useState(() => nextAccountId());
   // trial: lets you compare the original layout against the balanced two-column one below — defaults to the original
   const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const saveDraft = useFormDraft(values, setValues);
 
   if (isEdit && !existing) {
     return (
@@ -125,6 +126,7 @@ function AccountForm({ id }) {
 
   const awaiting = existing?.status === 'Pending approval';
   const errors = validate(values, existing, v2);
+  const ready = Object.keys(errors).length === 0;
   const errorFor = (f) => ((touched[f] || submitted) && errors[f]) || undefined;
   const change = (f) => (e) => setValues((v) => ({ ...v, [f]: e.target.value }));
   const set = (f) => (value) => setValues((v) => ({ ...v, [f]: value }));
@@ -263,15 +265,15 @@ function AccountForm({ id }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => navigate(isEdit ? `${ACCOUNTS_BASE}/${id}` : ACCOUNTS_BASE)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={awaiting}>
-              <Send size={15} />
-              Submit for approval
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            disabled={awaiting}
+            onCancel={() => navigate(isEdit ? `${ACCOUNTS_BASE}/${id}` : ACCOUNTS_BASE)}
+            onDraft={() => {
+              saveDraft();
+              navigate(isEdit ? `${ACCOUNTS_BASE}/${id}` : ACCOUNTS_BASE);
+            }}
+          />
         }
       >
         {v2 ? (

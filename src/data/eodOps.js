@@ -3,9 +3,9 @@ import { getEod, getProcessor, severityFor } from './eodSetup.js';
 import { todayIso } from '../utils/format.js';
 
 /*
- * EOD Operations (Operation › EOD Operations): run, watch, fix and close the end-of-day batch, and review what happened.
+ * Processing Cycle (Operation › Processing Cycle): run, watch, fix and close the end-of-day batch, and review what happened.
  * Shared run state for Live Operation, Exception & Recovery, Period Close, History & Audit and System Diagnostics,
- * built on the configuration published in EOD Setup. Execution is simulated (a scripted engine with one scripted
+ * built on the configuration published in Processing Cycle Setup. Execution is simulated (a scripted engine with one scripted
  * incident); everything resets on reload. Audit records are append-only.
  */
 
@@ -107,7 +107,7 @@ export function fingerprint(text) {
   return out;
 }
 
-/* ---------- schedule (from EOD Setup) ---------- */
+/* ---------- schedule (from Processing Cycle Setup) ---------- */
 
 export function scheduleFor(type) {
   const s = getEod().schedules.find((x) => x.pipelineId === type);
@@ -417,7 +417,7 @@ export function pendingCount(limit) {
   return state.demo.scenario === 'warning' ? limit + 4 : 2;
 }
 
-// the enabled checks for the selected pipeline, from EOD Setup › Pre-run checks (disabled ones are left out)
+// the enabled checks for the selected pipeline, from Processing Cycle Setup › Pre-run checks (disabled ones are left out)
 export function evaluateChecks() {
   return getEod()
     .checks.filter((c) => c.appliesTo.includes(state.runType) && c.isEnabled)

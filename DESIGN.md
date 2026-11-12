@@ -2,20 +2,24 @@
 
 > **What this document is.** A complete handover of the Egora front-end as it is built today. It covers the design guidelines (the rules behind every visual decision), the layout and structure of every page type, every shared component, every screen with its fields, buttons, messages and rules, and the mock data behind it. Someone who has never seen the app should be able to bring their own work in line with it, or rebuild a visually and functionally identical copy, from this file alone.
 >
-> **How to use it.** Read §2 (Design guidelines) first: it explains *why* things look and behave the way they do. §3–§11 describe the system (tokens, versions, shell, components, behaviours, routes, page patterns). §12–§20 describe each screen. §21–§24 cover data, code conventions, things that were deliberately removed and a checklist. Wherever this document gives a pixel value, colour, label, route or message, it is copied from the working code — match it exactly rather than "improving" it.
+> **How to use it.** Read §2 (Design guidelines) first: it explains *why* things look and behave the way they do. §3–§11 describe the system (themes, tokens, shell, components, behaviours, routes, page patterns). §12–§20 describe each screen, including Configuration (Accounting, Processing Cycle Setup) and Operation (All Deals, Batch Deals, Processing Cycle) in §18A–§18E. §21–§24 cover data, code conventions, things that were deliberately removed and a checklist. Wherever this document gives a pixel value, colour, label, route or message, it is copied from the working code — match it exactly rather than "improving" it.
 >
-> **Scope.** Everything in the app is covered **except Deal Capture** (Operation → Deal Capture), which is intentionally left out of this document.
+> **One design.** The app has a single layout and there is **no version switch** anywhere (the old avatar-menu "Versions" entry has been removed). Everything below describes that one design. The only appearance choice a user has is **light or dark theme** (§3).
 >
-> **Last verified against the source on 2026-10-26.** This revision adds the **Administration** module (§19), the **Version 1 master/detail view** on every Static Data module, **Recycle** wording (replacing Delete), **Pull Countries** and **Pull Legal Entity**, the redesigned **Currency Pairs**, **Legal Entity** and **Trading Book** screens, the in-app **Not found** page and all related component changes. A full change list is in §23.
+> **Scope.** Everything in the app is covered. Deal Capture no longer exists — new deals are captured from **Operation › All Deals** (§18C).
+>
+> **Last verified against the source on 2026-11-03.** What changed since the previous revision is listed in §0 and §23.4.
 
 ---
 
 ## Table of contents
 
+0. [Recent updates](#0-recent-updates-2026-11-05)
+
 **Part A — Design**
 1. [Product overview](#1-product-overview)
 2. [Design guidelines](#2-design-guidelines)
-3. [App versions (Version 1, 1.1, 2)](#3-app-versions-version-1-11-2)
+3. [Light & dark theme](#3-light--dark-theme)
 4. [Design tokens & global styling](#4-design-tokens--global-styling)
 
 **Part B — Structure & system**
@@ -35,7 +39,16 @@
 16. [Static Data → Legal Entity (Legal Entity, Additional Information, Contact)](#16-static-data--legal-entity)
 17. [Static Data → Trading Book](#17-static-data--trading-book)
 18. [Static Data → Domain Data](#18-static-data--domain-data)
-19. [Administration (Roles, Users, Authorities, Policies, Audits)](#19-administration)
+18R. [Configuration → Rules Engine](#18r-configuration--rules-engine)
+18A. [Configuration → Accounting](#18a-configuration--accounting)
+18A2. [Configuration → Settlement](#18a2-configuration--settlement)
+18B. [Configuration → Processing Cycle Setup](#18b-configuration--processing-cycle-setup)
+18F. [Configuration → Dashboards (and Home › Dashboard)](#18f-configuration--dashboards)
+18C. [Operation → Deals (single deals and batch deals)](#18c-operation--deals)
+18E. [Operation → Processing Cycle](#18e-operation--processing-cycle)
+18G. [Business Process](#18g-business-process)
+18H. [Market Risk](#18h-market-risk)
+19. [Administration (Authority, Roles, Users, Security Policy, Audits)](#19-administration)
 20. [Placeholder & Not found pages](#20-placeholder--not-found-pages)
 
 **Part D — Data, code & reference**
@@ -46,17 +59,70 @@
 
 ---
 
+## 0. Recent updates (2026-11-05)
+
+Everything below is described in full in the section given in brackets.
+
+**12 Nov 2026 — four module specs merged in.** The colleague's Administration, Business Process, Market Risk and Operation (Deals) specs are now built into this project and documented here: **Business Process** is a new sidebar module between Configuration and Operation (§18G); **Market Risk** is a new sidebar module after Operation (placeholders), and its Limit module now lives in **Configuration › Limits** (§18H); **Operation** holds **Deals** and **Processing Cycle** only (§18C); **Administration** runs Authority · Roles · Users · Security Policy · Audits (§19). The specs' **Manual Entry | Prefilled Fields** tab on create pages was removed on request (12 Nov 2026). Instead **every create page opens already filled** with sample values (FormLayout runs the quick fill once the page opens, empty fields only), so it can be reviewed and submitted straight away; pages whose editors or off-screen areas the fill can't reach complete themselves on the `egora:quickfill` event (the deal form's other areas, the Business Process decision table, mappings and template steps). Dashboards gained *Market Risk Limits by Status* and *Workflow Runs by Status*.
+
+**App-wide**
+* **Configuration › Rules Engine** (2026-11-09) — first entry under Configuration: reusable business rules (conditions joined by IF / AND / OR) with versions and maker-checker, created with a form (**Basic**) or by chatting with the rule assistant (**Advanced**, with skills). Accounting Books attach Account Rules, also from the New book page, which can now link trading books too. "GAAP" on Accounting Books is now **Financial Standard** (§18R, §18A.1).
+* **Configuration › Settlement** — a new fold-out under Accounting with seven sections: **SSI**, **Agents**, **Settlement Methods**, **Transfer Workbench**, **Message Config**, **Netting Rules**, **Settlement Controls** (tabs Cut-off Times | Limits | Four-Eye Thresholds). Each has its table, a New page and a view with in-place Edit; every create screen ends with **Additional information** (attribute / value rows). Two new dashboard cards: **Settlement Exceptions** and **Transfers by State** (§18A2, §18F).
+* **Management Overview template removed** from New Dashboard › Choose a dashboard template; dashboards already built from it are unchanged (§18F).
+* **Operation › My Deals is now "All Deals"** — the sidebar item, page title, breadcrumb, authority label and CSV name (`all-deals.csv`); the address stays `/operation/my-deals` (§18C).
+* **No version selection.** The avatar menu's version entry is gone; the app is one design (§3, §5.5), and every rule in this document simply applies.
+* **Dark theme** — a navy/slate palette with a bright-lavender primary, switched with a single click in the avatar menu (**Dark theme** / **Light theme**) and remembered on the browser (§3).
+* **Activity side panel** on every view page: an icon in the page header after the action buttons opens a grey panel that slides in from the right and pushes the page over, folding the sidebar (or sub-menu) while it's open. It has search, a bell with a follower count, the feed, and **Comment** (with @mentions) / **Email** tabs (From, To chips, Subject, body; "Sending email…" then "Email sent") (§6.7A).
+* **Success pop-up** — one roomier card for every screen: the primary action full width on top, the other buttons side by side underneath (§6.6).
+* **Roles** in the avatar menu — a sub-menu of every role from Administration › Roles, **opened by clicking** (not hover); the active one is ticked and shown under the user's name. Home › Dashboard follows it: **acting as a role shows only that role's dashboards; Admin sees every dashboard** (§5.5, §18F).
+* **Home › My Work, minimal** — **What’s coming up** first (one compact counts tile — Waiting for approval, SLA at risk, Due today — that filters the list, an "EOD in N hours" countdown, the cut-off with a soft red Critical wash and beeping dot, maturities); then **Pick up where you left off**, **Needs your attention** (first 6, View all) and **How the business is doing** (Today / This week / This month). No notifications bell on the page — **new activity shows as a small red count on the Activity icon**, and those entries are highlighted the first time the panel is opened (§10, §6.7A).
+* **Home has two tabs: My Work | Dashboard.** My Work is the old Home; Dashboard shows the dashboards assigned to the active role, read-only (they are edited only in Configuration › Dashboards). The sidebar's separate **Dashboard** item is gone (§10, §18F).
+* **Additional information** on every view page is shown as **boxes, four per row** — the name on top, the value underneath (`AttributeGrid`, §6.7).
+
+**Sign-in**
+* Step 1 is **Username** (placeholder "Enter your username or email") + **Password**, checked against the bank's directory (AD/SSO underneath — there's no separate SSO button).
+* Step 2 is two-factor: **OTP** (a 6-digit code sent to email) or **Authenticator** (number matching), switched with an **OTP | Authenticator** control at the top right. A text-only countdown (30 s by default); on expiry the user signs in again. Method and validity are policy settings (§9, §19.13).
+
+**Static Data**
+* **Legal Entity** — **Unique ID** (numbers only, e.g. `100001`) comes before Name; Additional information is plain attribute/value pairs edited through **Edit**; Contacts lose Role, Processing Organization, Fax, Telex and Swift; a read-only **Account** section lists the entity's accounts from the Account module (Account Number, Account Name, Currency, Type, Status) (§16).
+* **Country** — no "Used by". **Currency** — no "Used by" and no "Currency pairs for X" table (§13, §14).
+* **Account** — no Processing Organization anywhere (table, view, forms, search, export) (§12).
+* **Holiday Calendar** — the list has no Non-Business Days column (and the CSV has none) (§15).
+
+**Configuration**
+* **Accounting** menu: General Business Rule, Posting Journal, Period Control and GL Export are removed. It has Accounting Books, Accounting Events, Accounting Rules and Audit Trail. Books and events show **one status** (§18A).
+* **Processing Cycle Setup** (§18B).
+* **Only Admin creates and edits dashboards.** Each team (role) has **one** dashboard — Assign greys out teams that already have one. On Home, a team sees its one dashboard; Admin picks any dashboard from a **searchable dropdown** (§18F).
+* **Expanded card view** redesigned: a pastel header band, the chart beside its headline-figure tiles, and a searchable, exportable breakdown with inline percentage bars (§18F.6). **Daily P&L** redrawn simply: the 14-day total, one smooth area of how it built up, and Today / Best / Worst underneath (§18F.4). Admin's Home dashboard picker is a compact title with a chevron.
+* **Dashboards: 32 cards** (was 15) in four categories, each with a small **expand** button that opens the card large with its full details; a card already on a dashboard can’t be added again ("Added"); removing a card asks "Remove card?" first (§18F).
+* **Dashboards** (new) — a list of dashboards (Name, Assigned Teams, Assigned Users, Owner, Date Created, Last Viewed); **New Dashboard** is a page of six treasury templates plus **Start from scratch**; the builder adds cards from an **Add Card** dialog, drags them into order, **Assign**s the dashboard to teams and/or users, then **Create**s it. A dashboard's page previews it; **Edit** turns the same page into the builder (§18F).
+
+**Operation**
+* **Deal Capture is removed.**
+* **All Deals** — list, a minimal **New Deal** product picker (Category › Product › Sub-product, no coloured icons), the deal form, a **Review before you submit** page (not a pop-up) with a sticky **Back to editing / Submit** footer, the deal view, Amend, and the approver's review (§18C).
+* **Batch Deals** — list, **Upload** page, view, approval queues and the approver's review. **New:** after a file is uploaded, its deals appear in a full-width, inline-editable table under the upload; rows can be added, edited, removed, or the whole file cleared and re-uploaded before Submit (§18D).
+* **Home › Workflow** — the Deal tab reads the live stores (single deals and uploaded batches, told apart by the **Mode** filter); clicking a row opens the approver's review (§10).
+* **Processing Cycle** — unchanged (§18E).
+
+**Administration**
+* **Book Authority** and **Workflow Authority** (§19.17, §19.18); **Policies** gained **Two-Factor Method** and **OTP Validity (Seconds)** (§19.13).
+
+---
+
 ## 1. Product overview
 
 Egora is a **Treasury Management System** for banks and financial institutions. Staff record deals done externally (CBN, counterparty banks) — T-bills, bonds, commercial paper, FX, fixed deposits / SDF, collateral — and the system tracks lifecycle, interest, day-count and maturities. The tenant shown in the UI is **Meristem** (type "Securities"). The signed-in user is **Pamela Ogochukwu**, role **Administrator**.
 
 What exists today:
 
-* A **sign-in flow** (email + 6-digit code, or SSO → username/password).
-* A **Home** dashboard (KPI cards, "My Deals" table, "Workflow" queue tabs, two empty-state panels).
+* A **sign-in flow**: username (or email) + password, then two-factor verification by emailed OTP or authenticator number matching.
+* A **Home** dashboard (KPI cards, "All Deals" table, "Workflow" queue tabs fed by the live deal and batch stores, two empty-state panels).
+* **Operation › All Deals** (capture, review, view, amend and approve deals across 16 products) and **Operation › Batch Deals** (upload a file of deals, check and edit them inline, submit the batch for approval), both approved through queues from **Home › Workflow**. **Operation › Processing Cycle** is the control room for the night run.
+* **Configuration › Accounting** (Accounting Books, Events, Rules, Audit Trail) and **Configuration › Processing Cycle Setup** (Pipeline, Processors, Schedules, Pre-run checks, Configuration history).
 * A fully built **Static Data** area (reference data) with seven categories: **Account, Country, Currency, Domain Data, Holiday Calendar, Legal Entity, Trading Book**. Each follows a *List → Form → Details* pattern; most use **maker-checker approval** (a second user must approve creates, edits and deactivations). Account, Country and Legal Entity can also **pull** records from an external source (core banking / the ISO 3166 reference).
-* A fully built **Administration** area: **Roles** (with authority configuration), **Users**, **Authorities**, **Policies** and **Audits**. Every administration change is *staged* first and then submitted for approval in one batch.
-* Placeholder screens for every other sidebar item (Dashboard, Configuration, Batch Operations, the Operation items, Insights, Administration › Applications) and an in-app **Not found** page.
+* A fully built **Administration** area: **Roles** (with authority configuration), **Users**, **Authorities**, **Book Authority**, **Workflow Authority**, **Policies** and **Audits**. Every administration change is *staged* first and then submitted for approval in one batch.
+* Every view page has the **Activity side panel** (history, comments, emails), and the whole app has a **light and a dark theme**.
+* Placeholder screens for every other sidebar item (Dashboard, Configuration › Products / Processes / Limits, Operation › Market Risks / Auxiliary Services / Utilities, Insights, Administration › Applications) and an in-app **Not found** page.
 
 There is **no backend**. All data is an in-memory mock layer that resets on page reload.
 
@@ -76,7 +142,7 @@ This section is the rulebook. Everything later in the document is an application
 6. **Make governance visible.** Maker-checker approval is part of the UI, not hidden: pending changes show a banner with old → new values, the maker can't approve their own change, rejections carry a reason, and every change appears in an Activity timeline.
 7. **Destructive actions are explained and reversible where possible.** Removing a record is called **Recycle** (never "Delete"). Records that are in use can't be recycled — the dialog explains where they are used and offers **Deactivate instead**. Every destructive confirmation states "This can’t be undone."
 8. **No stray scrollbars.** The page scrollbar and every inner scroller (sidebar, lists, drawers, tab bars) hide their scrollbars while still scrolling. Never introduce a visible scrollbar.
-9. **Version 1 is the baseline.** The app ships three visual versions (§3). All new design work targets **Version 1** unless a task says otherwise.
+9. **One design, two themes.** There is a single layout — no alternative versions and no switch between them. Every screen must work in both the light and the dark theme, so new CSS uses colour tokens (with the light value as fallback, §3).
 10. **Speed of use.** Keyboard shortcuts exist where they save time: Tab-to-fill sample data on create forms, Enter to search, double-click to pick in lookups, Esc to close any overlay.
 
 ### 2.2 Colour usage
@@ -111,7 +177,7 @@ Colour is never the only signal: a status pill always has a dot **and** a text l
 | Element | Size / weight |
 |---|---|
 | Auth card title | 32px / 600 |
-| Page title | **21px / 700**, letter-spacing −0.01em (v1.1: 22px; v2: 18px) |
+| Page title | **21px / 700**, letter-spacing −0.01em |
 | Record hero title | 19px / 700 |
 | Drawer title | 18px / 600 |
 | Panel title, empty-state title | 16px / 700 (panel), 16px / 600 (empty state, modal) |
@@ -128,11 +194,11 @@ Colour is never the only signal: a status pill always has a dot **and** a text l
 
 ### 2.4 Spacing, sizing & layout grid
 
-* Spacing steps used throughout: **2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 40** px. Gaps between page blocks are **14px** on module pages (24px on Home and placeholders); gaps inside details pages are **20px** (14px in the Version 1 master/detail right column).
+* Spacing steps used throughout: **2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 40** px. Gaps between page blocks are **14px** on module pages (24px on Home and placeholders); gaps inside details pages are **20px** (14px in the master/detail right column).
 * Page content is centred with a **max width of 1800px**; content padding `24px 24px 48px` (16px gutters under 900px).
-* Control heights: **36px** text inputs, **38px** inline buttons / icon buttons / search / filter chips, **32px** small buttons (`.btn--sm`), **48px** full-width (block) buttons on sign-in, **48px** table rows (38px in v2).
-* Shell sizes: sidebar **224px** (76px collapsed rail), sub-panel **200px** (44px folded), top bar **64px**.
-* Forms: centred card max **920px** (full width in the balanced layout and in v2). Details pages: main column + **320px** sticky side column (v1.1/v2), or **280px** mini list + main column (Version 1).
+* Control heights: **36px** text inputs, **38px** inline buttons / icon buttons / search / filter chips, **32px** small buttons (`.btn--sm`), **48px** full-width (block) buttons on sign-in, **48px** table rows.
+* Shell sizes: sidebar **224px** (76px collapsed rail), sub-panel **200px** (44px folded), top bar **64px**, Activity panel **360px** (right).
+* Forms: centred card max **920px** (full width in the balanced layout). Details pages: **280px** mini list + main column (master/detail, §11.4).
 
 ### 2.5 Shape & elevation
 
@@ -162,11 +228,15 @@ Colour is never the only signal: a status pill always has a dot **and** a text l
 | To ask for a reason | `Modal` with a required Reason textarea | — |
 | Short feedback after an action | Plain `Toast` (bottom-right, 3.2 s) | A modal |
 | Feedback after a pull / import | Rich toast (top-centre, titled, 6.5 s) | — |
-| Feedback after creating a record | `SuccessDialog` (animated check, "View record →") | A toast alone |
+| Feedback after creating a record | `SuccessDialog` (animated check, "View record →" full width, other buttons below) | A toast alone |
+| To check a record before it's submitted | A **review page** (e.g. `DealReview`: read-only cards + sticky "Back to editing / Submit" footer) | A review pop-up |
+| An approver's decision on a workflow item | `WorkflowDecision` bar (Cancel · Pend | Reject · Approve) | Ad-hoc buttons |
+| Arbitrary facts on a view page | `AttributeGrid` (boxes, four per row) | A two-column table |
 | A warning, info note or error block | `Callout` (info / warning / success / danger) | Custom coloured boxes |
 | An empty table or page | `EmptyState` (icon tile + title + one sentence + optional button) | Illustrations |
 | A pending approval | `ApprovalBanner` | — |
-| A record's history | `ActivityTimeline` (or `AuditActivity` for audit rows) | — |
+| A record's history on a view page | The **Activity side panel** (`RecordActivity`, opened from the header icon; §6.7A) | An Activity card in the page body |
+| A history list inside a page (e.g. audit) | `ActivityTimeline` (or `AuditActivity` for audit rows) | — |
 | Key facts at the top of a record | `RecordHero` + `FactCards` | `StatCard` (serif) |
 
 ### 2.8 Interaction states
@@ -218,40 +288,60 @@ Colour is never the only signal: a status pill always has a dot **and** a text l
 
 ### 2.13 Do / don't summary
 
-**Do:** reuse shared components · keep cards flat on the canvas · put status in a `StatusPill` · filter with dropdown chips · use `LookupField` for references · explain every disabled control · say "Recycle" · show errors after touch · design both empty states · respect reduced motion.
+**Do:** reuse shared components · keep cards flat on the canvas · put status in a `StatusPill` · filter with dropdown chips · use `LookupField` for references · explain every disabled control · say "Recycle" · show errors after touch · design both empty states · respect reduced motion · use colour tokens so both themes work · edit a record in place on its view page · show one status per record.
 
-**Don't:** create per-screen variants · add borders/shadows to flat cards · use gradients, watermarks or illustrations · add All/Active/Inactive tabs · add helper text under fields · use Fraunces in the app · show a visible scrollbar · use a slide-out drawer to view a record (always a normal page) · persist sidebar collapse, sidebar theme or app version across reloads.
+**Don't:** create per-screen variants or alternative layouts · add borders/shadows to flat cards · use gradients, watermarks or illustrations · add All/Active/Inactive tabs · add helper text under fields or panels · use Fraunces in the app · show a visible scrollbar · use a slide-out drawer to view a record (always a normal page) · put a record's Activity in the page body (it lives in the side panel) · review a submission in a pop-up (use a page) · persist sidebar collapse or sidebar look across reloads.
 
 ---
 
-## 3. App versions (Version 1, 1.1, 2)
+## 3. Light & dark theme
 
-Three visual variants, switched at runtime from the **account menu → Versions** (a checkmark marks the current one). The choice **lasts for the current page load only**: a reload always returns to Version 1. `state/appVersion.js` clears the old `localStorage` key `egora.appVersion`, and `Sidebar.jsx` clears the old `egora.sidebarTheme`. Switching version closes any open sidebar sub-panel.
+The app has **one design** and two themes. **Light** is the default; **dark** is a deep navy/slate look (not black) where the purple accent becomes a bright lavender with dark text, so primary actions still stand out.
 
-| Version | Class on `.app` | Character |
-|---|---|---|
-| **Version 1 ("v1")** — default | none | The baseline described throughout this document unless a section says otherwise. **Version 1 only:** (a) the **Account** module (§12A: S/N table, Pull Account, master/detail view, inline edit); (b) the **master/detail details pages with inline editing** for Country, Currency, Currency Pair, Holiday Calendar, Legal Entity and Trading Book (§11.4) — each `*DetailsPage` renders `…DetailsV1` in v1 and `…DetailsLegacy` otherwise; (c) the **compact pagination** with an ellipsis (§6.4). |
-| **Version 1.1 ("v11")** | `.app--v11` | v1 with less text and a tighter rhythm (details below). Still uses the older **Account Definition** screens (§12B), the original details pages (`RecordNav`/`RecordPicker`, `SectionNav`, sticky side column, §11.3) and the full page-number list in pagination. |
-| **Version 2 ("v2")** | `.app--v2` | Dense alternate layout. The whole app is zoomed 1.05 on top of the global zoom. Forms become compact side-by-side cards, with the Cancel/Submit buttons moved into a sticky page header. Each category's tab row moves into a shared sticky strip under the top bar. Tables and inputs are smaller. Uses the original details pages like v1.1. The balanced-layout toggle (§7.8) is absent. |
+**Switching.** The avatar menu in the top bar (§5.5) has a single item that flips the theme in one click — **Dark theme** (`Moon` icon) while light is on, **Light theme** (`Sun`) while dark is on. There is no flyout or second menu.
 
-**v1.1 overrides (`styles/v11.css`)** — effective rules: `.app__content` padding `18px 24px 36px`; page wrapper `gap: 16px`; the description line under page titles is hidden (`.page-header__subtitle--text`, i.e. only string subtitles); page title 22px (instead of 21px) and `align-items: center`; `.panel__head` padding `14px 20px`; `.table-toolbar` padding `12px 16px`; `.form-section` padding `22px 24px`. (The file also contains rules for a retired "Static Data landing page" — `.static-data*`, `.vtabs*`, `.feature-card--dense`; they match nothing today and can be omitted.)
+**State** (`src/state/theme.js`): `useTheme()` / `setTheme(id)`. The choice is written to `<html data-theme="light|dark">` and remembered on the browser in `localStorage` key **`egora.theme`**, so a reload opens in the same theme (storage errors are ignored — the theme then lasts for the page load). The theme applies to the sign-in screens as well as the app.
 
-**v2 overrides (`styles/v2.css`)** — the important ones:
+**Dark palette** (`src/styles/dark.css`, `:root[data-theme='dark']`, `color-scheme: dark`):
 
-* `.app__content` padding `12px 20px 28px`; blocks `gap: 12px`.
-* **`CategoryTabs`** (rendered by `AppLayout` above the routed page): sticky at `top: 64px`, white, bottom border; tabs padding `11px 12px`, 13.5px. Only shown when the current route is a list page of a category with ≥ 2 tables. In v1/v1.1 the same tabs are rendered inside the page by `GroupSection`.
-* Page header: title 18px, back button 28px, description hidden, `.btn--inline` 34px high / 13px font.
-* Toolbar/table density: search 32px high; filter chips 30px high 12.5px; table `th` padding `7px 10px` 11.5px, `td` height 38px padding `5px 10px` 12.5px; pagination padding `8px 16px`, page buttons 28px, rows-per-page chip 28px high.
-* **Forms**: `.form-layout` has no 920px cap; the outer card loses border/radius/background; field labels 12px; inputs 32px high / 12.5px; textarea min 52px; helper notes and the "Fields marked * are required" note are hidden; the sticky footer is replaced by buttons portalled into the page header's `.page-header__slot` (a header containing buttons becomes sticky at `top: 64px`, white, 28px-high 12px buttons). Sections render as compact cards (see `FormSection`, §6.5) arranged by `row`/`col` props.
-* Whole app zoom: `.app.app--v2 { zoom: 1.05 }` (min-height compensated); the sidebar and sub-panel counter-zoom (`zoom: calc(1/1.05)`) and `.app__main` margin-left is divided by 1.05, so the sidebar keeps its v1 size.
-* Calendar form panes (`.cal-pane`) become bordered cards with a tinted `#f6f4fb` header; `day-grid` becomes 2 columns; lookup `+`/`×` buttons shrink to 24px.
-* Details pages: tighter gaps (12px). Account Definition details use a 3-column layout (§12B.4).
+```css
+--purple-900: #1c1b42;  --purple-700: #c3b1f7;  --purple-600: #a689ee;  --purple-500: #a689ee;
+--purple-200: #3d4378;  --purple-100: #262c54;  --purple-50:  #1d2443;
+--on-accent:  #161033;  /* text on purple fills (primary buttons, active page, chips) */
+
+--ink: #e8ecf3;  --ink-2: #bcc5d4;  --ink-3: #8794aa;  --line: #27344b;  --green: #34c77b;
+
+--bg-canvas: #0d1526;   /* darkest: the canvas */
+--surface:   #131d30;   /* cards, sidebar, inputs — one step up */
+--surface-2: #172337;   --surface-3: #1c2a40;   --line-soft: #1f2b40;   --line-2: #2c3a53;
+
+--green-bg: #123a29; --green-ink: #4ade80;   --blue-bg: #14284a; --blue-ink: #7fb2ff;
+--amber-bg: #3d2b0e; --amber-ink: #fbbf24;   --red-bg:  #3b1722; --red-ink:  #f87171;   --slate-bg: #1f2b3f;
+
+--purple-soft: #171e38; --purple-line: #353c6c;   --amber-soft: #231c10; --amber-line: #4d3a17;
+--red-soft:    #23141f; --red-line:    #55232f;   --green-soft: #0f2320; --green-line: #1d4a3a;
+--blue-soft:   #0f1c33; --blue-line:   #24406f;
+
+--tenant-ink: #6fcf97;  /* tenant name in the sidebar */
+--act-bg:     #0f182a;  /* the Activity side panel */
+```
+
+**Token rules (follow them in every new CSS rule)**
+1. Use tokens, never hard-coded colours, for anything that should change with the theme.
+2. The **generic tokens** — `--surface`, `--surface-2`, `--surface-3`, `--line-soft`, `--line-2`, `--<hue>-soft`, `--<hue>-line`, `--on-accent`, `--act-bg`, `--tenant-ink` — are **defined only in the dark theme**. In light-theme CSS each use carries the exact light colour as its fallback, e.g. `background: var(--surface-2, #faf8fd)`, `border: 1px solid var(--line-2, #e9e7ee)`, `color: var(--on-accent, #fff)`. The light theme therefore looks exactly as before.
+3. Text on a purple fill uses `--on-accent` (dark text in dark mode).
+
+**Component touches** that a token alone can't carry (all in `dark.css`):
+* Top bar: frosted canvas colour `rgba(13,21,38,.82)` with `backdrop-filter: saturate(140%) blur(14px)`.
+* Primary button: lavender with dark text; hover `#b7a0f3`; disabled text `rgba(255,255,255,.45)`.
+* Outline button text uses `--ink` (a lavender ring with light text). Danger button `#e05252` (hover `#e86464`).
+* Text selection `rgba(166,137,238,.35)`.
 
 ---
 
 ## 4. Design tokens & global styling
 
-All tokens are CSS custom properties on `:root` in `src/styles/global.css`.
+All light-theme tokens are CSS custom properties on `:root` in `src/styles/global.css`; the dark theme redefines them (and adds the generic tokens) in `src/styles/dark.css` (§3).
 
 ### 4.1 Colour
 
@@ -281,7 +371,7 @@ All tokens are CSS custom properties on `:root` in `src/styles/global.css`.
 
 The `*-bg` / `*-ink` pairs are the **status/tone system** (§2.2).
 
-Other recurring literals: placeholder text `#7b7b87`; read-only/disabled field background `#f8f8fa`; table header background `#f3f2f6`; table row hover `#faf8fd`; row divider `#e9e7ee` (table) / `#f2f1f5` (lists, detail fields); red dot `#e5484d`; error border `#f0b4b4`; hover border `#d4d2dc`; tint panel `#fcfbfe`; soft purple wash `#f7f3fd` (sub-panel); v2 card header / checklist header `#f6f4fb`; tenant green `#1f5c3a`.
+Other recurring literals: placeholder text `#7b7b87`; read-only/disabled field background `#f8f8fa`; table header background `#f3f2f6`; table row hover `#faf8fd`; row divider `#e9e7ee` (table) / `#f2f1f5` (lists, detail fields); red dot `#e5484d`; error border `#f0b4b4`; hover border `#d4d2dc`; tint panel `#fcfbfe`; soft purple wash `#f7f3fd` (sub-panel); checklist header `#f6f4fb`; tenant green `#1f5c3a`; Activity panel `#f6f6f8`. In new CSS these literals are written as token fallbacks (§3).
 
 ### 4.2 Typography
 
@@ -296,7 +386,7 @@ Other recurring literals: placeholder text `#7b7b87`; read-only/disabled field b
 
 ### 4.3 Global behaviours
 
-* **`html { zoom: 1.05 }`** — the whole UI renders 5% larger. In v2 an additional 1.05 is applied to `.app` only.
+* **`html { zoom: 1.05 }`** — the whole UI renders 5% larger.
 * **The native page scrollbar is hidden** (`scrollbar-width: none` + `::-webkit-scrollbar { display: none }`); scrolling still works. Sidebar nav, sub-panel list, side detail column, mini lists, drawer bodies, lookup bodies, tab bars etc. also hide their scrollbars. Tab bars use an inset box-shadow instead of a border so the active underline doesn't create a scrollbar.
 * `body` background is white (sign-in screens are white); only `.app` sets `--bg-canvas`.
 * Shared layout classes in `global.css`: `.detail-cols` (main + 320px side), `.detail-cols__side` (sticky, `top: 88px`, max-height `calc(100vh − 112px)`; `top: 124px` / `− 148px` when a `SectionNav` is present), `.detail-body` (flex column, gap 20), `.menu__trigger.page-more` (the 38px "⋯" header button).
@@ -328,14 +418,16 @@ Other recurring literals: placeholder text `#7b7b87`; read-only/disabled field b
 ┌────────────┬──────────────────────────────────────────────────────┐
 │            │ Topbar 64px, sticky, white: breadcrumbs ←→ utilities │
 │  Sidebar   ├──────────────────────────────────────────────────────┤
-│ 224 / 76px │ (v2 only) CategoryTabs                               │
-│  fixed     │ Page content on the grey canvas (max 1800px)         │
+│ 224 / 76px │ Page content on the grey canvas (max 1800px)         │
+│  fixed     │                              (Activity panel 360px →)│
 └────────────┴──────────────────────────────────────────────────────┘
 ```
 
-`AppLayout` holds all shell state and passes it down: `collapsed` (manual toggle, **session-only, always starts expanded**), `mobileOpen`, `panelId` (which sidebar group is open as a sub-panel), `panelMin` (sub-panel folded to a strip). Root class list: `app [app--v2|app--v11] [app--collapsed] [app--mobile-open] [app--panel] [app--panel-min]`. CSS variables on `.app`: `--sidebar-w: 224px` (76px when collapsed), `--panel-w: 200px` (when `app--panel`) / `44px` (`app--panel-min`). `.app__main { margin-left: calc(var(--sidebar-w) + var(--panel-w, 0px)); transition: margin-left .22s ease }`.
+`AppLayout` holds all shell state and passes it down: `collapsed` (manual toggle, **session-only, always starts expanded**), `mobileOpen`, `panelId` (which sidebar group is open as a sub-panel), `panelMin` (sub-panel folded to a strip). Root class list: `app [app--collapsed] [app--mobile-open] [app--panel] [app--panel-min]`. CSS variables on `.app`: `--sidebar-w: 224px` (76px when collapsed), `--panel-w: 200px` (when `app--panel`) / `44px` (`app--panel-min`). `.app__main { margin-left: calc(var(--sidebar-w) + var(--panel-w, 0px)); transition: margin-left .22s ease }`.
 
-Effective collapsed state passed to the Sidebar: `(collapsed || Boolean(panelId)) && !mobileOpen`. The brand-row toggle: on mobile toggles the drawer; if a panel is open it **closes the panel** (and un-collapses); otherwise toggles collapse. Route changes close the mobile drawer; navigating to a page outside the open group (Home, Dashboard…) closes the panel; switching app version closes the panel.
+Effective collapsed state passed to the Sidebar: `(collapsed || Boolean(panelId)) && !mobileOpen`. The brand-row toggle: on mobile toggles the drawer; if a panel is open it **closes the panel** (and un-collapses); otherwise toggles collapse. Route changes close the mobile drawer; navigating to a page outside the open group (Home, Dashboard…) closes the panel.
+
+**Activity panel and the shell.** When the Activity side panel (§6.7A) opens, `AppLayout` remembers the sidebar state, then folds the open sub-panel to its slim strip — or, with no sub-panel open, collapses the main sidebar to the icon rail. Closing the panel restores exactly what was there before. The page is pushed, not covered: `body:has(.act-panel) .app__main { margin-right: 360px }` with `transition: margin-right .26s cubic-bezier(.32,.72,0,1)`, so nothing is hidden behind the panel and there's no empty strip on the right while it's closed. Navigating to a page with no activity (a list or a form) closes the panel.
 
 ### 5.1 Sidebar (`Sidebar.jsx` / `Sidebar.css`)
 
@@ -352,11 +444,11 @@ Effective collapsed state passed to the Sidebar: `(collapsed || Boolean(panelId)
   * Parent items show a right-edge `ChevronRight` (`ICON_SM`, `--ink-3`).
   * Collapsed rail: label and chevron are hidden, and the link becomes a 48px-wide square with a centred icon. Hover/focus shows a dark tooltip to the right (`left: calc(100% + 12px)`): `--ink` bg, white 12.5px text, padding `6px 10px`, radius 6. A parent with its panel open shows no tooltip.
 * **Footer** (padding `12px 14px 18px`, top border):
-  * Row 1: the **Sign out** nav link (`LogOut`; red text/bg `#fdecec`/`#c62828` on hover; navigates to `/login`), plus the **theme switch** (palette icon, 38px, radius 8, `--ink-3`; hidden when collapsed).
+  * Row 1: the **Sign out** nav link (`LogOut`; red text/bg `#fdecec`/`#c62828` on hover; navigates to `/login`), plus the **sidebar look switch** (palette icon, 38px, radius 8, `--ink-3`; hidden when collapsed).
   * Row 2: the **tenant card**, a bordered box (1px, radius 10, padding 10, `margin-top 12`). It holds a 32px green (`#1f5c3a`) mark with radius 8, showing the tenant's initial in Fraunces 16px/600 (or an uploaded logo `img`, `object-fit: contain` on white). Beside it: name (13px/600, uppercase, letter-spacing .06em, `#1f5c3a`) over type (11.5px muted). Its `title` is "<name> <type>".
   * Collapsed: only the mark (card padding `8px 0`). Data comes from `useBankProfile()` (name "Meristem", type "Securities").
-* **Theme switch** — three cosmetic sidebar looks, **not persisted** (always White on load; the old `egora.sidebarTheme` key is removed on load).
-  * Hovering or focusing the palette icon ("Switch sidebar version") opens a menu above it titled "SIDEBAR VERSION": 188px wide, white, 1px line border, radius 12, padding 8, shadow `0 12px 32px rgba(27,27,31,.16)`.
+* **Sidebar look switch** — three cosmetic colourings of the sidebar only (separate from the app's light/dark theme, §3), **not persisted** (always White on load; the old `egora.sidebarTheme` key is removed on load).
+  * Hovering or focusing the palette icon (tooltip: "Switch sidebar colour") opens a small menu above it (heading: "Sidebar colour"): 188px wide, white, 1px line border, radius 12, padding 8, shadow `0 12px 32px rgba(27,27,31,.16)`.
   * Options: **White** (`#ffffff`), **Dark purple** (`#3d2260`), **Grey** (`#e9e8ee`). Each has an 18px swatch circle, and the current one shows a ✓ in purple-700/600. Clicking the icon itself steps to the next theme.
   * *Dark purple:* sidebar bg `--purple-900`; nav text `rgba(255,255,255,.78)`; hover `rgba(255,255,255,.08)`; active bg `.15` white; Sign out hover `rgba(255,120,120,.16)` / `#ffc2c2`; logo drawn white; tenant card translucent (`rgba(255,255,255,.06)` bg, `.14` border).
   * *Grey:* bg `#eeedf1`, border `#e0dee6`; hover `rgba(27,27,31,.06)`; active item white with a hairline shadow `0 1px 2px rgba(16,24,40,.08)`.
@@ -368,17 +460,17 @@ Effective collapsed state passed to the Sidebar: `(collapsed || Boolean(panelId)
 | Item | Icon (lucide) | Target |
 |---|---|---|
 | Home | `Home` | `/home` |
-| Dashboard | `LayoutDashboard` | `/dashboard` (placeholder) |
-| **Administration** | `UserCog` | group: **Roles** (`ShieldCheck`) → `/administration/system-roles`; **Users** (`Users`) → `/administration/users`; **Applications** (`AppWindow`) → `/administration/applications` (placeholder); **Authorities** (`KeyRound`) → `/administration/authorities`; **Policies** (`ScrollText`) → `/administration/policies`; **Audits** (`History`) → `/administration/manage-audit-trail` |
+| **Administration** | `UserCog` | group: **Roles** (`ShieldCheck`) → `/administration/system-roles`; **Users** (`Users`) → `/administration/users`; **Applications** (`AppWindow`) → `/administration/applications` (placeholder); **Authorities** (`KeyRound`) → `/administration/authorities`; **Book Authority** (`BookLock`) → `/administration/book-authority`; **Workflow Authority** (`GitPullRequestArrow`) → `/administration/workflow-authority`; **Policies** (`ScrollText`) → `/administration/policies`; **Audits** (`History`) → `/administration/manage-audit-trail` |
 | **Static Data** | `Database` | declared as a link `to: '/static-data'`, but `navigationFor()` turns it into a group whose children are the seven categories (below) |
-| Configuration | `Settings` | group: Products (`Package`), General Service (`Wrench`), Workflows (`Workflow`) → `/configuration/products\|general-service\|workflows` (placeholders) |
-| Batch Operations | `Layers` | `/batch-operations` (placeholder) |
-| Operation | `Briefcase` | group: My Deals (`Briefcase`), Batch Deals (`Layers`), Market Risks (`ShieldAlert`), Auxiliary Services (`LifeBuoy`), Utilities (`Calculator`) → `/operation/<slug>` (placeholders). *The group also lists Deal Capture first; it is out of scope for this document.* |
+| **Configuration** | `Settings` | group: **Rules Engine** (`ListChecks`) → `/configuration/rules` (first); Products (`Package`), Processes (`Workflow`), Limits (`Gauge`) → `/configuration/products\|processes\|limits` (placeholders); **Accounting** (`BookOpen`) — a fold-out entry in the sub-panel with its own four pages (below); **Settlement** (`ArrowLeftRight`) — a second fold-out with seven pages (§18A2); **Processing Cycle Setup** (`CalendarClock`) → `/configuration/eod-setup`; **Dashboards** (`LayoutDashboard`) → `/configuration/dashboards` |
+| **Operation** | `Briefcase` | group: **All Deals** (`Briefcase`) → `/operation/my-deals`; **Batch Deals** (`Layers`) → `/operation/batch-deals`; Market Risks (`ShieldAlert`), Auxiliary Services (`LifeBuoy`), Utilities (`Calculator`) → `/operation/<slug>` (placeholders); **Processing Cycle** (`Activity`) → `/operation/eod-operations`. There is no Deal Capture entry. |
 | Insights | `ChartPie` | group: Reports (`FileText`), Analysis (`ChartLine`) → `/insights/reports\|analysis` (placeholders) |
 
-`navigationFor()` replaces Static Data with a group of the seven categories, **alphabetically**: **Account, Country, Currency, Domain Data, Holiday Calendar, Legal Entity, Trading Book**. Each child's `to` is the category's first table route, and its `match` prefix is `/static-data/<group-slug>/`, so the child stays highlighted anywhere inside that category. This is the same in every app version.
+`navigationFor()` replaces Static Data with a group of the seven categories, **alphabetically**: **Account, Country, Currency, Domain Data, Holiday Calendar, Legal Entity, Trading Book**. Each child's `to` is the category's first table route, and its `match` prefix is `/static-data/<group-slug>/`, so the child stays highlighted anywhere inside that category.
 
-`NAV_ROUTES` is the flat list of routable links used by placeholders and breadcrumbs: every group child (tagged with its group label), "Static Data" → `/static-data`, and every Static Data table (tagged `Static Data · <category>`). Any nav route without a real page renders `PlaceholderPage` (§20), not a 404. "Built" means `/home`, `/static-data`, anything under `/administration/` or under the seven Static Data category prefixes.
+**Accounting fold-out** (`SubGroup` in `Sidebar.jsx`). In the Configuration sub-panel, **Accounting** is a button with a `ChevronDown` (14px) that folds out an indented sub-list (`.subpanel__sublist`, links `.subpanel__link--sub`): **Accounting Books**, **Accounting Events**, **Accounting Rules**, **Audit Trail** — each `/configuration/accounting?tab=books|events|rules|audit` (`ACCOUNTING_SECTIONS` in `config/navigation.js`). **Settlement** folds out the same way (`SETTLEMENT_SECTIONS`, `settlementSectionAt`): SSI, Agents, Settlement Methods, Transfer Workbench, Message Config, Netting Rules, Settlement Controls → `/configuration/settlement?tab=ssi|agents|methods|transfers|messages|netting|controls`. Each fold-out names its own `sectionAt`. It starts open whenever an Accounting page is showing; the current section is highlighted, including on a record's page (`/configuration/accounting/<books|events|rules>/…`, matched by `accountingSectionAt`). Folded while an Accounting page is showing, the Accounting button itself reads as active.
+
+`NAV_ROUTES` is the flat list of routable links used by placeholders and breadcrumbs: every group child (tagged with its group label), "Static Data" → `/static-data`, and every Static Data table (tagged `Static Data · <category>`). Any nav route without a real page renders `PlaceholderPage` (§20), not a 404. "Built" means `/home`, `/static-data`, anything under `/administration/` or under the seven Static Data category prefixes, Configuration › Accounting, Processing Cycle Setup and Dashboards, and Operation › All Deals, Batch Deals and Processing Cycle.
 
 ### 5.3 Group click → second sliding panel (not an accordion)
 
@@ -389,7 +481,7 @@ Clicking a parent item **never expands inline**. Instead:
 3. Links: padding `6px 12px`, radius 8, 13px/500, gap 2px, list padding `4px 10px 16px`. Hover bg `rgba(117,71,173,.08)`. **Active child:** white pill with `0 1px 3px rgba(80,40,130,.12)` shadow, text purple-700 / 600, plus a **3px purple-600 left tab** (`::before`, top/bottom 8px, radius `0 3px 3px 0`). Active links get `aria-current="page"`; focus-visible ring `0 0 0 3px --purple-100`.
 4. Collapsing the panel (its own button, or clicking the already-open group's rail icon again) **folds it to a 44px slim strip** that stays on screen. The header becomes a column (padding `18px 0`, gap 14) with a `PanelLeftOpen` icon button ("Open <group> menu") above a vertical (`writing-mode: vertical-rl`) uppercase 11.5px/600 label. Click either to unfold; the label underlines on hover.
 5. Clicking a *different* group swaps the panel's contents.
-6. The panel follows the chosen sidebar theme (`subpanel--purple`: bg `#2f1a4a`, white-ish text, active `rgba(255,255,255,.14)` with purple-200 tab; `subpanel--gray`: bg `#f6f5f8`).
+6. The panel follows the chosen sidebar look (`subpanel--purple`: bg `#2f1a4a`, white-ish text, active `rgba(255,255,255,.14)` with purple-200 tab; `subpanel--gray`: bg `#f6f5f8`).
 
 ### 5.4 Mobile (≤ 900px)
 
@@ -405,7 +497,7 @@ Right cluster (gap 6px, `margin-left: auto`), left → right:
 2. **Markets & rates** icon button (`ChartCandlestick`) → opens `MarketsDrawer` (right slide-over). While open it has an active style (purple-100 bg, purple-700 icon).
 3. **Notifications** icon button (`Bell`) with a small red dot — visual only, no panel.
 4. 1px × 28px vertical divider (margin 0 8px).
-5. **Account menu** trigger: 36px circular avatar (gradient `145deg #8a5cc4 → #643a93`, white initials "PO", 13px/600) + name (14px/600, ellipsised) over role (12px muted) + `ChevronDown`; hover bg `--purple-50`. Items: **My profile** (`User`), **Settings** (`Settings`), **Versions** (`Layers`; a flyout *to the left* listing Version 1 / 1.1 / 2 as radio items with ✓ and purple 600 text on the current one), **Sign out** (`LogOut`, danger red → `/login`). My profile/Settings have no action yet.
+5. **Account menu** trigger: 36px circular avatar (gradient `145deg #8a5cc4 → #643a93`, white initials "PO", 13px/600) + name (14px/600, ellipsised) over role (12px muted) + `ChevronDown`; hover bg `--purple-50`. Items, in order: **My profile** (`User`), **Settings** (`Settings`), the theme toggle — **Dark theme** (`Moon`) in the light theme or **Light theme** (`Sun`) in the dark theme; one click switches and closes the menu (§3) — **Roles** (`ShieldCheck`) — a sub-menu that opens **on click** (clicking Roles again, choosing a role, or closing the menu shuts it; hover only highlights) flying out to the left with every live role from Administration › Roles (Admin, Treasury Head, Trader, Treasury Dealer, …; the card scrolls past 420px); the active role is ticked, and picking one makes it active (`state/currentRole.js`, remembered in localStorage `egora.role`, starts on Admin) — and **Sign out** (`LogOut`, danger red → `/login`). The line under the user's name shows the **active role's name**. My profile/Settings have no action yet. There is no version item.
 
 Responsive: ≤1500px "Business date" word hides; ≤1100px chip hides; ≤900px hamburger appears; ≤640px profile name/role/chevron/divider hide (avatar only).
 
@@ -413,16 +505,18 @@ Responsive: ≤1500px "Business date" word hides; ≤1100px chip hides; ≤900px
 
 Computed per route by matching the pathname against known route shapes (not authored per page). Returns `[{label,to?}]`, ending in the unlinked current page.
 
-* `/home` → just "Home".
+* `/home` → just "Home"; `/home?tab=dashboard` → `Home › Dashboard`.
 * **Static Data pattern:** `Home › Static Data › <list> › <record> › Edit`. A `/new` page ends in **"New"**. The Static Data crumb links to `/static-data` (which redirects to the first category's first table).
-* **List crumbs:** "Account" (Version 1) or "Account Definition" (1.1/2), "Country Configuration", "Holiday Calendar", "Legal Entity", "Additional Information", "Contact", "Trading Book".
+* **List crumbs:** "Account", "Country Configuration", "Holiday Calendar", "Legal Entity", "Additional Information", "Contact", "Trading Book".
   * Currency pages insert **Currency** (→ `…/currency-definition`) and then the table label: `Home › Static Data › Currency › Currency Definition|Currency Pairs › …`.
   * Domain Data pages insert **Domain Data** (→ `…/domain-manager/domains-values`) and then the table label (Domains & Values, Domain Registry, Constraints, Import / Export, Audit).
-* **Record crumbs** use the record's human key: account → number (v1) or Account ID `ACC00012301` (v1.1/v2); country → name; currency → ISO code; pair → `USD/EUR`; calendar → code; legal entity → short name; trading book → Book ID (`TBK…`); Additional Information / Contact → record ID; Domain Data → decoded id (+ "Edit"); `new-import` → "New import", `new-export` → "New export"; Audit (`change-history/:id`) → "Change details".
+* **Record crumbs** use the record's human key: account → number; country → name; currency → ISO code; pair → `USD/EUR`; calendar → code; legal entity → short name; trading book → Book ID (`TBK…`); Additional Information / Contact → record ID; Domain Data → decoded id (+ "Edit"); `new-import` → "New import", `new-export` → "New export"; Audit (`change-history/:id`) → "Change details".
 * Additional Information / Contact opened *from* a legal entity (`?from=<entityId>`) insert `Legal Entity › <entity short name>` before the list crumb, on new, view and edit pages.
+* **Operation** ("Operation" is never linked): `Home › Operation › All Deals` (→ list) `› New` on `/operation/my-deals/new`, `› <deal reference>` on a deal, `› <reference> › Edit` on its edit page (`› Amend` when `?amend=1`); `Home › Operation › Batch Deals › Upload` on `/operation/batch-deals/new`, `› <batch reference>` on a batch. The approver's reviews read `Home › Workflow › <reference>` ("Workflow" links to `/home`).
+* **Configuration** ("Configuration" is never linked): `Home › Configuration › Accounting › Accounting Books|Accounting Events|Accounting Rules › <record name> (› Edit)`, `… › New` on create pages; rule parts insert `Accounting Rules › Rule Definition|Rule Mapping|Book Mapping`. `Home › Configuration › Processing Cycle Setup › New Python processor` / `› <processor name>`; `Home › Configuration › Processing Cycle Setup › Schedules › New` / `› <schedule> › Edit`. `Home › Configuration › Dashboards` (→ list) `› New` on the template page, `› New › <template name | Start from scratch>` in the builder, `› <dashboard name>` on a dashboard, `› <dashboard name> › Edit` while editing (`?edit=1`).
 * **Administration:**
-  * List pages: `Home › Administration › Roles|Users|Applications|Authorities|Policies|Audits` ("Administration" is never linked).
-  * Records: `Home › Administration › Roles › <role name>`; `… › <role name> › Edit` or `… › Configure Authorities` (the record crumb is then linked); `…/new` → "New".
+  * List pages: `Home › Administration › Roles|Users|Applications|Authorities|Book Authority|Workflow Authority|Policies|Audits` ("Administration" is never linked).
+  * Records: `Home › Administration › Roles › <role name>`; `… › <role name> › Edit` or `… › Configure Authorities` (the record crumb is then linked); Book Authority / Workflow Authority `› <role name>` and `› Configure Books|Configure Workflows`; `…/new` → "New".
   * Record keys: role → name, user → username, authority → code, audit → audit-row id (`AUD-000012`).
 * Unknown record → "Not found". Other nav routes → `Home › <group> › <label>` (or `Home › <label>` when ungrouped). Any address with no match (e.g. the Not found page) → just `Home`.
 
@@ -457,7 +551,9 @@ All components live in `src/components`. Props in *italics*.
 * `dot` = 7px `#e5484d` dot at top 8px / right 9px with a 2px white ring.
 * Focus-visible ring `0 0 0 3px --purple-200`.
 
-**`Badge`** (pill, purple-100 bg, purple-700, 12px, optional leading 5px ring-dot) — used for "Treasury access · v2.0" and "Two-factor verification".
+**`Badge`** (pill, purple-100 bg, purple-700, 12px, optional leading 5px ring-dot) — used for the sign-in badge "Treasury access · v2.0" (the product's release label, not a layout choice), "Two-factor verification", and a deal's or batch's "<queue> Queue" chip.
+
+**`SegmentedControl`** (`options:[{value,label}]`, `value`, `onChange`, `label`, `size="sm"`, `disabled`) — a compact two-or-more-option pill switch; used for the sign-in **OTP | Authenticator** switch (§9).
 
 **`StatusPill`** (pill with a 6px `currentColor` dot, 12.5px/500, padding `3px 10px`). Tone map:
 * **green:** Activated, Settled, Active, Reconciled, Applied, Ready, Completed, Enabled
@@ -489,17 +585,15 @@ All components live in `src/components`. Props in *italics*.
 * Sticky at `top: 64px`, `z-index 20`, white. The active tab follows scroll (the last section whose top passed the 136px scroll line; the last tab wins at page bottom). Click → `scrollIntoView` (smooth, or `auto` under `prefers-reduced-motion`) and highlights immediately. Anchors have `scroll-margin-top: 136px`. Renders nothing when there are fewer than 2 sections.
 * Icons are chosen by an ordered keyword table against the section's label (check balance → `CircleCheck`; settle → `HandCoins`; ownership/accounting → `Calculator`; valuation/cut-off/trading hours → `Clock`; book details → `BookOpen`; attribute/additional information → `Tags`; contact → `Contact`; address → `MapPin`; communication → `Phone`; effective period → `CalendarRange`; linked → `Link2`; holiday/dates → `CalendarDays`; before and after → `GitCompare`; change details/audit → `History`; legal agreement → `Scroll`; rating → `Star`; ssi → `Landmark`; netting → `Merge`; relation → `Network`; registration → `BadgeCheck`; quotation → `ArrowRightLeft`; risk → `ShieldAlert`; classification → `Tag`; precision → `Ruler`; account → `Wallet`; "name" → `Type`; "details" → `FileText`; fallback `Info`).
 
-**`GroupSection`** (+ thin wrappers `CurrencySection`, `LegalEntitySection`) — frame for a Static Data category with several tables: `.section-page` (flex column, gap 14, max-width 1800) → `PageHeader` (title/subtitle default to the current table's label/description) → in v1/v1.1 a `Tabs` row of all the category's tables (each with its table icon; first tab has no left padding; `margin: -6px 0 -2px`) → children. In **v2** the tabs row is omitted here and rendered by `CategoryTabs` in the shell instead.
-
-**`CategoryTabs`** — v2 only; finds the category whose table's `to` equals the pathname; renders nothing unless it has ≥ 2 tables.
+**`GroupSection`** (+ thin wrappers `CurrencySection`, `LegalEntitySection`) — frame for a Static Data category with several tables: `.section-page` (flex column, gap 14, max-width 1800) → `PageHeader` (title/subtitle default to the current table's label/description) → a `Tabs` row of all the category's tables (each with its table icon; first tab has no left padding; `margin: -6px 0 -2px`) → children.
 
 ### 6.3 Page structure primitives
 
 **`PageHeader`** (`title` — a string or a node, `subtitle`, `actions`, `backTo`, `onBack`): flex row wrap, `align-items: flex-end`, `justify-content: space-between`, gap 16. Title 21px/700, letter-spacing −0.01em, in a title row with gap 12.
 * Optional 32px circular **back arrow** (`ArrowLeft` 16, 1px line border; hover purple-200 border, purple-50 bg, purple-700). It is a `Link` when `backTo` is passed. With **`onBack`** it becomes a button (and wins over `backTo`); forms shown in place (opened from a details page's "+") use this so back/Cancel return to the record.
-* `subtitle` may be text (14px/500 muted, `margin-top 4`, *hidden in v1.1 and v2*) or a node such as `RecordNav`.
-* Actions: flex, gap 10. In v2, with no actions, it still renders an empty `.page-header__slot` for portalled form buttons.
-* **Title "+" combo:** `.page-header__title-combo` (inline-flex, gap 8) wraps the title plus a `.page-header__title-add` trigger — 28×28, circular, 1px **dashed** `--line` border, purple-600 `Plus` 16; on hover the border turns solid purple-200 with a purple-50 bg. Version 1 details pages use it to create a record without leaving the page (§11.4). The same combo holds the "Manage Users" title + count chip.
+* `subtitle` may be text (14px/500 muted, `margin-top 4`) or a node such as `RecordNav`.
+* Actions: flex, gap 10. **On a view page with a record's activity**, `PageHeader` adds the **Activity button** (`ActivityButton`, §6.7A) automatically **after the page's own action buttons** — the page doesn't place it.
+* **Title "+" combo:** `.page-header__title-combo` (inline-flex, gap 8) wraps the title plus a `.page-header__title-add` trigger — 28×28, circular, 1px **dashed** `--line` border, purple-600 `Plus` 16; on hover the border turns solid purple-200 with a purple-50 bg. Master/detail view pages use it to create a record without leaving the page (§11.4). The same combo holds the "Manage Users" title + count chip.
 
 **`Panel`** (`title`, `count`, `description`, `actions`, `id`): white, radius 14, `overflow: hidden`, no border/shadow. Header (padding `20px 24px`): title 16px/700 + purple count chip; description 13px/500 muted; actions on the right.
 
@@ -513,26 +607,26 @@ All components live in `src/components`. Props in *italics*.
 
 * Wrapper `.table-wrap` scrolls horizontally (thin scrollbar) when columns exceed the width; the table is `width:auto; min-width:100%`, `border-collapse: separate`. **Columns size to their content** (nowrap).
 * **Pinned columns:** the first column is sticky-left and a column with key `actions` is sticky-right (white bg, 1px inset divider) unless a column sets `sticky` itself.
-* Header cells: bg `#f3f2f6`, 12px/700 (11.5px compact), padding `10px`, top border 1px, **bottom border 2px** `--line`. Body cells: 13px, height **48px** (v2: 38px), padding `9px 10px`, bottom border `#e9e7ee`, last row no border; first cell `padding-left: 16px`, last `padding-right: 16px`. Row hover bg `#faf8fd`. Clickable rows (`onRowClick`) get a pointer cursor.
+* Header cells: bg `#f3f2f6`, 12px/700 (11.5px compact), padding `10px`, top border 1px, **bottom border 2px** `--line`. Body cells: 13px, height **48px**, padding `9px 10px`, bottom border `#e9e7ee`, last row no border; first cell `padding-left: 16px`, last `padding-right: 16px`. Row hover bg `#faf8fd`. Clickable rows (`onRowClick`) get a pointer cursor.
 * `align: 'right' | 'center'`; `wrap` lets a cell wrap (max-width 420px, ellipsis); `headerWrap` lets a header wrap to two lines.
 * **Sorting:** client-side over the whole dataset. A sortable header is a button with an `ArrowUpDown` icon (45% opacity); click cycles **ascending → descending → none** (icon becomes `ArrowUp/ArrowDown`, text turns purple). Numbers sort numerically, everything else with `localeCompare`; `sortValue` overrides the sort key.
 * `compact`: font 12.5px, horizontal cell padding 7px (first 14px, last 12px) — used for wide tables.
 * `totals`: summary rows in `<tfoot>` (bg `#f3f2f6`, 600) rendered per column via `column.total(row)`.
 * Row classes: `row-staged` (soft `#fbf9ff` bg + 3px purple left bar), `row-muted` (muted text — Deprecated, Inactive), `row-error`.
-* **S/N column** (Version 1 list pages and several others): 56px, muted tabular running position (1, 2, 3 … across pages, follows the current sort), not a stored number.
+* **S/N column** (most list pages): 56px, muted tabular running position (1, 2, 3 … across pages, follows the current sort), not a stored number.
 * Empty state: a single full-width cell with `empty`. The page resets to 1 whenever the `rows` array changes.
 * Row action menus use `Menu` with `triggerClassName="row-action"` and a `MoreVertical` icon in a 30px square; wrapped in a `<span onClick={e => e.stopPropagation()}>` so the row click doesn't fire.
 
-**Pagination** (`Pagination.jsx`, rendered by DataTable): a bar under the table, padding `14px 24px` (v2: `8px 16px`), top border, 13px muted text.
+**Pagination** (`Pagination.jsx`, rendered by DataTable): a bar under the table, padding `14px 24px`, top border, 13px muted text.
 * Left: "Showing **start–end** of **total**" (numbers bold ink).
 * Right (`.pagination__controls`, gap 16): **Rows-per-page dropdown** then the page buttons.
-  * **Rows-per-page dropdown** — the *minimal* `FilterSelect` (no "Rows per page:" text, no "All" entry; `hideLabel`, `allLabel={null}`) showing just the current number and a chevron, e.g. `10 ▾`; `aria-label="Rows per page"`. Options **10, 20, 30, 50, 100** plus the table's own default if different (e.g. 5, 8, 12 or 25), sorted ascending. Opens upward when there isn't room below. Chip height 32px (v2: 28px). Changing it resets to page 1. The choice is per table instance and resets when leaving the page.
-  * **Page buttons:** `‹` previous, page numbers, `›` next. 32×32 (v2: 28), radius 7, 1px line border; hover purple border/text; **active page = purple-600 bg, white text**; disabled 40% opacity.
-  * **Version 1 — compact page list:** with more than 5 pages only the first page, the last page and the pages either side of the current one are shown, with a muted `…` (`.pagination__gap`, 20px min-width, letter-spacing .1em, not clickable) standing in for each skipped run — e.g. `‹ 1 2 … 10 ›` on page 1, `‹ 1 … 4 5 6 … 10 ›` on page 5. A gap of exactly one page shows that page instead of `…`. With 5 pages or fewer every number is listed. **Versions 1.1 and 2** list every page number.
+  * **Rows-per-page dropdown** — the *minimal* `FilterSelect` (no "Rows per page:" text, no "All" entry; `hideLabel`, `allLabel={null}`) showing just the current number and a chevron, e.g. `10 ▾`; `aria-label="Rows per page"`. Options **10, 20, 30, 50, 100** plus the table's own default if different (e.g. 5, 8, 12 or 25), sorted ascending. Opens upward when there isn't room below. Chip height 32px. Changing it resets to page 1. The choice is per table instance and resets when leaving the page.
+  * **Page buttons:** `‹` previous, page numbers, `›` next. 32×32, radius 7, 1px line border; hover purple border/text; **active page = purple-600 bg, white text**; disabled 40% opacity.
+  * **Compact page list:** with more than 5 pages only the first page, the last page and the pages either side of the current one are shown, with a muted `…` (`.pagination__gap`, 20px min-width, letter-spacing .1em, not clickable) standing in for each skipped run — e.g. `‹ 1 2 … 10 ›` on page 1, `‹ 1 … 4 5 6 … 10 ›` on page 5. A gap of exactly one page shows that page instead of `…`. With 5 pages or fewer every number is listed.
 * The bar appears whenever the filtered row count exceeds `min(current size, 10)` — so with a larger size selected on a short table it stays visible and the size can be changed back.
 * Default sizes in use: **10** on main list pages; **12** on Authorities and Audits; **25** on Configure Authorities; **5** on the Legal Entity page sub-panels; **8** on the import preview and Home tables; **50** in the Markets drawer.
 
-**`TableToolbar`** (`search`, `onSearch`, `searchPlaceholder`, `filters:[{key,label,value,options,allLabel,onChange}]`, `extra`, `extraActive`, `onClearExtra`, `onExport`, `exportAsIcon=true`, `actions`) — the standard bar above every table: flex wrap, gap 10, padding `16px 20px` (v1.1 `12px 16px`, v2 `10px 14px`). Order, left to right:
+**`TableToolbar`** (`search`, `onSearch`, `searchPlaceholder`, `filters:[{key,label,value,options,allLabel,onChange}]`, `extra`, `extraActive`, `onClearExtra`, `onExport`, `exportAsIcon=true`, `actions`) — the standard bar above every table: flex wrap, gap 10, padding `16px 20px`. Order, left to right:
 1. **SearchField** (flex `1 1 260px`, max 420px);
 2. one `FilterSelect` per filter;
 3. `extra`, any other control (e.g. a `DateRangeFilter`);
@@ -541,11 +635,11 @@ All components live in `src/components`. Props in *italics*.
 
 **`SearchField`** (`value`, `onChange`, `placeholder='Search…'`, `label` → aria-label, `inputRef`, `shortcut`, `className`): a label box, 240px wide (100% ≤640px), 38px high, padding `0 10px 0 12px`, 1px line border, radius 8, white, `Search` 16 icon in `--ink-3`. Input 13.5px ink, placeholder `--ink-3`. Focus-within: purple-500 border + `0 0 0 3px --purple-100`. When filled, a `×` (`X` 14, "Clear search") clears it. When empty, an optional `shortcut` shows as a small `<kbd>` (no page uses it today).
 
-**`FilterSelect`** (`label`, `value`, `options` strings or `{value,label}`, `allLabel='All'`, `hideLabel`, `onChange`) — compact dropdown filter shown as **"Label: Value ▾"** (label muted, value 500 ink, chevron rotates when open; 38px high, padding `0 10px 0 12px`, radius 8, 13px). The first list entry is always "All" (`ALL = '__all__'`) unless `allLabel={null}`. When a filter is narrowing results the chip gets a soft tint (purple-50 bg, purple-200 border, purple-700 value). The list is a `position: fixed` popover (min-width = button, max-height `min(280px, 60vh)`, scrolls with a thin scrollbar, padding 6, radius 10, entrance animation `menu-in`); options 13.5px with ✓ on the selected one (purple-700/600); it opens **upward** if it wouldn't fit; ↑/↓ move focus, Esc closes and refocuses the button; page scroll/resize closes it (scrolling the list itself doesn't). Value text truncates at 140px (v2 120px).
+**`FilterSelect`** (`label`, `value`, `options` strings or `{value,label}`, `allLabel='All'`, `hideLabel`, `onChange`) — compact dropdown filter shown as **"Label: Value ▾"** (label muted, value 500 ink, chevron rotates when open; 38px high, padding `0 10px 0 12px`, radius 8, 13px). The first list entry is always "All" (`ALL = '__all__'`) unless `allLabel={null}`. When a filter is narrowing results the chip gets a soft tint (purple-50 bg, purple-200 border, purple-700 value). The list is a `position: fixed` popover (min-width = button, max-height `min(280px, 60vh)`, scrolls with a thin scrollbar, padding 6, radius 10, entrance animation `menu-in`); options 13.5px with ✓ on the selected one (purple-700/600); it opens **upward** if it wouldn't fit; ↑/↓ move focus, Esc closes and refocuses the button; page scroll/resize closes it (scrolling the list itself doesn't). Value text truncates at 140px.
 
-**`DateRangeFilter`** (`label='Date'`, `from`, `to` as ISO `yyyy-mm-dd`, either may be empty, `onChange({from,to})`) — a compact "📅 Date: [from] – [to]" chip for toolbars. `role="group"`, aria-label "<label> range". Inline-flex, gap 6, 38px high, padding `0 10px 0 12px`, 1px line border, radius 8, white, 13px. `CalendarDays` 15, the "<label>:" text and the "–" separator are `--ink-3`. Two native `type="date"` inputs, 128px each, borderless, 13px ink, turning purple-700 on focus; `max`/`min` stop the range crossing. Active (either date set): purple-200 border, purple-50 bg. Plugged into `TableToolbar` via `extra`/`extraActive`/`onClearExtra`. Used by Administration › Audits.
+**`DateRangeFilter`** (`label='Date'`, `from`, `to` as ISO `yyyy-mm-dd`, either may be empty, `onChange({from,to})`) — a compact "📅 Date: [from] – [to]" chip for toolbars. `role="group"`, aria-label "<label> range". Inline-flex, gap 6, 38px high, padding `0 10px 0 12px`, 1px line border, radius 8, white, 13px. `CalendarDays` 15, the "<label>:" text and the "–" separator are `--ink-3`. Two native `type="date"` inputs, 128px each, borderless, 13px ink, turning purple-700 on focus; `max`/`min` stop the range crossing. Active (either date set): purple-200 border, purple-50 bg. Plugged into `TableToolbar` via `extra`/`extraActive`/`onClearExtra`. Used by Administration › Audits ("Date"), All Deals ("Settlement Date") and Batch Deals ("Submitted Date").
 
-**`ColumnPicker`** (`columns:[{key,label}]`, `hidden` Set, `onToggle(key)`) — a 26px bordered `+` button (purple-600 icon, radius 8) placed in a table header; it opens a portal checklist titled "COLUMNS" (fixed, min-width 190, radius 12, shadow) with a checkbox per column — ticked = shown. Used by the **Version 1 Account table** (§12A.1), in the header of the actions column.
+**`ColumnPicker`** (`columns:[{key,label}]`, `hidden` Set, `onToggle(key)`) — a 26px bordered `+` button (purple-600 icon, radius 8) placed in a table header; it opens a portal checklist titled "COLUMNS" (fixed, min-width 190, radius 12, shadow) with a checkbox per column — ticked = shown. Used in the header of the actions column on the **Account** table (§12A.1), **All Deals** (§18C) and **Batch Deals** (§18D, Uploaded By hidden by default).
 
 **`Menu`** (`trigger`, `items`, `label`, `align='end'`, `triggerClassName`) — kebab/row/account dropdown: a trigger button (`aria-haspopup="menu"`) plus a `position: fixed` list.
 * List: z-index 100, min-width 180, padding 6, 1px line border, radius 10, shadow `0 12px 32px rgba(27,27,31,.12)`, `menu-in` .12s.
@@ -565,20 +659,18 @@ All components live in `src/components`. Props in *italics*.
 **`FormLayout`** (`onSubmit`, `note`, `actions`, `wide`, `children`) — the create/edit shell.
 * Structure: `<div.form-layout>` (max-width **920px**, centred) → `<form.form-layout__card>` (1px line border, radius 14, white, `noValidate`) → sections → **sticky footer**.
 * Footer: `position: sticky; bottom: 0; z-index 15`, padding `12px 22px`, top border, bg `#fcfcfd`, upward shadow `0 -8px 20px rgba(60,36,100,.06)`, radius `0 0 14px 14px`. Left: `note` (12.5px muted, e.g. "Fields marked **\*** are required" with the `*` in red). Right: the action buttons (gap 10).
-* **Quick-fill** (§7.7) is attached on every route ending in `/new`.
-* **`wide`** (Versions 1 / 1.1 only, from the layout toggle, §7.8) adds `.form-layout--wide` and arranges children into balanced two-column rows. Exports `WideSlot` (context) and `WideColumns({left, right})` for forms whose sections sit inside a shared fields component.
-* **Version 2** switches the body to `.form-layout__sections--cards` (flex column, gap 10) and arranges children by their `row`/`col` props into equal-height `.form-row` grids: 2 columns; `form-row--3` = `2.2fr / .62fr (min 200px) / 1fr` when a `col={3}` exists; a section with a row but no col spans the row; rows collapse to 1 column under 1050px (1150px for `--3`); fragments count as direct children. The footer is dropped and its buttons are **portalled into `.page-header__slot`**; a click on a submit button there calls `form.requestSubmit()`.
+* **Quick-fill** (§7.7) is attached on every route ending in `/new` (and `/new-import`, `/new-export`).
+* **`wide`** (from the layout toggle, §7.8) adds `.form-layout--wide` and arranges children by their `row`/`col` props into balanced two-column rows; a section with a `row` but no `col` spans the full width below that row's columns (this is how the Batch Deals "Deals in the File" table sits under Deal Details and Upload, §18D). Exports `WideSlot` (context) and `WideColumns({left, right})` for forms whose sections sit inside a shared fields component.
 
-**`FormSection`** (`title`, `optional`, `fold=true`, `stacked`, `header=true`, `wide`, `cols`, `id`, `row`, `col`; `description` is accepted but never shown):
-* **v1 / v1.1:** a grid with a `180px` title rail + fields.
-  * Padding `14px 18px` (v1.1: `22px 24px`), gap 18, `border-top` between consecutive sections.
+**`FormSection`** (`title`, `optional`, `fold=true`, `stacked`, `header=true`, `id`, `row`, `col`; `description` is accepted but never shown):
+* A grid with a `180px` title rail + fields.
+  * Padding `14px 18px`, gap 18, `border-top` between consecutive sections.
   * Title 14px/600, with an optional grey **"Optional"** pill (slate-bg, ink-3, 11px/500, padding `1px 8px`).
   * Fields grid: 2 columns, gap `10px 12px`. A child with class `form-section__full` spans both.
   * A **`+` / `−` button** (`Plus`/`Minus` 16px, strokeWidth 2.2, 26px, radius 7, purple-700, hover purple-50; "Collapse section"/"Expand section") sits top-right and folds the section to just its title. A folded section that contains a `.field__error` re-opens itself.
   * `fold={false}` drops the button. `header={false}` / `stacked` put the fields full-width, with the title absent / above.
   * Under 760px: single column, padding 20.
   * Inside `<FormLayout wide>`: a section placed in a column renders with **no title row and no fold**; a full-width section keeps its title but has no fold.
-* **v2:** a bordered 8px-radius **card**. Header strip `#f6f4fb` (padding `7px 12px`, 12.5px/600 title, Optional pill `#ebe8f3`). Field grid `repeat(auto-fit, minmax(150px, 1fr))`, gap `8px 10px`, padding `10px 12px 12px`; `cols={2}` forces two columns. No fold button. Callouts inside cards are hidden.
 * `useCollapse()` + `<CollapseButton>` let a page build its own foldable section (used by the calendar's date panes).
 
 **`TextField`** (`label`, `type`, `required`, `error`, `inputRef`, …input props) → `.field` (flex column, gap 4).
@@ -604,7 +696,7 @@ Errors show only after the field is touched/blurred or the form was submitted.
   * Esc closes only this pop-up (even inside another dialog).
 * `data/lookups.jsx` defines each lookup: title, search placeholder, `items()`, `get(id)`, `id`, `label`, `searchText`, `columns`, `filters`, optional `note`, optional `describe(record)` (the muted line in multi-select checklists). Registered lookups include: `entityType`, `parent`, `entity`, `processingOrg`, `calcAgent`, `agent`, `country`, `holiday`, `accountType` (from the `accountType` domain), `bookOwner`, `accountingBook`, `ledgerBook` ("Select Accounting Book", note "Only Accounting Books already set up in Accounting can be linked."), `currency`, `holidays`, `parentBook`, `role`, `account`, `roleAll`, `processingOrgAll`, `productAll`, `attributeType`, `staticFilter`, `bic`, `systemRole` ("Select System Roles": live roles, excluding Rejected ones and pending creates), `branch` ("Select Branch", the four account branches). The "…All" variants prepend an `ALL` option meaning "applies everywhere".
 
-**`KeyValueEditor`** (`rows:[{key,value}]`, `onChange`, `addLabel='Add attribute'`, placeholders) — the **one approved pattern for arbitrary name/value facts**: free-text rows (two 42px inputs + a 36px `×` remove that turns red on hover) and a dashed-border "+ Add attribute" button (shows only the `+` icon in v2). Used by Account, Country, Currency, Currency Pair and Trading Book ("Additional information"). Never build a predefined-attribute dropdown grid.
+**`KeyValueEditor`** (`rows:[{key,value}]`, `onChange`, `addLabel='Add attribute'`, placeholders) — the **one approved pattern for arbitrary name/value facts**: free-text rows (two 42px inputs + a 36px `×` remove that turns red on hover) and a dashed-border "+ Add attribute" button. Used by Account, Country, Currency, Currency Pair, Trading Book and **Legal Entity** ("Additional information", edited through **Edit** — on the view page in place, or on the form). On view pages the saved pairs are shown with `AttributeGrid` (§6.7). Never build a predefined-attribute dropdown grid.
 
 **`AttributeTypeModal`** — "Define new additional information type" dialog (size md), description "The new type is added to the list and selected on the form." Fields: **Type Code** (required, forced upper-case `A–Z0–9_`, placeholder "e.g. DUNS_NUMBER"; errors "Enter a type code." / "Use capital letters, digits and underscores only." / "<CODE> already exists."), **Description** (required, "e.g. D-U-N-S business identifier"; "Enter a description."), **Value Format** (select), **Example Value** ("Shown as the placeholder on the form"), plus an info callout "Format and example are a proposed addition — they aren’t part of the original type definition." Buttons Cancel / "Save type"; Enter in an input saves. On save the type is added to the registry and handed back so the form selects it.
 
@@ -620,7 +712,9 @@ Errors show only after the field is touched/blurred or the form was submitted.
 * **Plain toast** (`toast('Exported 12 accounts')`) — bottom-right stack (`.toasts`, 24px inset, z-index 120): white card (1px line border, radius 12, shadow `0 12px 32px rgba(27,27,31,.12)`, 280–380px wide) with a green `CheckCircle2`, 13.5px message and a dismiss ×; slides up (`toast-in`); **auto-dismisses after 3.2 s**. Used everywhere for ordinary confirmations.
 * **Rich toast** (`toast(message, { title })` — any toast given a `title`) — **centred at the very top of the page** (`.toasts--top`: `top: 18px; left: 50%; transform: translateX(-50%)`, z-index **160**, above the top bar, modals and the success dialog). Card: `width: min(92vw, 500px)`, white, no border, radius 18, padding `16px 18px 20px 22px`, shadow `0 22px 56px rgba(40,24,72,.24)` plus a faint green 1px ring; a **5px green gradient stripe** (`#3fb381 → #23885a`) down the left edge; on the left a **46px green gradient badge** whose white tick **draws itself** (SVG stroke-dash, 0.4 s after a 0.3 s delay) while a ring **pulses outward twice**; then the **title (16px / 600, −0.01em)** over the message (13.5px, `--ink-2`, line-height 1.45); a dismiss × top-right; and a **4px green gradient countdown bar** along the bottom that shrinks to zero over the toast's life. It **drops in** from above with a slight overshoot (`toast-drop`, 0.5 s, `cubic-bezier(.22,1.2,.36,1)`) and **auto-dismisses after 6.5 s**. All motion is disabled under `prefers-reduced-motion`. Used for Pull Account, Pull Countries and Pull Legal Entity results.
 
-**`SuccessDialog`** (`useSuccess()(message, to, { record = true, title })`) — shown after a record is created. Centred card (width 420, radius 22, z-index 140, blurred scrim): a soft green/purple radial wash, an **animated green check disc** (76px, pop + drawn tick + two expanding rings + a one-shot 16-piece confetti burst), title ("**Submitted for approval**" if the message contains "approval", otherwise "**Saved successfully**", or the supplied `title`), the first sentence of the message as lead text and the rest as muted detail, and — for approval messages — a 3-step progress hint **Submitted ✓ → Approval (pulsing) → Live**. Buttons: **Back to list** (neutral; goes one URL level up) and **View record →** (primary, autofocused; or **Done** when `record:false`). Esc / scrim / either button navigates (`replace`) to `to` or the list. All animation is disabled under `prefers-reduced-motion`.
+**`SuccessDialog`** (`useSuccess()(message, to, { record = true, title, copy, secondary: { label, to }, primaryLabel })`) — **the one success pop-up for every screen** (every create flow uses it, so it looks the same everywhere). Centred card **`width: min(480px, 100%)`**, padding **`48px 40px 32px`**, radius 22, z-index 140, blurred scrim: a soft green/purple radial wash, an **animated green check disc** (76px, pop + drawn tick + two expanding rings + a one-shot 16-piece confetti burst), title ("**Submitted for approval**" if the message contains "approval", otherwise "**Saved successfully**", or the supplied `title`), the first sentence of the message as lead text and the rest as muted detail (both `max-width: 380px`, so lines don't run tight), and — for approval messages — a 3-step progress hint **Submitted ✓ → Approval (pulsing) → Live**.
+* **Buttons** (`.success__actions`: flex, wrap, gap 10, full width, `margin-top: 28px`; every button 42px high): the **primary** (`.success__primary`) sits **on top at full width** — **View record →** (autofocused), or `primaryLabel` (e.g. "View Batch"), or **Done** when `record:false`. Underneath, side by side at **equal width** (`flex: 1 1 0`): **Copy Reference** (neutral, `Copy`; reads "Copied" with a ✓ after a click; only when `copy` is passed) and **Back to list** (neutral; goes one URL level up) — or the `secondary` button in its place (e.g. "Back to Batch Deals").
+* Esc / scrim / any navigating button goes (`replace`) to `to` or the list. All animation is disabled under `prefers-reduced-motion`.
 
 ### 6.7 Details-page components
 
@@ -629,21 +723,25 @@ Errors show only after the field is touched/blurred or the form was submitted.
 * Below: an optional row of **highlight chips** (slate-bg, 12px/500 `--ink-2`, padding `4px 10px`, radius 999, purple-600 14px icon), indented 58px (0 ≤640px).
 * `watermark` is accepted but not rendered.
 
-**`RecordNav`** (`label`, `index`, `total`, `onOpenList`, `onPrev`, `onNext`) — shown as the page subtitle on Version 1.1/2 details pages (and Additional Information, Contact and Domain change details in all versions): a bordered "☰ All countries ▾" switcher (opens the `RecordPicker`) + a "‹ 3 of 14 ›" stepper. Padding-left 44px to align under the title.
+**`RecordNav`** (`label`, `index`, `total`, `onOpenList`, `onPrev`, `onNext`) — shown as the page subtitle on the record pages without a mini list (Additional Information, Contact and Domain change details, §11.3): a bordered "☰ All countries ▾" switcher (opens the `RecordPicker`) + a "‹ 3 of 14 ›" stepper. Padding-left 44px to align under the title.
 
-**`RecordPicker`** — left `Drawer` listing sibling records: sticky filter area (search + optional status `FilterSelect` "Status: All statuses"), then rows (title 14px/600, subtitle tabular muted, meta line + `StatusPill`; the current one has purple-50 bg, a 3px purple left bar and a "Current" chip). Click navigates to that record. Its row style (`.picker__item`) is reused by the Version 1 mini lists.
+**`RecordPicker`** — left `Drawer` listing sibling records: sticky filter area (search + optional status `FilterSelect` "Status: All statuses"), then rows (title 14px/600, subtitle tabular muted, meta line + `StatusPill`; the current one has purple-50 bg, a 3px purple left bar and a "Current" chip). Click navigates to that record. Its row style (`.picker__item`) is reused by the master/detail mini lists.
 
-**`DetailSection`** (`title`, `description`, `fields:[[label,value,{wide}]]`, `actions`, `children`) — a `Panel` containing a header (16px/600 title + muted description, hairline under) and a **two-column `<dl>`** (gap `0 40px`; each row padding 16px 0 with a `#f2f1f5` divider; `dt` = 11px uppercase muted label, `dd` = 14.5px/500; `wide` spans both columns) and/or free `children`. Some Version 1 pages lay the `<dl>` out three per row (Account "Basic Info", Legal Entity "Basic Info").
+**`DetailSection`** (`title`, `description`, `fields:[[label,value,{wide}]]`, `actions`, `children`) — a `Panel` containing a header (16px/600 title + muted description, hairline under) and a **two-column `<dl>`** (gap `0 40px`; each row padding 16px 0 with a `#f2f1f5` divider; `dt` = 11px uppercase muted label, `dd` = 14.5px/500; `wide` spans both columns) and/or free `children`. Some view pages lay the `<dl>` out three per row (Account "Basic Info", Legal Entity "Basic Info").
+
+**`AttributeGrid`** (`items:[{label, value}]`, `empty='No attributes recorded.'`) — **how additional information shows on every view page** (Account, Country "Attributes", Currency, Currency Pair, Trading Book, Legal Entity). A `<dl class="attr-grid">`: **four boxes per row** (`repeat(4, minmax(0,1fr))`, gap 10; 3 per row ≤1280px, 2 ≤900px, 1 ≤520px). Each box: padding `10px 12px 11px`, 1px `var(--line-2, #e9e7ee)` border, radius 10, `var(--surface-2, #fbfafd)` background; the **name on top** (11px/600, uppercase, letter-spacing .04em, `--ink-3`, one line with ellipsis, full name as tooltip) and the **value underneath** (13px/600 ink, `margin-top 4`, wraps between words; "—" when blank). No pairs → the muted `empty` line. Pairs are added and changed only through **Edit** (`KeyValueEditor`).
+
+**`EntityAccountsPanel`** (`entity`) — the **Account** section on a legal entity's page: a `Panel` titled "Account" with a count, holding a compact `DataTable` (pageSize 5) of the entity's accounts from Static Data › Account (`legalEntityId` = the entity): **Account Number** (tabular), **Account Name** (wraps), **Currency** (code chip), **Type**, **Status** (Enabled/Disabled read as Active/Inactive). All sortable. **Rows are not clickable** (no view page opens from here). Empty: `Wallet` "No accounts yet" — "No accounts in Static Data › Account belong to <SHORT>."
 
 **`FactCards`** (`facts:[{label,value,icon?,tone?}]`) — a row of four white tiles in a 4-column grid (gap 14; 2 columns under 1100px). Plain app font (never Fraunces).
-* **Plain** (no `icon`): 1px-bordered, radius 12, padding `14px 18px`, an uppercase 11px label (600, letter-spacing .08em, muted) over a 17px/600 value. Used on the Version 1.1/2 details pages and wherever a page passes no icons.
-* **With icon** (`icon` = a lucide component; `tone` = `purple` | `blue` | `green` | `amber`, default purple): `.fact-card--icon`. Borderless, radius 14, padding `14px 16px`, a row with gap 12: a **32×32 tinted icon tile** (radius 10; purple-100/purple-700, blue-bg/blue-ink, green-bg/green-ink or amber-bg/amber-ink) holding a **15px icon with a fine 1.5 stroke**, then the label (10.5px uppercase) over the value (**13.5px / 600**, single line, ellipsis). Lifts 1px on hover. Used on every Version 1 master/detail view and on Administration views (the per-module cards are listed in each module section).
+* **Plain** (no `icon`): 1px-bordered, radius 12, padding `14px 18px`, an uppercase 11px label (600, letter-spacing .08em, muted) over a 17px/600 value. Used wherever a page passes no icons (e.g. Additional Information, Contact).
+* **With icon** (`icon` = a lucide component; `tone` = `purple` | `blue` | `green` | `amber`, default purple): `.fact-card--icon`. Borderless, radius 14, padding `14px 16px`, a row with gap 12: a **32×32 tinted icon tile** (radius 10; purple-100/purple-700, blue-bg/blue-ink, green-bg/green-ink or amber-bg/amber-ink) holding a **15px icon with a fine 1.5 stroke**, then the label (10.5px uppercase) over the value (**13.5px / 600**, single line, ellipsis). Lifts 1px on hover. Used on every master/detail view (Static Data, deals, batches) and on Administration views (the per-module cards are listed in each module section).
 
 **`ActivityTimeline`** (`items:[{key,icon,title,time,by,note,changes:[{field,from,to}],tone}]`) — a vertical list (padding `0 24px 22px`, 18px between steps). 27px round tone-tinted icons (neutral purple-50/purple-700, success, danger, warning) joined by a 1px `--line` connector. Title 13.5px/500; meta "time · by" 12.5px muted. Optional quoted note in a `#f8f8fa` box (radius 8, 12.5px). Changes show in a `#f8f8fa` box as `field` / ~~from~~ → **to** (12px). `toTimelineItems(activity, formatTime)` maps an approval-store activity list by the action text, first match wins: Approved → `CheckCircle2` success; Rejected → `XCircle` danger; Deactivation… → `Power` warning; Recycle… → `Recycle` danger; Edited… → `Pencil` neutral; Created… → `PlusCircle` neutral; anything else → `PlusCircle` neutral.
 
 **`ApprovalBanner`** — the maker-checker banner under the page header (§7.1).
 
-**`UsedByList`** (`items:[{label,count,icon,to?,onClick?}]`, `description` default "Records that reference this one.") — the "Used by" `Panel`: rows (32px icon tile, label, bold count). Each row is a link to `to`, or a button when `onClick` is given. The label turns purple on hover.
+**`UsedByList`** (`items:[{label,count,icon,to?,onClick?}]`, `description` default "Records that reference this one.") — the "Used by" `Panel` (today only on Holiday Calendar; Country and Currency no longer have one): rows (32px icon tile, label, bold count). Each row is a link to `to`, or a button when `onClick` is given. The label turns purple on hover.
 
 **`LinkTile` / `LinkTiles`** — grid (`repeat(auto-fit, minmax(220px,1fr))`, gap 12) of clickable 1px-bordered tiles: 40px icon tile, tiny uppercase label, 14.5px/600 title, 12.5px meta, and an arrow that nudges right on hover (tile lifts 1px, border → purple-200).
 
@@ -653,17 +751,51 @@ Errors show only after the field is touched/blurred or the form was submitted.
 
 **`CurrencySubject`**, **`CurrencyCells`** (BookCell/GlCell/money) — small shared cell renderers (flag + code / pair label).
 
+### 6.7A Activity side panel (`ActivityPanel.jsx` / `.css`, `state/activityPanel.js`)
+
+**Every view page** shows a record's history in a side panel instead of an Activity card in the page body: Static Data (Account, Country, Currency, Currency Pair, Holiday Calendar, Legal Entity, Additional Information, Contact, Trading Book, Domain change details), Configuration › Accounting (book, event, rule pages), Operation (deal and batch views), and Administration (Role, User, Authority, Book Authority, Workflow Authority views).
+
+**How a page uses it.** Drop `<RecordActivity items={toTimelineItems(record.activity, formatDateTime)} />` where the Activity card used to be. In place it renders nothing; it registers that the screen has an activity (`registerActivity`), which makes `PageHeader` show the **Activity button**, and it portals the panel into `document.body` while the panel is open.
+
+**Activity button** (`ActivityButton`, `.act-btn`) — sits in the page header **right after the page's action buttons** (no strip on the right edge of the screen). 34×34, 1px `--line` border, radius 8, `--surface` bg, `--ink-2` `History` icon (17px); hover purple-200 border / purple-50 bg / purple-700; **open** = purple-100 bg (`aria-pressed`). Tooltip "Activity" / "Hide activity"; aria-label "Show activity" / "Hide activity". It toggles the panel.
+
+**Open state** is one app-wide setting (`useActivityOpen` / `setActivityOpen`), so the panel stays open while moving between records with the mini list; it closes itself when the screen has no activity any more (a list, a form, or a form shown in place).
+
+**The panel** (`aside.act-panel`, aria-label "Activity"): `position: fixed; top: 0; right: 0; bottom: 0; z-index: 31`, **360px** wide, 1px left border, **grey background** `var(--act-bg, #f6f6f8)`, flex column. It **slides in from the right** (`translateX(100%) → 0`, `.26s cubic-bezier(.32,.72,0,1)`) and **pushes the page** (§5: the main area gets `margin-right: 360px`; the sidebar folds to its rail, or an open sub-panel folds to its strip, and both are restored on close).
+* **Header** (64px, padding `0 14px 0 20px`, bottom border): **"Activity"** (15px/600) and three tools — **Search** (`Search` 16, toggles the search row, "Search activity"), the **bell** (`Bell` 16 with a small follower count, title "Following"), and **Close** (`X` 17, "Close activity").
+* **Search row** (when on): a 34px field with a purple-500 border and purple-100 ring, placeholder "Search comments, people or changes…", a `×` to clear. It filters the feed by person, text, note, email subject/body/recipients and changed fields; no match → "Nothing matches “q”."
+* **Feed** (`.act-panel__list`, scrolls with a thin scrollbar, padding `8px 14px 12px 20px`): **oldest at the top, newest at the bottom**, opening scrolled to the latest. Only the latest **8** entries show, with a "⌄ Show N earlier" link above (and "⌃ Hide" once expanded). Each entry (12.5px, `--ink-3`): **who** (500, `--ink-2`; "System" when blank) + what happened in sentence case ("created and submitted for approval", "commented", "sent an email to X, Y"), the time on the right ("Sep 23 at 3:37 pm", with the year when not this year; 11.5px). Under it: an italic quoted **note**; a list of **changes** ("Field: old → **new**", 12px); a **comment bubble** or an **email card** (1px `var(--line-2)` border, radius 9, `--surface` bg; the email card shows the bold subject over the body). **@mentions** of known people read bold purple-700. Besides the record's own history, each record's feed carries a few seeded follow-ups (followers added, a comment, sometimes an email or "exported this record to CSV") so it reads like real use. Empty → "No activity yet."
+* **Composer** (bottom, top border, padding `10px 14px 14px`): two small tabs **Comment** | **Email** (active tab purple-50 / purple-700 / 600), then one bordered box (radius 10, `--surface`).
+  * **Comment** — a 2-row textarea "Write a comment — type @ to mention someone". Typing `@` opens a suggestion list above the box (avatar initials, name, email; picks from all users) and inserts "@Full Name ". An **@** button adds an `@`. **Enter** posts (Shift+Enter = new line); the round purple **send** button (30px, `Send` 14, `--on-accent` icon) is disabled while empty. Posted comments join the feed immediately (kept per record for the page load).
+  * **Email** — rows with a 52px muted label column, 40px high, hairline between them: **From** (the signed-in user: avatar initials, bold name, email), **To** (purple-100 **chips** with a small `×` each, plus an input "Tag people"; typing shows matching people below the row; Enter adds the first match; Backspace on an empty input removes the last chip), **Subject** ("What it’s about"), then the **body** textarea ("Write your email…", min 92px), and a footer with **Send** (purple, 30px, `Send` 13). Send is enabled once there's a recipient and a subject or body.
+  * **Sending states**: clicking Send covers the email box with a status layer — a spinner and **"Sending email…"** "to X, Y" (about 1.3 s), then a green check that pops in with a soft ring and **"Email sent"** "to X, Y" (about 1.8 s) — then the form is fresh and empty again. The sent email appears in the feed.
+
+* **New-activity count** (optional, `fresh` items): a small red count on the activity icon until the panel is first opened; those entries are then highlighted in lavender. Used by Home › My Work (§10.2).
+
+### 6.7B Workflow & deal components
+
+**`WorkflowDecision`** (`subject`, `nextQueue`, `blocked: {approve?, reject?, pend?}`, `onCancel`, `onApprove`, `onReject(reason)`, `onPend(reason)`) — the approver's bar at the bottom of a workflow review page (deals and batches, `.wf-bar`): **Cancel** (neutral) and **Pend** (outline) on the left, **Reject** (danger) and **Approve** (primary) on the right. A button can be switched off with its reason as the tooltip. Each opens a `Modal`:
+* **Approve** — "Approve <subject>?" — "It will move to the <next> queue. This can’t be undone." or, at the last queue, "This is the last approval: it will be activated and leave the workflow. This can’t be undone." (`CheckCircle2`, neutral tone; no reason needed).
+* **Reject** — "Reject <subject>?" — "It goes back to the person who submitted it. This can’t be undone." (`XCircle`, danger) with a required **Reason** ("Enter a reason.").
+* **Pend** — "Pend <subject>?" — "It stays in this queue as Pending until it is approved or rejected." (`PauseCircle`, warning) with a required **Reason**.
+* Buttons in the modal: **Back** (neutral) and the action (danger for Reject).
+
+**`DealProductPicker`** — the **New Deal** picker (§18C.2). **`DealReview`** — the "Review before you submit" page (§18C.4). **`MyDealsTable`** — the All Deals table (§18C.1). **`DealSections`** — the deal form's areas, Deal Records and the read-only `DealSummary` (§18C.3).
+
 ### 6.8 Module-specific shared components
 
 * **Pull** — `PullMenu` (the "Pull Account ▾" button + Individual/Multiple tiles, §12A.2), `PullAccountModal` (§12A.3–12A.4), `PullCountriesModal` (§13.5), `PullEntityModal` (§16.7). All four share the same loading panel, pulling screen (progress ring + four named steps) and rich-toast finish.
 * **Tables embedded in pages** — `CountriesTable`, `CurrenciesTable`, `PairsTable` (also used scoped on a currency's page).
-* **Legal Entity panels** — `AttributesPanel`, `ContactsPanel`, `EntitySection` (§16.4).
-* **Administration** — `AdminLayout`, `AdminStagedBar`, `AuditActivity` (§19).
+* **Legal Entity panels** — `AttributesPanel` (+ `AttributesEditor`), `ContactsPanel`, `EntityAccountsPanel` (§16.4).
+* **Accounting** — `AccBooksTab`, `AccEventsTab`, `AccRulesTab`, `AccAuditTab`, `AccShared` (incl. `AccStatus`, the one-status pill) (§18A).
+* **EOD** — `EodPipelineTab`, `EodProcessorsTab`, `EodSchedulesTab`, `EodChecksTab`, `EodHistoryTab`, `EodStageDialogs`, `EodProcessorDialogs` (§18B); `EodOpsLive`, `EodOpsExceptions`, `EodOpsPeriodClose`, `EodOpsHistory`, `EodOpsDiagnostics`, `EodOpsShared` (§18E).
+* **Deals** — `DealProductPicker`, `DealSections`, `DealReview`, `MyDealsTable`, `WorkflowDecision` (§6.7B, §18C, §18D).
+* **Administration** — `AdminLayout`, `AdminStagedBar`, `AuditActivity`, `RoleMiniList` (§19).
 * **`LayoutToggle.jsx` → `useWideLayout()`** — the balanced-layout toggle (§7.8).
 
 ### 6.9 Sign-in components
 
-**`AuthLayout`** — two columns `42% / 1fr` (single column ≤900px, brand panel hidden): `BrandPanel` left; right column (padding `28px 40px`, left border) has a top `Badge` "Treasury access · v2.0", the centred content, and a footer "Powered by **Union Systems Limited**" (right-aligned, 12.5px). **`FormCard`** — centred 380px column: title 32px/600 (body font) + optional subtitle 14.5px. **`BackLink`**, **`OtpInput`** (six 56×60px boxes, 20px numerals, gap 12, auto-advance, backspace-back, arrow keys, paste support, `one-time-code`; filled boxes get a purple-200 border, focus purple-600 + ring).
+**`AuthLayout`** — two columns `42% / 1fr` (single column ≤900px, brand panel hidden): `BrandPanel` left; right column (padding `28px 40px`, left border) has a top `Badge` "Treasury access · v2.0", the centred content, and a footer "Powered by **Union Systems Limited**" (right-aligned, 12.5px). **`FormCard`** — centred 380px column: title 32px/600 (body font) + optional subtitle 14.5px. **`BackLink`**, **`SegmentedControl`** (the OTP | Authenticator switch), **`OtpInput`** (six 56×60px boxes, 20px numerals, gap 12, auto-advance, backspace-back, arrow keys, paste support, `one-time-code`; filled boxes get a purple-200 border, focus purple-600 + ring).
 
 **`BrandPanel`** — `purple-50` panel with a dotted-grid texture (radial dots, masked ellipse), the Egora logo (128px), a 34px purple hub icon, the **Fraunces** headline "Egora Treasury, / moving in real time." (clamp 30–46px, 700, purple-700), tagline "Smarter Treasury. Sharper Investments. Total Control." (13px/600), sub "The Complete Platform Built for Financial Institutions Ready to Lead." (11px), three `StatCard`s (Managed **$4.2B**, Yield **5.38%** green, Uptime **99.99**), and an animated **market `Ticker`** at the bottom (BTC ▲1.4% 67,172 · EUR/GBP 0.8571 · T-BILL 91D 4.55% · USD/EUR 0.9242 · GBP/USD 1.2745, 40 s linear loop, 8px text, paused under reduced motion). **`NetworkGraphic`** draws 8 counterparty nodes (CBN, Bank A, Clients, DMO, Bank B, Custodian, FX Desk, Corporates) connected by dashed animated rails to the hub, animated packets, and a rotating "live transaction" chip every 3.2 s (e.g. "SDF placement ₦5.0B Booked"). Decorative only.
 
@@ -671,6 +803,8 @@ Errors show only after the field is touched/blurred or the form was submitted.
 ---
 
 ## 7. Cross-cutting behaviours
+
+**Form buttons (11 Nov 2026).** Every create/edit form footer is **Cancel · Save as draft · Submit** (`components/FormButtons.jsx`); Submit is the primary button and there is no plain Save. Save as draft and Submit stay greyed out until every required field is valid. Forms without a draft state of their own use `useFormDraft`: the values are kept in memory for that address (path + query) and put back, with a "Draft restored" toast, the next time the form opens (a full browser refresh clears them). Rules and Trading Books keep real Draft records. Skipped: the hidden Accounting forms, and Policies (its Submit only stages a change). In-place edits on view pages keep their own header buttons (Trading Book uses Cancel · Save as draft · Submit there too).
 
 ### 7.1 Maker-checker approval (`data/approvalStore.js`, `ApprovalBanner`)
 
@@ -705,7 +839,7 @@ Used by Account, Country, Currency, Currency Pairs, Holiday Calendar and Legal E
   * Body: "Submitted by <name> on <date · time>." plus tailored text: " It can’t be used until a second user approves it." for creates; the `deactivateNote` for deactivations; an old ~~→~~ new list (13px) for edits.
   * **Reject** (neutral, `XCircle` 15) opens a danger `Modal` (`XCircle` icon) titled "Reject <what, lower-cased> for <name>?", description "Tell the maker why, so they can fix it and resubmit." It has a required **Reason** textarea (3 rows, placeholder "What needs to change?") and Cancel / **Reject** (danger, disabled until a reason is typed). Rejecting toasts "<what> for “<name>” rejected".
   * **Approve** (primary, `Check` 15) toasts "“Nigeria” approved" / "Changes to “X” approved" / "“X” deactivated" / "“X” recycled".
-* **Rejected** → `Callout tone="danger"` "Rejected" with "<by> rejected this on <date · time>: “<reason>”". When `editTo` is truthy it also shows an **Edit and resubmit** button (neutral, `Pencil` 15) that calls `onEdit` (in Version 1 this opens the inline edit).
+* **Rejected** → `Callout tone="danger"` "Rejected" with "<by> rejected this on <date · time>: “<reason>”". When `editTo` is truthy it also shows an **Edit and resubmit** button (neutral, `Pencil` 15) that calls `onEdit` (on view pages this opens the inline edit).
 
 While a change is pending, the **Edit** menu item, the details page's Edit/Deactivate buttons and the form's Submit are disabled. The form shows a warning callout: "A change is already waiting for approval — You can edit X again once it has been approved or rejected."
 
@@ -729,12 +863,12 @@ Dialogs:
 * *Recycle*, when the record is referenced (`blockersOf`) → a **"<name> can’t be recycled"** `Modal` (size md, `Ban` icon, danger) with a description of where it's used, a `ReferenceList`, and **Close** plus, if Active, **"Deactivate instead"** (primary, `Power` 15).
 * *Recycle*, otherwise → a danger `ConfirmDialog` "Recycle <subject>?" — "<name> will be recycled. This can’t be undone." (confirm "Recycle") → `store.remove` → toast "<name> recycled" → `onDeleted`.
 
-Module-specific hooks follow this pattern with their own wording: `useCountryActions`, `useCurrencyActions`, `useCalendarActions`, `useEntityActions`, `useBookActions`, `useAccountActions`, `useAdditionalInfoActions`, `useContactActions`, `usePairActions`, plus Administration's `useSystemRoleActions` and `useUserActions` (§19). Country, Currency, Calendar, Entity, Book, Pair and Account hooks take **`allowDelete`** (false keeps Recycle out of the menu — used in Version 1, where Recycle lives only at the bottom of the view page) and return **`askDeactivate(record)` / `askDelete(record)`**, so the Version 1 header buttons and bottom recycle strip open the same dialogs. Books also return `askActivate`.
+Module-specific hooks follow this pattern with their own wording: `useCountryActions`, `useCurrencyActions`, `useCalendarActions`, `useEntityActions`, `useBookActions`, `useAccountActions`, `useAdditionalInfoActions`, `useContactActions`, `usePairActions`, plus Administration's `useSystemRoleActions` and `useUserActions` (§19). Country, Currency, Calendar, Entity, Book, Pair and Account hooks take **`allowDelete`** (false keeps Recycle out of the menu — used on view pages, where Recycle lives only at the bottom) and return **`askDeactivate(record)` / `askDelete(record)`**, so the view page's header buttons and bottom recycle strip open the same dialogs. Deals have their own `useDealActions` (§18C.6). Books also return `askActivate`.
 
 **`useAccountActions({ includeView = true, onDeleted, withReason = false, allowDelete = true })`** returns `{ itemsFor, dialogs, askDeactivate(record), askDelete(record) }`.
 * `itemsFor(a)`: **View** (unless `includeView` is false); **Edit** (→ `/:id/edit`; disabled while pending); **Deactivate** (hidden for Inactive; disabled while pending); **Recycle** (danger; left out when `allowDelete` is false).
-* **`withReason: false`** (Versions 1.1/2): plain `ConfirmDialog`s — "Deactivate ACC…?" — "It will no longer be offered for new postings. Existing records keep it. A second user must approve this first." (confirm "Submit for approval"); "Recycle account?" — "“name” (ACC…) will be recycled. This can’t be undone." (confirm "Recycle").
-* **`withReason: true`** (Version 1): both open a **reason modal** — a `Modal` with a required **Reason** textarea (3 rows); the confirm button stays disabled until something is typed.
+* **`withReason: false`**: plain `ConfirmDialog`s — "Deactivate ACC…?" — "It will no longer be offered for new postings. Existing records keep it. A second user must approve this first." (confirm "Submit for approval"); "Recycle account?" — "“name” (ACC…) will be recycled. This can’t be undone." (confirm "Recycle").
+* **`withReason: true`** (the Account list and view): both open a **reason modal** — a `Modal` with a required **Reason** textarea (3 rows); the confirm button stays disabled until something is typed.
   * Deactivate: warning tone, `Power` icon, title "Deactivate <number>?", the same description, placeholder "Why are you deactivating this account?", confirm **Submit for approval** → `submitDeactivate(id, {}, reason)` → toast "Deactivation of ACC… submitted for approval". The reason is kept on the activity entry.
   * Recycle: danger tone, `AlertTriangle` icon, title "Recycle account?", description "“name” (number) will be recycled. This can’t be undone.", placeholder "Why are you recycling this account?", confirm **Recycle account** (danger) → removed → toast "ACC… recycled" → `onDeleted`. The reason is required but **not stored**.
 
@@ -761,10 +895,11 @@ Not used by the Account, Country, Currency, Pair or Calendar forms.
 
 ### 7.5 Recycle / deactivate wording
 
-"Delete" is **"Recycle"** everywhere: menus, dialogs, toasts, the Version 1 bottom strip ("Recycle this <thing>" — "Recycles the <thing>. This can’t be undone."), and not-found states ("It may have been recycled. Go back to the list to pick another.").
+"Delete" is **"Recycle"** everywhere in Static Data and Administration: menus, dialogs, toasts, the view page's bottom strip ("Recycle this <thing>" — "Recycles the <thing>. This can’t be undone."), and not-found states ("It may have been recycled. Go back to the list to pick another.").
 * Success toasts are short: "Deactivation of Nigeria submitted for approval", "“Nigeria” recycled".
 * Destructive confirmations always include "This can’t be undone."
 * Contact / Additional Information recycling adds "…removed from <entity>. This can’t be undone, and the removal stays in the entity’s activity."
+* Exceptions copied from the operations spec: deals use **Delete Deal** / "Delete this deal" (§18C), and Accounting events and rules use **Delete** (§18A).
 
 ### 7.6 Exports
 
@@ -772,33 +907,41 @@ Every list's toolbar Export button downloads a **CSV** of the *currently filtere
 
 ### 7.7 Quick-fill on "create" forms (`utils/quickFill.js`)
 
-On any route ending `/new`:
-* **Tab on an empty field** fills it with a sample value, then lets Tab move on.
-* **Tab twice quickly (within 700 ms) after leaving the first field** fills every remaining empty field (up to 3 passes, so fields that appear or unlock get filled), then focuses the Submit button.
-* A quick second Tab (within 2.5 s) while a lookup is still filling queues "fill the rest".
+On any create form (a route ending `/new`, `/new-import` or `/new-export`):
+* **One Tab — pressed anywhere in the form — fills every empty field** (up to 3 passes, so fields that appear or unlock get filled; required lookups are picked from their pop-up, optional ones are left), then focuses the Submit button.
+* Once nothing is left to fill, Tab moves between fields as usual (fields a fill couldn't complete, e.g. a select with no options, don't block Tab).
 
-It works on the rendered DOM, so every form gets it. Values:
-* **Text:** the placeholder's example ("e.g. X", or a bare placeholder of ≤12 characters). Short codes (≤4 characters or all digits) are regenerated in the same shape ("NG" → random capitals, "566" → random digits). Otherwise `Sample <label>`; description/comment/note fields get "Sample note added with quick-fill". Labels containing code/name/id/ref/reference get a random 3-letter suffix, within `maxLength`.
-* email → `name@company.com`; phone → `+234 801 234 5678`; date → today, or today + 30 days when the label contains to/end/termination/expiry/renewal/value; time → `17:00`; number → the placeholder's number or `max(min + 9, 10)`.
-* **Selects:** a random option from the later 60%, skipping disabled, empty, `__none` and "· in use" options.
-* **Lookup fields:** opens the pop-up, then double-clicks the first row (single) or ticks the first two options and confirms (multi). Optional lookup fields are skipped by fill-all.
+It works on the rendered DOM, so every form gets it. **Values are realistic and agree with each other** — each fill uses one sample profile:
+* **People:** first/last name from a Nigerian list (e.g. Folake Eze); email `first.last@meristem.com`; username `first.last<NNN>`; Workspace ID `WS-LAG-<NNN>`; host name `ws-lagos-<NNN>`; mobile `803xxxxxxx`; phone `+234 801 234 5678`; an UPPER-CASE person-name example (account names) → the sample person in capitals.
+* **Places:** address "14 Marina Road, Lagos Island", city and state "Lagos", post code "101001".
+* **New country:** one real country not in the seed whose time zone the app has (Kenya/Nairobi, Ghana/Accra, Egypt/Cairo, Hong Kong, Italy, Netherlands) — ISO code, name, matching time zone, and its currency (EUR, else USD).
+* **New legal entity:** a sample company ("Lekki Capital Partners"), its initials + a number as the short name, and a corporate classification.
+* **Money and references:** face value / amount / nominal / notional / principal → `250000000`; references → `MER-<year>-<NNNNN>`; external system code → `T24-<the record's ISO code>`; Domain Registry values → ACTIVE / SUSPENDED / CLOSED; constraint maximum length → 60.
+* **Passwords:** a policy-compliant password from `generateTempPassword(approvedPolicies())`.
+* **Descriptions / comments / notes:** "Created with quick-fill for testing"; a holiday calendar's description follows its centre ("Ghana public and bank holidays").
+* **Unique names and codes** get the profile's 3-digit number in the field's own style — "Senior Dealer 482", "Bond_OCI_482", "bondStatus482"; a trailing number in the example is replaced, not doubled.
+* **Other text:** the placeholder's example ("e.g. X", or a bare placeholder of ≤12 characters); short codes (≤4 characters or all digits) are regenerated in the same shape. Date → today, or today + 30 days when the label contains to/end/termination/expiry/renewal/value; time → `17:00`; number → the placeholder's number or `max(min + 9, 10)`.
+* **Selects** prefer options that fit the form: time zone → Lagos (or the new country's), a pair's quote ≠ its base, a currency's country by ISO prefix; an optional select with no fitting option is left empty. Otherwise a random option from the later 60%, skipping disabled, empty, `__none` and "· in use" options.
+* **Lookup fields:** opens the pop-up, then double-clicks the first row (single) or ticks the first two options and confirms (multi). Optional lookup fields are left.
+* **Required chip groups** (e.g. Trigger Events) get their first chip; **required uploads** get a sample file — a 3-deal CSV in the template's columns where a spreadsheet is expected (Batch Deals), else a PDF named for the document.
+* After a fill, an `egora:quickfill` window event lets a page fill required parts that aren't on screen — the deal form attaches its required documents (Management Approval.pdf).
 
-Never applied to hidden/checkbox/radio/file/button/submit/reset/password inputs, disabled fields, read-only fields (except lookup inputs), or anything inside `.cal-add`, `.cal-popover`, `.tb-grid`, `.lookup`, `[data-no-autofill]`.
+Never applied to hidden/checkbox/radio/button/submit/reset inputs, disabled fields, read-only fields (except lookup inputs), or anything inside `.cal-add`, `.cal-popover`, `.tb-grid`, `.lookup`, `[data-no-autofill]`.
 
-### 7.8 "Balanced two-column layout" toggle (Versions 1 / 1.1 only)
+### 7.8 "Balanced two-column layout" toggle (the split-screen form layout)
 
-Create/edit forms show a small `Columns2` (16px) `IconButton` in the page-header actions. By default it is ghost, with tooltip/aria "Try the balanced two-column layout". When on, it is outline with `.layout-toggle.is-active` (purple-50 bg, purple-200 border, purple-700) and tooltip "Back to the original layout". It defaults to the original stacked layout, is never persisted, and is absent in Version 2.
+Create/edit forms show a small `Columns2` (16px) `IconButton` in the page-header actions. By default it is ghost, with tooltip/aria "Try the balanced two-column layout". When on, it is outline with `.layout-toggle.is-active` (purple-50 bg, purple-200 border, purple-700) and tooltip "Back to the original layout". It defaults to the original stacked layout and is never persisted. (This is a per-form layout toggle, not an app version.) The deal form and the Batch Deals upload page have it too.
 
 Two implementations:
 * **Shared `useWideLayout()`** (`components/LayoutToggle.jsx`) → `{ wide, toggle }`. The page puts `toggle` in `PageHeader` actions and passes `wide` to `<FormLayout wide>` (§6.5). Used by **Currency Pair, Legal Entity, Trading Book, Additional Information, Contact, Domain Registry form, Constraint form**, and Administration's System Role form, User form (using `WideColumns`) and Policies.
-* **Page-local `showWide`** state with identical button markup: **Account** (Version 1 `AccountFormV1` and the 1.1 form), **Country**, **Currency**, **Holiday Calendar**. These pass `header={!wide} fold={!wide}` to their sections and use page-scoped classes such as `.country-page--wide`. The last field of the left column (Comment / Address Format / Description) stretches to match the right column's height.
+* **Page-local `showWide`** state with identical button markup: **Account** (`AccountFormV1`), **Country**, **Currency**, **Holiday Calendar**. These pass `header={!wide} fold={!wide}` to their sections and use page-scoped classes such as `.country-page--wide`. The last field of the left column (Comment / Address Format / Description) stretches to match the right column's height.
 
 What the wide layout does:
 * The form uses the full page width (no 920px cap).
 * The card is a flex column with `min-height: calc(100vh − 200px)`, and the footer sits at its bottom.
 * Sections with a `col` sit in a 2-column `.form-row` (gap 28px), with **no section headers, no fold buttons** and no dividers between sections stacked in a column.
 * Sections with a `row` but no `col` sit full-width with their title. A 1px line separates a row from what follows; a full-width section after a row gets 28px top padding.
-* Rich list editors stay full-width below: Calendar's Generic/Specific Dates, Legal Entity's inline Additional Information/Contact, and "Additional information" key/value rows.
+* Rich list editors stay full-width below: Calendar's Generic/Specific Dates, Legal Entity's inline Additional Information/Contact, "Additional information" key/value rows, and the Batch Deals "Deals in the File" table.
 
 Each module section states its own wide arrangement.
 
@@ -822,7 +965,7 @@ Each module section states its own wide arrangement.
 
 ## 8. Routes & navigation map
 
-Unauthenticated: `/login`, `/login/verify`, `/login/credentials`. `/` redirects to `/login`. Authenticated routes render inside `AppLayout`; **any other address inside the shell renders the in-app `NotFoundPage`** (§20.2), so the user stays signed in.
+Unauthenticated: `/login`, `/login/verify`. `/` redirects to `/login`. Authenticated routes render inside `AppLayout`; **any other address inside the shell renders the in-app `NotFoundPage`** (§20.2), so the user stays signed in.
 
 | Route | Page |
 |---|---|
@@ -846,23 +989,44 @@ Unauthenticated: `/login`, `/login/verify`, `/login/credentials`. `/` redirects 
 | `/static-data/domain-manager/constraints` · `/new` · `/:id/edit` | Constraints |
 | `/static-data/domain-manager/import-export` · `/new-import` · `/new-export` | Import / Export |
 | `/static-data/domain-manager/change-history` · `/:id` | Domain Data Audit (list + change details) |
+| `/configuration/accounting` (`?tab=books\|events\|rules\|audit`) | Accounting (one section per tab) |
+| `/configuration/accounting/books/new` · `/books/:id` | Accounting Book create / view |
+| `/configuration/accounting/events/new` · `/events/:id` | Accounting Event create / view |
+| `/configuration/accounting/rules/new` · `/rules/mapping/new` · `/rules/book-mapping/new` | Rule Definition / Rule Mapping / Book Mapping create |
+| `/configuration/accounting/rules/definition/:id` · `/rules/mapping/:id` · `/rules/book-mapping/:id` | Rule Definition / Rule Mapping / Book Mapping view |
+| `/configuration/settlement` (`?tab=ssi\|agents\|methods\|transfers\|messages\|netting\|controls`; controls add `&view=cutoffs\|limits\|four-eye`) | Settlement (one section per tab) |
+| `/configuration/settlement/<ssi\|agents\|methods\|messages\|netting\|controls/cutoffs\|controls/limits\|controls/four-eye>/new` · `/:id` (`?edit=1`) | Settlement record create / view (edit in place) |
+| `/configuration/settlement/transfers/:id` | Transfer view (no create: transfers come from approved trades) |
+| `/configuration/rules` · `/new` (`?mode=advanced`) · `/:code` (`?edit=1`) | Rules Engine list / New rule (Basic or Advanced) / rule view |
+| `/configuration/eod-setup` (`?tab=pipeline\|processors\|schedules\|checks\|history`) | Processing Cycle Setup |
+| `/configuration/eod-setup/processors/python/new` · `/:id` | Python processor editor |
+| `/configuration/eod-setup/schedules/new` · `/:id/edit` | Schedule form |
+| `/configuration/dashboards` · `/new` · `/new/:template` · `/:id` (`?edit=1`) | Dashboards list / choose a template / builder / preview (edit in place) |
+| `/dashboard` | → `/home?tab=dashboard` |
+| `/operation/my-deals` · `/new` (`?product=&template=` or `?duplicate=<slug>`) · `/:ref` · `/:ref/edit` (`?amend=1`) | All Deals list / New Deal / deal view / Edit or Amend |
+| `/workflow/deals/:ref` | The approver's deal review (from Home › Workflow) |
+| `/operation/batch-deals` · `/new` · `/:ref` | Batch Deals list / Upload / batch view |
+| `/workflow/batch-deals/:ref` | The approver's batch review |
+| `/operation/eod-operations` | Processing Cycle |
 | `/administration` | → `/administration/system-roles` |
 | `/administration/system-roles` · `/new` · `/:id` · `/:id/edit` · `/:id/configure` | Roles list / create / view / in-place edit / configure authorities |
 | `/administration/system-role-authorities` · `/:id/*` | → `/administration/system-roles` · → `/administration/system-roles/:id` (old addresses) |
 | `/administration/users` · `/new` · `/:id` · `/:id/edit` | Users list / New User / view / in-place edit |
 | `/administration/applications` | `PlaceholderPage` |
 | `/administration/authorities` · `/:code` | Authorities list / details |
+| `/administration/book-authority` · `/:id` · `/:id/configure` | Book Authority list / role view / Configure Books |
+| `/administration/workflow-authority` · `/:id` · `/:id/configure` | Workflow Authority list / role view / Configure Workflows |
 | `/administration/policies` | Policies |
 | `/administration/manage-audit-trail` · `/:id` | Audits list / details |
 | `/administration/*` (anything else) | `NotFoundPage` inside `AdminLayout` |
-| every other nav route (`/dashboard`, `/configuration/*`, `/batch-operations`, `/operation/*`, `/insights/*`) | `PlaceholderPage` |
+| every other nav route (`/configuration/products\|processes\|limits`, `/operation/market-risks\|auxiliary-services\|utilities`, `/insights/*`) | `PlaceholderPage` |
 | anything else inside the shell | `NotFoundPage` |
 
 Static Data categories (`config/staticData.js`, sorted alphabetically by label; each table gets an icon from `TABLE_ICONS`):
 
 | Category (slug · label · icon) | Tables (slug · label · icon) |
 |---|---|
-| `account` · **Account** · `Users` | `accounts` · **Account Definition** · `Wallet` (the Version 1 page title reads "Account", §12A) |
+| `account` · **Account** · `Users` | `accounts` · **Account Definition** · `Wallet` (the page title reads "Account", §12A) |
 | `countries` · **Country** · `Globe` | `country-configuration` · **Country Configuration** · `Globe` |
 | `currency` · **Currency** · `CircleDollarSign` | `currency-definition` · **Currency Definition** · `Coins`; `pairs` · **Currency Pairs** · `ArrowRightLeft` |
 | `domain-manager` · **Domain Data** · `Boxes` | `domains-values` · **Domains & Values** · `ListTree`; `domain-registry` · **Domain Registry** · `Boxes`; `constraints` · **Constraints** · `Ruler`; `import-export` · **Import / Export** · `FileUp`; `change-history` · **Audit** · `History` |
@@ -878,23 +1042,67 @@ There is **no Static Data landing page** and no "back to landing" arrow anywhere
 
 ## 9. Authentication screens
 
-All use `AuthLayout` (§6.9).
+All use `AuthLayout` (§6.9). Sign-in is **two steps**: username/email + password, then two-factor verification. There is no separate SSO button — the password is checked against the bank's directory (AD / single sign-on) underneath.
 
-1. **Sign in** `/login` — `FormCard` title **"Sign in to your vault"**, subtitle "Continue to the Egora Treasury workspace". A full-width outline **SSO** button → `/login/credentials`. Divider with "Or with email" (hairline either side). Form: **Email** (placeholder `name@company.com`, required), **Remember me** checkbox, primary **"Sign in to Egora"** (disabled until the email matches `^[^\s@]+@[^\s@]+\.[^\s@]+$`; navigates to `/login/verify` with `state.email`). Policy note with an info glyph: "Access is gated by your organization’s security policy. By signing in you agree to the **Security Terms** and **Data Handling Policy**." (links).
-2. **Verify** `/login/verify` — needs `state.email`, else redirects to `/login`. `BackLink` "Back to sign in", `Badge` "Two-factor verification", title **"Check your email"** (32px/600), "We sent a 6-digit verification code to **na\*\*\*@domain.com**" (first two letters then `***`), six-box OTP, **"Verify code"** (disabled until 6 digits; → `/home`), and a resend line "Resend code in **53s**" counting down each second, then a purple "Resend code" link that resets the code and timer.
-3. **Credentials (SSO)** `/login/credentials` — title **"Welcome"**, same subtitle, `BackLink` "Back to email sign in", **Username** (placeholder "Enter your username"), **Password** (eye toggle, "Enter your password"), primary **"Sign in"** (disabled until both filled; → `/home`).
+1. **Sign in** `/login` — `FormCard` title **"Sign in to your vault"**, subtitle "Continue to the Egora Treasury workspace". Form:
+   * **Username** (label "Username", placeholder **"Enter your username or email"**, `autocomplete="username"`, required);
+   * **Password** (eye toggle, placeholder "Enter your password", required);
+   * **Remember me** checkbox;
+   * primary **"Sign in to Egora"** — disabled until both fields are filled; navigates to `/login/verify` with `state.login`.
+   * Policy note with an info glyph: "Access is gated by your organization’s security policy. By signing in you agree to the **Security Terms** and **Data Handling Policy**." (links).
+2. **Two-factor** `/login/verify` — needs `state.login`, else redirects to `/login`.
+   * **Top row** (`.tfa__top`, space-between): `BackLink` "Back to sign in" on the left, and on the **top right** a small `SegmentedControl` **OTP | Authenticator** (aria-label "Verification method"; disabled once the step has expired). It opens on the bank's default method from **Administration › Policies › Two-Factor Method** (§19.13); the switch offers the other one. Switching starts that method's own countdown.
+   * `Badge` "Two-factor verification".
+   * **OTP** — title **"Enter verification code"** (32px/600); "We sent a 6-digit code to **pa\*\*\*@meristem.com**" (the email of the user found by username or email — first two letters then `***` — or "your registered email"); the six-box `OtpInput`; the countdown; **"Verify code"** (disabled until 6 digits; → `/home`).
+   * **Authenticator (number matching)** — title **"Approve sign-in"**; a **small number tile** (48×48, radius 12, purple-50 bg, 1px purple-200 border, 20px/600 purple-700 tabular, a random 10–99) beside "Select this number in your authenticator app"; a status line with a spinner **"Waiting for approval"**, then the countdown. In the prototype the app "approves" after 6 seconds: "✓ Approved — signing you in" and it goes to `/home`.
+   * **Countdown** — **text only, no bar**: "Code expires in **0:30**" / "Request expires in **0:30**" (13px muted; the time 600 ink, tabular; it turns red at 10 seconds or less). The length is **OTP Validity (Seconds)** from Policies (default **30**).
+   * **Expired** — the form is replaced by a bordered box (radius 12, padding `28px 24px 24px`): a 44px red-tinted round `TimerOff` icon, **"Code expired"** / **"Request expired"** (17px/600) and a primary **"Sign in again"** → `/login`.
 
 ---
 
 ## 10. Home
 
-`/home`, wrapper `.home` (flex column gap 24, max-width 1800).
+`/home`, wrapper `.home` (flex column gap 24, max-width 1800). Built from `components/MyWork.jsx` (+ `MyWork.css`) on `data/myWork.js`.
 
-* **PageHeader**: title **"Good morning|afternoon|evening, Pamela"** (by clock: <12, <17, else), subtitle "Here’s what’s happening across your treasury today." Actions: outline **"Manage widgets"** (`LayoutGrid`) and an outline icon button (`SlidersHorizontal`, "Page settings"). Neither does anything yet.
-* **KPI row** (`grid repeat(auto-fit, minmax(190px,1fr))`, gap 16), five `KpiCard`s: **Unsettled Deals** (12; amber `Hourglass`; ▼8% green "vs last week"), **Pending Deals** (count of deals with status Pending; blue `Clock`; ▲14% red), **Activated Deals** (green `CheckCircle2`; ▲6% green), **Vol. of Transaction** (compact money, e.g. ₦9.48B; purple `Wallet`; ▲12% green; an inline `<select>` "₦ NGN / $ USD" switching 9,478,350,000 NGN ↔ 5,826,000 USD), **Matured Deals** (slate `BadgeCheck`; ▲3% green).
-* **My Deals** panel: title "My Deals", count chip "24 deals", description "All deals you have booked, across every instrument.", action primary **"+ New deal"** (no behaviour yet). Toolbar: search "Search by ref, counterparty or product…", filters **Status** (All statuses; Activated/Pending/Matured/Liquidated) and **Product** (All products; derived), CSV export "my-deals.csv". Table columns: Deal Ref. (purple, tabular), Counterparty, Product, Start Amount (right), Balance Amount (right), Settlement Date, Trade Date, Status (`StatusPill`), row menu (View deal / Edit deal / Liquidate-danger — no behaviour yet). All sortable except actions. Empty: `SearchX` "No matching deals".
-* **Workflow** panel: title, count chip "18 items", description "Items moving through approval queues."; `Tabs` **Deal** (`Briefcase`), **Batch Deal** (`Layers`), **Settlement** (`HandCoins`), **Limit** (`Gauge`) each with a count (9/4/5/0); toolbar search "Search by reference, type or user…", **Status** filter, export `workflow-<tab>.csv`; columns Reference, Type, Queue (`from → to`, `to` bold), Originating User (24px initials avatar; "System" gets a `Workflow` icon on a slate avatar), Submitted (muted date-time), Status. Empty states: filtered → `SearchX` "No matching items"; empty tab → the tab icon, "No <tab> items in the queue", "Items will appear here as soon as they are submitted for approval."
-* **Split row** (two equal panels, stacked under 1100px): **Reconciliation** (`ArrowLeftRight`, "No reconciliation found", "Reconcile transactions to close gaps between your ledger and bank statements.", soft button "+ Start reconciliation") and **Fixed Income** (`Landmark`, "No fixed income found", "You don’t have any fixed-income instruments recorded yet.", soft button "+ Book fixed income").
+* **PageHeader**: title **"Good morning|afternoon|evening, Pamela"** (by clock: <12, <17, else), subtitle "Here’s what’s happening across your treasury today." Actions, top right: the **My Work | Dashboard** segmented switch (`SegmentedControl` small; `Briefcase` / `LayoutDashboard`; `/home` and `/home?tab=dashboard`), then on My Work the **Activity** icon. No tab row, no "Manage widgets" / "Page settings", **no notifications bell on the page** (the top bar keeps its own bell). **Dashboard** is described in §18F.5.
+
+### 10.1 My Work — minimal
+
+**Kept deliberately quiet**: few borders (white cards, 1px soft border, radius 12), no icon tiles, no avatars in lists, small coloured **text** for statuses (no pills), **text actions** (purple, a faint lavender wash on hover) instead of buttons, one-line titles with ellipsis. Section titles 14.5px semibold with a plain grey count; sections 28px apart, all **full width** (nothing side by side except the cards inside a section).
+
+1. **What’s coming up** — the first section, straight under the greeting; tiles in a row (`repeat(auto-fit, minmax(165px,1fr))`, gap 12), all the same height:
+   * **The counts** — the first tile, compact: three rows, each a 13px icon in the hue’s ink, a grey 12px label and a 14px number on the right. No Assigned to me / Returned to me counts here (those items still show in Needs your attention). Notes ("N breached", "next 12:00") are the row tooltip; the SLA number turns red when any is breached.
+     | Count | Icon · hue | Number |
+     |---|---|---|
+     | Waiting for approval | `Stamp` · lavender | every Submitted / Pending item in the queues (incl. at-risk) |
+     | SLA at risk | `Hourglass` · rose | waiting items with ≤ 90 min left or breached |
+     | Due today | `CalendarClock` · peach | settlements still to clear today |
+     **Clicking a count filters Needs your attention** and scrolls to it (the row takes a soft wash of its hue; click again or the "× <kind>" chip to clear).
+   * **End of day** — one countdown tile, no pipeline wording: grey "Today, 19:00", then **"EOD in 2 hours"** (17px/600 purple; "in 40 min", "in 3.5 hours", "tomorrow"; refreshes every 30 s), grey "End of day". Clicking opens Processing Cycle.
+   * Then the dated items, soonest first, each a button: grey "Today, 15:30" / "Tomorrow, 09:00" / "07 Nov, 12:00" (year only when not this year); the bold title; one grey line (compact amount · counterparty); "in 9 hours" / "tomorrow" / "in 5 days" in purple. Items: **Interbank settlement cut-off** (15:30, Critical, total of today’s settlements · NIBSS · RTGS) and the next two **maturities**. A time already past today moves to tomorrow. Clicking opens All Deals.
+   * **Critical** tiles get a soft red wash (`--red-soft`, border `--red-line`; red ink border on hover) and a red **Critical** word led by a 7px red dot that **beeps** (a ring scaling out every 1.4 s; it stops under reduced motion).
+2. **Pick up where you left off** — tiles in a row (`repeat(auto-fit, minmax(205px,1fr))`, gap 12). Each tile: a grey kicker, a bold one-line title, a grey detail line, and a footer with the action on the right:
+   * "You started creating" **FX Spot deal** — "Access Bank Plc · USD 1,250,000"; a slim lavender progress bar (tooltip "4 of 7 sections · 60% done") · **Continue** → New Deal.
+   * "You started a draft" **Batch upload** — "Treasury Bills · 24 rows checked"; progress · **Continue** → New Batch.
+   * "Sarah Ojomo assigned you" **Reconcile USD nostro breaks** — "3 unmatched items · Citibank New York"; "25 min ago" · **Pick up** → green "✓ Picked up".
+   * "Chinedu Okafor assigned you" **Review Zenith Bank limit increase** — same.
+3. **Needs your attention** — title + count, and on the right "View all N ⌄" / "Show less" (and the filter chip when filtering). One card with the **first 6** items, 46px rows split by hairlines: a 7px dot in the kind’s hue, the title (500) + grey ref, a grey meta line ("Ngozi Okafor · Middle Office Auth. → BO Input", or the compact amount), the status in coloured text on the right, and a text action. Urgency order: SLA breached → at risk → due today → returned → assigned → other approvals.
+   * approvals — "Breached 25 min ago" (red) / "38 min left" (amber at risk, grey otherwise) · **Review** → the approver’s review (`/workflow/deals/<ref>`, `/workflow/batch-deals/<ref>`); settlement items toast.
+   * due today — "By 12:00" (amber; "Missed 12:00" red once past) · **Settle** marks it settled (toast; it leaves the list and the count).
+   * returned — "Returned" (grey) · **Fix** opens the item (or All Deals).
+   * assigned — "New" (lavender) · **Pick up** → "In progress" (green) and a ✓.
+   * nothing left → "Nothing here — you’re all caught up."
+   Under 760px the meta line is hidden. Approvals come from the live deal and batch stores plus the sample settlement queue; SLA minutes, settlements and assignments are sample data.
+4. **How the business is doing** — title with a **Today | This week | This month** switch; three cards (`repeat(auto-fit, minmax(280px,1fr))`, gap 12), each a small grey title (with a coloured text note on the right), a 24px figure, one visual and a short legend:
+   * **Outstanding exposure** — the naira total of open deals; a 96px **donut** (lavender / blue / peach, small gaps, "18 deals" inside) beside **Money market**, **Fixed income**, **FX & derivatives** with share % and compact amount. Computed from the deals; it doesn’t change with the period.
+   * **Throughput & SLA** — note "+3.5% vs target" (green; amber when under); "98.5% on time"; a row of **40 mint ticks** filled to the rate with a dark marker at the 95% target; Processed (+N vs yesterday), Avg turnaround, SLA breaches.
+   * **Income & yield** — note "+₦6.2M vs yesterday" (green; red "−" when down); the total; a slim **stacked pastel bar** (Interest income, Trading gains, Fees & commissions) with the three rows (share, amount); "Monthly target" with a slim bar and "62%".
+
+### 10.2 Activity
+
+The standard Activity icon and side panel (§6.7A), here with **the user’s own feed** only (signed in, approved a deal, started a draft, a deal returned to them, tasks assigned to them, messages — a message’s text shows as the quoted note), no sample follow-ups (`RecordActivity seeded={false}`).
+* **New activity**: entries marked `fresh` put a **small red count on the Activity icon** (17px red circle, white number, ringed in the page colour, top-right of the icon) — e.g. **3** for two new assignments and a new message.
+* Opening the panel clears the count, and **the first time** those entries are shown they’re highlighted: a lavender rounded background, a larger purple dot and the person’s name in purple. Once seen, the count doesn’t come back for that page (until reload).
 
 ---
 
@@ -911,66 +1119,62 @@ Every Static Data record type follows the same three pages. Build these once as 
 
 ### 11.2 Form page (`/new`, `/:id/edit`)
 
-* `PageHeader` with `backTo` (the list for new; the record for edit) and title "New <thing>" / "Edit <key>". The balanced-layout toggle sits in the header actions (§7.8). When the form is shown in place from a Version 1 details page's "+", `onBack` / Cancel return to that record instead.
+* `PageHeader` with `backTo` (the list for new; the record for edit) and title "New <thing>" / "Edit <key>". The balanced-layout toggle sits in the header actions (§7.8). When the form is shown in place from a view page's "+", `onBack` / Cancel return to that record instead.
 * Optional awaiting-approval callout, then `FormLayout` with `FormSection`s and the footer note "Fields marked * are required".
 * Buttons: **Cancel** (outline) + **Submit for approval** (primary, `Send` icon) — or **Save** where there is no approval.
 * Pages **remount per record** (`key={id ?? 'new'}`), so state never leaks.
 * A missing record shows a `Panel` with `EmptyState` (`SearchX`): "<Thing> not found — It may have been recycled. Go back to the list to pick another."
 * Validation: errors are computed live but shown only after a field is touched or the form is submitted. Submitting an invalid form saves nothing.
 
-### 11.3 Details page — Versions 1.1 and 2
+### 11.3 Record pages without a mini list
 
-(Also used in every version by Additional Information, Contact and the Domain Data change details.)
-
-```
-┌ PageHeader: ← Country    [☰ All countries ▾] ‹ 3 of 14 ›                 [⋯] ┐
-├ ApprovalBanner (when pending / rejected)                                    ┤
-├ RecordHero  [flag] Nigeria                                       ● Active   ┤
-├ FactCards   [ … ] [ … ] [ … ] [ … ]                                         ┤
-├ SectionNav  Basic details · Linked reference data · Address format · …      ┤
-├────────────────────────────────────────────────┬───────────────────────────┤
-│ DetailSection cards (stacked, full width)      │ Used by   (sticky, 320px) │
-│                                                │ Activity                  │
-└────────────────────────────────────────────────┴───────────────────────────┘
-```
-
-* `PageHeader` (`backTo` the list, title = the type name e.g. "Country", subtitle = `RecordNav`, actions = page `⋯` `Menu`) → `ApprovalBanner` → `.detail-body` (flex column gap 20; `key={record.id}`).
-* `.detail-body` contains `RecordHero` → optional plain `FactCards` → `SectionNav` (auto) → `.detail-cols`.
-* `.detail-cols` is a 2-column grid `minmax(0,1fr) 320px` (gap 20; one column ≤1100px): the **main column** is a stack of `DetailSection` cards (no masonry, always stacked full-width); the **sticky side column** (`top: 88px`, 124px with a SectionNav; hidden scrollbar) holds **Used by** and **Activity**.
-* A `RecordPicker` drawer (left) lets users jump between siblings. There's no slide-out for viewing a record — it's always a normal page.
-
-### 11.4 Details page — Version 1 master/detail
-
-Used by **Account (§12A), Country, Currency, Currency Pair, Holiday Calendar, Legal Entity and Trading Book**, and the same layout is used by the Administration views (§19). Each `*DetailsPage` renders `…DetailsV1` when the version is v1. The shared classes live in `CountryPages.css` (`.country-split`, `.country-mini`, `.country-main`, `.country-edit`, `.country-edit-extra`, `.country-danger`); Account has its own `.acct-*` copies with the same 280px split.
+Used by **Additional Information**, **Contact** and the **Domain Data change details**: records that are mostly reached from another record or a log, so they step through siblings with `RecordNav` instead of a mini list.
 
 ```
-┌ PageHeader: ← Country (+)                                  [Edit] [Deactivate] ┐
-├──────────────────────┬──────────────────────────────────────────────────────────┤
-│ Mini list (280px,    │ ApprovalBanner                                           │
-│ sticky)              │ RecordHero                                               │
-│ [Search countries…]  │ FactCards with icons ×4                                  │
-│ ▌Nigeria   NG        │ DetailSection cards                                      │
-│  United States  US   │ Used by                                                  │
-│  …                   │ Activity                                                 │
-│                      │ ┌ ─ ─ Recycle this country ─ ─ ─ ─ ─ [Recycle country] ┐ │
-└──────────────────────┴──────────────────────────────────────────────────────────┘
+┌ PageHeader: ← Contact    [☰ All contacts ▾] ‹ 3 of 14 ›         [actions] [⟲] ┐
+├ ApprovalBanner (when pending / rejected)                                     ┤
+├ RecordHero  [icon] Name                                          ● Active    ┤
+├ FactCards   [ … ] [ … ] [ … ] [ … ]                                          ┤
+├ SectionNav  Contact Association · Contact Identity · …                       ┤
+├ DetailSection cards (stacked, full width)                                    ┤
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+* `PageHeader` (`backTo` the list, title = the type name, subtitle = `RecordNav`, actions = the page's buttons; the Activity button `⟲` follows them, §6.7A) → `ApprovalBanner` → `.detail-body` (flex column gap 20; `key={record.id}`) with `RecordHero` → plain `FactCards` → `SectionNav` (auto) → the `DetailSection` cards.
+* A `RecordPicker` drawer (left) lets users jump between siblings. There's no slide-out for viewing a record — it's always a normal page. The record's history is in the Activity side panel.
+
+### 11.4 Details page — master/detail
+
+The standard view page. Used by **Account (§12A), Country, Currency, Currency Pair, Holiday Calendar, Legal Entity and Trading Book**, by **All Deals** and **Batch Deals** (§18C, §18D) and by the Administration views (§19). The shared classes live in `CountryPages.css` (`.country-split`, `.country-mini`, `.country-main`, `.country-edit`, `.country-edit-extra`, `.country-danger`); Account has its own `.acct-*` copies with the same 280px split.
+
+```
+┌ PageHeader: ← Country (+)                       [Edit] [Deactivate] [⟲] ┐
+├──────────────────────┬──────────────────────────────────────────────────┤
+│ Mini list (280px,    │ ApprovalBanner                                   │
+│ sticky)              │ RecordHero                                       │
+│ [Search countries…]  │ FactCards with icons ×4                          │
+│ ▌Nigeria   NG        │ DetailSection cards                              │
+│  United States  US   │ Additional information (AttributeGrid)           │
+│  …                   │ ┌ ─ ─ Recycle this country ─ ─ [Recycle country] ┐│
+└──────────────────────┴──────────────────────────────────────────────────┘
+   ⟲ = Activity button → the Activity side panel (§6.7A) slides in from the right
 ```
 
 *Header*
 * Title = the type name inside `.page-header__title-combo`, followed (view mode only) by the dashed **"+"** (§6.3). For Country, Currency, Pair, Calendar and Trading Book it is a ghost `IconButton` ("New country" / "New currency" / "New currency pair" / "New calendar" / "New trading book") that renders that module's **create form in place** (no URL change; the form's back arrow and Cancel return to the record). Account and Legal Entity use a `Menu` for the "+" (pull options plus **Create from scratch** — muted, hint "Enter every detail manually").
-* Actions = small buttons (`.btn--sm`, group gap 8): view mode **Edit** (primary, `Pencil` 14) + module extras such as **Deactivate** (neutral, `Power` 14; shown for Active or pending records). Both are disabled while pending, with title "A change is waiting for approval". Edit mode: **Cancel** (neutral) / **Save** (primary) only. No ⋯ menu.
+* Actions = small buttons (`.btn--sm`, group gap 8): view mode **Edit** (primary, `Pencil` 14) + module extras such as **Deactivate** (neutral, `Power` 14; shown for Active or pending records). Both are disabled while pending, with title "A change is waiting for approval". Edit mode: **Cancel** (neutral) / **Save** (primary) only. No ⋯ menu (deals add one, §18C.5). The **Activity button** comes last, after the action buttons (added by `PageHeader`).
 
 *Body:* `.country-split` = grid `280px minmax(0,1fr)`, gap 20, `align-items: start` (one column under 1100px).
-* **Left mini list** `.country-mini`: white, radius 14, no border, sticky `top: 80px`, max-height `calc(100vh − 100px)`. Search strip: padding 12, bottom hairline, `SearchField` 32px / 13px. List: hidden scrollbar; rows `.picker__item` with padding `7px 14px`, gap 1, title 12.5px (one line, ellipsis, optional 16px flag), subtitle 11.5px tabular muted; the current row is purple-50 with a 3px purple left bar and purple text; hover `#faf9fc`. Clicking a row opens that record (and leaves edit/create mode). No-match line "No <things> match “q”." (padding 16, 12.5px muted). Under 1100px it becomes static with max-height 320px.
+* **Left mini list** `.country-mini`: white, radius 14, no border, sticky `top: 80px`, max-height `calc(100vh − 100px)`. Search strip: padding 12, bottom hairline, `SearchField` 32px / 13px. List: hidden scrollbar; rows `.picker__item` with padding `7px 14px`, gap 1, title 12.5px (one line, ellipsis, optional 16px flag), subtitle 11.5px tabular muted; the current row is purple-50 with a 3px purple left bar and purple text; hover `#faf9fc`. Clicking a row opens that record (and leaves edit/create mode; the Activity panel stays open and shows the new record). No-match line "No <things> match “q”." (padding 16, 12.5px muted). Under 1100px it becomes static with max-height 320px.
 * **Right column** `.country-main` (flex column, gap 14, keyed by record id), top to bottom:
   1. `ApprovalBanner` ("Edit and resubmit" switches to inline edit);
   2. `RecordHero`;
   3. **icon `FactCards`** (§6.7);
-  4. the module's `DetailSection` cards;
-  5. `UsedByList` (where the module has it);
-  6. an **Activity** `Panel` — below the cards; there is no side column;
-  7. the bottom **recycle strip** `.country-danger`: `margin-top 40px`, padding `14px 18px`, 1px **dashed `#f0b4b4`** border, radius 12 — a bold 13.5px "Recycle this <thing>" over 12.5px muted "Recycles the <thing>. This can’t be undone.", and a small `.btn--sm-danger` **"Recycle <thing>"** (`Trash2` 14). **This strip is the only place Recycle appears in Version 1** (the action hooks are called with `allowDelete: false`).
-* **Inline edit:** Edit keeps the URL. The hero, fact cards, detail cards, Used by, Activity and recycle strip hide, and one compact `DetailSection` "**Edit <thing>**" — "Change what you need, then save." (padding `14px 22px 6px`, title 14.5px) — shows `.country-edit`: a 2-column grid (gap `10px 20px`; one column ≤640px) with compact fields (labels 12px, inputs 32px / 12.5px, lookup `+`/`×` 24px). Optional `.country-edit-extra` blocks follow (a hairline, a 12px uppercase muted heading such as "ADDITIONAL INFORMATION", and a compact `KeyValueEditor` with 32px inputs). Save with no differences → toast "No changes to submit"; otherwise `submitEdit` → the same toast as the full form (e.g. "Changes to “<name>” submitted for approval"), back to view mode where the banner shows "Changes pending approval".
+  4. the module's `DetailSection` cards — **Additional information always as an `AttributeGrid`** (four boxes per row);
+  5. `UsedByList` (Holiday Calendar only);
+  6. the bottom **recycle strip** `.country-danger`: `margin-top 40px`, padding `14px 18px`, 1px **dashed `#f0b4b4`** border, radius 12 — a bold 13.5px "Recycle this <thing>" over 12.5px muted "Recycles the <thing>. This can’t be undone.", and a small `.btn--sm-danger` **"Recycle <thing>"** (`Trash2` 14). **This strip is the only place Recycle appears on view pages** (the action hooks are called with `allowDelete: false`).
+  * The record's history is **not** a card here: `RecordActivity` puts it in the Activity side panel (§6.7A).
+* **Inline edit** (the only way to edit from a view page — there is never a separate edit page from here): Edit keeps the URL. The hero, fact cards, detail cards and recycle strip hide, and one compact `DetailSection` "**Edit <thing>**" — "Change what you need, then save." (padding `14px 22px 6px`, title 14.5px) — shows `.country-edit` in place of the details box: a 2-column grid (gap `10px 20px`; one column ≤640px) with compact fields (labels 12px, inputs 32px / 12.5px, lookup `+`/`×` 24px). Optional `.country-edit-extra` blocks follow (a hairline, a 12px uppercase muted heading such as "ADDITIONAL INFORMATION", and a compact `KeyValueEditor` with 32px inputs). The Recycle strip stays at the bottom. Save with no differences → toast "No changes to submit"; otherwise `submitEdit` → the same toast as the full form (e.g. "Changes to “<name>” submitted for approval"), back to view mode where the banner shows "Changes pending approval".
 * There is no `RecordNav`, `RecordPicker`, `SectionNav` or side column.
 * The list row-menu **Edit** still opens the `/edit` form page; the view's **Edit** edits in place.
 
@@ -981,20 +1185,20 @@ Used by **Account (§12A), Country, Currency, Currency Pair, Holiday Calendar, L
 
 Base route `/static-data/account/accounts` (routes `/new`, `/:id`, `/:id/edit`). Single table. Wrapper `.acct-page` (flex column, gap 14, max-width 1800). Approval (maker-checker): yes for create, edit and deactivate; **pulled accounts arrive live**.
 
-**The Account module differs by app version.** `AccountsListPage`, `AccountDetailsPage` and `AccountFormPage` each check `useAppVersion()`: in **Version 1** they render the screens in `src/pages/AccountPagesV1.jsx` (`AccountListV1`, `AccountDetailsV1`, `AccountFormV1` — §12A); in **Versions 1.1 and 2** they render the older **Account Definition** screens (§12B). Both read and write the same `accountsStore`.
+**Screens.** `AccountsListPage`, `AccountDetailsPage` and `AccountFormPage` render the screens in `src/pages/AccountPagesV1.jsx` (`AccountListV1`, `AccountDetailsV1`, `AccountFormV1` — §12A), all on `accountsStore`. **Processing Organization is not shown anywhere** in the module — not in the table, the view, the forms, the search or the export; the stored value stays `ALL`.
 
-**Account record fields** (`data/accounts.js`): `id`, `accountId` (`ACC` + 8 digits, generated), `number` (6–20 digits, unique), `name`, `accountType` (a value of the `accountType` domain), `currency`, `legalEntityId`, `branch`, `coreBankingNo`, `externalRef`, `effectiveDate`, `multicurrency`, `defaultCharge`, `portfolioManaged` (booleans), `attributes` (`[{id,name,value}]`), `customerId` (set when pulled), plus the Account Definition fields (`processingOrg`, `role`, `glAccount`, `interfaceOrder`, `parentId`, `endOfYearAccount`, `lastClosingDate`, `comment`, `checkBalance`/`frequency`/`day`/`rule`/`dateRoll`, `activeFrom`, `activeTo`, `accountSubtype`, `lifecycle` Enabled/Disabled, `interestBearing`, `billing`, `statement`), `createdBy`, and the approval-store fields (`status`, `pending`, `activity`, `createdAt`, `updatedAt`). Change-history labels exist for all of them (e.g. Branch, Core banking acct. no., Multicurrency account, Default charge account, Portfolio managed account, Effective date; booleans display Yes/No). Branches: **Head Office - MWML, Lagos Island Branch, Abuja Branch, Port Harcourt Branch**.
+**Account record fields** (`data/accounts.js`): `id`, `accountId` (`ACC` + 8 digits, generated), `number` (6–20 digits, unique), `name`, `accountType` (a value of the `accountType` domain), `currency`, `legalEntityId`, `branch`, `coreBankingNo`, `externalRef`, `effectiveDate`, `multicurrency`, `defaultCharge`, `portfolioManaged` (booleans), `attributes` (`[{id,name,value}]`), `customerId` (set when pulled), plus older Account Definition fields that are stored but not shown (`processingOrg` — always `ALL`, `role`, `glAccount`, `interfaceOrder`, `parentId`, `endOfYearAccount`, `lastClosingDate`, `comment`, `checkBalance`/`frequency`/`day`/`rule`/`dateRoll`, `activeFrom`, `activeTo`, `accountSubtype`, `lifecycle` Enabled/Disabled, `interestBearing`, `billing`, `statement`), `createdBy`, and the approval-store fields (`status`, `pending`, `activity`, `createdAt`, `updatedAt`). Change-history labels exist for all of them (e.g. Branch, Core banking acct. no., Multicurrency account, Default charge account, Portfolio managed account, Effective date; booleans display Yes/No). Branches: **Head Office - MWML, Lagos Island Branch, Abuja Branch, Port Harcourt Branch**.
 
-**Status shown to users.** `accountStatus(a)`: Pending approval / Rejected win; a deactivated record reads Disabled; otherwise the Enabled/Disabled `lifecycle`. **Version 1 relabels** Enabled → **Active** and Disabled → **Inactive**, so v1 shows **Active / Inactive / Pending approval / Rejected**.
+**Status shown to users.** `accountStatus(a)`: Pending approval / Rejected win; a deactivated record reads Disabled; otherwise the Enabled/Disabled `lifecycle`. The screens relabel Enabled → **Active** and Disabled → **Inactive**, so users see **Active / Inactive / Pending approval / Rejected**.
 
-### 12A. Version 1 — "Account"
+### 12A. Account screens
 
 #### 12A.1 List (`AccountListV1`)
 * **PageHeader**: title **"Account"**, subtitle "Accounts with their number, branch, type, currency and legal entity." Actions, left to right: a **38px outline icon button `+`** (`Plus` 18px, tooltip/aria "New account") → `/new`; then the primary **"Pull Account ▾"** button (§12A.2). There is no labelled "New account" button.
 * **Toolbar** (`TableToolbar`): search "Search number, name, branch or legal entity…" (matches number, name, branch, legal-entity short name); filters **Type: All**, **Ccy: All**, **Status: All** (Active / Inactive / Pending approval / Rejected); icon **Export** → `accounts.csv` (Number, Name, Branch, Type, Ccy, Legal entity, Status) with toast "Exported N accounts".
 * **Table** (`DataTable`, `compact`, pageSize 10, row click → view page). Columns: **S/N**, **Number** (purple bold tabular), **Name** (may wrap), **Branch** (may wrap), **Type**, **Ccy** (code chip), **Legal Entity** (short name), **Status** (`StatusPill`), and the actions column. Number → Status are sortable. The **actions column header is a `ColumnPicker` `+`** that shows/hides Name, Branch, Type, Ccy, Legal Entity and Status (S/N and Number are always shown).
 * **Row ⋯ menu**: **View**, **Edit** (→ the `/edit` form page), **Deactivate** (reason modal, §7.2). **No Recycle** in the row menu — Recycle is only at the bottom of the view page.
-* Pagination: compact Version 1 style (`‹ 1 2 … 10 ›`) with the rows-per-page dropdown.
+* Pagination: compact style (`‹ 1 2 … 10 ›`) with the rows-per-page dropdown.
 * Empty states: no accounts → `Wallet` "No accounts yet / Add the first account to start posting."; no matches → `SearchX` "No matching accounts".
 
 #### 12A.2 "Pull Account ▾" dropdown (`components/PullMenu.jsx`)
@@ -1050,12 +1254,12 @@ Follows §11.4, with these specifics:
   2. `RecordHero`: `Wallet` tile, tag = account number, title = name, subtitle "Type · Ccy · Branch", status pill, highlight chip "Effective dd/mm/yyyy".
   3. Icon `FactCards`: **Currency** (`Coins`, purple) · **Branch** (`Building2`, blue) · **Created** (dd/mm/yyyy, `CalendarPlus`, green) · **Last updated** (date · time, `History`, amber).
   4. `DetailSection` **"Basic Info"** — description "How the account is classified, who owns it and where it sits." — fields **three per row** (two under 1100px, one under 640px; row padding `12px 0`, values 13.5px, no divider under the last row): **Number, Name, Type, Core Banking Acct. No., Multicurrency Account** (Yes/No), **Legal Entity, Currency, Branch, Created Date** (date · time), **Effective Date** (dd/mm/yyyy), **Default Charge Account, Portfolio Managed Account** (Yes/No), **External Reference, Status**. (Created By is not shown.)
-  5. `DetailSection` **"Additional information"** — "Extra facts kept against the account." — each attribute as name → value in the same 3-per-row grid; "None defined" when empty.
-  6. `Panel` **"Activity"** (`ActivityTimeline`).
-  7. At the very bottom (`margin-top: 40px`) the **recycle strip** (`.acct-danger`): "**Recycle this account**" over "Recycles the account. This can’t be undone." and a small outlined red **"Recycle account"** button (`Trash2`) that opens the recycle reason modal. This is the **only** place Recycle appears in Version 1.
+  5. `DetailSection` **"Additional information"** — "Extra facts kept against the account." — an `AttributeGrid` (four boxes per row, name over value).
+  6. At the very bottom (`margin-top: 40px`) the **recycle strip** (`.acct-danger`): "**Recycle this account**" over "Recycles the account. This can’t be undone." and a small outlined red **"Recycle account"** button (`Trash2`) that opens the recycle reason modal. This is the **only** place Recycle appears for accounts.
+  * The account's history is in the **Activity side panel** (header icon, §6.7A).
 
 #### 12A.6 Inline edit on the view page
-Clicking **Edit** keeps the same URL. The hero, fact cards, view cards, Activity and recycle strip are **hidden**; the right side shows a single compact `DetailSection` **"Edit account"** (padding `14px 22px 6px`, title 14.5px) containing `.acct-edit` — a **two-column** grid (gap `10px 20px`; one column under 640px) with compact inputs (labels 12px, inputs 32px high / 12.5px, lookup `+`/`×` buttons 24px). Order, row by row:
+Clicking **Edit** keeps the same URL. The hero, fact cards, view cards and recycle strip are **hidden**; the right side shows a single compact `DetailSection` **"Edit account"** (padding `14px 22px 6px`, title 14.5px) containing `.acct-edit` — a **two-column** grid (gap `10px 20px`; one column under 640px) with compact inputs (labels 12px, inputs 32px high / 12.5px, lookup `+`/`×` buttons 24px). Order, row by row:
 * **Number** (read-only) | **Name\***
 * **Type\*** (lookup `accountType`) | **Core Banking Acct. No.**
 * **Legal Entity\*** (lookup `entity`) | **Currency\*** (lookup `currency`)
@@ -1073,32 +1277,7 @@ Routes `/new` and `/:id/edit` (the row-menu **Edit** opens this page; "Create fr
 3. **Account Options** — checkboxes Multicurrency Account, Default Charge Account, Portfolio Managed Account.
 4. **Additional information** (Optional) — `KeyValueEditor` ("Attribute name" / "Attribute value").
 
-Balanced layout: Account Details | Entity & Branch side by side (headers hidden), then Account Options and Additional information full width below. Validation messages: "Enter the account number." / "Use 6–20 digits." / "<n> already exists" / "Enter the account name." / "Choose an account type." / "Choose the legal entity." / "Choose a currency." / "Choose a branch." / "Enter the effective date." / "Give every attribute a name and a value, or remove it." Submit: new → `submitCreate` (with the Account Definition defaults and `activeFrom` = effective date) → success dialog "<number> was submitted for approval. A second user must approve it before it takes effect."; edit → no changes → toast "No changes to submit", otherwise `submitEdit` → toast "Changes to <number> submitted for approval" → record.
-
-### 12B. Versions 1.1 and 2 — "Account Definition"
-
-#### 12B.1 List
-Title **"Account Definition"**, subtitle "Internal accounts with their account type, currency, owning entity, settle settings and GL account.", button **"+ New account"**. Search placeholder "Search account ID, number, name or GL account…". Filters: **Account type**, **Currency**, **Status** (Enabled / Disabled / Pending approval / Rejected). Table (compact, pageSize 10): **Account ID** (bold tabular link), **Account Name**, **Processing Organization** (short name or "All"), **Currency** (code chip), **Account Type**, **External Ref**, **Interface Order**, **Status** (pill), **Legal Entity**, **Creation Date** (dd/mm/yyyy), **Created By**, actions. Export `accounts.csv` (13 columns).
-
-#### 12B.2 Form (Version 1.1 sections in order; Version 2 layout below)
-1. **Account Details**: Account ID (read-only, generated `ACC` + 8 digits, next = max+1, starting `ACC00012301`), Account Number (required, **6–20 digits**, unique; read-only when editing), Account Name (required), Legal Entity (LookupField `entity`, required; changing it clears Role), Processing Organization (LookupField `processingOrgAll`, required), Currency (LookupField `currency`, required), Account Type (LookupField `accountType` from the `accountType` domain, required), GL Account (required in v1.1 — **not asked for in v2**, where the Account ID identifies the account), Comment (textarea).
-2. **References & routing**: Role (`roleAll`, filtered to ALL + the entity's roles), External Ref, Interface Order (select Aggregated/Single, required), Parent (`account`, can't be itself), Parent ID (read-only, from parent), End of Year Closing Account (`account`), Last Closing Date (date), Creation Date (read-only), Created By (read-only).
-3. **Settle Account Details** — **only rendered (and only validated) when Account Type = "Settlement Account"**: Active From (required date, defaults today), Active To (must be after From), Account Subtype (select Cash/Securities/Settlement/Suspense/Nostro/Margin, required), Status (Enabled/Disabled, required), and three checkboxes Interest Bearing / Billing / Statement.
-4. **Check Balance**: a "Check Balance" checkbox; when ticked, required selects **Frequency** (Daily/Weekly/Monthly), **Day** (Business Day/Calendar Day/Month End), **Rule** (Follow Calendar/Ignore Calendar), **Date Roll** (Following/Preceding/Modified Following/None). Unticking clears them.
-5. **Additional information** (optional): `KeyValueEditor` ("Attribute name" / "Attribute value"); every row needs a name and a value ("Give every attribute a name and a value, or remove it."). Stored as `{id,name,value}`, mapped to `{key,value}` at the editor boundary.
-
-Validation messages: "Enter the account number." / "Use 6–20 digits." / "`<n>` already exists" / "Enter the account name." / "Choose the owning legal entity." / "Choose a processing organization (or ALL)." / "Choose a currency." / "Choose an account type." / "Enter the GL account." / "Choose an interface order." / "An account can’t be its own parent." / "Choose a different account." / "Active To must be after Active From." If no number is supplied (v2) it is derived from the Account ID digits.
-
-**Version 2 layout:** one card "Account Details" (row 1, col 1, two columns — fields interleaved: Account Name, Legal Entity, Account ID, Role, Processing Organization, Creation Date, Currency, Created By, Account Type, End of Year Closing Account, External Ref, Last Closing Date, Interface Order, Parent, Comment, Parent ID, plus a bordered "Check Balance" fieldset whose four selects are disabled until ticked), "Settle Account Details" (col 2, only for Settlement Account, with the three flags as labelled rows with checkboxes) and "Additional information" (col 3).
-
-Submit: new → `submitCreate` → success dialog; edit → `submitEdit` → toast "Changes to ACC… submitted for approval" → details.
-
-#### 12B.3 Row actions
-View, Edit, Deactivate (not for Inactive), Recycle (simple confirm: "Recycle account? “name” (ACC…) will be recycled. This can’t be undone."). Deactivate confirm: "Deactivate ACC…? It will no longer be offered for new postings. Existing records keep it. A second user must approve this first."
-
-#### 12B.4 Details
-Header title "Account", `RecordNav` "All accounts", page ⋯ menu (Edit, Deactivate, Recycle). `RecordHero`: `Wallet` tile, tag = Account ID, title = name, subtitle "`type · currency · subtype`", status, highlights: "GL <code>", "Active dd/mm/yyyy → dd/mm/yyyy|open", and "Balance check <frequency>" when enabled. **v1.1:** `FactCards` (Account number · Interface order · Created "dd/mm/yyyy by X" · Last updated) → `SectionNav` → main: "Account details" (Account ID, number, name, legal entity link, processing org, role, currency, type, GL, external ref, interface order, parent/end-of-year links, last closing date, creation date, created by, comment; plus a "Child accounts" list), "Settle account details", "Check balance", "Attributes" (table with count chip) | side: Activity. **v2:** three side-by-side cards `Account Details | Settle Account Details | Attributes` (grid `2.2fr / .62fr / 1fr`) with an Activity panel beneath. `RecordPicker` "Accounts" (search ID/number/name; status filter Enabled/Disabled/Pending approval/Rejected).
-
+Balanced layout: Account Details | Entity & Branch side by side (headers hidden), then Account Options and Additional information full width below. Validation messages: "Enter the account number." / "Use 6–20 digits." / "<n> already exists" / "Enter the account name." / "Choose an account type." / "Choose the legal entity." / "Choose a currency." / "Choose a branch." / "Enter the effective date." / "Give every attribute a name and a value, or remove it." Submit: new → `submitCreate` (with the stored defaults — processingOrg/role `ALL` etc. — and `activeFrom` = effective date) → success dialog "<number> was submitted for approval. A second user must approve it before it takes effect."; edit → no changes → toast "No changes to submit", otherwise `submitEdit` → toast "Changes to <number> submitted for approval" → record.
 
 ---
 
@@ -1106,7 +1285,7 @@ Header title "Account", `RecordNav` "All accounts", page ⋯ menu (Edit, Deactiv
 
 Base `/static-data/countries/country-configuration`. Wrapper `.country-page`. Approval: yes for hand-made creates, edits and deactivations; **pulled countries arrive live** (no approval). The list is the `CountriesTable` component embedded in `CountryListPage` (no `GroupSection` tab row). Country fields: `iso2`, `name`, `timeZone`, `currency`, `effectiveFrom`, `effectiveTo`, `addressFormat`, `attributes [{key,value}]`, `usage {legalEntities, accounts}` + approval fields. (Countries have **no ISO numeric code and no default holiday calendar**.)
 
-### 13.1 List (all versions)
+### 13.1 List
 Title **"Countries"**, subtitle "Define and manage countries used in the treasury application." Header actions, left to right: a **38px outline icon button `+`** (`Plus` 18px, tooltip "New country") → `/new`, then the primary **"Pull"** button (`Download` 16px) → Pull countries (§13.5). Search "Search by ISO code or name…". Filters **Currency**, **Time zone** (full label), **Status** ("All statuses"; Active / Inactive / Pending approval / Rejected). Columns (pageSize 10, not compact): **ISO Code** (purple bold), **Name** (20px flag + name link, may wrap), **Time Zone** (two-line: bold "(UTC+01:00)" over zone name), **Currency** (code-link chip → Currency list), **Effective From**, **Effective To** (dd Mon yyyy, muted), **Status**, actions. Export `countries.csv` (ISO code, Name, Time zone, Currency, Effective from, Effective to, Status) → "Exported N countries". Empty: `Globe` "No countries yet" / "Pull countries from the ISO 3166 reference to start linking currencies." with a **Pull** button; no matches → `SearchX` "No matching countries".
 
 ### 13.2 Form (sections)
@@ -1122,11 +1301,9 @@ Balanced layout: Messaging on the left; Identification, Validity, Regional setti
 View, Edit, Deactivate (Active or pending; disabled while pending), **Recycle**. Deactivate → `ConfirmDialog tone="primary"` "Deactivate <name>?" — "Effective To will be set to <date> and <name> will be hidden from pick-lists. Existing records keep it. A second user must approve this first." (confirm "Submit for approval") → toast "Deactivation of “<name>” submitted for approval". Recycle is blocked while legal entities/accounts reference it: "<name> can’t be recycled" — "It’s still used by N legal entities and M accounts. Deactivate it instead — it’s hidden from pick-lists but stays on historical records." with reference groups Legal entities / Accounts, **Close** and **Deactivate instead**; otherwise "Recycle country?" — "“<name>” (NG) will be recycled. This can’t be undone." → toast "“<name>” recycled".
 
 ### 13.4 Details
-**Version 1 — master/detail (§11.4).** Mini rows = flag + name, subtitle ISO code; search "Search countries…". "+" = `IconButton` "New country" (form in place). Header extra: **Deactivate** (neutral, `Power`; shown when Active or pending; plain `ConfirmDialog`, no reason). Hero: flag tile (30px), title = name, subtitle = Region attribute, status, highlights: effective note ("In effect for 6 years") and "Local time hh:mm". Icon FactCards: **Currency** (`Coins`, purple) · **Time zone** (offset, `Clock`, blue) · **Effective from** (`CalendarClock`, green) · **Last updated** (`History`, amber). Cards: **Basic details** ("Identification, regional settings and validity." — ISO code, Name, Time zone "label — city", Default currency "NGN — Nigerian Naira", Effective from, Effective to), **Linked reference data** (one `LinkTile`: Default currency "NGN · Nigerian Naira", meta "T+2 · ACT/365"), **Address format** (SWIFT preview, sample "12 Marina Road"/"101241"), **Attributes** table ("No attributes recorded."), then **Used by** (Legal entities, Currencies, Accounts), Activity, strip "Recycle this country". Inline edit fields: ISO Code (read-only) | Name\*, Time Zone\* | Default Currency\*, Effective From\* | Effective To\*, then ADDITIONAL INFORMATION ("e.g. Region" / "e.g. West Africa"). Address format is not editable inline (use the full form).
+**Master/detail (§11.4).** Mini rows = flag + name, subtitle ISO code; search "Search countries…". "+" = `IconButton` "New country" (form in place). Header extra: **Deactivate** (neutral, `Power`; shown when Active or pending; plain `ConfirmDialog`, no reason). Hero: flag tile (30px), title = name, subtitle = Region attribute, status, highlights: effective note ("In effect for 6 years") and "Local time hh:mm". Icon FactCards: **Currency** (`Coins`, purple) · **Time zone** (offset, `Clock`, blue) · **Effective from** (`CalendarClock`, green) · **Last updated** (`History`, amber). Cards: **Basic details** ("Identification, regional settings and validity." — ISO code, Name, Time zone "label — city", Default currency "NGN — Nigerian Naira", Effective from, Effective to), **Linked reference data** (one `LinkTile`: Default currency "NGN · Nigerian Naira", meta "T+2 · ACT/365"), **Address format** (SWIFT preview, sample "12 Marina Road"/"101241"), **Attributes** — an `AttributeGrid` ("No attributes recorded."), then the strip "Recycle this country". **There is no "Used by" section.** History is in the Activity side panel. Banner deactivate note: "Effective To becomes <date> and the country will be hidden from pick-lists." Inline edit fields: ISO Code (read-only) | Name\*, Time Zone\* | Default Currency\*, Effective From\* | Effective To\*, then ADDITIONAL INFORMATION ("e.g. Region" / "e.g. West Africa"). Address format is not editable inline (use the full form).
 
-**Versions 1.1 / 2 (§11.3).** Title "Country", `RecordNav` "All countries", page ⋯ menu (Edit, Deactivate, Recycle). Same hero and cards as above (plain FactCards); side column: Used by + Activity. Banner deactivate note: "Effective To becomes <date> and the country will be hidden from pick-lists." `RecordPicker` "Countries" (search "Search ISO code or name…").
-
-### 13.5 Pull countries (`components/PullCountriesModal.jsx`, all versions)
+### 13.5 Pull countries (`components/PullCountriesModal.jsx`)
 Clicking **Pull** (header or empty state) opens a `Modal` size **lg** titled **"Pull countries"**, description "Bring countries in from the ISO 3166 reference." There is nothing to choose; it can't be closed and has no footer. It goes straight to the pulling screen (same ring / percentage / steps as §12A.4) for **2.6 s**: heading "Pulling from ISO 3166 reference", "**N countries** in the reference", pill "**X** of N checked", steps **Connecting to ISO 3166 reference** (0%), **Fetching country codes** (28%), **Matching existing countries** (58%), **Saving to Country** (82%), footer "Please keep this window open". Then each reference row goes through `countriesStore.pull(ref)`:
 * new ISO code → `insert`, live, no approval: name/time zone/currency/region from the reference, Effective From today, Effective To 2099-12-31, default address format, attribute Region; activity "Pulled from ISO 3166"; usage 0/0;
 * existing code → only the ISO short name is refreshed, and only when it differs and nothing is pending (`amend`, activity "Refreshed from ISO 3166" with the diff); otherwise skipped.
@@ -1155,16 +1332,14 @@ Title "Currency Definition", subtitle "Define and manage currencies used in the 
 Balanced layout: left column Identity, Settlement conventions, Comment; right column Precision, Benchmark, Trading hours, Classification, Additional information.
 
 ### 14.3 Currency Definition — details
-**Version 1 — master/detail (§11.4).** Mini rows flag + code, subtitle name; search "Search ISO code or name…". "+" = "New currency". Header extra **Deactivate** (Active or pending). Hero (flag, tag = ISO code, title = name, subtitle "Country › Financial centre") without highlights. Icon FactCards: **Type** (`BarChart3`, purple) · **Spot days** (`CalendarDays`, blue) · **Decimals** (`Coins`, green) · **Last updated** (`History`, amber). Cards: **Identity** (ISO code, ISO numeric code, Name, Country "NG — Nigeria"), **Settlement conventions** (Spot days, Day count, Rounding, Reference index, Tenor), **Precision** (Decimals, Rate decimals, sample amount "1,234,567.89 USD", sample rate), **Trading hours** (Time zone offset, Financial center, cut-offs with offset), **Classification** (Currency type, Active / Reporting / Risk Yes-No chips, External system code, Comment), **Additional information** (table; "No attributes recorded."), **Linked reference data** (Country tile only, meta = region); then Used by (Currency pairs, Legal entities), Activity, the scoped **Currency pairs** table (§14.4), strip "Recycle this currency". Inline edit: ISO Code (read-only), ISO Numeric Code\*, Country\*, Spot Days\*, Rounding\*, Day Count\*, External System Code, Decimals\*, Rate Decimals\*, Ref. Index\*, Tenor\*, Time Zone\*, Settlement / Trading Cut-off, Currency Type\*, Financial Center, toggles Risk / Reporting / Active, then a Comment textarea, then ADDITIONAL INFORMATION.
+**Master/detail (§11.4).** Mini rows flag + code, subtitle name; search "Search ISO code or name…". "+" = "New currency". Header extra **Deactivate** (Active or pending). Hero (flag, tag = ISO code, title = name, subtitle "Country › Financial centre") without highlights. Icon FactCards: **Type** (`BarChart3`, purple) · **Spot days** (`CalendarDays`, blue) · **Decimals** (`Coins`, green) · **Last updated** (`History`, amber). Cards: **Identity** (ISO code, ISO numeric code, Name, Country "NG — Nigeria"), **Settlement conventions** (Spot days, Day count, Rounding, Reference index, Tenor), **Precision** (Decimals, Rate decimals, sample amount "1,234,567.89 USD", sample rate), **Trading hours** (Time zone offset, Financial center, cut-offs with offset), **Classification** (Currency type, Active / Reporting / Risk Yes-No chips, External system code, Comment), **Additional information** (an `AttributeGrid`; "No attributes recorded."), **Linked reference data** (Country tile only, meta = region); then the strip "Recycle this currency". **There is no "Used by" section and no "Currency pairs for <code>" table** on a currency's page (the pairs live in Currency Pairs). History is in the Activity side panel. Banner deactivate note "Active becomes No and it will be hidden from pick-lists for new deals." Inline edit: ISO Code (read-only), ISO Numeric Code\*, Country\*, Spot Days\*, Rounding\*, Day Count\*, External System Code, Decimals\*, Rate Decimals\*, Ref. Index\*, Tenor\*, Time Zone\*, Settlement / Trading Cut-off, Currency Type\*, Financial Center, toggles Risk / Reporting / Active, then a Comment textarea, then ADDITIONAL INFORMATION.
 
-**Versions 1.1 / 2 (§11.3).** Header "Currency", `RecordNav` "All currencies", ⋯ menu. Hero highlights: type, "Reporting currency", "Risk currency", "Updated N ago". Banner deactivate note "Active becomes No and it will be hidden from pick-lists for new deals." Same cards; then full width the scoped Currency pairs table. Side: Used by (Currency pairs, Legal entities) + Activity. `RecordPicker` "Currencies" (search includes numeric code).
+Deactivate: "Deactivate USD?" — "USD will be set to Active = No and hidden from pick-lists for new deals. Existing deals and positions keep it. A second user must approve this first." Recycle is blocked while pairs, open positions or legal entities use it ("USD can’t be recycled" — "It’s still used by N currency pairs, M open positions and K legal entities. Deactivate it instead — it stays on existing records but can’t be picked for new ones."); otherwise "Recycle currency?" → "USD recycled".
 
-Deactivate (all versions): "Deactivate USD?" — "USD will be set to Active = No and hidden from pick-lists for new deals. Existing deals and positions keep it. A second user must approve this first." Recycle is blocked while pairs, open positions or legal entities use it ("USD can’t be recycled" — "It’s still used by N currency pairs, M open positions and K legal entities. Deactivate it instead — it stays on existing records but can’t be picked for new ones."); otherwise "Recycle currency?" → "USD recycled".
-
-### 14.4 Currency Pairs — list (all versions)
+### 14.4 Currency Pairs — list
 Title **"Currency Pairs"**, subtitle "How each currency pair is quoted, settled and risk-flagged. Each pair exists in both directions; one is the position reference.", **"+ New currency pair"**. Search "Search currency pair, e.g. EUR/USD…" (`?ccy=` pre-fills it). Filters **Base**, **Quote**. Table (compact, pageSize 10): **S/N**, **Base** and **Quote** (16px flag + "USD-US Dollar"), **Spot Days** ("T+2", centred), **Point Value** (right), **Status**, actions. Row menu: View, Edit, Deactivate (Active or pending), Recycle. Export `currency-pairs.csv` (Base, Quote, Spot days, Point value, Rate type, Basis point, Rate reduction tolerance (%), Rate increase tolerance (%), Amount tolerance round-up/-down, Effective date, Status) → "Exported N currency pairs". Empty: `ArrowRightLeft` "No currency pairs yet" / "Set up a currency pair to start quoting and settling it." + New currency pair; no matches "No matching currency pairs".
 
-**Scoped table** (on a currency's details page, `currency` prop): Panel "Currency pairs for USD" with count, description "Every currency pair that includes USD, in both directions.", action "+ New currency pair" → `/new?base=USD`; export `usd-currency-pairs.csv`.
+(`PairsTable` still accepts a `currency` prop for a scoped "Currency pairs for USD" panel, but no page mounts it any more.)
 
 Pair fields: `base`, `quote`, `spotDays`, `pointValue`, `rateType` (Direct/Indirect), `basisPoint`, `rateReductionTolerance`, `rateIncreaseTolerance`, `amountToleranceRoundUp`, `amountToleranceRoundDown`, `effectiveDate`, `attributes`.
 
@@ -1179,9 +1354,7 @@ Title "New currency pair" / "Edit USD/EUR", balanced-layout toggle (`useWideLayo
 Balanced layout: Currency pair + Quoting | Tolerances + Validity, Additional information full width. Create → success "USD/EUR was submitted for approval. A second user must approve it before it takes effect."; edit → "Changes to USD/EUR submitted for approval". Opened with `?base=` the back arrow returns to that currency.
 
 ### 14.6 Currency Pairs — details
-**Version 1 — master/detail (§11.4).** Mini rows "USD/EUR" + "T+2", search "Search currency pair, e.g. EUR/USD…"; "+" = "New currency pair"; header extra **Deactivate**. Icon FactCards: **Spot days** (`CalendarClock`, blue) · **Rate type** (`Hash`, purple) · **Point value** (`ArrowLeftRight`, green) · **Last updated** (`History`, amber). Cards: **Quoting** (Spot days, Point value, Rate type, Basis point, Sample rate "1 USD = 0.9234 EUR"), **Tolerances**, **Validity** (Effective date), **Additional information**, **Linked records** (base and quote currency tiles, meta = day count); Activity; strip "Recycle this currency pair". Inline edit shows Base/Quote read-only ("USD — US Dollar") plus every quoting, tolerance and validity field and ADDITIONAL INFORMATION.
-
-**Versions 1.1 / 2 (§11.3).** Title "Currency Pair", `RecordNav` "All currency pairs", ⋯ menu. Hero: ⇄ tile, title = overlapping flags + "USD / EUR", subtitle "1 US Dollar priced in Euro", highlights "Spot T+2" and "Direct · Basis point 1". Same cards; side: Activity. `RecordPicker` "Currency Pairs" (subtitle "T+2 · Direct", meta "Point value 0.0001").
+**Master/detail (§11.4).** Mini rows "USD/EUR" + "T+2", search "Search currency pair, e.g. EUR/USD…"; "+" = "New currency pair"; header extra **Deactivate**. Icon FactCards: **Spot days** (`CalendarClock`, blue) · **Rate type** (`Hash`, purple) · **Point value** (`ArrowLeftRight`, green) · **Last updated** (`History`, amber). Cards: **Quoting** (Spot days, Point value, Rate type, Basis point, Sample rate "1 USD = 0.9234 EUR"), **Tolerances**, **Validity** (Effective date), **Additional information** (`AttributeGrid`), **Linked records** (base and quote currency tiles, meta = day count); strip "Recycle this currency pair"; history in the Activity side panel. Inline edit shows Base/Quote read-only ("USD — US Dollar") plus every quoting, tolerance and validity field and ADDITIONAL INFORMATION.
 
 Deactivate: "<pair> will be hidden from pick-lists for new deals. Existing deals keep it. A second user must approve this first." Recycle: "Recycle currency pair?" — "USD/EUR will be recycled. This can’t be undone."
 
@@ -1192,7 +1365,7 @@ Deactivate: "<pair> will be hidden from pick-lists for new deals. Existing deals
 Base `/static-data/holiday-calendar/holiday-calendars`. Wrapper `.holiday-page`. Approval: yes; **every approved change bumps the version** (v1, v2…).
 
 ### 15.1 List
-Title **"Holiday Calendar"**, subtitle "Define and manage holiday calendars used in the Treasury application.", **"+ New calendar"** (gated by `CAN_EDIT_CALENDARS`). Search "Search by calendar code, name or country…"; filters **Country** and **Currency**. Columns (compact): **Calendar ISO Code** (flag + purple code), Name, **Country** (the financial centre's country), Currency (code chip, or "—"), **Non-Business Days** ("Sat, Sun"), **Generic Dates** (count, right), **Specific Dates** (count, right), **Version** ("v4"), Status, actions (**View, Edit, Recycle** — no deactivate). Export `holiday-calendars.csv` (includes a Country column) → "Exported N calendars".
+Title **"Holiday Calendar"**, subtitle "Define and manage holiday calendars used in the Treasury application.", **"+ New calendar"** (gated by `CAN_EDIT_CALENDARS`). Search "Search by calendar code, name or country…"; filters **Country** and **Currency**. Columns (compact): **Calendar ISO Code** (flag + purple code), Name, **Country** (the financial centre's country), Currency (code chip, or "—"), **Generic Dates** (count, right), **Specific Dates** (count, right), **Version** ("v4" — the calendar's own revision number), Status, actions (**View, Edit, Recycle** — no deactivate). **There is no Non-Business Days column** (a calendar's non-business days show on its own page). Export `holiday-calendars.csv` (Calendar ISO code, Name, Country, Currency, Generic dates, Specific dates, Version, Status — no non-business days) → "Exported N calendars".
 
 ### 15.2 Form (single page)
 * **Calendar details**: ISO Code (required select of 20 financial centres "NGLAG — Nigeria (Lagos)", `· in use` on taken ones; fixed on edit; choosing one pre-fills Name "<Country> Holiday Calendar" and Currency), Name (required), Currency (optional, "— None —"), Version (read-only; edits show it becoming N+1), Description.
@@ -1205,10 +1378,7 @@ Business logic (`isBusinessDay`): a specific date overrides everything; otherwis
 Buttons: Cancel / **Submit for approval** (no icon). Toast: "Changes to “NGLAG” submitted for approval — version 2". Balanced layout: Calendar details split into two columns (Description stretches), Non-Business Days and the date panes full width.
 
 ### 15.3 Details
-**Version 1 — master/detail (§11.4).** Mini rows flag + name, subtitle code; search "Search code or name…". "+" ("New calendar") and **Edit** only when `CAN_EDIT_CALENDARS`; there is no Deactivate. Hero (flag, tag = code, title = name, subtitle "Nigeria (Lagos) · NGN") without highlights. Icon FactCards: **Non-business days** (`CalendarDays`, blue) · **Generic dates** (`Tag`, purple) · **Specific dates** (`PartyPopper`, green) · **Last updated** (`History`, amber). Cards: **Basic details** (ISO code, name, currency "NGN — Nigerian Naira", version, description, non-business-day chips), **Generic dates** (table Date | Generic holiday name | Applies), **Specific dates** (table Date | Name/comment | Type "Working day — opened" / "Holiday — closed"); Used by; Activity; strip "Recycle this calendar" (with permission). Inline edit "Edit calendar": ISO Code (read-only), Name\*, Currency ("— None —"/ISO list), Version (read-only "vN"), Description, Non-Business Days checkboxes, **followed by the full Generic Dates and Specific Dates editors** inline. Save → "Changes to “NGLAG” submitted for approval — version N+1".
-
-**Versions 1.1 / 2 (§11.3).** Hero highlights "Version 1", "Next holiday 1 Oct", "Updated <date>"; plain FactCards (Non-business days · Generic dates · Specific dates · Version); same cards; side Used by + Activity.
-
+**Master/detail (§11.4).** Mini rows flag + name, subtitle code; search "Search code or name…". "+" ("New calendar") and **Edit** only when `CAN_EDIT_CALENDARS`; there is no Deactivate. Hero (flag, tag = code, title = name, subtitle "Nigeria (Lagos) · NGN") without highlights. Icon FactCards: **Non-business days** (`CalendarDays`, blue) · **Generic dates** (`Tag`, purple) · **Specific dates** (`PartyPopper`, green) · **Last updated** (`History`, amber). Cards: **Basic details** (ISO code, name, currency "NGN — Nigerian Naira", version, description, non-business-day chips), **Generic dates** (table Date | Generic holiday name | Applies), **Specific dates** (table Date | Name/comment | Type "Working day — opened" / "Holiday — closed"); Used by; strip "Recycle this calendar" (with permission); history in the Activity side panel. Inline edit "Edit calendar": ISO Code (read-only), Name\*, Currency ("— None —"/ISO list), Version (read-only "vN"), Description, Non-Business Days checkboxes, **followed by the full Generic Dates and Specific Dates editors** inline. Save → "Changes to “NGLAG” submitted for approval — version N+1".
 **Used by** lists **Legal entities** and **Trading books** (active records pointing at the calendar). Recycle is blocked while an active legal entity or trading book uses it: "NGLAG can’t be recycled" — "Can’t recycle NGLAG — it’s used by N legal entities and M trading books. Edit the calendar instead (a new version will be created)." with **Close** and **Edit calendar** (disabled while pending); otherwise "Recycle calendar?" — "“name” (NGLAG) will be recycled. This can’t be undone." → "“name” recycled".
 
 
@@ -1216,12 +1386,16 @@ Buttons: Cancel / **Submit for approval** (no icon). Toast: "Changes to “NGLAG
 
 ## 16. Static Data → Legal Entity
 
-Category tabs **Legal Entity | Additional Information | Contact** (`LegalEntitySection`). Wrapper `.le-page`. The **Legal Entity list page has no tab row** (plain `PageHeader`); the Additional Information and Contact list pages show the tab row (v1/v1.1) so all three stay reachable. *Legal Entity Types live in Domain Data* (`legalEntityType`); the old standalone table and its routes redirect there. The type is picked on the form (§16.3) and shown everywhere by its **category** (e.g. "Bank", "Customer", "Optimal", read from the domain value's comment).
+**New / Edit, two-column layout (11 Nov 2026):** left — Short Name | Full Name; Parent | Country / Nationality; Holiday | Classification; Role(s) (full width). Right — Unique ID | Entered Date/Time; User | Status; Comment (text area, full width). Both columns end level. In the single-column layout Status and Comment stay in Basic Info.
 
-**Entity record fields** (`data/legalEntities.js`): `leId`, `shortName`, `fullName`, `typeCode`, `roles`, `parentId`, `lifecycle` (Enabled/Pending/Disabled), `activeFrom`, `effectiveTo`, `externalRef`, `comment`, `calendar`, plus core-banking facts `swiftBic`, `title` (Mr/Mrs/Ms/Miss/Dr/Chief/Engr/Messrs), `routingNumber`, `portfolioType` (Discretionary/Non-Discretionary/Advisory), `email`, `branch`, `mailDeliveryBranch` (the four account branches), `customerPhoneNo`, `bvn`, `customerNumber`, `city`, `taxIdNumber`, `rcNumber`, `nationality`, `countryOfResidence`, `countryOfRisk`, `industry`, `correspondenceLanguage`, `address`, `cscsAccountNumber`, `salutation`, and `enteredAt`/`enteredBy`, `ids`, `sections`, `usage`, `personal`, `anonymized`.
+Category tabs **Legal Entity | Additional Information | Contact** (`LegalEntitySection`). Wrapper `.le-page`. The **Legal Entity list page has no tab row** (plain `PageHeader`); the Additional Information and Contact list pages show the tab row so all three stay reachable. *Legal Entity Types live in Domain Data* (`legalEntityType`); the old standalone table and its routes redirect there. The type is picked as **Classification** and shown everywhere by its **category** (e.g. "Bank", "Customer", "Optimal", read from the domain value's comment).
 
-### 16.1 Legal Entity — list (all versions)
-Title **"Legal Entity"**, subtitle "Every organisation Egora trades with: booking entities, counterparties, brokers, custodians and issuers." Header actions: a **38px outline icon `+`** ("New legal entity", gated by `CAN_MANAGE_ENTITIES`) → `/new`, then the primary **"Pull Legal Entity"** (`Download`) → §16.7. Search "Search short or full name…" — **prefix match** on short or full name (no-match text "Names are matched from the start — try the first letters, or clear the filters."). Filters **Role** (25 roles), **Status** (Enabled / Pending / Disabled), **Country** ("NG – Nigeria", from Country of Residence). Columns (compact, pageSize 10): **S/N**, **Name** (full name, bold purple, may wrap), **Type** (type category), **Number** (Swift BIC, else Customer Number, tabular), **Country** (18px flag + ISO code), **Status**, actions. Row menu: View, Edit, **Enable/Disable** (submits a lifecycle edit for approval), **Recycle**, **Anonymize** (danger). Export `legal-entities.csv` (Name, Type, Number, Role, Country, Status). Empty: `Building2` "No legal entities yet" / "Add the first entity to start booking trades." + New legal entity.
+**The entity's main screen is deliberately short:** identity, place in the hierarchy, classification, status and roles. Contact details are kept as **Contacts**, and identifiers (Swift BIC, Tax ID, RC No., BVN…) as **Additional information**.
+
+**Entity record fields** (`data/legalEntities.js`): `leId` — the **Unique ID**, **numbers only** (seeded `100001`, `100018`, … in steps of 17; new and pulled entities get `200001 + n × 13`), `shortName`, `fullName`, `typeCode` (Classification), `roles`, `parentId`, `countryOfResidence` (Country / Nationality), `calendar` (Holiday), `lifecycle` (Enabled/Pending/Disabled), `activeFrom`, `effectiveTo`, `externalRef`, `comment`, `enteredAt`/`enteredBy`, plus core-banking facts kept on the record (`swiftBic`, `title`, `routingNumber`, `portfolioType`, `email`, `branch`, `mailDeliveryBranch`, `customerPhoneNo`, `bvn`, `customerNumber`, `city`, `taxIdNumber`, `rcNumber`, `nationality`, `countryOfRisk`, `industry`, `correspondenceLanguage`, `address`, `cscsAccountNumber`, `salutation`), and `ids`, `sections`, `usage`, `personal`, `anonymized`.
+
+### 16.1 Legal Entity — list
+Title **"Legal Entity"**, subtitle "Every organisation Egora trades with: booking entities, counterparties, brokers, custodians and issuers." Header actions: a **38px outline icon `+`** ("New legal entity", gated by `CAN_MANAGE_ENTITIES`) → `/new`, then the primary **"Pull Legal Entity"** (`Download`) → §16.7. Search "Search short or full name…" — **prefix match** on short or full name (no-match text "Names are matched from the start — try the first letters, or clear the filters."). Filters **Role** (25 roles), **Status** (Enabled / Pending / Disabled), **Country** ("NG – Nigeria", from Country / Nationality). Columns (compact, pageSize 10): **S/N**, **Unique ID** (tabular, sortable — **comes before Name**), **Name** (full name, bold purple, may wrap), **Classification** (type category), **Country** (18px flag + ISO code), **Status**, actions. Row menu: View, Edit, **Enable/Disable** (submits a lifecycle edit for approval), **Recycle**, **Anonymize** (danger). Export `legal-entities.csv` (Unique ID, Name, Short Name, Classification, Role, Country, Status) → "Exported N legal entities". Empty: `Building2` "No legal entities yet" / "Add the first entity to start booking trades." + New legal entity.
 
 Row-action rules:
 * The last active Processing Org can't be disabled or recycled ("At least one Processing Org must stay active." in a warning modal).
@@ -1229,42 +1403,43 @@ Row-action rules:
 * **Anonymize** needs a 6-digit "Two-factor code" and is irreversible ("Personal data is redacted; trade history is kept through an anonymised token."); anonymised entities are read-only.
 
 ### 16.2 Entity status
-`entityStatus`: Rejected, else *Pending* for a not-yet-approved create, else the entity's own `lifecycle` (Enabled / Pending / Disabled). Details callouts: Pending → warning "Pending — Onboarding / compliance review — trade entry allowed with a warning"; Disabled → danger "Disabled — Blocked from new trade entry — historical trades kept"; Anonymised → info.
+`entityStatus`: Rejected, else *Pending* for a not-yet-approved create, else the entity's own `lifecycle` (Enabled / Pending / Disabled). Details callouts: Pending → warning "Pending — Onboarding / compliance review — trade entry allowed with a warning"; Disabled → danger "Disabled — Blocked from new trade entry — historical trades kept"; Anonymised → info "Personal data was redacted under GDPR. Trade history is kept under an anonymised token, and the action is permanently logged."
 
 ### 16.3 Legal Entity — form
-Title "New legal entity" / "Edit <SHORT>", balanced-layout toggle (`useWideLayout`), **Cancel** (unsaved-changes guard, save label "Submit for approval") + **Submit for approval**. Awaiting-approval callout when pending. Anonymised entities show "Anonymised entities are read-only".
+Title "New legal entity" / "Edit legal entity", balanced-layout toggle (`useWideLayout`), **Cancel** (unsaved-changes guard, save label "Submit for approval") + **Submit for approval** (`Send`). Awaiting-approval callout "A change is already waiting for approval" when pending. Anonymised entities show "Anonymised entities are read-only".
 
-**Basic Info** (one foldable section; description "Please fill in the appropriate information for this legal entity."), fields in order:
-**Legal Entity Type\*** (lookup `entityType`, "Select a type"; "Choose a legal entity type."), **Swift BIC** ("e.g. SCBLGB2LXXX"; "A BIC is 8 or 11 characters, e.g. SCBLGB2LXXX."), **Title** (select), **Name** ("e.g. Globex Corporation"), **Short Name\*** (≤ 32, unique case-insensitively; "Enter a short name." / "Keep it to 32 characters or fewer." / "<x> already exists"), **Routing No.**, [rename warning callout "Renaming a short name — This renames X everywhere in Egora. External interfaces (ETL, middleware) must be updated manually — integration teams will be flagged."], **Email** ("Enter a valid e-mail address."), **Branch**, **Mail Delivery Branch** (selects of the four branches), **Customer Phone No.** ("+234 801 234 5678"), **BVN**, **Customer No**, **Portfolio Type**, **Role\*** (full width, multi-lookup `role`, "Add roles"; "Select at least one role"; removing a role in use is blocked with the reason, e.g. "it owns 12 trading books"), **City**, **Tax ID No.**, **RC No.**, **Nationality**, **Country of Residence**, **Country of Risk** (selects of active countries "NG — Nigeria"), **Industry**, **Correspondence Language**, **Address** (textarea 3), **CSCS Account No.**, **Salutation**.
+**Basic Info** (one section), fields in order:
+* **Short Name\*** ("e.g. GLOBEX"; ≤ 32, unique case-insensitively; "Enter a short name." / "Keep it to 32 characters or fewer." / "<x> already exists"), **Full Name** ("e.g. Globex Corporation");
+* [rename warning callout "Renaming a short name — This renames X everywhere in Egora. External interfaces (ETL, middleware) must be updated manually — integration teams will be flagged."];
+* **Parent** (lookup `entity`, "No parent"; can't create a loop — "That entity sits below this one — choose another parent."), **Country / Nationality** (lookup `country`), **Holiday** (lookup `holidays`), **Classification\*** (lookup `entityType`, "Select a classification"; "Choose a classification."), **Status** (read-only: "Pending" for a new entity, else the lifecycle — changed with Enable / Disable);
+* **Role(s)\*** (full width, multi-lookup `role`, "Add roles"; "Select at least one role"; removing a role in use is blocked with the reason, e.g. "it is the last active Processing Org");
+* **Comment** (full width, textarea 3, ≤ 255, "Anything other users should know").
 
-**Audit** (Optional): Legal Entity ID ("Generated on first save" / `LE-100001…`), Entered Date and Time, User — all read-only.
+**Audit** (Optional, "Filled in automatically."): **Unique ID** ("Generated on first save", or the number), **Entered Date/Time**, **User** — all read-only.
 
-Not on the form: Parent, Holiday, Status, Classification, Active From, Effective To, External Ref, Comment. (Holiday Calendar, Effective To, External Reference and Comment can be edited in the Version 1 inline edit; Parent is not editable.) A new entity is created with `lifecycle: 'Pending'` and `activeFrom` = today.
+**Additional information** (Optional, not foldable; "Any extra facts you want to keep, e.g. BIC_CODE or TAX_ID."): a `KeyValueEditor` ("e.g. BIC_CODE" / "e.g. GLOBUS33XXX"); "Give every attribute a name."
 
-Balanced layout: Basic Info split into two side-by-side halves (Type…Role | City…Salutation) with Audit under the right half; the create-only sections below stay full width.
+Balanced layout: Basic Info | Audit side by side; Additional information and Contact full width below. A new entity is created with `lifecycle: 'Pending'` and `activeFrom` = today. Submit → create → success "<SHORT> was submitted for approval. New entities start as Pending until a second user approves them."; edit → "No changes to submit" or "Changes to “SHORT” submitted for approval" (rename: "“X” renamed — changes submitted for approval. Integration teams will be flagged.").
 
-Submit → create → success "<SHORT> was submitted for approval. New entities start as Pending until a second user approves them."; edit → "No changes to submit" or "Changes to “SHORT” submitted for approval" (rename: "“X” renamed — changes submitted for approval. Integration teams will be flagged.").
+**Create page only — a jump bar and inline contacts.** At the top of the form card a sticky `SectionNav variant="form"` ("Legal entity sections") offers **Basic Information · Additional Information · Contact** (anchors `le-basic`, `le-ai`, `le-contact`); a red `!` appears on an item when a submit/save attempt left an error in that section. After Additional information comes **Contact** ("People or teams to reach at this entity, or another one.") — an inline multi-record section: a compact read-only table of contacts already added (with a `×` remove each) and an **"+ Add Contact"** dashed button that reveals a draft: Legal Entity (lookup; "<short name> (this entity)"), Contact ID ("Auto-generated on save"), **Product\***, **Contact Type\*** (from the `contactType` domain), Effective From, Effective To, Static Data Filter (full width, optional), Last Name ("e.g. Smith — or a team name"), First Name, Title (full), Address (textarea), City, State, Zip Code, Country, Phone ("+44 20 7946 0100"), E-Mail, Comment — and **Cancel / Save**. Validation: product and contact type required; "Enter a first or last name — a team can be entered as a last name only."; phone 6–15 digits international; valid e-mail; Effective To not in the past and not before From. **No Role, Processing Organization, Fax, Telex or Swift.**
 
-**Create page only — one long page with a jump bar.** At the top of the form card a sticky `SectionNav variant="form"` ("Legal entity sections") offers **Basic Information · Additional Information · Contact** (anchors `le-basic`, `le-ai`, `le-contact`); a red `!` appears on an item when a submit/save attempt left an error in that section. After the basic sections come two **inline multi-record sections** (not foldable):
-* **Additional Information** — a compact read-only table of already-added records (columns Legal Entity ["This entity" or short name], Role, Type chip, Value) with a `×` remove each, and an **"+ Add Additional Information"** dashed button. Clicking it reveals a draft: Legal Entity (lookup; placeholder "<short name> (this entity)" or "This entity (type a short name above)"), ID ("Auto-generated on save"), Role (`roleAll`; options = ALL + the picked entity's roles, or the roles ticked in Role), Processing Organization, Type (`attributeType` with an ⓘ showing "description · format"), Value (placeholder from the type's example), a text link **"+ Click here to define / add additional information type"** (opens `AttributeTypeModal`; the new type is auto-selected), and **Cancel / Save** (Save validates the one record fully — role held, type chosen, value matches the type's format — then appends it to the table).
-* **Contact** — same pattern ("Add Contact"; table columns Name, Role, Contact Type, E-Mail). Draft fields in order: Legal Entity, Contact ID ("Auto-generated on save"), Role, Product, Contact Type (select from the `contactType` domain), Processing Organization, Effective From, Effective To, Static Data Filter (full width, ⓘ), Last Name, First Name, Title (full), Address (textarea), City, State, Zip Code, Country, Phone, E-Mail, Fax, Telex, Swift (full width; editable lookup `bic`, upper-cased), Comment. Validation: role/product/contact type/processing org required; "Enter a first or last name — a team can be entered as a last name only."; phone 6–15 digits international; valid e-mail; BIC 8 or 11 chars (`SCBLGB2LXXX`); Effective To not in the past and not before From.
-
-On Submit, the entity is created first; then every added Contact (`saveContact`) and Additional Information (`saveAttribute`) record is saved on the new entity. **Known limit:** these child records are saved immediately even though the entity itself is still Pending approval. The edit page has none of this (no jump bar, no inline sections).
+On Submit, the entity is created first; then every added Contact and the attribute pairs are saved on the new entity. **Known limit:** these child records are saved immediately even though the entity itself is still Pending approval. The edit page has no jump bar and no inline Contact section.
 
 ### 16.4 Legal Entity — details
-**Version 1 — master/detail (§11.4).** Mini rows short name / full name, search "Search short or full name…". The "+" is a **menu** ("New legal entity"): **Pull legal entity** (`Download`) → §16.7, **Create from scratch** (`Pencil`, muted, hint "Enter every detail manually") → the entity form in place. Actions (with permission, not anonymised): **Edit**, **Disable / Enable** (submits for approval; disabled while pending or Rejected), **Anonymize**. Right column: banner, status callouts, icon FactCards (**Effective date** `History` blue · **Type** `ShieldCheck` purple · **Entered** `History` green · **Last updated** `History` amber), **Basic Info** (or **Edit legal entity**), then the **Additional Information** panel, the **Contact** panel and the **Account** sub-table (**these three stay visible while editing**), Activity, strip "Recycle this legal entity". Inline edit: every Basic Info field above plus Holiday Calendar (active calendars), CSCS Account Number, Salutation, External Reference, Effective To ("Effective To can’t be before the effective date."), Address and Comment textareas.
+**Master/detail (§11.4).** Mini rows short name / full name, search "Search short or full name…". The "+" is a **menu** ("New legal entity"): **Pull legal entity** (`Download`) → §16.7, **Create from scratch** (`Pencil`, muted, hint "Enter every detail manually") → the entity form in place. Actions (with permission, not anonymised): **Edit**, **Disable / Enable** (submits for approval; disabled while pending or Rejected), **Anonymize** (`EyeOff`), then the Activity button.
 
-**Versions 1.1 / 2 (§11.3).** Header "Legal Entity", `RecordNav` "All legal entities", ⋯ menu; **no hero**. Status callouts. Plain `FactCards`: Effective date · Type (category) · Entered ("dd/mm/yyyy hh:mm:ss by user") · Last updated. `SectionNav`; main column as below. Side: Activity. `RecordPicker` "Legal entities" (meta "Type · NG"). `#attributes` / `#contact` scroll to the panel.
+Right column, top to bottom:
+1. `ApprovalBanner`, then the status callouts (§16.2).
+2. Icon FactCards: **Effective date** (`History`, blue) · **Classification** (`ShieldCheck`, purple) · **Entered** (`History`, green) · **Last updated** (`History`, amber).
+3. **Basic Info** — "Who the entity is, where it sits and what it does. Contact details and identifiers are kept in Contact and Additional Information." — three per row: **Unique ID**, Short Name, Full Name, Parent (code chip link), Country / Nationality ("NG – Nigeria"), Holiday ("NGLAG — …"), Classification, Status, User, Entered Date/Time, **Role(s)** (wide, chips), Comment (wide); then an embedded **Hierarchy** tree (ancestors → this entity highlighted → children, links) with "Children inherit SSIs and configuration from the parent unless overridden."
+4. **Additional information** (`AttributesPanel`, id `attributes`) — "Extra facts recorded for this entity." — a plain **`AttributeGrid`** of attribute / value boxes (four per row). There is no "Add New" here: pairs are **added and changed with Edit**.
+5. **Contact** (`ContactsPanel`, id `contact`; §below).
+6. **Account** (`EntityAccountsPanel`, id `accounts`) — the entity's accounts from the Account module (Account Number, Account Name, Currency, Type, Status), **read-only and not clickable** (§6.7).
+7. The strip "Recycle this legal entity" (with permission). History is in the Activity side panel.
 
-**Basic Info card** ("Identification and contact details for this entity.", **three per row**): Legal Entity Type, Swift BIC, Title, Name, Short Name, Routing Number, Portfolio Type, Email, Branch, Mail Delivery Branch, Customer Phone No., BVN, Customer Number, City, Tax ID Number, RC Number, Nationality, Country of Residence "NG – Nigeria", Country of Risk, Industry, Correspondence Language, Holiday Calendar "NGLAG — …", Address (wide), CSCS Account Number, Salutation, External Reference, Created Date, Effective Date, Effective To, Comment (wide); an embedded **Hierarchy** tree (ancestors → this entity highlighted → children, links, "Children inherit SSIs and configuration from the parent unless overridden.") and a **Roles** block with all role chips.
+**Inline edit** ("Edit legal entity" — "Change what you need, then save."): **Unique ID** (read-only), Short Name\*, Full Name, Parent, Country / Nationality, Holiday, Classification\*, Status (read-only), User (read-only), Entered Date/Time (read-only), Role(s)\* (full width), Comment (full width), then **ADDITIONAL INFORMATION** (`AttributesEditor`: a compact `KeyValueEditor` with "+ Add attribute" and per-row remove). Fully empty rows are dropped on save; a value without a name → "Give every attribute a name." While editing, the Contact and Account panels stay visible below. Save → "No changes to submit", a toast "Additional information for “SHORT” saved" when only the pairs changed, or "Changes to “SHORT” submitted for approval".
 
-**`AttributesPanel` (Additional Information) / `ContactsPanel` (Contact)** — both versions. Header button **"+ Add New"** (outline; primary in AttributesPanel when empty) swaps the table for a compact **inline form** (`.le-inline-form`, 4-column grid gap `12px 14px`, padding `4px 24px 22px`; 2 columns < 1100px, 1 column < 640px):
-* Additional Information: Role\*, Processing Organization\*, Attribute Group, ID (read-only), Type\* + "Define New Additional Information Type" link, Value\*. Cancel / **Save** → toast "<A…> saved for <SHORT>".
-* Contact: Role\*, Product\*, Contact Type\*, Processing Organization\*, First/Last Name, Title, Static Data Filter, Phone, E-Mail, Fax, Telex, Address, City, State, Zip Code, Country, Swift, Effective From/To, Comment. Cancel / **Save Contact** → "<C…> saved for <SHORT>".
-
-The toolbar appears only when records exist (AI: "Search ID, type or value…" + Type filter; Contact: "Search contact ID, name or email…" + Contact Type filter). pageSize 5, compact. AI columns: ID / Role / Processing Org / Type / Value / ⋯; Contact columns: Contact ID / Contact Name / Contact Type / Role / Product / Phone / E-Mail. Empty: `Tags` "No additional information yet" / `Contact` "No contacts yet" — "Add the first record/contact for <SHORT>." with Add New.
-
-**Account sub-table** (`EntitySection`, **read-only**): Currency / Market / Account number / Custodian / Type / Status. (`legalEntitySections.jsx` also defines Legal Agreement, Rating, SSIs, Netting, Relation and Registration sub-tables with LEI checksum validation; only **Account** is mounted today.)
+**`ContactsPanel` (Contact)** — `Panel` "Contact" with a count, description "People and teams to reach at this entity.", header button **"+ Add New"** (outline; with permission) that swaps the table for a compact **inline form** (`.le-inline-form`, 4-column grid gap `12px 14px`, padding `4px 24px 22px`; 2 columns < 1100px, 1 column < 640px): **Product\***, **Contact Type\***, First Name, Last Name ("Or a team name"), Title, Static Data Filter ("Optional"), Phone, E-Mail, Address (2 columns), City, State, Zip Code, Country, Effective From, Effective To, Comment (2 columns), and **Cancel / Save Contact** → "<C…> saved for <SHORT>". The toolbar appears only when records exist ("Search contact ID, name or email…" + Contact Type filter). pageSize 5, compact. Columns: **Contact ID**, **Contact Name**, **Contact Type** (chip), **Product**, **Phone**, **E-Mail**, ⋯. Empty: `Contact` "No contacts yet" — "Add the first contact for <SHORT>." with Add New.
 
 ### 16.5 Additional Information
 Base `/static-data/legal-entity/additional-information`. **No approval** — saves apply immediately and are logged on the entity's activity.
@@ -1273,18 +1448,18 @@ Base `/static-data/legal-entity/additional-information`. **No approval** — sav
 
 **Form** ("New Additional Information" / "Edit A…"; balanced-layout toggle — Entity Association | Attribute Details side by side; Cancel + **Save**; unsaved-changes guard): section **Entity Association** (Legal Entity required — locked on edit or when opened `?from=`; Role `roleAll` required, limited to ALL + the entity's roles; Processing Organization `processingOrgAll` required, must hold the Processing Org role unless ALL) and **Attribute Details** (ID read-only/generated `A` + 8 digits, Attribute Group select [Identification/Tax/Regulatory/Operational, optional], Type lookup + "Define New Additional Information Type" link, Value). Value is checked against the type's **format**: Any text · Letters and digits only · Reference · ISO country code · BIC · SWIFT code · LEI (ISO 17442 checksum); some upper-case automatically. Duplicates (same entity+role+org+type+value) are rejected: "This exact attribute is already recorded as A…". Types registry: BIC_CODE, COUNTRY_CODE, SWIFT_CODE, TAX_ID, REGISTRATION_NO, LEI, LOCAL_CODE, ISIN_ISSUER_CODE (+ user-defined, flagged "proposed").
 
-**Details** (all versions, §11.3 style): header "Additional Information" with the record ID as subtitle and actions [Back to Legal Entity] [Edit] [⋯]; hero (`Tags`, tag = ID, title "BIC_CODE · GLOBUS33XXX", highlights Role/Processing org/type), `FactCards` (Legal entity · Attribute type · Processing organization · Record ID), one "Additional Information Details" card, side Activity.
+**Details** (§11.3 style): header "Additional Information" with the record ID as subtitle and actions [Back to Legal Entity] [Edit] [⋯] then the Activity button; hero (`Tags`, tag = ID, title "BIC_CODE · GLOBUS33XXX", highlights Role/Processing org/type), `FactCards` (Legal entity · Attribute type · Processing organization · Record ID), one "Additional Information Details" card; history in the Activity side panel. (This standalone module keeps Role and Processing Organization; on a legal entity's own page additional information is shown only as plain attribute/value boxes, §16.4.)
 
 ### 16.6 Contact
 Base `/static-data/legal-entity/contact`. No approval.
 
-**List**: title **"Contact Information"**, subtitle "Manage contact persons, departments, and communication details associated with legal entities.", **"+ New Contact"**. Search "Search contact ID, name or email…". Filters Legal Entity, Role (Any), Product (Any), Contact Type, Processing Org (Any), Status (Active/Inactive). Columns (compact): Contact ID (`C001234`), Legal Entity, Role, Product, Contact Type (chip), Processing Org, Last Name, First Name, Title, City, Country (flag), Phone, E-Mail, **Status** (computed — never stored: Active while today falls within Effective From/To), ⋯ (**View Contact, Edit Contact, Save As New, Recycle Contact** — "Recycle contact?" — "C… (name) will be recycled and removed from <SHORT>. This can’t be undone, and the removal stays in the entity’s activity." → "C… recycled").
+**List**: title **"Contact Information"**, subtitle "Manage contact persons, departments, and communication details associated with legal entities.", **"+ New Contact"**. Search "Search contact ID, name or email…". Filters Legal Entity, Product (Any), Contact Type, Status (Active/Inactive). Columns (compact): Contact ID (`C001234`), Legal Entity, Product, Contact Type (chip), Last Name, First Name, Title, City, Country (flag), Phone, E-Mail, **Status** (computed — never stored: Active while today falls within Effective From/To), ⋯ (**View Contact, Edit Contact, Save As New, Recycle Contact** — "Recycle contact?" — "C… (name) will be recycled and removed from <SHORT>. This can’t be undone, and the removal stays in the entity’s activity." → "C… recycled").
 
-**Form** ("New Contact" / "Edit Contact"; balanced-layout toggle — Contact Association + Effective Period | Contact Identity + Address Information, Communication Details full width; Cancel + **Save Contact**/**Save Changes**; unsaved-changes guard; `?copy=` shows an info callout "Copied from C… — This is a new contact with the same details. Saving creates a separate record and leaves C… untouched."): sections **Contact Association** (Legal Entity, Role, Product, Contact Type, Processing Organization, Static Data Filter), **Contact Identity** (Contact ID, First Name, Last Name, Title), **Address Information** (Address, City, State, Zip Code, Country), **Communication Details** (Phone, E-Mail, Fax, Telex, Swift [type or pick from the BIC directory], Comment), **Effective Period** (Effective From, Effective To — "Leave empty for an open-ended contact."). Same validation as §16.3.
+**Form** ("New Contact" / "Edit Contact"; balanced-layout toggle — Contact Association + Effective Period | Contact Identity + Address Information, Communication Details full width; Cancel + **Save Contact**/**Save Changes**; unsaved-changes guard; `?copy=` shows an info callout "Copied from C… — This is a new contact with the same details. Saving creates a separate record and leaves C… untouched."): sections **Contact Association** (Legal Entity, **Product\***, **Contact Type\***, Static Data Filter), **Contact Identity** (Contact ID, First Name, Last Name, Title), **Address Information** (Address, City, State, Zip Code, Country), **Communication Details** (Phone, E-Mail, Comment), **Effective Period** (Effective From, Effective To). **Contacts have no Role, Processing Organization, Fax, Telex or Swift.** Same validation as §16.3.
 
-**Details** (all versions, §11.3 style): hero (`User`, tag = ID, title = full name, subtitle "title · SHORT – Full name", city/flag line and chips Contact type / Role / Product, status, highlights Effective range / Swift / Processing org), `FactCards`, `SectionNav`, detail cards Contact Association · Contact Identity · Address Information · Communication Details · Effective Period, side Activity; `RecordNav` scoped to the entity when opened `?from=`.
+**Details** (§11.3 style): hero (`User`, tag = ID, title = full name, subtitle "title · SHORT – Full name", city/flag line and chips Contact type / "Product: …", status, highlight "Effective dd/mm/yyyy → dd/mm/yyyy|open"), plain `FactCards` (Legal entity · Contact type · Product · Last updated), `SectionNav`, detail cards **Contact Association** (Legal Entity, Product, Contact Type, Static Data Filter) · **Contact Identity** (Contact ID, First/Last Name, Title) · **Address Information** · **Communication Details** (Phone, E-Mail, Comment) · **Effective Period** (Effective From, Effective To "Open-ended", Created by, Created); history in the Activity side panel; `RecordNav` scoped to the entity when opened `?from=`.
 
-### 16.7 Pull Legal Entity (`components/PullEntityModal.jsx`, all versions)
+### 16.7 Pull Legal Entity (`components/PullEntityModal.jsx`)
 `Modal` size **lg**, title **"Pull Legal Entity"**, description "Bring a legal entity in from core banking." It reads the **core legal-entity / counterparty registry** (`data/coreLegalEntities.js`). One row: **Legal entity code, name, SWIFT BIC, RC or BVN number** (placeholder "e.g. LEX00001 — Tab fills the best match") + **Search** (Enter works; Tab fills the best match's ID, or `LEX00001` when empty, and searches). 1 s loading panel "Searching for “…”" / "Fetching from core banking…". No match → "No legal entity in core banking matches “…”." Match → a `.pull-match` banner with a `UserCircle2` tile: full name over "LEX… · kind · email", chips kind (purple) / city / phone, `StatusPill` (Active / Dormant / Pending KYC). Footer Cancel + **"Pull for <Full name>"** ("Pull" before a match).
 
 Pulling screen 2.6 s: "Legal entity for **<name>**", steps **Connecting to core banking** (0%), **Fetching customer profile** (30%), **Validating KYC details** (62%), **Saving to Legal Entity** (85%). Then the rich toast **"Legal entity pulled"** — "<Full name> added from core banking." (or "…refreshed from core banking.").
@@ -1295,28 +1470,36 @@ Pulling screen 2.6 s: "Legal entity for **<name>**", steps **Connecting to core 
 
 ## 17. Static Data → Trading Book
 
-Base `/static-data/trading-books/trading-books`. Wrapper `.tb-page`. **No approval** — create/update/activate/deactivate apply immediately; every change is logged. IDs `TBK000125` descending (new = highest + 1); each book also has a short user-facing **Code** (e.g. "GR1").
+Base `/static-data/trading-books/trading-books`. Wrapper `.tb-page`. Built from `TRADING_BOOK_SPEC.md` (11 Nov 2026): **accounting books are folded into the trading book**. Deal → exactly one Trading Book → accounting book = **Financial Standard + Category** (a standard picked on the book, not something built). A book lists its **Products** and **Traders**, and attaches **posting rules** from Configuration › Rules (the rule holds the entries; no debit/credit accounts on the book). **Saving sends the book for approval** (maker-checker: `approval` = Approved | Pending approval; the maker can't approve their own save). IDs `TBK000125` descending, generated on save (new = highest + 1). Data `data/tradingBooks.js`; posting-rule attachments live in `data/rulesEngine.js` (`targetType: 'TRADING_BOOK'`, `tradingBookRules`, `setTradingBookRules`, `postingRulesFor`, `firesOn`).
 
-### 17.1 List (all versions)
-Title **"Trading Books"**, subtitle "Configured Trading Books — create, view, update and deactivate the books that own every deal.", **"+ New trading book"** (or "Read-only" text without permission). Search "Search by book ID, code or name…". Filters **Business Activity** (10), **Legal Entity**, **Base Ccy**, **Book Type** (5), **Status** (Active/Inactive). Columns (compact; Inactive rows muted): **S/N**, **Code** (bold link), Name, Business Activity, **Book Type**, Legal Entity (short name), **Base Ccy** (chip), Created Date, Status, actions. Export is **Excel** `trading-books.xls` (Book ID, Code, Name, Business Activity, Book Type, Accounting Book, Legal Entity, Base Currency, Time Zone, EOD, Status, Created By, Created Date, Last Updated) → "Exported N trading books to Excel".
+**Fixed lists** (also in Domain Data as `financialStandard` / `accountingCategory`): Standard **IFRS (IFRS 9)** · **GAAP**. IFRS categories **Amortised Cost** (portfolio Held to Maturity, HTM), **Fair Value through OCI** (Available for Sale, AFS), **Fair Value through Profit or Loss** (Held for Trading, HFT); GAAP has one, **Fair Value** (HFT), auto-selected. Wording is always "fair value", never "mark-to-market". Products (`BOOK_PRODUCTS`) each carry a rule product class (FX Spot → Forex Spot, FGN Bonds / Treasury Bills / Eurobonds → Bonds, Repo → Borrowing & Lending…). Traders are system users (ids). Open question: the GAAP category name.
 
-Row menu: View, Edit, **Deactivate / Activate**, **Recycle**. Deactivate confirm "Deactivate TBK…?" — "TBK… will be hidden from deal capture. All historical data and reporting are kept." (confirm **Deactivate**) → "TBK… deactivated"; Activate is immediate → "TBK… activated". Recycle is blocked while Deals / Valuation runs / Limits / Child books exist: "Can’t recycle <name>" — "TBK… is still used by the records below. Deactivate it instead — it’s hidden from deal capture but keeps its history." (+ Deactivate instead); otherwise "Recycle trading book?" → "TBK… recycled". Empty: "No trading books yet" / "Every deal needs a book — create the first one."; no match "Try a different code or name, or clear the filters."
+**Posting rule fit:** Account Rules whose product class is one of the book's products' classes and whose `bank_portfolio` condition (if any) matches the category's portfolio code. Only **Active** rules are offered; Pending ones are listed "Not offered until approved: …". Fires on = the rule's service as a deal event + data object ("Deal created · BONDCREATE").
 
-### 17.2 Form
-Title "New trading book" / "Edit <code>", balanced-layout toggle. Footer note "Fields marked * are required"; buttons **Cancel / Save**. Errors show after a field is visited or Save is pressed.
-* **Basic Info** ("Please fill in the appropriate information for this trading book."): Book ID (read-only "Generated on first save"), **Code\*** ("e.g. TRD3"; "Code is required" / "A book with code 'X' already exists"), **Name\*** ("e.g. MWML Trader 3"; "Name is required" / "A book named 'X' already exists"), **Business Activity\***, **Book Type\*** (lookup `accountingBook`: Mark to Market, FVTPL, OCI, Amortised Cost, GAAP), **Accounting Book\*** (lookup `ledgerBook`, 12 ledger books, note "Only Accounting Books already set up in Accounting can be linked."), **Legal Entity\*** (lookup `bookOwner` — enabled entities holding Processing Org, "Select Processing Org"; "Choose the Processing Org that owns this book"), Parent Book ("No parent"; "This would create a circular hierarchy"), **Status\*** (Active/Inactive), Description (placeholder "Internal note — not shown on deal tickets or external reports").
-* **Product & Portfolio**: Product Category (9), Product Sub Category (5), Bank Portfolio (Held for Trade / Held to Maturity / Available for Sale / Fair Value Option), Profit Sharing Type (Amount/Percentage), Profit Sharing (number), Effective Date (default today).
-* **Valuation & Cut-off**: **Base Currency\***, **Time Zone\*** (select "Africa/Lagos (UTC+01:00)"), **End of Day\*** (time), **Holiday Calendars\*** (multi-lookup, "Add calendars"; "Choose at least one holiday calendar").
-* **Additional information** (optional `KeyValueEditor`).
+### 17.1 List
+Title **"Trading Books"**, subtitle "Every deal is booked into one trading book, and every trading book reports to one accounting book.", **"+ New trading book"**. Search "Search by book ID or name…". Filters **Financial Standard** (All / IFRS / GAAP), Business Activity, Legal Entity, Base Ccy, Status (Active / Inactive / Pending approval). Columns: S/N · Book ID (link) · Name · Business Activity · **Standard · Category** ("**IFRS** · Fair Value through OCI") · Legal Entity · Base Ccy · **Rules** (count) · Status (shows "Pending approval" while waiting). Excel export adds Financial Standard, Category, Products, Posting Rules, Trading Cut-off.
 
-Changing Base Currency, Time Zone or End of Day on a book that already has deals opens a danger confirm **"Change valuation settings?"** — "<name> has N deals. Changing X, Y can move existing deals to a different trading day and change how they're revalued, so reported P&L and risk may change." (**Save anyway**). Create → success "<name> (TBK…) is ready to use on new deals." titled "Trading book <code> created"; edit → toast "Trading book <code> updated". Unsaved guard "Discard unsaved changes?" — "Your changes to this trading book haven’t been saved." (no save option). Balanced layout: Basic Info | Product & Portfolio + Valuation & Cut-off, Additional information below.
+### 17.2 Form (New; the view's inline Edit uses the same fields)
+No Book ID field. Footer "Fields marked * are required. Submit sends the book for approval." Buttons **Cancel · Save as draft · Submit** (`FormButtons`), the last two greyed out until every required field is valid. Save as draft stores the book with status **Draft** (not sent); a Draft's view has a **Submit** button.
+
+Layout (balanced, two columns, no lines between them):
+* **Left — Basic Info:** Name\* | Business Activity\*; Legal Entity\* | Parent Book; **Products\*** | **Traders\*** (`MultiSelectField`); Profit Sharing Type | Profit Sharing.
+* **Right — Accounting & cut-off:** Financial Standard\* | Category\* (disabled "Choose a standard first"; GAAP auto-picks Fair Value); Status\* | Effective Date; Base Currency\* | Time Zone\*; **Trading Cut-off (end of day)\*** | **Holiday Calendars\*** (`MultiSelectField`). Both columns have four rows, so they end level.
+* **Description** — the last field: a text area (max 255) across both columns, with no divider line above it.
+* **Posting rules** (required — "Attach at least one posting rule."): the table (Posting rule · Reads · Fires on · Status · Edit / Remove) once a rule is attached, then a dashed **+ Attach rule** button (same style as + Add attribute). Blocked until standard, category and a product are chosen ("Choose the Financial Standard, Category and at least one Product first: they decide which rules fit."). Pop-up **Attach posting rule** / **Change posting rule**: one field Posting rule\*, then Reads and Fires on; none fit → "No active posting rules match this book's products and category yet. Create one in Configuration › Rules."; duplicate → "{code} is already attached to this book." On the view page the last rule can't be removed.
+* **Additional information** (optional): just the dashed **+ Add attribute** (`KeyValueEditor`), as on Account and the other Static Data forms.
+* No explanation box under Financial Standard / Category.
+
+Changing standard / category / products drops attached rules that no longer fit. **Tab quick-fill** fills everything: IFRS + Amortised Cost or FVOCI, Investment – Securities, Products FGN Bonds + Treasury Bills, two traders, NGLAG, and attaches the first posting rule that fits. Seeded books each carry at least one active posting rule (plain "…POST" rules exist per product group).
+
+Messages: "{Field} is required." · "A trading book with this name already exists." · "Pick at least one product." · "Pick at least one trader. Every trading book needs a trader." · "Pick at least one holiday calendar." · "Attach at least one posting rule." · "Pick a posting rule to attach." Submit → success **"Sent for approval"**; draft → toast "<name> (TBK…) saved as draft". The revaluation confirm still guards Base Currency / Time Zone / Cut-off on books with deals.
+
+**`MultiSelectField`** (`components/MultiSelectField.jsx`): closed "Select products" (grey) or "N selected"; open = search, tick-box list (stays open), footer **Clear** / **Done**; under the field 12px chips for the first 5 picks with ×, then a "+N" chip that opens the list — all on **one line that scrolls sideways** (mouse wheel too; the right edge fades while more is hidden).
 
 ### 17.3 Details
-**Version 1 — master/detail (§11.4).** Mini rows name / code. "+" = "New trading book". Actions **Edit** and **Deactivate / Activate** (no approval banner). Icon FactCards: **Book Type** (`Library`, blue) · **Base currency** (`Clock`, purple) · **Deals** (count, `PlusCircle`, green) · **Last updated** (dd/mm/yyyy, `History`, amber). Cards: **Basic Info**, **Valuation & cut-off**, **Additional information**, then **Audit**, Activity, strip "Recycle this trading book". Inline edit "Edit trading book": all Basic Info + Product fields, a "VALUATION & CUT-OFF" block and ADDITIONAL INFORMATION; Save → "No changes to submit", the revaluation confirm, or "Trading book <code> updated".
+Master/detail (§11.4): sticky searchable book list on the left. Header actions **Approve** (only on someone else's pending save), **Edit** (inline), **Deactivate / Activate**, Activity. Hero: Book ID chip (copy), name, "Reports under IFRS · Fair Value through OCI", status; amber line "Changes sent for approval by … · date." while pending. FactCards **Accounting book** · **Base currency** · **Deals** · **Posting rules attached**. Cards: **Basic Info** (Book ID, Name, Business Activity, Legal Entity, Parent Book, Status, Profit Sharing, Effective Date, Created By, Created, Description), **Accounting** (Standard, Category, Bank Portfolio, Valuation), **Who books here** (product and trader chips), **Posting rules** (table with + Attach rule / Edit / Remove — saved at once and sent for approval), **Valuation & cut-off**, **Additional information** (attribute boxes), then Recycle at the bottom. Inline Edit: "Edit trading book" (the same fields), Posting rules, Additional information; header Cancel · Save as draft · Submit.
 
-**Versions 1.1 / 2 (§11.3).** Title "Trading Book", `RecordNav` "All trading books", ⋯ menu (with permission). Hero: `Library` tile, tag = **Code** with a copy button ("Code copied"), title = name, subtitle = Book Type name, status (no FactCards). Side: Activity. `RecordPicker` "Trading books" ("Search by code or name…").
-
-Card contents (both): **Basic Info** (Book ID, Code, Name, Business Activity, Book Type, Accounting Book, Legal Entity full name, Parent Book name, Product Category, Product Sub Category, Bank Portfolio, Profit Sharing, Effective Date, Description), **Valuation & cut-off** (Base Currency "USD – US Dollar", Time Zone, End of Day, Holiday Calendars names), **Audit** (Created By, Created Date, Last Updated By, Last Updated), **Additional information** table.
+Not yet done: deal capture still uses its own book list (spec §5: filter books by legal entity, product and trader).
 
 ---
 
@@ -1356,280 +1539,2075 @@ Both are ordinary domains: `legalEntityType` (10 values incl. `OPT`, comments "D
 
 ---
 
-## 19. Administration
+## 18R. Configuration → Rules Engine
 
-Administration is a group in the sidebar (`UserCog`). Its children, in order: **Roles** (`ShieldCheck`, `/administration/system-roles`), **Users** (`Users`, `/administration/users`), **Applications** (`AppWindow`, `/administration/applications` — placeholder), **Authorities** (`KeyRound`, `/administration/authorities`), **Policies** (`ScrollText`, `/administration/policies`) and **Audits** (`History`, `/administration/manage-audit-trail`).
+`/configuration/rules` — the Business Rules Composer. Data `data/rulesEngine.js` (reference lists, seed, versions, approval, attachments, skills) and `data/ruleAssistant.js` (the assistant); pages `RulesListPage`, `RuleNewPage`, `RuleDetailsPage` (`RulesPages.css`); shared pieces `RuleComposer.jsx` (form fields, conditions grid, Reads box, Compose New), `RuleAssistant.jsx`, `RuleAttachModal.jsx`; book links in `data/bookRules.js`.
 
-**Key ideas**
-* **Two-step save.** No Save button in Administration applies anything. Each one only *stages* a change (`data/adminStaging.js`). **Save all for approval** in the `AdminStagedBar` then validates every staged change together, conflict-checks each one, and either submits all of them for maker-checker approval or submits none.
-* **Approval** uses the shared `createApprovalStore` (§7.1) and `ApprovalBanner`.
-* **Ids, never names.** Roles are referenced by id (`SR-0001`…) and users by id (`USR-0001`…). Authorities are referenced by code.
-* **Nothing is deleted.** Roles and users are **recycled**: retired, kept for audit, and hidden from lists. A recycled user's username can never be reused.
-* **Approved changes are audited.** Every approved change to a role, user, policy or role-authority set (and to the six Static Data approval modules) writes rows to the audit log (`data/auditTrail.js`), which **Audits** shows.
+* **Concept.** A rule is a named, reusable set of conditions (Code + Description + IF / AND / OR conditions). It only answers "does this record match?"; the screen that attaches it decides the outcome. AND binds tighter than OR; a condition on a missing field is false (`evaluate`). Category decides where it attaches (`ATTACH_POINT`: Account Rule → Accounting Books, Charges → Charges set-up, Validation → deal validation, Settlement → SSI set-up, …).
+* **Versions and approval.** Draft → Pending approval → Active (the previous one becomes Superseded), or Rejected; Active can be Suspended (reason, immediate) and Reactivated, or run past Expires (Expired). One open version per rule (RUL-004); editing an Active rule starts a new draft version while the live one keeps working. The maker can't approve their own change (RUL-010). Prototype shortcut: approve → Active at once (production: Scheduled until Effective From). Code is locked once any version was approved.
+* **List** (`Panel` "Rules Engine"): search (code or description), filter **Category** ("All categories"); **New rule** in the panel head. Columns: **Code** (mono, link), **Description** with the conditions in grey mono under it, **Category**, **Product Class · Service** (sub-category under), **Legal Entity · Version**, **Status** (one pill; "Expires dd/mm/yyyy" under), **Used by** ("ACB-009 Bond_OCI (2)"), ⋯ (View, Edit → view `?edit=1`, Approve / Reject on pending rows, Suspend / Reactivate, Recycle — blocked when used, offering Suspend instead).
+* **New** (`/new`): a **Basic | Advanced** `SegmentedControl` in the header.
+  * **Basic** — `FormLayout` laid out like New accounting book: **Basic Information** (left column) and **Control** (right column), **Conditions** full width below. **Basic Information** (Product Class\*, Service\*, Class SubCategory, SubProduct — "[---SELECT---]" — Category\*, Data Object\*, Code\* (A–Z 0–9 _, ≤ 30, upper-cased), Description\* (≤ 100)), **Control** (Legal Entity\* — Processing Orgs, Effective From\* (after today, RUL-003), Relaxes a control, Expires (required when ticked, RUL-007), Reason / authority (optional, ≤ 200)), **Conditions** (**+ Add Item** link, disabled until a Data Object is chosen; grid Type · Join · Expression · ×; empty "No Data"; the **Reads** box). Cascades: Product Class clears SubCategory / SubProduct / Data Object; Service picks the matching Data Object (`<PREFIX><ACTION>`, e.g. BONDCREATE); a new Data Object drops conditions on fields it lacks. Footer: Cancel · Save draft · **Save and submit for approval**.
+  * **Compose New** (`Modal` md): Join (fixed IF first, then AND/OR), Field Type, Primary Data Field (fields of the Data Object and type), Compare Against (VALUE / SAME_DATA_FIELD), Operator (lists and currencies: =, ≠, in list; others all eight), Value (typed: list select, chips for "in list", two inputs for "between", date picker) or Secondary Data Field; live **Preview**. RUL-005 when a value doesn't fit.
+  * **Advanced** — the **Rule agent**, a guided chat (left, ~450px, transparent with a hairline border, full height and sticky) beside the **Proposed rule** preview (right). Head: rose Bot tile, "Rule agent", a green "Draft only" badge (tooltip: it never approves or attaches); **Can do** pills on a row that scrolls sideways (arrows, mouse wheel, faded edges). Background a very subtle grey (#f1f1f4); agent bubbles white, yours light grey (#e3e3e9). The chat asks one thing at a time and offers the choices as buttons (the current pick ticked; long lists scroll sideways); you can also type: (1) explain the rule — three example prompts — which is read for everything it mentions; then (2) product, (3) sub-category (skipped when the product has none), (4) service, (5) data object, (6) category, (7) conditions ("So far it checks … Add another condition, or carry on?"), (8) legal entity, (9) start date (after today), (10) does it relax a control, (11) expiry (only when it does), (12) name ("Keep it" or type a code / description), (13) anything else (more conditions, a reason for the approver, another date), then "All set" with a Submit button. Typing at any step is also read for anything else ("only for EGORA"); conditions from the explanation are re-read once the product is known. Skill notes show as amber lines. At the bottom: the **Skills** row (+ to attach, ✓ when attached, dashed **Create skill**, scrolls sideways), and the typing box. Submit with gaps: the agent names the first one and asks that question again, and the preview marks them "Needed"; otherwise a "Submitting for approval" pop-up then the standard success card. Preview: the same height as the agent and sticky; the rule scrolls inside it and its footer, pinned bottom right, holds **Start over** · **Submit for approval**. It shows: eyebrow (PROPOSED RULE, code, Draft · v1), description as the title, progress "n of 9 required filled", the Reads sentence, **Rule** and **Control** facts, **Conditions** (count) and **Your explanation**. Built-in skills: Accounting postings, Charges and waivers, Deal validation, Settlement, Control checks; your own add a category, desk terms (`phrase => Field operator value`) and instructions. It is rule-based (no language model yet).
+* **View** (`/:code`, master/detail): hero (`ListChecks`, tag = code, version), fact cards (Category, Product Class, Service, Used by), the pending banner (Approve / Reject, or "You can't approve your own change (RUL-010)", with the changes against the live version), draft banner (Discard draft / Submit for approval), **Business Rule Details**, **Control**, **Conditions** (+ Reads), **Used by** (record, accounting event, attached by), **Versions**, Activity, Recycle box. Edit happens in place (Basic Information, Control, Conditions) with Cancel · Save draft · Submit for approval in the header.
+* **Attach rule** (`RuleAttachModal`, from an Accounting Book's view or its New page): Accounting event\*, Rule\* (Active Account Rules whose Product Class fits the book's trading books — any when none is linked), the Reads preview, and "Not offered until approved: CODE (status)". Duplicate event + rule refused. Attach / detach are written to the rule's and the book's activity.
+* **Messages** RUL-001…RUL-014 as in the spec (`RUL` in `rulesEngine.js`).
+* **Seed**: BNDBANKAFSBUY, BNDBANKAFSSELL (v2), BNDBANKAFSSELLLOSS, BNDBANKHTMBUY, BNDBANKHFTBUY (pending, maker = the signed-in user), BNDCSHFLWBUY, FXCOMMCORPB (relaxes a control, expires 31/12/2026), FXFWDLONGTENOR (pending, by Sarah Ojomo — approvable). BNDBANKAFSBUY (Nominal) and BNDBANKAFSSELL (Realised_PnL) are attached to ACB-009 Bond_OCI.
 
-**Switches** (`data/adminAccess.js`) — client-side conveniences, not security:
+## 18A. Configuration → Accounting
 
-| Constant | Value | Effect |
-|---|---|---|
-| `CAN_VIEW_AUTHORITIES` | `true` | When false, every Administration page is replaced by `AdminLock` |
-| `CAN_MODIFY_AUTHORITIES` | `true` | When false, create/edit/recycle/stage are disabled with the tooltip "You don’t have permission to change Administration records." (`NO_MODIFY`) |
-| `CAN_VIEW_AUDIT_TRAIL` | `true` | When false, the Audits pages show `AdminLock` titled "Manage Audit" |
-| `FOUR_EYES_ENABLED` | `true` | When false, Save all applies changes immediately and the labels read "Save all" |
-| `ENFORCE_SIDEBAR_AUTHORITIES` | `false` | Would filter the sidebar by the user's authorities (`useVisibleNavigation` exists but nothing calls it) |
+**Hidden for now (11 Nov 2026).** `ACCOUNTING_ENABLED = false` in `config/features.js` removes the menu entry and the `/configuration/accounting/*` routes; every file below is kept as it was. Set the flag to true to bring it back. Accounting books now live on the trading book (§17).
 
-Shared constants: `WAITING_APPROVAL` = "A change is waiting for approval". The signed-in administrator is `ME_NAME` = "Pamela Ogochukwu", `ME_USERNAME` "pamela.ogochukwu" (`USR-0001`). `ADMIN_ROLE_ID` = `SR-0001`, the built-in Admin role — it can't be renamed or recycled.
+Accounting tells Egora how to turn every deal into balanced double-entry postings. **Book** = which ledger (one accounting standard); **Event** = *when* something is posted; **Rule** = *what* is posted (which accounts are debited and credited). Setup order: Accounting Book → Accounting Event → Rule Definition → Rule Mapping → Book Mapping. Every save needs a different person to approve it. Data: `data/accounting.js` (`useAccounting`); pages `AccountingPage`, `AccBook*`, `AccEvent*`, `AccRule*`; styles `AccountingPages.css`, `AccSetup.css`, `AccRules.css`, `AccOps.css`.
 
-### 19.1 `AdminLayout` (the frame around every admin route)
+**Menu.** Accounting is a fold-out entry in the Configuration sub-panel (§5.2) with exactly four sections — **Accounting Books**, **Accounting Events**, **Accounting Rules**, **Audit Trail** — each a `?tab=` of `/configuration/accounting` that opens straight on its table (`AccountingPage` renders `AccBooksTab` / `AccEventsTab` / `AccRulesTab` / `AccAuditTab`). **General Business Rule, Posting Journal, Period Control and GL Export do not exist** — they were removed from the menu and the app.
 
-`<Route path="/administration" element={<AdminLayout/>}>` renders an `<Outlet/>` plus a leave guard. It adds no visual chrome: each page renders its own `PageHeader` and `AdminStagedBar`.
+**One status.** Books and events show **a single `StatusPill`** (`AccStatus`): while a change is waiting or was turned down that's what shows (e.g. "Pending approval", "Rejected"), otherwise the lifecycle status (Active / Suspended / Closed for books). Never two pills side by side. Every accounting record page has Approve / Reject available through its approval banner (maker-checker; the maker can't approve their own change).
 
-* **Access lock.** When `CAN_VIEW_AUTHORITIES` is false it renders `AdminLock`: `PageHeader` "Administration" and a `Panel` with `EmptyState` (`Lock`) "You don’t have access" / "Ask an administrator to give one of your roles access to this page."
-* **Leave guard** (active only while at least one change is staged). It intercepts left-clicks on in-app links whose path does **not** start with `/administration` (links inside Administration are free, and staged changes survive them), and `beforeunload`. It shows a `Modal` (no icon): title "**Save your staged changes?**", description "You have N staged change(s) in Administration that hasn’t / haven’t been saved.", buttons **Cancel** (neutral) · **Discard** (outline: discards everything, then navigates) · **Save all for approval** (primary; "Save all" without four-eyes). On failure the errors appear inside the modal as a red bulleted list and the user stays; on success it toasts "N change(s) submitted for approval" (without four-eyes, "Changes saved") and navigates.
-* Staged changes live in memory only, so a reload loses them.
+### 18A.1 Accounting Books
+* **List** (`Panel` "Accounting Books"): search "Search book ID, name, description…"; filters **Classification**, **Financial Standard**, **Status**; export (Book ID, Name, Description, Classification, Financial Standard, Functional Currency, Linked trading books, Status, Approval). Columns: **Book ID** (`ACB-…` code), **Name** (bold), **Description**, **Classification** (tooltip = the IFRS 9 alias), **GAAP**, **Ccy**, **Status** (one pill), ⋯ (**View**, **Edit** — disabled "A change is waiting for approval.", **Recycle** — danger, after a divider). Recycle is blocked when the book has postings ("<name> can’t be recycled" — close it instead).
+* **Create** (`/books/new`): **Name\*** (letters, digits, underscores; ≤ 100; unique), Book ID (read-only, assigned on save), Description (≤ 255), **Functional Currency\*** (USD/EUR/GBP/NGN), **Classification\*** (AmortizedCost · AmortizedValue · Trading · FairValue), **Financial Standard\*** (IFRS 9 · US GAAP · Local GAAP), **Status\*** (Active · Suspended · Closed — Closed only through *Close book*). The New page also has **Linked trading books** (multi-pick lookup; only books eligible for the classification are offered) and **Attached rules** (Accounting event + Rule rows added with **Attach rule**); both are applied when the book is saved.
+* **View** (`/books/:id`, master/detail): hero (`BookCopy`, tag = Book ID, title = name, subtitle = description, the one status), **Accounting Book Details** (incl. a plain explanation of how it's measured and where gains go), **Linked trading books** (link / unlink; amortised-cost and OCI books accept only Fixed Income or Money Market books), **Book mappings** (which rules post into the book). Edit is inline ("Edit accounting book"). A book with postings is **closed**, not recycled: the close flow checks open trades ("Open trades remain" / "No open trades remain") and asks for a reason (business discontinued, book merged, regulatory change, migrated, created in error). History in the Activity side panel.
 
-### 19.2 `AdminStagedBar` (staging UI)
+### 18A.2 Accounting Events
+* **List**: a tree of products on the left ("All" plus each product) and a `Panel` "Events in ‘<node>’" with search "Search event, trigger or description…" and filter **Category**. Columns: **Event**, **Product** ("All" for ALL), **Category · Booking Method**, **Retroactivity**, **Fee**, **Description**, **Status** (one pill), ⋯ (**View**, **Edit**, **Delete** — only the Accounting Admin; disabled reasons "Only the Accounting Admin configures events." / "A change is waiting for approval."). Deleting an event with postings → "Cannot delete: postings exist". Empty: `Zap` "No events in ‘<node>’" — "Events valid for every product sit under “All”."
+* **Create** (`/events/new`): **Event Type\*** (Nominal, Accrual, MTM, Interest, Payment, Fee, Amortisation, FX_Revaluation, Impairment, Maturity, Realised_PnL, Hedge_Adj — from Domain Data), **Product\*** (ALL or one product; a product-specific event beats ALL), Description (≤ 255), **Event Category\*** (INVENTORY · BALANCE · OFF · PHYSICAL · REALIZED), **Event Property\*** (NONE, NET, PAYMENT, BOOK_ZERO, BOOK_CANCEL, STOCK), **Fee Event** (checkbox; type must then be a fee name), **Retroactivity\*** (Full · Current · Closing Period · None · Account Closing Date · Entered Date · DATE + cut-over date), **Booking Method** (Incremental · Reversal · N/A; INVENTORY must be Incremental or Reversal), **Trigger Events\*** (≥ 1: trade creation, trade valuation, position valuation, payment, trade termination, settlement, FX revaluation, impairment, maturity; INVENTORY needs a valuation trigger).
+* **View** (`/events/:id`): hero (`Zap`, tag = event ID, title = event label, the one status), **Event Details**, **Used by rules**; inline edit "Edit accounting event"; Activity side panel.
 
-Every built admin page places it directly under its `PageHeader`. It renders nothing when nothing is staged. `<section class="staged-bar" aria-label="Staged changes">`.
+### 18A.3 Accounting Rules
+A rule has three parts, shown as **tabs** inside the Accounting Rules section: **Rule Definition** (`FileText`), **Rule Mapping** (`ArrowLeftRight`), **Book Mapping** (`BookCopy`), with a "Mapped Events" tree panel and a **Rule** filter (on the mapping tabs) and **Status** filter.
+* **Rule Definition** — columns **Rule** (name over `BR…` ID), **Processing Org · Currency**, **Holiday · Reversal**, **Mapped Events**, **Status**, ⋯ (**View**, **Edit** — not when Archived, **Archive**, **Delete** — "This rule is used by postings" when it has postings). Create (`/rules/new`): **Rule Name\*** (≤ 100, unique), Rule ID (generated, e.g. `BR000126`), **Processing Org\*** (`processingOrgAll`, "Select organisation or ALL"), **Currency\*** (Trade Currency or a fixed one), **Holiday\*** (calendar), **Reversal Rule\*** (None · Next Day · Next Business Day · Next Inventory Date · End of Adjustment Period), **Adjust Days** (1–31, default 7, only for End of Adjustment Period). New rules start as **Draft**; Submit for approval needs + and − lines for every INVENTORY event and at least one book mapping.
+* **Rule Mapping** (posting lines) — columns Rule, **Event**, **Polarity** ("+ Positive" / "− Negative"), **Debit Account**, **Credit Account**. Create (`/rules/mapping/new`): Rule\*, Event\* (active, approved events), Polarity\*, Debit leg Account Type\* + Account\*, Credit leg Account Type\* + Account\*. Debit and credit must differ ("Rule is unbalanced"); one line per event + polarity per rule.
+* **Book Mapping** — columns **Name**, **Accounting Book**, **Product Type**, **SDF**, **Priority** (right), **Status**. Create (`/rules/book-mapping/new`): Book Mapping Name\* (unique), Rule\*, Accounting Book\* (approved, open books), Product Type\* (ALL or one), Static Data Filter (optional, e.g. `SDF_LOAN_USD`), Priority\* (1–99, default 50). Two rules can't claim the same book + product + filter for the same event.
+* Views (`/rules/definition|mapping|book-mapping/:id`): "<kind> Details" (inline edit "Edit <kind>"), Archived callout "This rule no longer fires. Its postings stay."; Activity side panel. Status flow **Draft → Pending approval → Active (or Rejected) → Archived**; editing a live rule sends it back to Draft while the approved version keeps working.
 
-**Look**
-* Container: purple-50 background, 1px purple-200 border, radius 14, padding `14px 18px`, flex column, gap 10.
-* Head row (gap 12): a 34px white icon tile (radius 10) with `Layers` 17px in purple-700; title block **"N staged change(s) — not saved yet"** (14px bold ink) over a 12.5px muted line "Nothing takes effect until you save all and a second administrator approves." (without four-eyes: "Nothing takes effect until you save all."); right-aligned small buttons **Discard all** (neutral, `Trash2` 14) and **Save all for approval** (primary, `Send` 14; "Save all" without four-eyes).
-* Change list (indented 46px, gap 4): one white row per change (radius 8, padding `6px 10px`, 13px `--ink-2`) holding the change's label and an **Undo** link (`Undo2` 13, purple-700 12.5px/600, underline on hover).
-* Error box after a failed save: indented 46px, 1px `#f3c4c4` border, `#fdf2f2` background, radius 8, 13px red-ink: "**Nothing was saved.**" followed by a bulleted list of problems.
-* Under 760px the head wraps and the indents drop.
+### 18A.4 Audit Trail
+`Panel` "Audit Trail" with a count: search "Search ID, name, user or field…", filters **Entity**, **User**, **Action**, a date range, and an export menu (**CSV**, **PDF**). Columns: **Time (UTC)**, **Entity**, **ID** (code), **Name**, **Action**, **Changed fields** (field: before → after; full list as tooltip), **User**, **IP**. Clicking a row opens a right `Drawer` "<action> · <name>" (subtitle "<id> · <entity> · <entity id>") with the full change. Records can't be edited or deleted (kept 7 years). Empty: `ScrollText` "No audit records match".
 
-**Actions**
-* **Undo** removes that one change (undoing a staged new role also removes the authorities staged with it).
-* **Discard all** → danger `ConfirmDialog` "Discard all staged changes?" — "The N staged change(s) will be thrown away. Nothing has been saved yet." (confirm "Discard all") → toast "Staged changes discarded".
-* **Save all** → toast "N change(s) submitted for approval" (without four-eyes, "N change(s) saved"); on failure it fills the error box.
+## 18A2. Configuration → Settlement
 
-**Change labels**
+From EGR-BRD-SET-001 (Settlement Module BRD v1.0). Only what operations needs to see is built; messages, netting and positions follow their own BRDs. Data: `data/settlement.js` (one maker-checker store per section from `createApprovalStore`, plus a transfer store with the state machine). Each section is described once in `config/settlementEntities.jsx` (table columns, filters, form, view) and drawn by the shared pages in `components/SetShared.jsx`: `SetListTab`, `SetNewPage`, `SetViewPage`. Transfer Workbench: `components/TransferWorkbench.jsx`. Page: `pages/SettlementPage.jsx`; styles `SettlementPages.css` (on top of `AccountingPages.css` and `CountryPages.css`).
 
-| Kind | Labels |
-|---|---|
-| Role | "Create role “X”" · "Create role “X” (copy of “Y”)" · "Edit role “X”" · "Recycle role “X”" |
-| User | "Add user u" · "Edit user u" · "Activate user u" · "Deactivate user u" · "Reset user account u" (+ " (new password)") · "Recycle user u" |
-| Role authorities | "Configure authorities for “X”" |
-| Policies | "Change the policies" |
+**Every section, the same three screens**
+* **Table** — `Panel` with the section title and count, `TableToolbar` (search, filters, Excel export); **+ New <thing>** sits top right in the panel header, level with the title, compact `DataTable` (10 a page; Inactive / Expired rows muted), Status pill, row menu **View · Edit · Deactivate/Activate · Recycle**. Row click opens the view.
+* **New** — `FormLayout` (two-column layout by default, like the other create pages: each section has a left block (col 1) and a right block (col 2) without titles; the SSI Route block and Additional information run full width underneath with their titles; the layout toggle switches to the stacked layout), then **Additional information** (optional; `KeyValueEditor` "Add information", Attribute / Value) on every create screen. Footer "Fields marked * are required · Save sends it for approval"; Cancel asks "Unsaved changes will be lost. Continue?". Save → toast **"Sent for approval. ID: <id>"** (M02) and the record's view.
+* **View** — list on the left (search), record on the right: `RecordHero`, the `ApprovalBanner` (a different user approves; "You can’t approve your own change"), `FactCards`, details, Additional information (`AttributeGrid`), the Activity panel, and **Recycle** at the bottom. **Edit** turns the page into the same form blocks in place (Save / Cancel in the header). A record used elsewhere is never deleted: Recycle shows **"Cannot delete"** "… is used by N record(s). Set it Inactive instead." (SSIs: "End it with an Effective To date instead." → **End it today**).
 
-### 19.3 Staging model (`data/adminStaging.js`)
+**SSI** (`?tab=ssi`, `Split`) — columns SSI Id, Beneficiary, Ccy, Pay/Rec, Method, Agent ("Direct" / NONE), Product, Pref, Pri, From, To; filters Role, Currency, Pay/Rec, Method, Status (Active / Expired / Inactive / Pending approval / Rejected; **Expired** once Effective To has passed). New SSI, balanced in two columns: left SSI Id · Role, Beneficiary · Name of Beneficiary, Currency · Pay/Rec, Cash/Security · Contact, Processing Org · Trade Counterparty; right Products, Static Data Filter · Method, the Preferred / Direct / By Trade Date ticks, Effective From · To, Comment. Fields: **SSI Details** (SSI Id "Assigned on first save", Role, Beneficiary lookup filtered by role, Name of Beneficiary, Currency incl. ANY, Pay/Rec, Cash/Security, Contact, Processing Org incl. ALL — locked when the beneficiary is a processing org, Static Data Filter, **Products** chips incl. ALL, Trade Counterparty incl. ALL, **Method** + **Add** (the method form in a pop-up), **Preferred** → a small Priority box (0–99, tooltip "0 = highest") right beside the tick, **Direct**, By Trade Date, Effective From / To, Comment — left empty it is written for you, e.g. "Barclays Bank PLC - USD PAY via SWIFT, agent JPMorgan"). Block **Route**: tabs **Agent | Intermediary | Intermediary 2 | Direct** (the unused ones show a lock): Legal Entity lookup, Account, Contact, GL Account (only when the beneficiary is a processing org), Name, **Msg** (off for RECEIVE); once an agent is picked its profile shows underneath (BIC, Type, Country, Clearing code, IBAN, Msg Generation) so only the account is typed. Direct: DDA, Account Type, Account Currency. Under it, **Settlement route (preview)**: Processing Org → Agent → Intermediary → Intermediary 2 → Beneficiary (or → Direct account). Save prompts: **Possible SSI Overlap** (another preferred SSI could match; the table SSI Id · Overlap · Ccy · Product · Pri · Effective; **Back to Edit** / **Confirm and Save**; same priority is an error, M09) and, when transfers use it, **SSI In Use** (Apply from an effective date — the old SSI ends that day, a new SSI starts the next; backdated asks to regenerate transfers now or list the trades — or Update the existing SSI, SSI-OVERRIDE).
 
-A change is `{ id: 'STG-n', kind: role|user|roleAuthorities|policies, action, targetId, data, baseVersion, at }`. Actions: role create/edit/recycle; user create/edit/activate/deactivate/reset/recycle; roleAuthorities configure; policies edit.
+**Agents** (`Landmark`) — Code, Agent Name, Agent Type, BIC, Country. Form: Agent Short Name, Agent Full Name, Agent Type (six), Country, SWIFT BIC (8/11), LEI (ISO 17442 check digits), Local Clearing Code (US 9 digits, UK 6), IBAN (required and mod-97 checked where the country uses IBAN), Default Settlement Account, Contact, Role AGENT (fixed), Status, Msg Generation. View facts: BIC, Sanctions screening (CLEAR + time), Msg Generation, Used by SSIs.
 
-* There is at most **one staged change per record**. Staging again merges the data into it, and the latest action wins (an edit after a reset stays "reset"). Changing a staged create (id `STG-n`) updates that create; recycling a staged create removes it.
-* `rolesView()` / `usersView()` = staged creates (status **Staged**) followed by the saved live records with their staged data laid over them, so lists show staged values straight away. A staged record opens at e.g. `/administration/users/STG-3`; after Save all, the page follows it to the saved id.
+**Settlement Methods** (`Route`) — Code, Description, Applies To, Message Standard, BIC, Account. Form: Method Code (uppercase), Description, Applies To (Cash / Security / Cash and Security), Message Standard, Requires BIC, Requires Account.
 
-**Displayed status** (order of precedence)
-* Role: Staged (staged create, edit or staged authorities) → **Staged for removal** (staged recycle) → **Pending approval** (the role *or its authority set*) → Rejected → Retired → Active.
-* User: Staged → **Staged for retirement** (staged recycle) → Staged (any other staged change) → Pending approval → Rejected → Retired → otherwise the account `state` (**Active / Inactive / Blocked**).
+**Transfer Workbench** (`?tab=transfers`) — no New. Columns Transfer Id, Type ("Cash PAY"), Counterparty, Ccy, Amount, Value Date, **State** pill, SSI Id, Message, **Exception** (red; the row gets a red left edge). Filters State, Currency, Counterparty, Type and a **Value date** range; "N with an open exception" top right. Row menu and the transfer view's header buttons: **Verify** (runs the 12 checks → Verified, or raises the exception), **Release** (above the currency's four-eye threshold: **Four-eye approval needed** with a Second approver), **Retry**, **Cancel** (reason code; entries reversed), **Message** (message, state, Resend / Generate), **Validate SSI** — each only in the states the BRD allows. Transfer view: hero (state as the status), **Open exception** with Assign to / **Assign** / **Resolve**, facts (SSI, Message, Value date, Checks), Transfer Details, Settlement route, **Verification checks** (12 rows, Passed or the reason and the action), **State history** (Time, From, To, By, Reason).
 
-**Save all**
-1. Every staged change is validated first; if any fails, nothing is applied. Messages: "The built-in Admin role can’t be recycled." · "“X” can’t be recycled while users hold it (u1, u2). Move them first in Users." · "<label>: <role-name or comment error>" (a copy's name may be up to 60 characters; others 50) · "<label>: the username is taken." (includes retired users) · "<label>: another user already has this email address." · "<label>: one of the roles no longer exists." · "<label>: an IP address is required (Enforce IP address by user is on)." · "<label>: the role no longer exists." · "Policies: <first policy error>" · "<label>: the record no longer exists." · **Conflict:** "“X” was changed by another administrator after you started editing it. Your changes were not saved. Reload and try again." (fires when the saved record now has a pending change or a different version; policies read "The policies were changed by another administrator after you started editing them. …").
-2. Otherwise all changes are applied in the order **roles → users → role authorities → policies**: role create → `submitCreate` (new id `SR-00NN`); role edit → `submitEdit({name, comment})`; role recycle → `submitDeactivate(id, {retired:true})`; user create → `submitCreate` (`USR-00NN`); user recycle → `submitDeactivate(id, {retired:true})`; user edit/activate/deactivate/reset → `submitEdit` (activate/deactivate edit `state`; reset also carries `resetPassword`); role authorities → `submitEdit({grants})` with one change row per authority code (privileges "from → to"); policies → `submitEdit`.
-3. Without four-eyes, every submitted change is approved immediately.
+**Message Config** (`Mail`) — Config Name, Role, Type, Pay/Rec, Method, Ccy, Standard, Message, Release. Form: Config Name, Processing Org, Role, Transfer Type, Pay/Rec, Settlement Method, Currency, Message Standard → Message Type (list follows the standard), Gateway, Trigger, Release Mode, Template, Cover message.
 
-**Approval** (from `ApprovalBanner` on the record's page): anyone except the maker can approve (no APPROVE privilege is checked in the UI). An approve bumps the record's `version`; recycles end with `retired: true` (record hidden); audit rows are written (object **Role**, **User**, **Policy** "Application policies", or **Role Authorities** — one row per authority code); for users, approving a reset with "Also reset the password", or approving a new user with no password (a Save-as-New copy), generates a one-time temporary password shown once (§19.8). In this prototype the signed-in user is always Pamela, so changes she submits show "You can’t approve your own change … Waiting for another user to approve." — only the seeded pending items by Sarah Ojomo can be approved.
+**Netting Rules** (`Layers`) — Rule Name, Netting Type, Counterparty, Product, Ccy, Transfer Type, Run Time, Agreement. Form: the 10.2 fields; **Group transfers by** checkboxes with Currency and Value Date fixed on; Run Time must be before that currency's cut-off. View adds **Netting preview (example)**: four gross transfers → one net transfer, with the saving.
 
-### 19.4 Breadcrumbs & page conventions
-
-* Breadcrumbs: §5.6. Page titles differ from crumbs: "Manage Users" vs "Users", "Manage Audit" vs "Audits".
-* **Wrappers:** Roles and Users use `.country-page` (+ `.role-page` / `.user-page`); Authorities, Policies and Audits use `.admin-page` — all flex column, gap 14, max-width 1800, header aligned to the top; `.btn--sm` = 32px.
-* **Count line** under every admin toolbar (`.role-count` / `.user-count` / `.admin-count`): 13px muted, padding `0 20px 12px`, `margin-top: -4px`, numbers 600 `--ink-2` — e.g. "**22** roles" or "**3** of 22 roles".
-* **View pages** (Roles, Users, Authorities, Audits) use the Version 1 master/detail layout (§11.4) **in every version**: mini list (`.country-mini`, search strip with 32px search), right column `.country-main`, small header buttons, recycle strip `.country-danger`, in-place edit `.country-edit`. No `RecordNav`, `RecordPicker` or `SectionNav`.
-* **Dates:** `dd/mm/yyyy` in tables and fact cards; "Oct 7, 2026 · 9:12 am" in banners and timelines; audit times in **UTC** "2026-10-16 15:04:22".
-* **Hints:** unlike the rest of the app, admin forms render their own short hints as `<p class="field__hint">` (12px muted; 11.5px in in-place edit), shown only while the field has no error.
-
-### 19.5 Roles — list (`/administration/system-roles`)
-
-* **PageHeader:** title **"System Roles"** (no subtitle). Action: primary **"+ Create System Role"** (`Plus` 16) → `/new` (disabled with `NO_MODIFY` when not allowed). Then `AdminStagedBar`.
-* **Toolbar** (in a `Panel`): search "**Search by role name…**". Filter **Status: All** (Active / Staged / Staged for removal / Pending approval / Rejected). No export.
-* **Count line:** "**22** roles" / "**N** of 22 roles".
-* **Table** (`compact`, pageSize 10; row click → view page): **Role Name** (`cell-link`, sorted case-insensitively, plus a **"Built-in"** tag on Admin — `.role-tag`: purple-100 bg, purple-700, 10.5px/600, pill, padding `1px 7px`), **Users** (holders), **Authorities** (approved authorities with at least one privilege), **Last Updated**, **Created Date** (dd/mm/yyyy), **Status**, actions. All but actions sortable.
-* **Row menu** (`useSystemRoleActions`; disabled items show the reason):
-  * **View Details** (`Eye`)
-  * **Edit** (`Pencil`) → `/:id/edit` — disabled for `NO_MODIFY`, "A change is waiting for approval", or "Staged for recycle — undo it in the staged changes bar first."
-  * **Configure Authorities** (`KeyRound`) → `/:id/configure` — same reasons, plus "Save this role first — authorities can be configured once it’s saved." for a staged role, and waiting-for-approval while the authority set is pending.
-  * **Save as New** (`CopyPlus`) — "Save this role first, then copy it." for a staged role.
-  * **Recycle** (`Recycle`, danger) — "The built-in Admin role can’t be recycled.", "Not saved yet — use Undo in the staged changes bar instead.", "Already staged for recycle." or waiting-for-approval.
-* **Recycle dialogs:** if users hold the role → `Modal` (md, `Ban`, danger) "Can’t recycle “X”" — "A user holds this role. Move them to another role first in Users, then recycle it." (or "N users hold this role. …"), a list of holders (full name as a purple link + muted username), buttons **Open Users** (neutral) and **Close** (primary). Otherwise a danger `ConfirmDialog` "Recycle “X”?" — "The role will be retired and kept for audit. This is staged — it takes effect once you save all and a second administrator approves." (**Recycle**) → stages a recycle, toast "Recycling “X” staged".
-* **Save as New dialog:** `Modal` (`CopyPlus`) "Save “X” as new" — "The copy gets this role’s comment, Assign setting and authorities. Users are never copied." Field **New role name\*** (maxLength 60, "e.g. Senior Trader"). Cancel / **Save** → stages a role create (`copyOf` = source) plus, if the source has grants, a staged authority configuration copy. Toast "“New” staged as a copy of “X”".
-* **Empty states:** `ShieldCheck` "No system roles yet" / "Create the first role, then configure its authorities."; `SearchX` "No matching roles" / "Try a different name, or clear the filters."
-
-### 19.6 Roles — create (`/administration/system-roles/new`)
-
-* **PageHeader:** back arrow → list, title **"Create System Role"**, actions = the layout toggle (§7.8). Then `AdminStagedBar`. Without permission: `EmptyState` `Lock` "Read-only" / `NO_MODIFY`.
-* **`FormLayout`:** note "Fields marked * are required". Buttons **Cancel** (outline, guarded leave to the list), **Save as New** (neutral, always disabled, tooltip "Available when editing an existing role"), **Save** (primary).
-* **Section "Role Information"** (no fold): **Name\*** (maxLength 50, "e.g. Senior Dealer"); **Comment** (full width, textarea 3 rows, maxLength 255, "What this role is for", with a counter "n/255" under it — 11.5px muted, right-aligned). Wide layout: "Role Information" (Name) | "Comment".
-* **Validation:** "Enter a role name." · "Use 3 to 50 characters." · "Use letters, numbers, spaces, hyphens and underscores only." · "A role named “X” already exists." (case-insensitive against live and staged names) · "Keep the comment to 255 characters or fewer."
-* **Save** stages a role create (Assign = No), toasts "“X” staged — save all to submit it for approval" and returns to the list.
-* **Unsaved guard:** "Discard changes?" — "This new role hasn’t been staged yet. Save it, or discard it and leave." (Keep editing / Discard / **Save**). Quick-fill applies.
-
-### 19.7 Roles — view / edit / configure (`/:id`, `/:id/edit`, `/:id/configure`)
-
-The page remounts per role and mode. **Missing record:** back arrow, title "System Role", and an `EmptyState` — a recycled role shows `Recycle` "Role recycled" / "“X” was recycled. It’s kept for audit but no longer listed."; otherwise `SearchX` "Role not found" / "It may have been recycled or never saved. Go back to the list to pick another."
-
-**Header** (title **"System Role"**, back arrow → list): view mode **Edit** (primary small, `Pencil`) and **Configure Authorities** (neutral small, `KeyRound`), disabled with the same reasons as the menu; edit/configure modes **Cancel** / **Save**. No ⋯ menu (Save as New is only in the list's row menu). **Mini list:** search "Search roles…", rows = role name + "N user(s)" (+ " · Staged").
-
-**View mode**, top to bottom:
-1. **Banners:** `ApprovalBanner` for the role (subject "role"; deactivate note "The role will be recycled: retired and kept for audit, and hidden from the roles list."; titles "New role pending approval" / "Changes pending approval" / "Recycle pending approval"); `ApprovalBanner` for the authority set (name "Authorities of X", label "Authority changes"; Edit and resubmit opens Configure); staged create → info `Callout` (`Layers`) "Staged — not saved yet" ("[A copy of “Y”. ]This new role exists only in your staged changes. Save all to submit it for approval; authorities can be configured once it’s saved."); staged edit → same title, "Your edits to this role are staged. Save all to submit them for approval." + Name/Comment from → to list; staged authorities → info `Callout` (`KeyRound`) "Authorities staged" ("N authorities copied from “Y” are staged with this role." or "A added · C changed · R removed — not saved yet. Save all to submit them for approval."); staged recycle → danger `Callout` (`Recycle`) "Staged for removal" ("This role will be recycled once you save all and a second administrator approves. Undo it in the staged changes bar to keep it.").
-2. **`RecordHero`:** `ShieldCheck` tile, tag = role id, title = name, subtitle "Built-in system role" or "System role", status.
-3. **Icon `FactCards`:** Users (`Users`, purple) · Authorities (`KeyRound`, blue) · Created (`CalendarPlus`, green) · Last updated (`History`, amber).
-4. **"Role Information":** Name, Assign (Yes/No), Comment ("—"), Authority Information ("N authorities assigned").
-5. **"Authorities":** compact `DataTable` (pageSize 10) of the **approved** grants — **Authority Code** (bold, links to the authority page), **Authority Name**, **Category**, **Operational Privileges** (comma list, wraps). Empty: `KeyRound` "No authorities configured" (+ "Use Configure Authorities to give this role access.").
-6. **"All Users":** each holder's full name as a `code-link` chip (tooltip = username), or "No users hold this role."
-7. **"Activity"** (`ActivityTimeline`): the role's activity merged with the authority set's ("Authorities — edited and submitted for approval"…). A staged role shows "Nothing yet — this role hasn’t been saved."
-8. **Recycle strip:** "**Recycle this role**" / "Retires the role and keeps it for audit. Like any change, it’s staged and needs approval." — **Recycle role** (`Trash2`).
-
-**Edit mode** (in place): one "Role Information" card — **Name\*** (read-only for Admin, with the note "The built-in Admin role can’t be renamed.") and **Comment** (full width, counter). Save: nothing differs → "No changes to stage"; edited back to the saved values while an edit is staged → staged edit removed, "Back to the saved values — the staged edit was removed"; otherwise "Changes to “X” staged". Returns to view mode.
-
-**Configure mode** (`RoleAuthorityConfig`):
-* Starts from the staged grants, or the approved ones. When it differs, a warning `Callout` "Not staged yet — A added · C changed · R removed" / "Save to stage this configuration, or Cancel to drop it."
-* `Panel` "Configure Authorities": search "Search by code or name…"; filters **Category** (Sidebar / generalservice / Static Data), **Access** (Enabled / Disabled), **Configuration** (Configured / Unconfigured). Count line "**49** authorities · **N** enabled". Table (compact, pageSize **25**, all 49 authorities): **Authority Code** (bold), **Authority Name**, **Category**, **Access** (a `role="switch"` toggle in the ToggleField switch style), **Configuration** ("Not configured" muted, or an "N privileges" `code-link` button that reopens the privileges modal). Empty: `SearchX` "No matching authorities".
-* Switching Access **on** opens the privileges modal (nothing is added unless it is saved); switching it **off** removes the grant immediately.
-* **Privileges modal** (`Modal` md, `KeyRound`): "Operational Privileges" — "<authority name> · <code>"; an **ALL** checkbox (bold, hairline under), then a 3-column grid (2 ≤560px) of 13 checkboxes: VIEW, CREATE, MODIFY, APPROVE, OPEN, DELETE, UPLOAD, UPDATE, PROCESS, DOWNLOAD, ACTIVATE, DEACTIVATE, START. Cancel / **Save** (disabled while nothing is ticked: "Tick at least one privilege").
-* Save: "No changes to stage" / "Back to the saved authorities — the staged change was removed" / "Authorities for “X” staged".
-
-**Cancel and leaving:** Cancel with unsaved work → danger `ConfirmDialog` "Discard changes?" ("Your authority changes haven’t been staged. They’ll be thrown away." / "Your edits to this role haven’t been staged. They’ll be thrown away.", **Discard**). Following a link while dirty → "Discard changes?" / "Your changes to this role haven’t been staged. Discard them and leave?" (Keep editing / Discard).
-
-### 19.8 Users — list (`/administration/users`)
-
-* **PageHeader:** title **"Manage Users"** followed by a purple count chip with the total (48). Action: primary **"+ New User"**. Then `AdminStagedBar`.
-* **Toolbar:** search "**Search by username, name or email…**". Filters (all with "All"): **System role** (live roles), **Status** (Active / Inactive / Blocked / Staged / Staged for retirement / Pending approval / Rejected), **Branch** (the four branches + any others in use). No export.
-* **Count line:** "**48** users" / "**N** of 48 users".
-* **Table** (`compact`, pageSize 10; row click → view; Inactive rows `row-muted`): **S/N**, **Username** (bold `cell-link`), **Full Name**, **Email Address**, **Role** (first role + " +N"; tooltip = all), **Created Date** (dd/mm/yyyy), **Status**, actions.
-* **Row menu** (`useUserActions`): **View Details** (`Eye`), **Edit User** (`Pencil`) → `/:id/edit`, **Activate / Deactivate** (`Power`), **Save as New** (`Copy`), **Reset User Account** (`RotateCcw`; Blocked only), **Recycle User** (`Trash2`, danger). Disabled reasons: `NO_MODIFY`; "This user has been recycled."; "A change is waiting for approval"; "This user is staged for retirement. Undo it in the staged changes first."; Deactivate and Recycle also refuse "You can’t do this to your own account." and "At least one active user must keep the Admin role."; Recycle also "Already staged for retirement."
-* **Dialogs**
-  * **Activate / Deactivate:** `ConfirmDialog tone="primary"` "Activate u?" / "Deactivate u?" — "u will be able to sign in again. The change is staged — Save all submits it for approval." / "u won’t be able to sign in until the account is activated again. The change is staged — Save all submits it for approval." → "Activation of u staged" / "Deactivation of u staged".
-  * **Reset:** `Modal` (`RotateCcw`) "Reset u’s account?" — "The account is unblocked, the failed sign-in count goes back to 0 and the dormancy timer restarts. The reset is staged — Save all submits it for approval." Optional "Blocked on <date · time>: <reason>." Checkbox **"Also reset the password"** (checked by default; note "A one-time temporary password is generated on approval and shown once. The user must change it at their next sign-in." or "The user keeps their current password."). Cancel / **Reset account** → "Account reset staged for u".
-  * **Recycle:** danger `ConfirmDialog` "Recycle u?" — "The user is recycled, not permanently removed: they can no longer sign in and won’t appear in user lists, but their history is kept for audit and the username can’t be reused." (**Recycle user**) → "Recycling of u staged" (a staged-only user: "u removed from the staged changes").
-  * **Save as New:** `Modal` (md, `Copy`) "Save u as a new user" — "The new user gets the same system roles, organisations, proxies, branch and settings. The password is not copied: a one-time temporary password is generated when the new user is approved." Fields (2-column): **Username\*** (full width), **First Name\***, **Last Name\***, **Email\*** (full width), and **IP Address\*** only when the policy enforces IP. Cancel / **Save as New** → "new staged as a copy of u", then opens `/administration/users/STG-n`.
-  * **Temporary password** (after an approve): `Modal` (`KeyRound`, warning; Esc and scrim don't close it) "Temporary password for u" — "Shown once — it can’t be displayed again. Give it to the user securely; they must change it at their next sign-in." A dashed box (1px `#dcd6e8`, `#fbfafd`, radius 10) holds the password in 16px/600 monospace beside a small **Copy** button ("Temporary password copied" / "Copy it by hand — the clipboard isn’t available"). Only button: **I’ve noted it**.
-* **Empty states:** `Users` "No users yet" / "Add the first user with New User."; `SearchX` "No matching users" / "Try a different username, name or email, or clear the filters."
-
-### 19.9 Users — New User (`/administration/users/new`)
-
-* **PageHeader:** back arrow → list, title **"New User"**, the layout toggle. Then `AdminStagedBar`.
-* **`FormLayout`:** note "Fields marked * are required". Buttons **Cancel** (outline, guarded) and **Submit** (primary, `Send` 15).
-* **Sections** (foldable):
-  1. **Personal Info** — **First Name\*** and **Last Name\*** (max 50 each); **Email\***; **Mobile** (country-code select `+234` default, `+1`, `+44`, `+27`, `+233`, `+254`, `+971`, `+65`, `+49`, `+33` beside a digits-only input, max 14, "8031234567"; 96px | 1fr grid); **Branch** (`LookupField` `branch`, "Select a branch"); **Workspace ID\*** (max 30; hint "2–30 letters, digits, hyphens or underscores."); **Address** (full width, textarea 2 rows, max 255).
-  2. **Login Info** — **Username\*** (max 30); **Create Password\*** (password with eye toggle; hint built from the approved policy, e.g. "Must have 12+ characters · 1 number · 1 capital · 1 lower-case · 1 special."); **System Role\*** (full width, multi `LookupField` `systemRole`, "Select system roles"; pop-up "Select System Roles", columns Role / Comment). When Trader (`SR-0003`) or Sales-Person (`SR-0005`) is chosen, an info `Callout` "Register this user in Domain Data" — "Trader and Sales-Person users must also have their username (**u**) registered in Domain Data before they can capture deals. That isn’t done automatically yet."
-  3. **System Info** — **IP Address** ("e.g. 10.20.0.15"; hint "Optional. IPv4 or IPv6." or "Required — the policy “Enforce IP address by user” is on."), **Host Name** ("e.g. ws-lagos-014").
-* **Wide layout:** Personal Info on the left; Login Info + System Info on the right, without section titles.
-* **Validation:** First/Last Name "Enter the first name." / "Enter the last name." · "Keep it to 50 characters or fewer."; Email "Enter the email address." · "Enter a valid email address." · "Another user already has this email address."; Mobile "Use 6 to 14 digits."; Workspace ID "Enter the workspace ID." · "Use 2–30 letters, digits, hyphens or underscores, starting with a letter or digit."; Address "Keep the address to 255 characters or fewer."; Username "Enter a username." · "Use 3–30 letters, digits, dots, hyphens or underscores." · "This username is taken (usernames are never reused)."; Password "Create a password." · "The password needs at least 12 characters, 1 number, 1 capital letter, 1 lower-case letter, 1 special character[…]" (only the unmet rules); System Role "Choose at least one system role." · "One of the roles no longer exists."; IP "Enter the IP address this user signs in from." · "Enter a valid IPv4 or IPv6 address."; Host "Enter a valid host name (letters, digits and hyphens, separated by dots)."
-* **Submit** stages a user create (username lower-cased; the password stored only as an opaque hash), toasts "u staged — use Save all to submit it for approval" and goes to the list.
-* **Unsaved guard:** "Save or discard changes?" — "You have unsaved changes on this page. Submit them (the new user is staged), or discard them and leave." (Keep editing / Discard / **Submit**). Quick-fill applies but skips the password.
-
-### 19.10 Users — view / edit (`/administration/users/:id`, `/:id/edit`)
-
-* Staged users (`STG-n`) and recycled users both open. **Missing:** the mini list stays and the right side shows `SearchX` "User not found" / "It may have been recycled, or a staged user was undone. Pick another user from the list."
-* **Header** (title **"User"**, back arrow → list): view mode **Edit** (primary small), **Activate / Deactivate** (neutral small, `Power`), then a page **⋯** menu (`page-more`) with **Reset User Account** (Blocked only) and **Save as New** — all hidden for a retired user. Edit mode **Cancel** / **Save**.
-* **Mini list:** search "Search users…" (full name or username); rows = full name over username.
-* **Banners**, in order: staged create (info "Staged — not saved yet" — "This new user exists only in your staged changes. Use **Save all for approval** to submit it, or Undo it in the staged changes."); other staged change (info "Staged changes — not saved yet" — "<label>. Nothing takes effect until you save all and a second administrator approves."); staged recycle (warning "Staged for retirement" — "Once saved and approved, u can no longer sign in and won’t appear in user lists. Undo it in the staged changes to keep the user."); retired (info "Retired" — "This user has been recycled: they can’t sign in and aren’t listed any more. Their history is kept for audit, and the username can’t be reused."); inactive (warning "Inactive" — "u has been deactivated and can’t sign in until the account is activated again." + **Activate**); blocked (danger "Blocked" — "<reason>[ — blocked on <date>]. u can’t sign in until an administrator resets the account." + **Reset User Account**); `ApprovalBanner` (subject "user", name = username, deactivate note "Once approved, the user is recycled: they can no longer sign in and won’t appear in user lists.").
-* **View body:** `RecordHero` (`UserRound` tile, tag = username, title = full name, subtitle = role names or "No system roles", status); icon `FactCards` — System roles (e.g. "Admin +1", `ShieldCheck`, purple) · Authorities (unique codes across the roles, `KeyRound`, blue) · Created (`CalendarPlus`, green) · Last updated (`History`, amber); **"Personal Info"** (First Name, Last Name, Email, Mobile "+234 8035550100", Branch, Workspace ID, Address wide); **"Login Info"** (Username; **Password** "••••••••••" with a note "Hashed — never displayed" / "Temporary — must be changed at next sign-in" / "—" "Set when the user is approved"; **System Roles** as purple-50 pill chips; Account Status; Failed Sign-ins; Last Sign-in or "Never"); **"Authorities"** (flush table, compact, pageSize 10: Role, Authority Code (monospace), Authority Name, Category, Operational Privileges; empty `KeyRound` "No authorities" / "This user’s roles don’t hold any approved authorities yet."); **"System Info"** (IP Address, Host Name); **"Activity"** (or "No activity yet — this user hasn’t been saved."); recycle strip "**Recycle this user**" / "They can no longer sign in and won’t appear in user lists. Their history is kept for audit." — **Recycle user** (not shown when retired).
-* **Edit mode** (in place): the same fields as three cards (Personal Info / Login Info / System Info) with compact grids. Workspace ID and Username are read-only ("Workspace ID can’t be changed." / "Usernames can’t be changed."); no password field. **Editing yourself:** System Role is disabled, with an info callout "You can’t change your own authority settings. Another administrator has to change your system roles." Save: errors stop it; no difference → "No changes to stage"; otherwise "Changes to u staged". Unsaved guard: "Save or discard changes?" — "You have unsaved changes to this user. Save them (they’re staged), or discard them and leave."
-
-### 19.11 Applications (`/administration/applications`)
-
-The standard `PlaceholderPage` (§20.1): title "Applications", `AppWindow` icon, "Applications is on the way". No staged bar.
-
-### 19.12 Authorities — list & details
-
-**List** (`/administration/authorities`) — read-only (no create, edit, recycle or export).
-* **PageHeader:** title **"Authorities"**, subtitle "View and manage system authorities across Egora modules." Then `AdminStagedBar`.
-* **Toolbar:** search "**Search code, name, description or module…**"; filters **Module** (Sidebar / generalservice / Static Data) and **Authority Name**. Count line "**49** authorities".
-* **Table** (compact, pageSize **12**; row click → details): **S/N**, **Code** (bold `cell-link`), **Name** (wraps), **Description** (wraps), **Module**, actions (menu with only **View**).
-* Empty: `ShieldCheck` "No authorities found" / "The authority list is empty."; `SearchX` "No matching authorities" / "Try a different code, name or module, or clear the filters."
-
-**Details** (`/administration/authorities/:code`): back arrow, title **"Authority"**, no actions. Mini list "Search authorities…" (name over code). `RecordHero` (`ShieldCheck`, tag = code, title = name, subtitle = description). Two icon FactCards: **Module** (`LayoutGrid`, blue) and **Operational privileges** (13, `KeyRound`, purple). **"Authority Information"** (Code, Name, Description, Module) and **"Operational Privileges (13)"** as chips (purple-50, 1px `#e4dcf3` border, pill, padding `4px 10px`, 12px/600, letter-spacing .03em). Not found: `SearchX` "Authority not found" / "There’s no authority with this code. Go back to the list to pick another."
-
-**Registry** (`data/authorityRegistry.js`): **49** authorities, each `{code, name, description, module, page, privileges: all 13}` — Sidebar 31, generalservice 4, Static Data 14 (e.g. `sidebar.home`, `sidebar.roles`, `staticdata.accounts` "Account Definition" … `staticdata.holidaycalendars` "Holiday Calendar").
-
-### 19.13 Policies (`/administration/policies`)
-
-One record (`id POLICY`); only the **approved** values are read by the rest of the app.
-* **PageHeader:** title **"Policies"**, subtitle "Sign-in, cookie and password rules for the whole application.", the layout toggle.
-* **Banners:** `AdminStagedBar`, then `ApprovalBanner` (name "Application policies", subject "policies"). When values are staged and nothing is pending, an info `Callout` (`Layers`) "Staged — not saved yet" — "These are your staged values. They take effect only after Save all for approval, once a second administrator approves them."
-* The form restarts from its source (the staged values if any, otherwise the approved ones) whenever that source changes.
-* **`FormLayout`:** two sections — **Basic Details** and **Password Rules** (stacked in v1/v1.1, side by side in v2 or the wide layout).
-  * **Basic Details:** required whole numbers **Max. Inactivity (Days)** (0–3650), **Max. Failed Logins (Attempts)** (0–100), **Max. Proxy Duration (Days)** (1–365); a 2-column grid of `ToggleField`s **Save Login**, **Alert login from new device**, **Allow SID in request**, **Enforce IP address by user**, **Use secure cookies**, **Force SSL**; **Content Security Policy** (full width, textarea 3 rows, monospace 13px).
-  * **Password Rules:** required whole numbers **Size** (8–128), **Numeric Chars**, **Upper Case Chars**, **Special Chars**, **Lower Case Chars** (0–128), **Max. Sequence Size**, **Max. Occurrences** (0–128), **Expiration (Days)** (0–3650), **Enforce Password History (Password)** (0–24); toggle **Enforce Password Reset**.
-* **Seed:** inactivity 90, failed logins 5, proxy 30; Save Login off, new-device alert on, SID off, Enforce IP off, secure cookies on, Force SSL on; CSP `default-src 'self' 'unsafe-inline' 'unsafe-eval' 'unsafe-hashes' blob: data: http`; size 12, numeric 1, upper 1, special 1, lower 1, sequence 0, occurrences 0, expiration 90, history 5, enforce reset on; version 1.
-* **Validation** (after the first Save, then live; Save focuses the first invalid field): "Enter a whole number." · "Use a number from {min} to {max}." · Max. Sequence Size = 1 → "Use 0 (no limit) or 2 or more." · "The character minimums add up to N, more than the size." · CSP over 2000 characters → "Keep it to 2000 characters or fewer."
-* **Footer note:** "Version N · Fields marked * are required"; while pending `Lock` "Locked while a change is waiting for approval · Version N" (all fields disabled); without permission `Lock` + `NO_MODIFY`.
-* **Buttons:** **Cancel** (outline; disabled unless there are edits) → danger `ConfirmDialog` "Discard your edits?" ("The form goes back to your staged values. Your other edits are lost." / "…to the saved policies. Your edits are lost.", **Discard edits**); **Save** (primary, `Save` icon) → "No changes to save" / "No new changes — the staged values are unchanged" / "Staged policy change removed — the values match the saved policies" / "Policy changes staged — Save all to submit them for approval".
-* **Unsaved guard:** "Discard your policy edits?" — "You have edits on this page that haven’t been staged. Discard them and leave, or keep editing and Save."
-
-### 19.14 Audits — list & details
-
-**List** (`/administration/manage-audit-trail`)
-* **PageHeader:** title **"Manage Audit"**, subtitle "Review the changes made in Egora. Records here are read-only." Then `AdminStagedBar`.
-* **Toolbar:** search "**Search object, id, name, field, user or value…**"; filters **Object** and **User Name**; a **`DateRangeFilter`** "Date" (UTC days, end date inclusive; Clear resets it). No toolbar export. Count line "**70** records · Times shown in UTC".
-* **Table** (compact, pageSize **12**, initial sort Date/Time descending; row click → details; all sortable): **Id** (bold link `AUD-000001`), **Name** (name over 12px muted "Object type · object id"), **Field Name**, **User**, **Old Value** / **New Value** (muted "—" when empty; newlines kept), **Date/Time** (tabular "2026-08-03 19:14:05").
-* **Row menu:** **View** (`Eye`) and **Export** (`Download`, hint "This object’s whole history (CSV)") → `audit-<object-type>-<object-id>.csv` (Id, Object, Object Id, Name, Field Name, User, Old Value, New Value, Date/Time (UTC)) → "Exported the history of <Type> <id> — N change(s)".
-* Empty: `FileClock` "No audit records found."; `SearchX` "No records match your search or selected date range." / "Try a different search, or clear the filters."
-
-**Details** (`/administration/manage-audit-trail/:id`)
-* **PageHeader:** back arrow, title **"Audit Record"**, action **Export history** (neutral small, `Download`).
-* **Mini list:** "Search audit records…", newest first; rows "Type · Name" over "Field · User · stamp".
-* **`RecordHero`:** `FileClock` tile, tag = object id, title = name, subtitle = object type.
-* **Icon `FactCards`** (six, three per row): Object name (`Tag`, purple) · Field name (`TextCursorInput`, blue) · User (`UserRound`, green) · Date/Time (UTC) (`CalendarClock`, amber) · Old value (`History`, blue) · New value (`ArrowRightCircle`, green).
-* **"Change Information":** Id, Object, Object Id, Name, Field Name, **Change** ("Record created" / "Updated by a user" / "Automatic (system)"), Old Value, New Value (muted "Empty" when blank), User, Created, Last updated ("<stamp> UTC").
-* **"Activity"** panel (count chip = the object's number of changes) holds **`AuditActivity`** — the object's whole history.
-* Not found: `SearchX` "Audit record not found" / "There’s no audit record with this id. Go back to Manage Audit to pick another."
-
-**`AuditActivity`** (`items`, `currentId`, `linkTo`; padding `0 24px 22px`, gap 16):
-* A segmented filter **All / Created / Updated / System** with counts (group: 1px border, radius 10, padding 3; buttons 30px, 13px/500; active purple-100 / purple-700 with a white count chip).
-* One continuous 1px rail grouped by UTC day; each day starts with a chip "2026-08-03 UTC" (purple-50, `#e4dcf3` border, 11.5px/600).
-* Events newest first, with a 27px round dot (white ring): Created `PlusCircle` green; Updated `Pencil` purple; System `Cpu` amber. Card: 1px `#ecebf0` border, radius 10, padding `10px 14px` (the current change: purple-200 border on purple-50). Header: **user**, "(field)" for non-creations, and on the right "HH:MM:SS UTC" plus a "This change" pill or a **View** link. Summary: "Record created" / "<Field> changed[ by the system]" / "<Field> set…" / "<Field> cleared…". Grey change box: ~~old~~ → **new** ("empty" in italics for a blank side).
-* Empty filter: "No <kind> changes recorded for this object."
-
-### 19.15 Seed data
-
-**Roles** (`data/systemRoles.js`): **22** roles `SR-0001`…`SR-0022`, created by Sarah Ojomo and approved by Omotoyosi Iodeyeyiwa (3 Nov 2025 – 9 Jan 2026). `SR-0001` **Admin** is built-in. Assign = No for Auditor, Report Viewer, IT Support and Read Only. **Pending:** `SR-0015` **Report Viewer** has an edit by Sarah Ojomo (Comment "Can open and download reports only." → "Can open, schedule and download reports.").
-
-| Id | Name | Users | Authorities |
-|---|---|---|---|
-| SR-0001 | Admin | 3 | 49 |
-| SR-0002 | Treasury Head | 2 | 6 |
-| SR-0003 | Trader | 5 | 4 |
-| SR-0004 | Treasury Dealer | 3 | 4 |
-| SR-0005 | Sales-Person | 3 | 3 |
-| SR-0006 | Back Office | 3 | 4 |
-| SR-0007 | Middle Office | 2 | 4 |
-| SR-0008 | Risk Manager | 2 | 4 |
-| SR-0009 | Auditor | 2 | 3 |
-| SR-0010 | Compliance Officer | 2 | 3 |
-| SR-0011 | Operations | 3 | 3 |
-| SR-0012 | Settlements | 3 | 2 |
-| SR-0013 | Finance | 2 | 3 |
-| SR-0014 | Static Data Maintainer | 3 | 14 |
-| SR-0015 | Report Viewer | 2 | 1 |
-| SR-0016 | Credit Officer | 2 | 2 |
-| SR-0017 | IT Support | 2 | 3 |
-| SR-0018 | Product Controller | **0** (the only role that can be recycled without moving users) | 4 |
-| SR-0019 | Relationship Manager | 3 | 3 |
-| SR-0020 | Approver | 2 | 9 |
-| SR-0021 | Market Risk Analyst | 2 | 2 |
-| SR-0022 | Read Only | 2 | 3 |
-
-**Role authorities** (`data/roleAuthorities.js`): one record per role (`RA-SR-00NN`, `{roleId, grants:[{key, privileges}]}`). Admin holds every authority with all privileges (plus hidden wildcards); hidden `wildcards`/`functions` are stored but never displayed.
-
-**Users** (`data/users.js`): **48** users `USR-0001`…`USR-0048`; username `first.last`; email `<username>@meristem.com`; mobile +234 `803…`; branch cycles through the four branches; workspace `WS-100`…; every 5th user has an IP and host name; organisation MERISTEM. Notable: `USR-0001` **pamela.ogochukwu** (Admin, the signed-in user); `USR-0002` omotoyosi.iodeyeyiwa (Admin + Approver); `USR-0003` sarah.ojomo (Admin + Static Data Maintainer); `USR-0007` chinedu.adebayo (Trader + Sales-Person); **Inactive** `USR-0041` taiwo.ojo and `USR-0047` anthony.johnson; **Pending** `USR-0048` **grace.williams** (new user by Sarah Ojomo). No seeded user is Blocked.
-
-**Audit log** (`data/auditTrail.js`): **70** rows `AUD-000001`…`AUD-000070` (2026-08-03 → 2026-09-18 UTC): 19 Created, 46 Updated, 5 System; 15 object types (Account, Country, Currency, Currency Count Basis, Currency Pair, Holiday Calendar, Legal Entity, Legal Entity Type, Policy, Position, Position Account, Position Balance Adjustment, Role, Role Authorities, User); users John Doe, Omotoyosi Iodeyeyiwa, Pamela Ogochukwu, Sarah Ojomo, System. Fields matching password / token / secret / pin / api key / private key / credential / otp are stored masked as `********`. Approved changes append rows at runtime.
-
-### 19.16 Worth knowing
-* Blocking isn't wired: blocked users, failed sign-in counting, dormancy and IP enforcement are implemented in `data/` but no screen calls them, so Reset User Account and the Blocked banner can't be reached with the seed.
-* The prototype can't approve its own submissions (the maker check uses `CURRENT_USER`, which never changes).
-* Admin page subtitles are plain text, so they are hidden in v1.1 and v2 like every other subtitle.
-
+**Settlement Controls** (`?tab=controls`) — one panel "Settlement Controls" with tabs **Cut-off Times** (Currency, Method, Cut-off, Time Zone, Holiday Calendar) · **Limits** (Limit Type, Applies To, Ccy, Limit Amount, Soft %, Hard %, Period) · **Four-Eye Thresholds** (Currency, Threshold Amount, Approver Role); each tab has its own New and record view (`/controls/cutoffs|limits|four-eye/…`). Breadcrumb `… › Settlement Controls › Cut-off Times › USD / SWIFT`.
 
 ---
+
+## 18B. Configuration → Processing Cycle Setup
+
+`/configuration/eod-setup` — the night-shift jobs that run after the trading day closes: which jobs, in what order, at what time, with what safety checks. Data `data/eodSetup.js`; page `EodSetupPage` (`EodSetupPages.css`). `PageHeader` "Processing Cycle Setup", then `Tabs` (`?tab=`) with counts: **Pipeline** (`Layers`), **Processors** (`Cpu`), **Schedules** (`CalendarClock`), **Pre-run checks** (`ShieldCheck`), **Configuration history** (`History`).
+
+Vocabulary: **Pipeline** = the full night run (**EOD** every business day, **EOM** month-end, **EOY** year-end); **Stage** = a step in it; **Processor** = a job inside a stage; **Dependency** = "this stage waits for that one"; **Publish** = make a new setup live (until then tonight's run uses the last published version).
+
+* **Pipeline** (`EodPipelineTab`, `EodStageDialogs`) — pick EOD / EOM / EOY; publication status ("Published 19 Oct 2026 by Femi Adewale", or "Unpublished changes — tonight's run uses the last version" with **Publish** / **Discard**); fact cards (stages, processors, dependencies, readiness); a **List** / **Flow diagram** switch. EOD v12.4 has 9 stages (Trade & Position Cutoff · Static & Reference Data Validation · Accrual Processing · Valuation & Revaluation · General Ledger Posting · Position Roll-Forward · Milestone Processing · Subledger vs GL Reconciliation · Reporting & Completeness Confirmation). **Add Stage / Edit stage details**: Stage Name\*, Stage Description, Operational status (Active / Deactivated); execution mode **Linear** or **Parallel**; per processor: Processor\* (Active only), Execution order, Retries (0–5, default 2), If it fails (**Stop the stage** / **Flag it and continue**); **Dependencies**: "Must finish first" (earlier stages) and "When can it start" (**Only if all succeed** / **Also if some finish with warnings**). Moves that break the order are blocked. Publish checks every stage has processors and there are no conflicts, then bumps the version (12.4 → 12.5).
+* **Processors** (`EodProcessorsTab`, `EodProcessorDialogs`, `EodPythonEditorPage`) — the catalogue of reusable jobs: **Upload JAR** (.jar ≤ 50 MB + release notes; security scan; the jobs found are listed New / Changed / Unchanged with editable Display name and Description) or **Write Python** in the editor (`/processors/python/new|:id`): 1 Details (Name\*, Description), 2 What it can do (Read data only / Read and update records; ledger posting and outside calls always off; Timeout 1–60 min, default 10), 3 Code (live checker), 4 Test execution (sample data or a masked copy of yesterday; save only after a passing test). Submitting needs a **Reason for submission\***; the approver sees details, scan/test result and code; the submitter can't approve. Status Draft → Pending approval → Active (or Inactive); only Active processors go into stages; one in use can't be deactivated or deleted.
+* **Schedules** (`EodSchedulesTab`, `EodScheduleFormPage` at `/schedules/new|:id/edit`) — at most one per pipeline (none = "Manual only"). Fields: Pipeline\* (published only; locked on edit), Run frequency (read-only), **Start time\*** (EOD 18:00–21:00 WAT in 30-minute steps; EOM/EOY may start "after today's EOD completes"), **Estimated cycle time\*** (15 min – 3 h; a timing analysis warns about the deadline), **Notify before start** (15/30/60 min; Who\*; How\* In-app / Email). **Suspend automatic start** up to 7 days with a date and a reason.
+* **Pre-run checks** (`EodChecksTab`) — gates before stage 1, **Blocking** or **Warning**, some **Always on**: Pipeline published, Business date correct, Connected systems reachable (tick which), Previous EOD completed, Pending transactions (limit; warning for EOD/EOM, blocking for EOY), Daily FX fixing rates loaded, plus EOM/EOY-specific checks. Relaxing a check needs a **Reason for Change**. **Before EOD starts** (session policy): warn signed-in users N minutes before (default 10) with an editable message, sign users out when EOD starts, block sign-ins and transactions until EOD completes except chosen groups.
+* **Configuration history** (`EodHistoryTab`) — a permanent log: Date, Changed by (role), Pipeline, Area, Change (before → after), Reason, Approved by, Version.
+
+---
+
+## 18F. Configuration → Dashboards
+
+Where dashboards are made and assigned. Files: `pages/DashboardPages.jsx` (+ `.css`), `components/DashboardCards.jsx` (+ `.css`: the grid, every card, the picker illustrations), `components/DashboardDialogs.jsx` (Add Card, Assign), `components/HomeDashboards.jsx`, `config/dashboardCards.js` (cards, categories, templates), `data/dashboards.js`, `state/currentRole.js`. "Teams" are the **system roles** of Administration › Roles; "users" are Administration › Users.
+
+### 18F.1 List (`/configuration/dashboards`) — recently viewed tiles + floating row-cards
+
+This page alone uses its own list style (no table, no layout mockups). `PageHeader` "Dashboards" with primary **+ New Dashboard** — **shown to Admin only**; for any other role the page is read-only (no New Dashboard, row ⋯ has View only) — then:
+
+* **Toolbar** in its own white strip (radius 14): search "Search name, team or user…", **Owner** filter, a **Sort** pill styled like the filter ("↕ Sort: **Last viewed**" — Last viewed / Newest / Name A–Z), Clear, and the export icon (`dashboards.csv`: Name, Assigned Teams, Assigned Users, Owner, Date Created, Last Viewed).
+* **Recently viewed** (13px/600 heading; hidden while searching or filtering): the three most recently viewed dashboards as tiles, 3 across (white, hairline border, radius 16; hover lifts 2px with a lavender border). A tile: the template's **38px pastel icon disc** (the same disc as on the template page; a dashboard built from scratch gets a grey disc with `LayoutGrid`) with the viewed time top-right ("Yesterday, 5:40 pm"), the name (14.5px/600), "<template | Custom> · N cards", and under a dashed hairline "👥 Admin, Treasury Head +1".
+* **All dashboards** heading with a grey count pill ("Results" while filtering), then **one floating card per dashboard** (white, hairline border, radius 14, 8px apart; hover: lavender border, soft shadow, the name turns purple and a purple `ChevronRight` slides in). A row: the pastel icon disc · the name (14px/600) over "<template> · N cards" · **ASSIGNED TO** · **OWNER** · **LAST VIEWED** — each value under a tiny 10.5px uppercase grey caption. Assigned to = up to two soft grey team tags, "+n", then lavender initials circles for assigned users (one line, never wraps). Last viewed reads "Today, 8:05 pm" / "Yesterday, 12:22 pm" / "30 Oct 2026" / "Not viewed yet" (exact time on hover). A ⋯ menu gives **View** / **Edit** (`?edit=1`); clicking the row opens the dashboard.
+* Empty: `LayoutDashboard` "No dashboards yet"; filtered: `SearchX` "No matching dashboards".
+* Narrower screens: recently viewed goes 2 across (≤1100px, Owner hides) and 1 across (≤700px, where rows keep only the disc, name and actions).
+
+### 18F.2 New Dashboard: choose a template (`/configuration/dashboards/new`) — a page, not a pop-up
+
+Back arrow → list. Centred heading **"Choose a dashboard template"** (19px/600) over "Start from a template, or build your own card by card." Then a 3-column grid (860px max; 2 columns ≤900px, 1 ≤560px) of fine, white tiles (radius 14, hairline border, padding 16, min-height 148):
+
+* a **40px pastel disc** — a soft radial gradient in the template's hue with the icon in that hue (the screenshots' look: subtle, never loud);
+* the name (14px/600) and a one-line description (12.5px grey);
+* at the bottom, **a row of small grey squares, one per card in the template**, then "N cards".
+
+Hover lifts the tile 2px with a soft shadow and a lavender border. **Start from scratch is the first tile** and stands apart on a **grey background** (`--surface-3`), with a white disc holding `Plus` and no card row.
+
+| Template (after Start from scratch) | Icon · hue | Cards |
+|---|---|---|
+| **Treasury Desk** — dealing activity, volumes and live rates | `Coins` · violet | Transaction Volume, Activated Deals, Settlements Due Today, Pending Approvals, Volume Trend, Deals by Product, Booking Activity, Daily P&L, Recent Deals, FX Rates |
+| **Liquidity & Funding** — maturities, currency balances and funding rates | `Landmark` · sky | Transaction Volume, Settlements Due Today, Net FX Position, Unsettled Deals, Liquidity Gap, Maturity Profile, Exposure by Currency, Upcoming Maturities, Money Market Rates, Yield Curve |
+| **Risk & Limits** — exposures, concentrations and maturity risk | `ShieldAlert` · rose | Limit Utilisation, Net FX Position, Unsettled Deals, Matured Deals, Limit Watch, Exposure by Counterparty Type, Exposure by Currency, Maturity Profile, Top Counterparties, Deals by Status |
+| **Approvals & Workflow** — what is waiting, where, and for whom | `Workflow` · amber | Pending Approvals, Batches in Workflow, Unsettled Deals, Settlements Due Today, Workflow by Queue, Batch Deals by Status, Approval Queue, Recent Batches |
+| **Market Watch** — FX and money market rates at a glance | `ChartLine` · teal | USD/NGN Trend, FX Rates, Money Market Rates, Yield Curve |
+| ~~Management Overview~~ — **retired: not shown on the template page** (and `/new/management` opens Start from scratch). Kept only so the dashboards already built from it (Executive Overview, Financial Reports) keep their icon and cards | `BarChart3` · slate | Transaction Volume, Portfolio Yield, Limit Utilisation, Pending Approvals, Daily P&L, Volume Trend, Deals by Product, Exposure by Counterparty Type, Top Counterparties, Workflow by Queue |
+
+Picking one opens the builder at `/configuration/dashboards/new/<template id | scratch>`. **Only Admin can create:** for any other role both create pages show an empty state (`Lock`) "Only Admin can create dashboards" / "Switch to the Admin role from your avatar menu to create or edit one."
+
+### 18F.3 The builder (new and edit)
+
+* **Header:** back arrow (to the templates; asks "Save or discard changes?" when something changed), title **"New Dashboard"**, subtitle "From the <template> template" / "From scratch". No header buttons.
+* **Toolbar** — one slim (52px), **sticky** strip under the header (white at 92% with a light blur, hairline border, radius 14). Left → right:
+  * the **name**: a `Pencil` and a borderless 14.5px/600 input ("Untitled dashboard"; 60 characters max; prefilled with the template's name; tinted on hover, purple ring on focus);
+  * **who it's assigned to**: `Users` icon + up to two lavender chips and a grey "+n" chip, or "Not assigned" in grey italics — click to open Assign;
+  * the **card count** (`LayoutGrid` "8 cards");
+  * on the right, **small 32px toolbar buttons** (12.5px): **+ Add card**, **Assign** (with a small lavender count once assigned), a hairline divider, then the save button(s) — **✓ Create** (filled purple) when new; **Cancel** + **✓ Save changes** when editing.
+* **Canvas:** the grid (§18F.6) in editing mode — each card shows a grip and an × (red on hover) — **removing asks first**: a danger dialog "Remove card?" / "<card> will be removed from this dashboard. You can add it again from Add card." with **Cancel** and **Remove card**; **drag any card onto another to move it there** (HTML5 drag and drop; the dragged card is dashed purple at 45% opacity and the others shift live). **Resize:** hovering a card shows a small white handle on its right edge (12×40, two grip lines, `ew-resize`); pull it and the card snaps to 1–4 columns — the card turns dashed purple and a purple "2/4" tag shows the width while pulling. Focus the handle and use ←/→ to do the same by keyboard (`role="slider"`). Key figures can be 1–4 columns wide, every other card 2–4. The width is saved with the card. With no cards: a dashed box with a pastel `LayoutGrid` disc, "Add your first card" and a primary **+ Add card**.
+* **From scratch, the Add Card dialog opens by itself** as soon as the builder loads.
+* **Create** checks, in order: a name (else the name turns red, "Give the dashboard a name." shows under the toolbar, and the input takes focus) → at least one card (else Add Card opens) → at least one team or user (else Assign opens). Then it saves (owner = current user, created now) and the success pop-up says "<name> was created and assigned to <A, B +n>." with **View Dashboard** and **Back to Dashboards**.
+
+**Assign — one dashboard per team.** The Teams tab lists every role; a role that already has another dashboard is greyed out (55%), can't be ticked, and reads "Has <dashboard name>" in lavender (tooltip "This team already has a dashboard"). Admin isn't limited. (The seed keeps to this: each team is on one dashboard.)
+
+### 18F.4 Add Card (`AddCardDialog`, `Modal` xl)
+
+Title "Add Card". Body: a soft box (min(540px, 64vh) high, hairline border, radius 16) split into:
+
+* **Left (188px, soft tint):** categories, each with a small tinted icon square and a count — **All cards** (32), **Key Figures** (violet `Gauge`, 10), **Charts** (sky `ChartPie`, 11), **Lists** (teal `Table2`, 7), **Markets** (amber `ArrowLeftRight`, 4). The current one is a white raised pill.
+* **Right:** a sticky row with the category name and "Search cards…" (while searching the heading reads "Search results" and every category is searched), **three tiles per row** (two ≤1000px), gap 12; the area scrolls **without a visible scrollbar**. A tile is a soft grey rounded square (radius 14, padding 6) holding a **white 84px preview** (radius 10) — **soft shapes in the card's own hue** (figure + sparkline, area line, donut, stacked bar, columns, pipeline dots, list rows, ranked bars, rate tiles) — then the name (13px/600) and a one-line description. Hover turns the tile white with a soft shadow; a picked tile turns lavender. **A card already on the dashboard can’t be added again**: its tile is faded (50%), shows a grey "Added" tag and the tooltip "Already on this dashboard", and can’t be picked.
+* **Picking:** clicking toggles a tile (purple border + ring, purple ✓ disc). Footer: "N selected", **Cancel**, **Add card** / **Add N cards** (disabled until something is picked). Added cards go to the end.
+
+| Card | Category · hue | Width | Shows |
+|---|---|---|---|
+| Transaction Volume | Key Figures · violet | 1 | ₦9.48B, a ▲12% trend pill, "vs last week", a full-width smooth area curve in pastel lavender |
+| Pending Approvals | Key Figures · amber | 1 | live count of Submitted/Pending deals, batches and sample tasks; ▲14% (red pill); mini daily columns in pastel peach (today's deeper) |
+| Unsettled Deals | Key Figures · rose | 1 | 12, ▼8% (green pill); a smooth area curve in pastel rose |
+| Activated Deals | Key Figures · teal | 1 | activated Home deals, ▲6%; a pastel mint progress ring (52px) with "63%" / "of 24 deals" |
+| Volume Trend | Charts · violet ("Last 14 days") | 2 | today's figure + change pill "since <date>"; 14 pastel-lavender daily columns (scaled from a floor; the peak with a "Peak ₦759M" tag, today deeper) under a flowing 3-day trend line in the lavender ink; dates under the first, middle and "Today" |
+| Deals by Product | Charts · sky | 2 | **a pastel half-donut**: an arc split by product (lavender, sky, mint, peach, rose, butter, small gaps) with "16 / deals · 6 products" in the middle, and a 3-column key underneath (swatch, product, count); hovering a key fades the other segments |
+| Deals by Status | Charts · teal | 2 | **concentric rings** (up to four, outermost = largest), each a soft track filled to its share in a pastel per status (Activated mint, Pending peach, Matured sky, Submitted lavender, Rejected rose, Liquidated butter); a key with dot, status, % and count |
+| Maturity Profile | Charts · sky ("NGN") | 2 | **a bubble timeline**: one circle per bucket on a dashed line, sized by balance, each in its own pastel; the largest filled with a soft radial gradient and its value in that pastel's ink |
+| Workflow by Queue | Charts · violet ("Live") | 2 | **pastel steps**: FO Input › BO Authorizer › Internal Control › Management Sign-off as four soft tiles (lavender, sky, mint, peach) joined by small grey chevrons — each with its count (22px, in the tile's ink), the queue name, a fine share bar and "45% of waiting"; the busiest tile has a pastel border, a slightly deeper gradient and a white "Busiest" tag. Footer: "11 waiting across the queues" + chips for other queues |
+| Exposure by Currency | Lists · amber | 2 | **a split**: one slim bar divided by currency (pastel lavender / sky), then a column per currency: swatch + "NGN · Nigerian Naira", the share large (30px, e.g. 63%), and "₦9.56B · 19 deals" |
+| Recent Deals | Lists · slate | 2 | **a list**: counterparty initials in a pastel circle (the pastel follows the name), name, "ref · product", amount and status pill on the right |
+| Approval Queue | Lists · amber ("Live") | 2 | **a list**: a pastel icon square (lavender deal / sky batch), reference, product, the queue as a lavender chip and "n days ago" |
+| Top Counterparties | Lists · teal | 2 | **a share bar + list**: one slim bar of the top five's share of all balances in pastels (plus a grey "others" segment), then five rows with dashed dividers: pastel swatch, name, share %, amount |
+| FX Rates | Markets · sky ("Indicative") | 2 | **tiles** (3 × 2), each on its own very soft pastel tint: pair, rate, change in green/red and a small sparkline in pastel mint (up) or rose (down) |
+| Yield Curve | Markets · violet ("Indicative") | 2 | a smooth curve with a soft pastel-sky gradient fill through treasury bill and FGN bond yields by tenor (2M … 9Y), each point a ringed dot with its rate in a pastel tag |
+| Matured Deals | Key Figures · slate | 1 | matured Home deals, ▲3%, a butter-pastel area curve |
+| Settlements Due Today | Key Figures · sky | 1 | 7 deals, "₦… to settle today", sky mini columns |
+| Limit Utilisation | Key Figures · rose | 1 | share of approved counterparty limits in use (e.g. 61%), ▲5% (red), a rose ring "of approved limits" |
+| Net FX Position | Key Figures · teal | 1 | "$3.1M", ▲$0.4M, "net long · USD equivalent", a mint curve |
+| Batches in Workflow | Key Figures · amber | 1 | live: batches in a queue, "N deals awaiting approval", peach mini columns |
+| Portfolio Yield | Key Figures · violet | 1 | weighted yield across the book (17.8%), ▲0.3 pts "weighted, vs last month", a lavender curve |
+| Deals by Tenor | Charts · sky | 2 | horizontal pastel bars per tenor (Overnight … > 1 year) with count and share |
+| Exposure by Counterparty Type | Charts · teal | 2 | a pastel half-donut of Banks / Government / Corporates / Funds / Individuals with the total exposure in the middle |
+| Daily P&L | Charts · teal ("Last 14 days") | 2 | kept simple: the **14-day P&L** large ("+₦249.3M over 14 days"), one smooth **mint area** of how it built up day by day (rose when the total is negative; a dashed zero line only when it dips below zero) ending in a haloed dot, the first date and "Today" under it, and a hairline row of three quiet figures — **Today**, **Best · <date>**, **Worst · <date>** — in green / red |
+| Booking Activity | Charts · violet ("This week") | 2 | a heatmap: weekdays × hours 9–16, each cell a lavender shade by deals booked; "Busiest <day> <hour> · N deals" and a Fewer → More scale |
+| Batch Deals by Status | Charts · amber ("Live") | 2 | the concentric rings for live batch statuses |
+| Liquidity Gap | Charts · sky ("NGN") | 2 | per time bucket a mint inflow and a rose outflow column, the net gap under each (+/−, green/red); an Inflows / Outflows key |
+| Upcoming Maturities | Lists · amber ("Next 30 days") | 2 | a list with a pastel date chip (day over month), counterparty, "ref · product", amount and "in N days" |
+| Limit Watch | Lists · rose | 2 | the five most-used limits: name, a % pill and bar (mint under 75%, peach 75–90%, rose 90% and over), "₦3.91B of ₦5B" |
+| Recent Batches | Lists · sky ("Live") | 2 | live batches: icon, reference, "product · sub-type · N deals", status pill, "n days ago" |
+| Money Market Rates | Markets · teal ("Indicative") | 2 | rate tiles: MPR, NIBOR O/N, 1M, 3M, SDF, SLF with the change in bps ("Unchanged" when 0) |
+| Business Rules by Status | Charts · violet ("Live") | 2 | status rings of the Rules Engine rules (Active, Pending approval, Draft, Suspended…); expanded: every rule with its category, status and how many records use it |
+| Limits by Status | Charts · rose ("Live") | 2 | status rings of every limit in the ten Configuration › Limits sub-modules (Active, Suspended, Pending approval, Rejected); expanded: each limit with its sub-module, amount, utilisation and status |
+| Workflow Runs by Status | Charts · violet ("Live") | 2 | status rings of the Business Process runs (Running, Waiting, Completed, Stopped); expanded: each run with its workflow, event, customer or item, amount and where it is now |
+| USD/NGN Trend | Markets · sky ("Last 30 days") | 2 | a 30-day sky area with the high and low marked by ringed dots and tags; today's rate and the 30-day change in the head |
+
+### 18F.5 A dashboard (`/configuration/dashboards/:id`) and Home › Dashboard
+
+* **Preview:** back arrow → list, title = the name, subtitle "Owner <name> · created <date · time>". Under it the same slim **toolbar**, read-only: assigned chips, card count, and one small **Edit dashboard** button (`Pencil`) — **Admin only**; for other roles there is no Edit and `?edit=1` is ignored. Body: the grid. Opening it updates **Last Viewed**.
+* **Edit (in place, `?edit=1`):** the same page becomes the builder — subtitle "Editing", the editable toolbar with **+ Add card**, **Assign**, **Cancel**, **✓ Save changes**. Save runs the same checks as Create, saves, shows "<name> was saved" and returns to the preview. Leaving with changes asks "Save or discard changes?".
+* **Home › Dashboard** (`/home?tab=dashboard`, `HomeDashboards`) follows the **active role** (avatar menu › Roles). **A team (any role but Admin) has one dashboard** — the one assigned to it — shown with its name as a 16px heading and, on the right, "N cards" and a lavender "for <role>" pill. **Admin sees every dashboard** and switches with a **dropdown picker** (built for 20+): compact and minimal — the dashboard's name as a 16px/600 title with a small chevron (32px high, a soft grey fill on hover / while open); it opens a 400px panel with "Search dashboards or teams…" and a scrolling list (340px max) — disc, name, "teams · N cards", a ✓ on the current one; Escape or a click outside closes it. Read-only (no Edit). No dashboard → "No dashboard for <role> yet" (Admin also gets **+ New Dashboard**). Showing a dashboard updates its Last Viewed.
+
+### 18F.6 The grid and cards
+
+* `.dash-grid`: 4 equal columns (2 ≤1100px — 3- and 4-wide cards then take both; 1 ≤640px), gap 14. Default widths: key figures 1 column, everything else 2 (min-height 268); a card's own width (set by resizing) wins.
+* **Rows always balance** (`balance()` in `DashboardCards.jsx`): cards are packed in order into rows of 4 columns; a card that doesn't fit starts the next row; any row with room left over **grows its cards to fill the width**, widest first (e.g. a chart + a key figure become 3 + 1; a lone card at the end spans the full width). The same layout shows in the builder, the preview and on Home.
+* **Expand:** every card (viewing and editing) has a small `Maximize2` button in its header (24px, faint until the card is hovered, lavender on hover). It opens the **expanded view** (`CardExpanded`, its own panel — 1120px, radius 20, blurred scrim, Escape / × / scrim closes):
+  * **Header band** — a soft gradient in the card's hue with two faint circles: a 46px white icon tile, the name (18px) and description, the meta chip, "Updated <time>" and a × button.
+  * **Overview** — the chart drawn large in a white panel, and beside it (280px) the **headline figures** as pastel tiles with a coloured left edge (e.g. Today / 14-day total / Best day / Worst day). Key-figure cards put the chart left and the tiles in two columns.
+  * **Breakdown** — "BREAKDOWN" with a row count, a search box ("Search the breakdown…", "N of M" while filtering) and **Export** (CSV of the rows shown); the table has a sticky grey header, a bold first column, soft zebra rows, a lavender hover, right-aligned numbers, and **a small pastel bar beside every percentage** (shares, utilisation). Built from `useCardDetails` / `DetailTable` (`components/DashboardDetails.jsx`) on the same data as the card.
+* **A card:** white, hairline border, **radius 16**, a barely-there shadow, padding `14px 16px 16px`. Header: a **24px tinted icon square** in the card's hue, the title (13px/600), and an optional grey meta pill on the right ("Last 14 days", "Live", "Indicative", "NGN"). Editing adds the grip and ×, drops the meta pill, and lifts cards on hover.
+* **Key figure:** value 26px/600, a trend pill (green when good, red when bad), "vs last week", then a gradient sparkline across the card's width that grows to fill a taller row.
+* **Pastel palette** (`.pastel-0…5` — lavender, sky, mint, peach, rose, butter): each sets `--h` (fill), `--h-mid`, `--h-soft` (tints) and `--h-ink` (a deeper shade for text and lines on them), with translucent versions in the dark theme. Charts use these very soft pastels for fills and the inks for lines, numbers and labels, so they stay light but readable.
+* **Colour is subtle.** Muted hues (`.hue-*`) mark each card's 24px header icon square; the charts use the very soft pastels above — one pastel per series, never saturated, on white cards, with greys for tracks and "others". Green/red appear only for change and trend values.
+* Charts are inline SVG + CSS (no chart library); every line is a smooth Catmull-Rom curve (`smooth()`), never straight segments. Lists use dashed hairline dividers, 32px tinted avatars/icons, 13px/600 primary text over 11.5px grey secondary text, and tabular numbers on the right.
+
+## 18C. Operation → Deals
+
+> **Fields restored (12 Nov 2026).** The deal form also carries:
+> * **Deal Terms:** **Type** (Primary / Secondary Market), **Tentative Face Value** (amount), **Current Yield*** (calculated: rate ÷ (1 − rate × t), 4 decimals) and **Settlement Account** (the account lookup, moved here from Cashflow).
+> * **Implied Terms:** **Unearned Buy Income** (a Buy carries the whole discount at booking), **Account Profit**, **Trade Profit** (0.00 at booking) and the **Account / Trade / Unearned Buy Profit/Loss Type** (Profit or Loss from the matching amount; blank when nil).
+> * **Security Information:** **Issue Date** (from the sub-product, locked) and **Discount Rate** (calculated: the deal's rate).
+> * **Auxiliary Service:** **Custodian** (CSCS, CBN S4, FMDQ Depository, Stanbic IBTC Custody, Citi Custody Nigeria) and **Custodian Commission** (amount with its own currency).
+> * Calculated amounts (Discounted Nominal and every Implied Terms amount) show the deal currency in a read-only box beside the value (no tag). Profit/Loss Types read Profit, Loss or **Nil**.
+> * **External Document** and **Documents** each have a small add button at the **top right of the table** (the same small dashed button style). **+ Link document** opens the **Link external document** pop-up: Document Reference*, Title*, Source System, Link (optional) — Cancel / Link document. **+ Add document**, or a row's **Upload** (which picks that type), opens **Upload document**: Document Type*, File* (PDF, image, Word or Excel, up to 10.0 MB), Document Title*, Issue Date* (today) — Cancel / Upload. The row then shows its reference, title and issue date. Typing in any pop-up keeps focus in the field (Modal focuses its first field only when it opens).
+> * **Deal Records** now run Deal Liquidation · Cashflow · External Document · Documents · Charges. Cashflow shows the projected schedule (Payment Date, Description, Direction, Amount, Currency, Status: the settlement leg and the redemption at maturity) above Charge Account; Liquidation adds Status; External Document shows Reference, Title, Source, Link; Documents shows Document Type, Document Reference, Document Title, Requirement, Issue Date; Charges adds Basis.
+
+> **As built in this project (12 Nov 2026).** Submit stays greyed until the required fields are filled (house rule), so on the batch page cell problems show when Submit is pressed. Deals keep the separate `/:ref/edit` page (the spec routes it), with the Recycle card at the bottom of the deal view. Manage service › **Cancel** marks the deal Inactive after a confirmation. The "Booked before Deal Capture forms existed" callout shows on deals that came from a batch. Seeded Activated batches did not add their deals; batches approved from now on do. Seed products were renamed to the 27-product catalogue (FGN Bond → Bonds, Commercial Paper → Promissory Notes; SDF, Interbank Call, Mutual Fund and Equity Purchase/Sale mapped to the new products). Batch Info has no subtitle (no helper subtext). Shared tables gained an optional `pageSizes` prop.
+
+### 18C.1 Navigation and routes
+
+**Sidebar › Operation** now holds two entries: **Deals** and **Processing Cycle** (the latter was "EOD Operations"; only its label, titles and breadcrumbs changed, its address is `/operation/eod-operations`). *Market Risks*, *Auxiliary Services*, *Utilities* and the old top-level *Batch Operations* are no longer in the Operation menu. *Market Risk* is now its own module (see the Market Risk document).
+
+The Deals menu entry also owns the addresses under `/operation/batch-deals`.
+
+| Route | Screen |
+|---|---|
+| `/operation/my-deals` | **Deals** list (single deals) |
+| `/operation/my-deals/new?product=…&template=…` | New Deal (create page) |
+| `/operation/my-deals/new?duplicate=REF` | New Deal prefilled from another deal |
+| `/operation/my-deals/:ref` | Deal view page (the "Service" page) |
+| `/operation/my-deals/:ref/edit` | Edit Deal (`?amend=1` = Amend Deal) |
+| `/operation/my-deals/:ref/service` | Redirects to the deal view page |
+| `/operation/deal-capture` | Redirects to Deals |
+| `/workflow/deals/:ref` | Approver's review page for a deal in the workflow |
+| `/operation/batch-deals/new` | Upload Batch Deal (create page) |
+| `/operation/batch-deals` | Redirects to **Business Process › Workflow History** with **Mode = Batch** (`/business-process/workflow-history?mode=batch`) |
+| `/operation/batch-deals/:ref` | Redirects to the batch's view page |
+| `/business-process/workflow-history/batched/:ref` | **Batch view page** |
+| `/workflow/batch-deals/:ref` | Approver's review page for a batch in the workflow |
+
+References contain a `/`, so they are URL-encoded in addresses.
+
+Breadcrumbs: Home › Operation › Deals › New / reference (› Edit). New batch: Home › Operation › Deals › New batch. Review pages: Home › Workflow › reference.
+
+
+### 18C.2 Deals (single deals)
+
+#### 2.1 List page (`/operation/my-deals`)
+
+- Title **"Deals"**, subtitle *"View, manage, and create treasury deals, one at a time or in batches."* The **New Deal ▾** button is top right (see 2.2).
+- The list is the **single deals only**. Batches are followed in Business Process (section 3); once a batch is fully approved its deals arrive here one by one, as single, Activated deals.
+- **Toolbar:** search (reference or counterparty) · filters **Product, Status, Currency** · a **Settlement Date** range filter · Clear · CSV export (exports the filtered rows).
+- **Columns:** **S/N, Deal Reference** (purple link), **Counterparty, Product, Start Amount, Balance Amount, Settlement Date, Trade Date, Status**, ⋮ actions. Sortable columns; **8 rows per page** (page-size choices 8 / 16 / 32). There is no column picker.
+- Row click opens the deal view page.
+- **Row ⋮ menu:** **View Details · Duplicate Deal · Deactivate.** Each item is disabled, with the reason as a tooltip, when the deal's status does not allow it (Duplicate needs a form for the product; Deactivate needs a deal in the workflow or Activated). Amending is done from the deal's own page (2.13).
+- **Statuses:** Activated, Submitted, Pending, Rejected, Matured, Liquidated, Inactive.
+- Empty states: *No deals yet — Create the first deal to see it here* (with the New Deal button) / *No matching deals*.
+- The same table is also the **My Deals card on Home**, so the two always match.
+
+#### 2.2 Starting a deal — "New Deal ▾"
+
+The **New Deal** button (on Deals and on Home) is a primary button with a small menu laid out like Pull Account on Accounts: a heading *New deal* and two tiles.
+
+| Tile | Text | Goes to |
+|---|---|---|
+| **Single Deal** | One deal, captured on the deal form | The product picker |
+| **Batch Deal** | Many deals of one product, uploaded from a file | `/operation/batch-deals/new` (section 3) |
+
+**The product picker** is a **three-column** modal, *New Deal — Select a product to get started.* Category › Product › Sub-product, no coloured icons, a footer showing the chosen path and **Cancel**:
+
+1. **Category** (with a count of its products): Foreign Exchange, Fixed Income, Money Market, Derivatives, Funds & Fees, Equity.
+2. **Product** — **27 products** across the categories:
+   - *Foreign Exchange* (5): Spot, Outright Forwards, Swap, Non Deliverables Forwards, Non Deliverables Swap.
+   - *Fixed Income* (4): Zero Coupon Bonds, Bonds, Promissory Notes, Collateral Management.
+   - *Money Market* (5): Deposit / Placement / Taking, Lending, Call Account Trade, Call Deposit, Repurchasing Agreement.
+   - *Derivatives* (7): Forward Rate Agreement, Interest Rate Swap, Cross Currency Swap, Total Return Swap, Currency Options, Future, Contract for Difference.
+   - *Funds & Fees* (5): Funds, Fee, Portfolio, Optimal, Exchange Traded Funds.
+   - *Equity* (1): Equity.
+3. **Sub-product**, from a list built from existing data: currency pairs (FX; non-deliverable pairs for NDF/NDS), instruments (Treasury Bills, FGN Bonds, Promissory Notes), standard terms and CBN facilities (money market), currencies (call products), reference rates (FRA/IRS), underlying assets, and fixed lists for Funds, Fees, Portfolios, Optimal, ETFs and Equity types.
+4. The create page opens with the sub-product's facts already filled in.
+
+**Zero Coupon Bonds** sub-products: **Treasury Bill** (replaced "NTB 91-day"; keeps the same id so saved deals still resolve), NTB 182-day, NTB 364-day.
+
+Important: for now **every product uses the Zero Coupon / Treasury Bill form** (same fields, dropdowns, documents). A product keeps only its own name, category, reference prefix (e.g. `ZCB`, `FXS`, `BND`) and sub-product list. Give a product its own form in `config/dealProducts.js` when its screens are supplied.
+
+#### 2.3 Create page layout
+
+- **Header:** back arrow, the **preview reference** (e.g. `ZCB2026/0000001`; a saved deal shows its own), a **queue badge** (**FO Input Queue**), subtitle `Category › Product › Sub-product`, the **layout icon** and **Change product** (opens the picker right here, over the form). When editing, the deal's status pill replaces *Change product*.
+- Left **Deal Setup** menu: Deal Terms, Implied Terms, Security Information, Auxiliary Service, Deal Records, each with a captured counter (e.g. Deal Terms 2/12) and an overall "N of 13 captured" gauge.
+- **Footer:** "Fields marked * are required", **Cancel** (asks to discard unsaved changes) and **Submit** (**Save Changes** when editing).
+- **Callouts** appear when relevant: *Duplicated from {ref}* (terms copied; reference, documents and history are not, dates start fresh) · *Amending a deal* · a locked activated deal (*Its financial terms are locked…*) · *Booked before Deal Capture forms existed*.
+- **Layout icon** (same icon as the Account create page): the page opens in the **balanced side-by-side view** by default. The icon switches to the original stacked view (titled sections, section tabs) and back. Not remembered between visits.
+  - Balanced view: no section titles, lines or section tabs. The fields of the tab fill **two columns of about equal height**, in order.
+  - Original view: titled cards (Basic Info, Amounts and Pricing, Booking and Settlement) with a section tab bar.
+  - Deal Records always stays stacked with its own titles and tabs because it holds tables.
+
+#### 2.4 Deal Terms (Treasury Bill form)
+
+Fields, in order (* = mandatory):
+
+| Field | Type | Notes |
+|---|---|---|
+| Deal Type | read-only | The product (for this form, the chosen sub-product, e.g. "Treasury Bill") |
+| Common Reference | text | Optional |
+| Counterparty * | lookup | See 2.5 |
+| Direction * | select | Buy / Sell |
+| Trade Date * | date | Defaults to today |
+| Settlement Date * | date | |
+| Face Value * | amount | Currency + amount (NGN default) |
+| Discount Rate (%) * | percent | Starts from the sub-product's rate |
+| Price * | calculated | `100 × (1 − rate × t)`, t = settlement → maturity, ACT/365, 4 decimals |
+| Discounted Nominal * | calculated | `Face Value × Price / 100` |
+| Deal Notes * | text area | Mandatory |
+| Trading Book (Dealer) * | select | Mandatory (HFT 1…6, IGN, Treasury Financial Position) |
+| Investment Type * | select | Held to Maturity / Held for Trade / Available For Sale |
+| Process Action * | select | "Treasury Input"; also what the approver must choose before approving |
+
+Removed from the old form (not captured any more): Type, Maturity Date (still set silently by the sub-product), Tentative Face Value, Current Yield, Investment Owner, Mutual Funds, Settlement Account (moved to Cashflow).
+
+#### 2.5 Counterparty lookup
+
+A counterparty is an **individual, a bank or a corporate organization**: legal entities of type **IND, BANK or CORP** with lifecycle **Enabled**. (Role-based filtering was removed; the Central Bank and mutual funds are therefore not offered.) The pop-up has search plus Type and Country filters.
+
+#### 2.6 Implied Terms
+
+Four read-only, calculated amounts (currency NGN by default):
+
+| Field | Rule |
+|---|---|
+| Discount Amount | Face Value − Discounted Nominal |
+| Discount Amortized | 0.00 when the deal is booked |
+| Discount Amortized Adjustment | Discount Amount − Discount Amortized |
+| Daily Discount | Discount Amount ÷ days from settlement to maturity |
+
+#### 2.7 Security Information
+
+| Field | Behaviour |
+|---|---|
+| Bond Issuer | Filled from the sub-product ("Federal Government of Nigeria"); locked once filled |
+| Issue | Filled from the sub-product ("Treasury Bill"); locked once filled |
+| Maturity Date | Filled from the sub-product; locked once filled |
+| Days To Maturity | Calculated: trade date → maturity date |
+| Day Count Basis | Select, default **Actual/Actual** (plus ACT/360, ACT/365, 30/360) |
+
+Locked fields only lock when they have a value, so products without those facts still allow typing.
+
+#### 2.8 Auxiliary Service (shown in the legacy image as "Ancillary Service")
+
+| Field | Behaviour |
+|---|---|
+| Deal Status | Read-only, starts "New" |
+| Dealer | Read-only: **the person who initiated the deal** (current user on create/duplicate; the creator when an approver or editor opens it). Never "System". |
+| Counterparty Reference | Text |
+| Confirmation Required | Yes / No, default Yes |
+| Delivery Type | **Deliver Against Payment Confirmation** / **Receive Against Payment Confirmation** |
+| Dealing Method | **Phone** / **Broker** |
+| Portfolio | Held for Trade, Held to Maturity, Available for Sale, Fair Value Option |
+
+**Currency Reporting** (read-only, each an amount beside the rate used):
+
+- **Base FCY Equivalent – USD** = value in naira ÷ USD/NGN rate; second box = the rate (dashboard rate 1,627.50).
+- **Local CCY Equivalent – NGN** = value in naira; rate 1.00.
+- Works for NGN and USD deals only; other currencies show blank.
+
+#### 2.9 Deal Records
+
+- Sections: **Deal Liquidation**, **Cashflow**, **External Document** (link external documents), **Documents**, **Charges** (none configured yet), and, on an approver's review, **Queue History**.
+- **Documents:** rules by product; for the Treasury Bill style form **Client Instruction is Required**; Customer Request Form, Allocation Notice and Evidence of Payment are optional (document types also include "Other"). Uploads are mock.
+- **Cashflow:** **Charge Account** and **Settlement Account** (account pick-lists: active accounts in the settlement currency owned by the trading book's legal entity). The cashflow schedule table was removed from this section of the form.
+
+#### 2.10 Validation, review and submit
+
+1. **Submit** validates all fields (red errors, "N fields need attention", scrolls to and focuses the first problem, switching tab if needed). Required messages follow the field type ("Choose trading book.", "Enter deal notes.").
+2. Settling on or after maturity is reported on the Settlement Date field.
+3. If valid, the **review page** replaces the form in place: *Review before you submit* (or *…save* when editing). It shows everything captured, laid out like the form, read-only: every field group and Deal Setup area, then **External Document**, **Documents** and **Charges** ("None added." when empty). A sticky bottom bar says *Review before you submit — Nothing is submitted until you confirm.* with **Back to editing** (returns to the form with every entry intact) and **Submit** (**Confirm and save changes** when editing). The page header keeps the reference and queue badge.
+4. On confirm the deal is saved with status **Submitted** in the first queue (**FO Input** for every category), creation is recorded in its queue history and activity. A success pop-up says *"{ref} was submitted to the {queue} for approval."* with **View record** on top and **Copy Reference** and back-to-list under it.
+
+#### 2.11 Workflow and statuses
+
+Queues depend on the category (every one starts at FO Input):
+
+| Category | Queues |
+|---|---|
+| Fixed Income (incl. the Treasury Bill) | FO Input › CIO Approve › BO Authorizer › Internal Control › Management Sign-off |
+| FX | FO Input › Middle Office Auth. › BO Input › BO Authorizer › Settlement Desk |
+| Money Market | FO Input › BO Authorizer › Internal Control › Settlement Desk |
+| Derivatives | FO Input › Middle Office Auth. › Risk Review › BO Authorizer › Internal Control › Management Sign-off |
+| Funds & Fees, Equity (no queue list of their own) | FO Input › BO Authorizer › Internal Control › Management Sign-off |
+
+Status rules:
+
+| Status | Edit | Delete |
+|---|---|---|
+| Submitted / Pending / Rejected | Fully | Yes |
+| Activated | Limited: Common Reference, Deal Notes, Charge/Settlement Account, Process Action (Amend Deal opens every term) | No |
+| Matured / Liquidated / Inactive | No | No |
+
+A **Rejected** deal can be edited and saved: it is resubmitted from the first queue (the queue history records *Resubmitted*).
+
+Other state rules: **Deactivate** is allowed for deals in the workflow and Activated deals only; **Liquidate** only for Activated deals (the balance is liquidated and the deal marked Liquidated).
+
+#### 2.12 Approving a deal (`/workflow/deals/:ref`)
+
+The same create page, read-only, opened from Home › Workflow › Deal tab (row click or View details). A banner shows status and queue (*Submitted · BO Authorizer Queue*), with a hint of what approving does.
+
+- **Process Action** is the only editable field; **it must be chosen before Approve is enabled**.
+- Footer: the shared **decision bar** — **Cancel** and **Pend** (left), **Reject** and **Approve** (right). Each is disabled with a reason when not allowed (Pend only while Submitted; Approve/Reject while Submitted or Pending).
+- **Approve**: confirmation prompt only, **no note field** ("It will move to the {next} Queue. This can't be undone."; at the last queue "This is the last approval: it will be activated and leave the workflow." and the deal lands on Deals).
+- **Reject** and **Pend**: a **mandatory Reason** is entered in the confirmation dialog. Reject: "It goes back to the person who submitted it. This can't be undone." Pend: "It stays in this queue as Pending until it is approved or rejected."
+- The reason shows in the queue history and in the status banner.
+- The approver sees the dealer as the deal's creator.
+
+#### 2.13 Deal view page
+
+- Left master list of deals, hero (reference, counterparty, product, status, trade/settlement/currency), fact cards (Start Amount, Balance Amount, Trade Date, Settlement Date), and a workflow callout for deals still in the queues.
+- **Header menu "Manage service ▾":** **Amend Deal** (opens the deal for editing with every term changeable; available for any status as long as the product has a form) · **Cancel** · **Dematerialize** (shows *"isn't available yet"*) · **Confirmation** (opens the Swift Message tab) · **Manual Posting** (opens the Posting tab).
+- **Tabs:** **Summary, Service History, Posting, Charges, Swift Message, Cashflow, Settlement, Balance, Queue History, Liquidation, External Doc., OS Error.**
+- **Summary:** a card per area (Deal Terms groups, Implied Terms, Security Information, Auxiliary Service) plus Activity (creation, edits with old → new, workflow events) in the Activity side panel.
+- **Service History** rows have ⋮ **View details** and **Reverse Deal** (reverses a liquidation, or deactivates a deal as Reversed).
+- **Cashflow tab:** Charge and Settlement Account above the schedule table (the table is still shown here).
+- **Liquidation tab:** a **Liquidate** button and the liquidation records.
+- Posting, Swift Message, Settlement, Balance and OS Error are mock/empty states for now.
+
+
+### 18C.3 Batch deals
+
+A **batch** = one uploaded file of deals for one **product and sub-type**. A batch goes through the same approval workflow as a deal, and its deals become single deals once it is fully approved.
+
+> **Where batches live now.** Batches are **not rows of the Deals table** and there is no "Batch Deals" menu entry. You *create* a batch from Deals › New Deal › **Batch Deal**; you *follow* it in **Business Process › Workflow History** (Mode **Batch**); an approver reviews it from Home › Workflow › **Deal** (Mode **Batch**).
+
+#### 3.1 Upload page (`/operation/batch-deals/new`)
+
+A page (not a modal), same create-page style as the other forms.
+
+- **Header:** the preview batch reference (e.g. `BTCH8393`; the saved batch's after submitting) and subtitle **"Upload Batch Deal"**; layout icon top right. No queue badge.
+- **Layout:** opens **side by side**: **Basic Info** (Deal type + Deal sub-type) on the left, **Deal File** on the right, no titles in the balanced view; the icon switches to the stacked original.
+- **Fields:** **Deal type*** (the product catalogue) and **Deal sub-type*** (disabled until a type is chosen), plus the **Deal File**.
+- **File:** click or drag-and-drop **.xls, .xlsx, .csv, up to 10 MB**. Wrong type, empty or too big files are refused with a message. A chosen file "uploads" with a progress bar to 100% (about 1 s) and a green tick. Remove with ✕. **Submit is disabled while uploading.**
+- **Reading the file:** a **.csv** is parsed; a **.xls** (the template's HTML table) is read in the browser; both are matched to the template's columns **by header name** (a file with no header row is read in template order). A file that does not match is refused: *"This file doesn't match the deal template. Download the template and try again."* A **.xlsx** cannot be read in the browser, so it is filled with **sample rows** (5–40, from the file size) so the flow can still be shown.
+- **Deals in the File** (appears full width once the file has uploaded and been read, in either layout): the deals **editable in place before submitting**:
+  - a bar: *N deals · Start amount X* and *· n cells to fix*;
+  - table **# · Deal Reference · Counterparty · Product · Currency · Start Amount · Balance Amount · Settlement Date · Trade Date · (remove)** with an input per cell; currency is upper-cased to 3 letters, amounts reformat with thousands separators and two decimals, dates use a date picker;
+  - **Add row**, **Clear and re-upload**, and a remove (trash) button on each row;
+  - cell checks (red border, tooltip): every cell is required; *Use a 3-letter code*; *Enter an amount* (greater than zero); *Enter a date*. Problems in rows read from the file show at once; in added rows after a Submit attempt.
+- **Template:** "Don't have the template?" **Download template** (outlined button with a menu): **Excel (.xls)** or **CSV (.csv)**, named `{Product}-batch-deals-template`. Columns: Deal Reference, Counterparty, Product, Currency, Start Amount, Balance Amount, Settlement Date, Trade Date, plus one sample row.
+- **Submit:** validates (*Choose the deal type / sub-type / the file*, *Add at least one deal*, *Fix the highlighted cells*, *Wait for the file to finish uploading*), saves the batch with status **Submitted** in the **FO Input** queue (the deals are the ones in the editable table). Success pop-up: *"{n} deals in {ref} were submitted for approval. The batch is now in the FO Input queue."* with **View Batch**, **Copy Reference** and **Back to Batched Deals**.
+- Cancel / leaving with unsaved input asks *Discard this batch?*.
+
+#### 3.2 Batches in Workflow History (Mode = Batch)
+
+`/business-process/workflow-history?mode=batch` (also described in the Business Process document). There is **no Batched Deal tab**: batches are rows of the same table, picked out with the **Mode** filter (Single / Batch).
+
+- **A batch row:** Reference (the batch reference, link) · Product · Event ("Batch Deal Approval") · Customer/Item (*{n} deals*) · Originator · Amount (the start amount) · **Where It Is Now** (the queue, or *Activated in Deals*) · Last Activity · Status · ⋮ **View Details**.
+- **Status tabs:** a batch sits under **Waiting** while Submitted or Pending, **Completed** once Activated, **Stopped** when Rejected.
+- **Batch statuses** (shown on the batch's own page): **Submitted, Pending, Rejected, Activated.** Seed data has **18 batches** (a few Submitted/Pending/Rejected so the workflow has items).
+
+#### 3.3 Batch view page (`/business-process/workflow-history/batched/:ref`)
+
+Header **"Batched Deal"**. Left master list of batches, then:
+
+1. An *In the workflow* banner (Submitted / Pending / Rejected only) saying which queue it waits in.
+2. **Hero**: product, sub-type, status, "Submitted <date time>", "N deals".
+3. **Fact cards**: Deals in batch, Start amount, Balance amount.
+4. **Batch Info**: Batch Reference, Product, Sub-Type, Submitted Date & Time, Uploaded By.
+5. **Deals** table (count badge): columns **S/N, Deal Reference, Counterparty, Product, Start Amount, Balance Amount, Settlement Date, Trade Date**. The "+" only **shows/hides** these columns; users cannot add columns. Toolbar uses the same filters as My Deals (Product, Currency, Settlement Date range, search), no export, 10 rows per page (10 / 20 / 50).
+6. **Activity** (Activity side panel): oldest-first timeline of every queue decision (Submitted, Approved, Pended, Rejected, with user, time, reason) ending with a **Current queue** entry for batches still in the workflow.
+7. "Batch not found" if the reference does not exist.
+
+#### 3.4 Approving a batch (`/workflow/batch-deals/:ref`)
+
+Opened from Home › Workflow › **Batch Deal** tab. The deals table is placed right after the header so the approver sees it without scrolling.
+
+- Header: back arrow, batch reference, subtitle `Product › Sub-Type`, **queue badge on the right** (e.g. "BO Authorizer Queue"); no summary cards, no queue history.
+- Order: banner (*status · queue Queue*, with what approving does) → hero → **Deals** table (no count badge) → Batch Info.
+- Sticky bottom bar: the shared **decision bar** — **Cancel** and **Pend** (left), **Reject** and **Approve** (right).
+- **Approve**: prompt only, no note. Moves to the next queue. In the last queue it **Activates** the batch (queue cleared), **adds its deals to Deals as single, Activated deals** (deals already on file are left alone), and lands on Workflow History with Mode = Batch; otherwise back to Home.
+- **Reject** and **Pend**: mandatory **Reason**. Reject is final ("This can't be undone."); Pend keeps the batch Pending in its queue.
+- Queues: **FO Input › BO Authorizer › Internal Control › Management Sign-off**.
+- A batch that is not in the workflow shows *"{ref} isn't in the workflow — It is {status}, so there is nothing to review."*
+
+
+### 18C.4 Workflow (Home) integration
+
+Home › **Workflow** card has tabs **Deal · Settlement · Limit** (no Batch Deal tab). Each tab's toolbar has a **Mode** filter (**Single / Batch**) beside Status: uploaded batches show under **Deal** with Mode **Batch**. The Deal tab reads the live stores; Settlement and Limit show placeholder mock tasks.
+
+- Columns show **Product** (not type), the previous → current **Queue**, **Originating User**, submitted time, status.
+- Row click or **View details** opens `/workflow/deals/:ref` or `/workflow/batch-deals/:ref`.
+- Only items in the workflow (Submitted, Pending, Rejected) appear; activated items leave the card.
+- Search, a Status filter and CSV export are on the card; paging is 8 / 16 / 32.
+- The **New Deal ▾** menu and the My Deals card on Home behave exactly as on the Deals page.
+
+
+### 18C.5 Shared behaviour
+
+#### 5.1 Data table style (all lists)
+
+Applied from `TABLE_STYLE.md`: white 14px-radius card, no border or shadow; 34px-tall toolbar controls (12px 16px padding, 6px gap) with a 34×34 export button; header band `#f3f2f6` with 12px bold near-black text, 1px top and 2px bottom line, 45%-opacity sort arrows; 48px rows with `--line-2` dividers and violet hover; first and ⋮ columns pinned with a 1px hairline; values on one line (wrapping columns truncate with "…" at 420px); status pills and pagination as specified. Tokens: `--surface`, `--surface-2`, `--surface-3`, `--line-2`. The compact sizes are preserved. A dark theme now also exists (account menu › Dark theme).
+
+#### 5.2 Create-page layout toggle
+
+`useWideLayout(initial, { showInV2 })` in `components/LayoutToggle.jsx`. Most create pages start stacked; **Deals and the batch upload start side by side**, and show the icon in every app version.
+
+#### 5.3 Approval dialogs (shared `WorkflowDecision` bar)
+
+Approve = confirmation prompt only. **Reject and Pend require a Reason.** This applies to both deals and batches, from one shared component. Destructive confirmations end "This can't be undone."
+
+#### 5.4 Activity
+
+A deal's, a batch's and every approval-store record's activity is shown in the **Activity side panel** (header activity icon), not as an inline card.
+
+#### 5.5 Entry-mode tab
+
+No Manual Entry | Prefilled Fields tab (removed on request). Tab-key quick fill fills a create form.
+
+#### 5.6 Other
+
+- Counterparty lookup rules (2.5), Treasury Bill sub-product (2.2), Dealer rule (2.8).
+- Permissions: `CAN_MANAGE_DEALS` and `CAN_MANAGE_BATCHES` are always true in the prototype; their messages read *"You need the "Manage Deals" permission"*.
+
+
+### 18C.6 Mocked data and open points
+
+Mocked / in memory: all stores (deals, batches), uploads (a .csv and the template's .xls are read in the browser; **.xlsx is not parsed**; nothing is stored), permissions, FX rate (dashboard 1,627.50), account and counterparty lists, document uploads, Swift / Posting / Settlement / Balance / OS Error tabs.
+
+Open points / decisions to confirm:
+
+- All 27 products share the Treasury Bill form until their own forms are supplied.
+- The legacy screens marked some fields mandatory that are optional here (Common Reference; Face Value is mandatory here but not in the legacy image). Only Trading Book and Deal Notes were changed to mandatory on request.
+- The legacy image heading says "Ancillary Service"; the app tab and details page still say "Auxiliary Service".
+- The deal view page's Cashflow tab still shows the cashflow schedule table.
+- Currency Reporting uses the dashboard rate (1,455.00 appears in the legacy image).
+- Funds & Fees and Equity products use the default four queues (no list of their own).
+- The batch-approval success path lands on Workflow History (the constant is still named for the old Deals list); the batch view page's *Batch Info* panel subtitle reads "List of uploaded documents on this batch".
+- The deal view page's classic (Version 1.1 / 2) variant and its Edit/Delete row actions are kept in the code but are not reachable: the app uses one design.
+- No credit or market-risk limit (Configuration › Limits) is checked when a deal is captured or approved.
+
+
+### 18C.7 File map
+
+| Area | Files |
+|---|---|
+| Product catalogue (27), Treasury Bill form, sub-products, counterparty rule, Cashflow accounts, documents | `src/config/dealProducts.js` |
+| Implied Terms, Security, Auxiliary, Currency Reporting fields | `src/config/dealAreas.js` |
+| Deals store, rules, calculations, validation, workflow, `addFromBatch` | `src/data/deals.js` |
+| Deal create / edit / review page | `src/pages/DealFormPage.jsx` |
+| Deal review page (before submit) | `src/components/DealReview.jsx`, `DealReview.css` |
+| Deal view page | `src/pages/DealDetailsPage.jsx` |
+| Deals list and Home card | `src/pages/DealsListPage.jsx`, `src/components/MyDealsTable.jsx`, `src/hooks/useDealActions.jsx` |
+| New Deal menu and product picker | `src/components/NewDealMenu.jsx`, `NewDealDialog.jsx` |
+| Deal sections (documents, charges, cashflow, liquidation) | `src/components/DealSections.jsx` |
+| Shared approver bar (Approve / Reject / Pend) | `src/components/WorkflowDecision.jsx` |
+| Batch store and workflow, seed batches | `src/data/batchDeals.js` |
+| Batch pages | `src/pages/BatchDealFormPage.jsx`, `BatchDealDetailsPage.jsx`, `BatchDealPages.css` |
+| Editable deals table, file reading | `src/components/BatchDealsEditor.jsx`, `src/utils/batchFile.js` |
+| Batch activity timeline | `src/components/BatchAuditTrail.jsx` |
+| Workflow History (batches: Mode = Batch) | `src/pages/BpRunPages.jsx` |
+| Layout toggle, form layout, entry tab | `src/components/LayoutToggle.jsx`, `FormLayout.jsx`, `FormSection.jsx` |
+| Table style | `DataTable.css`, `TableToolbar.css`, `Pagination.css`, `FilterSelect.css`, `Panel.css`, `src/styles/global.css` |
+| Routes, breadcrumbs, menu, Home workflow | `src/App.jsx`, `src/hooks/useBreadcrumbs.js`, `src/config/navigation.js`, `src/pages/HomePage.jsx` |
+
+
+### 18C.8 What changed since the previous version
+
+For readers of the earlier "My Deals and Batch Deals" document:
+
+| Area | Before | Now |
+|---|---|---|
+| Menu | Operation › My Deals, Batch Deals, Market Risks, Auxiliary Services, Utilities | Operation › **Deals**, **Processing Cycle** (Market Risk is its own module) |
+| Page name | "My Deals" | **"Deals"** (the Home card keeps "My Deals") |
+| New Deal | One button into the product picker | **New Deal ▾** menu: *Single Deal* / *Batch Deal* |
+| Product picker | Category → product → sub-product | The same, as a **three-column modal**; 27 products |
+| Row menu | View Details, Edit Deal, Duplicate, Deactivate, Delete | **View Details, Duplicate Deal, Deactivate**; amend/cancel from the deal page's **Manage service ▾** |
+| Columns | Included a column picker "+" | No column picker; 8 rows per page |
+| Review before submit | A pop-up | A **page** with a sticky Back to editing / Submit bar |
+| Batch list | A Batch Deals list (then rows in Deals) | **Workflow History**, Mode = Batch |
+| Batch upload | File only; deals worked out from the file size | File is **read** (.csv / .xls) and its deals are **editable in place** before submitting |
+| Batch view address | `/operation/batch-deals/:ref` | `/business-process/workflow-history/batched/:ref` (old address redirects) |
+| Batch approval | Last queue activates the batch | Also **adds its deals to Deals** as single, Activated deals |
+| Approval dialogs | Built separately for deals and batches | One shared `WorkflowDecision` bar |
+| Activity | Inline card | **Activity side panel** |
+
+
+## 18E. Operation → Processing Cycle
+
+`/operation/eod-operations` — the control room for tonight's end-of-day run (unchanged in this revision). Data `data/eodOps.js`; page `EodOperationsPage` (`EodOperationsPages.css`). `PageHeader` "Processing Cycle", a demo bar (**Scenario** Normal / Warning / Blocker / Old checks, **Rerun needs approval** switch, **Reset run**), then `Tabs`: **Live Operation** (`Activity`, "Live" while running), **Exception & Recovery** (`AlertOctagon`, open count, red when > 0), **Period Close** (`CalendarCheck2`, "EOM / EOY"), **History & Audit** (`History`, "Audit log"), **System Diagnostics** (`MonitorCog`, "IT & Support"; IT users only).
+* **Live Operation** (`EodOpsLive`) — four cards (**Schedule** start → deadline, business date, previous day; **Forecast** finish and headroom or "SLA at risk"; **Progress** stages done/running/waiting/attention; **Deal scope** deals, books, exceptions), **Run checks now** (the pre-run checklist turns green / amber / red), **Start EOD run** (warnings need a **Reason**, logged as an override), a per-stage timeline with the deadline and "Now" lines, stage details (impact, metrics, dependencies, logs), the scripted incident (stage 03 finds 5 FX deals in Book X failing on a missing EUR/USD fixing; stages 04–09 wait), and the **Completion Report** (1,000 eligible, 995 straight-through, 0 variance, completeness certificate export).
+* **Exception & Recovery** (`EodOpsExceptions`) — the failed-deal queue (Exception ID, age, "Blocking EOD", stage / processor, scope, issue, severity, status, owner): **Investigate** → **Investigation notes\*** → **Record correction** → Ready for Rerun → **Rerun N deals** (shows exactly what reruns and what is untouched; **What’s been done\*** required). Logs with an "Explain these logs" helper ("AI-generated · check before acting"), affected deals, lineage. A requester can't approve their own rerun.
+* **Period Close** (`EodOpsPeriodClose`) — EOM / EOY: EOD completion → prerequisites grid (30 business days or 12 months) → adjustments → GL posting → reconciliation (variance 0) → sign-off (locks the books). Open exceptions can be resolved, viewed, or waived (**Waiver Reason\***).
+* **History & Audit** (`EodOpsHistory`) — execution history (replayable) and a write-once audit history.
+* **System Diagnostics** (`EodOpsDiagnostics`) — workers, latency, backlog, gateways, jobs, logs, the last 30 runs per stage.
+
+---
+
+## 18G. Business Process
+
+> **As built in this project (12 Nov 2026).** Library forms use **Cancel · Save as draft · Submit for approval** (house rule); the designer keeps *Save draft / Publish*; New workflow has Cancel · **Create workflow** only (creating it makes the draft). A live item with a change waiting stays *Active* with a small "Change pending" tag. Seeded changes from other users (ICQ04 edit, API-004 new, EVT-003 deactivation, TR-003 rejected, SKL-003 / DR-003 drafts) give the demo something to approve. Workflow ids are the product–action pair (e.g. `spot-create`); the workflow products use the spec's eight names. "Add a step" opens an inline palette of the eleven step types. Approval-level decisions in the demo split at NGN 100m / 1bn (Standard / Senior / Executive); Yes/No rules at NGN 500m. Files: `config/businessProcess.js`, `data/bpLibrary.js`, `bpLibrarySeeds.js`, `bpLibraryData.jsx`, `bpWorkflows.js`, `bpBlocks.js`, `bpRuns.js`, `components/BpDesigner.jsx`, `BpViewers.jsx`, `BpEditors.jsx`, `BpRows.jsx`, `BpApprovalBanner.jsx`, `pages/BusinessProcessRoutes.jsx`, `BpLibraryPages.jsx`, `BpWorkflowPages.jsx`, `BpRunPages.jsx`, `BpLibrary.css`, `BpFlowSteps.css`, `hooks/useBpCrumbs.js`. The older Home *My Work* card is untouched.
+
+### 18G.1 Purpose and menu
+
+Business Process is where operations and IT teams decide **how work moves through Egora, without code**: which steps a deal goes through, who does each one, what rules decide the path, which outside systems are called, and what happened to every transaction afterwards.
+
+It is **its own sidebar entry**, placed between Configuration and Operation, independent of Administration, Static Data and Deals. It uses Egora's own tables, forms, view pages and Activity side panel. Nothing of the source specification's look (the "Kachasi" design) is copied.
+
+#### Sidebar → Business Process
+
+| Order | Menu label | Page | What it holds |
+|---|---|---|---|
+| 1 | **Workflows** | `/business-process/workflows` | One workflow per product and action, plus "Setup changes" for non-deal records |
+| 2 | **Queues** | `/business-process/queues` | Where tasks for people wait, who works them, how long each may take |
+| 3 | **Decision Rules** | `/business-process/decision-rules` | Decision tables that answer a question ("which approval level?") |
+| 4 | **Transformation Rules** | `/business-process/transformation-rules` | Field mappings that reshape deal data (e.g. into a SWIFT message) |
+| 5 | **Integrations** | `/business-process/integrations` | Three tabs: APIs · Events · Connections |
+| 6 | **Checklist Items** | `/business-process/checklist-items` | Checks a person, a rule or an API must pass at a step |
+| 7 | **AI Skills** | `/business-process/ai-skills` | Two tabs: AI skills · AI agents |
+| 8 | **Templates** | `/business-process/templates` | Two tabs: Starting points · Reusable steps |
+| 9 | **Workflow History** | `/business-process/workflow-history` | Every run and every batch (Mode filter: Single / Batch) |
+
+Visiting `/business-process` redirects to Workflows. Breadcrumbs follow the menu (`Home › Business Process › Queues › Treasury input queue`).
+
+The pages are added to the **Authorities** list automatically (`sidebar.<page>` codes), so a system role can be given access to them (see the Administration document).
+
+
+### 18G.2 Routes
+
+| Route | Screen |
+|---|---|
+| `/business-process/workflows` | Workflows list (`?tab=setup` for Setup changes) |
+| `/business-process/workflows/new` | New workflow form (`?kind=setup`, `?product=…&action=…`, `?record=…` prefill it) |
+| `/business-process/workflows/:id` | Workflow view page |
+| `/business-process/workflows/:id/design` | Workflow designer |
+| `/business-process/queues` · `/new` · `/:id` | Queues list · create · view |
+| `/business-process/decision-rules` · `/new` · `/:id` | Decision rules |
+| `/business-process/transformation-rules` · `/new` · `/:id` | Transformation rules |
+| `/business-process/checklist-items` · `/new` · `/:id` | Checklist items |
+| `/business-process/integrations` | Integrations (`?tab=apis`, `events`, `connections`) |
+| `/business-process/integrations/apis/new` · `/:id` | API create · view |
+| `/business-process/integrations/events/new` · `/:id` | Event create · view |
+| `/business-process/integrations/connections/new` · `/:id` | Connection create · view |
+| `/business-process/ai-skills` | AI Skills (`?tab=skills` or `agents`) |
+| `/business-process/ai-skills/skills/new` · `/:id` | AI skill create · view |
+| `/business-process/ai-skills/agents/:id` | AI agent view (read only) |
+| `/business-process/templates` | Templates (`?tab=starting` or `reusable`) |
+| `/business-process/templates/items/new` · `/:id` | Template create · view |
+| `/business-process/workflow-history` | Workflow History (`?mode=batch` opens it with Mode = Batch; the old `?tab=batch` does the same) |
+| `/business-process/workflow-history/:id` | Workflow run page |
+| `/business-process/workflow-history/batched/:ref` | A batch's view page (see the Deals document) |
+
+`…/:id/edit` on any library item redirects to the item's own page already in edit mode (editing happens in place).
+
+
+### 18G.3 Rules shared by every library item
+
+Queues, decision rules, transformation rules, APIs, events, connections, checklist items, AI skills and templates all follow **one set of rules**, implemented once (`data/bpLibrary.js`).
+
+#### 3.1 Status life cycle
+
+```
+Draft ──Submit──► Pending approval ──Approve──► Active ──Deactivate (approved)──► Deactivated
+   ▲                    │                          │                                  │
+   └────── Reject ──────┘                          └──── Reactivate (approved) ◄──────┘
+```
+
+| Status | Meaning |
+|---|---|
+| **Draft** | Being written. Not usable anywhere. |
+| **Pending approval** | Waiting for a second person. |
+| **Active** | In use. |
+| **Deactivated** | Switched off, kept for history. |
+
+#### 3.2 Maker–checker
+
+- Nothing changes live without a **second person**. The person who submitted a change **cannot approve it** ("You can't approve your own change").
+- **Reject needs a reason.** A rejected new item returns to Draft; a rejected change keeps its text as a draft of the next version. The page shows a red *Rejected* banner with the reason and **Edit and resubmit**.
+- **Deactivating** or **reactivating** an item also goes to a second person.
+
+#### 3.3 Versions, never overwrites
+
+- Editing an **Active** item makes a **draft of the next version**. The active version keeps running (status stays *Active*, with a pending change) until the change is approved.
+- **Save draft** keeps the text without sending it for approval. **Submit for approval** sends it. A saved draft shows a blue banner (*A draft of version N is saved* — **Discard draft** / **Continue editing**).
+- On approval the version number goes up (v1 → v2); the **previous version is kept** so a change can be compared with it (Transformation rules show the comparison).
+
+#### 3.4 Go-live date
+
+When the approver approves a **change to an existing item**, the approval dialog offers *As soon as it is approved* or *On a date*, plus an optional comment. If a future date is chosen the item shows "approved, waiting for its date" and the **previous version keeps running until that date**.
+
+#### 3.5 History and the Activity panel
+
+Every item keeps a history of `{ version, changed at, changed by, action, summary }` (created draft, saved draft, submitted, approved, new version, rejected, deactivated, tested). It is shown **only in Egora's Activity side panel** (the page header's activity icon). There is no inline Activity card and no Version history table on view pages.
+
+#### 3.6 "Used in" is always visible
+
+Each view page lists where the item is used (workflows and other items), so people know what a change affects.
+
+- An item **in use cannot be deleted** ("… is in use (N places) and can't be deleted").
+- An item used by a **published** workflow cannot be **deactivated**.
+- A draft cannot be deactivated (delete it instead). An item with a change awaiting approval cannot be edited, deactivated or deleted.
+
+#### 3.7 Approval banner (`BpApprovalBanner`)
+
+| Banner | Shown when | Actions |
+|---|---|---|
+| **Pending approval** (amber) — title says *New {thing}*, *New version of the {thing}*, *Deactivation* or *Reactivation* | A change is waiting | **Approve** (edits open the go-live dialog) · **Reject** (reason required). The maker sees "You can't approve your own change". Lists each changed field *old → new*. |
+| **Rejected** (red) | A change was turned down | **Edit and resubmit** |
+| **Approved and waiting for its date** (blue) | A future go-live date was set | — |
+| **A draft of version N is saved** (blue) | A draft exists | **Discard draft** · **Continue editing** |
+
+#### 3.8 Audit
+
+An approved change is also written to **Administration › Audits** (objects such as *Business Process Queue*), one row per changed field.
+
+#### 3.9 Status pills
+
+Draft · Pending approval · Active · Deactivated, and for workflows: Published · Unpublished changes · Not set up · Not used (see §4.2).
+
+
+### 18G.4 Workflows
+
+A **workflow** is the ordered set of steps a transaction goes through for **one product and one action**. Workflows are built in the designer (§5) and published with a reason.
+
+#### 4.1 Products, actions and record types
+
+- **Product workflows** are for deals. The eight products that carry workflows (from the Deals catalogue): **Spot, Outright Forwards, Bonds, Zero Coupon Bonds, Deposit / Placement / Taking, Repurchasing Agreement, Interest Rate Swap, Forward Rate Agreement**.
+- **Actions** (eight, for every product): **Create · Amend · Authorise · Cancel · Inquiry · Manual posting · Settle · Close**.
+- **Setup changes** use the same engine for records that are not deals. Four **record types** register what starts a workflow:
+
+| Record type | Area | Actions that start a workflow |
+|---|---|---|
+| EOD processor | End of day | Upload new version · Retire version · Change settings |
+| Decision rule | Business Process | Change a live rule |
+| Queue | Business Process | Change a queue |
+| User role | Administration | Change a role · Create a role |
+
+  The *Setup changes* tab also lists each record type's actions, what describes a record on tasks and in history, its system steps (e.g. *Activate EOD processor version*, *Apply role change*) and its events.
+
+#### 4.2 Workflow statuses
+
+| Status | Meaning |
+|---|---|
+| **Not set up** | The product/action pair has no workflow yet. |
+| **Draft** | Built, never published. Cannot be used. |
+| **Published** | Live; new runs use it. |
+| **Unpublished changes** | Live, and a saved draft of changes has not been published. The published version keeps running. |
+| **Not used** | The bank does not use this action; hidden from users. |
+
+#### 4.3 Workflows list (`/business-process/workflows`)
+
+- **Header:** "Workflows" — *One workflow per product and action, built in the designer. Setup changes use the same engine for anything that isn't a deal.* **Button:** *New workflow*.
+- **Tabs:** *Product workflows* · *Setup changes* (each with a count of set-up workflows).
+- **Toolbar:** search (product, action, code, id) · filters **Product** (or Record type), **Action**, **Status** · CSV export.
+- **Columns:** Product (or Record Type; link) · Action · Code · Starts When · Steps · Version · Last Published (or "Live dd/mm/yyyy" while waiting for a go-live date) · Status · ⋮ Actions.
+- **Row actions:** View · Create workflow *(when not set up)* / Design · Mark as used *(when not used)* · Edit code · Start a run *(published only)* · Copy steps from another product · Save as template · Mark as not used · Discard changes *(when a draft exists)*.
+
+#### 4.4 New workflow (`/business-process/workflows/new`)
+
+A create page in the Egora pattern (layout toggle in the header, Cancel left, **Create workflow** right). It creates a **draft** and opens the designer; **nothing is live until published.**
+
+| Section | Fields |
+|---|---|
+| **Workflow** | Type* (*Product workflow (a deal)* / *Setup change (any other record)*) · Code (optional, up to 8 characters, upper-cased) · Product* or Record type* · Action* |
+| **How it starts** | Start trigger — *Someone starts it* / *A message arrives* / *A change is submitted* (deal workflows get the first two; set-up workflows get the last) · if a message: **Messages that start it*** (MT300, MT320, MT103, MT202, pacs.008, pacs.009, FIX trade capture) · **Workflow-wide event** toggle with Event name and *Then the run goes to* |
+| **Starting point** | *Blank* (one Input step, you add the rest) · *Copy an existing workflow of this product* · *A template* (a Starting point template) |
+
+Validation: product/record type, action, messages (if message-started), event name/target (if on) and the copy/template source are required. If the product + action already has a workflow, the Action field says so and points to the existing one.
+
+#### 4.5 Workflow view page (`/business-process/workflows/:id`)
+
+Master/detail: a searchable list of workflows on the left (name and "code · status"), the workflow on the right. Header: **Design** and a ⋮ menu with the row actions.
+
+**Banners (when relevant):** *This action has no workflow yet* (with Create workflow) · *The bank doesn't use this action* (Mark as used) · *You have unpublished changes* / *This workflow is a draft* (Continue designing · Publish) · *Published, waiting for its go-live date*.
+
+**Body, in order:**
+
+1. **Hero** — workflow icon, code tag, "Product › Action", status; highlights: version, start trigger, workflow-wide event.
+2. **Fact cards** — Version · Steps · Starts when · Last published.
+3. **Workflow information** — Product/Record type · Action · Code · Workflow · Kind · Status · Published version · Last published by.
+4. **Steps** — the flow, read only. When both a published version and a draft exist, a switch **Published vN | Draft** chooses which to view.
+5. **Start and events** — how it starts; the workflow-wide event.
+6. **Library items it uses (N)** — Kind · Name (link) · Used by step.
+7. **Publish history (N)** — Version · Date · Published By · Reason · Changes · Summary ("n → m steps"); a row opens a dialog showing the steps before and after.
+8. **Recent runs (N)** — Reference (link to the run) · Customer · Ran On (version) · Status · Last Activity.
+9. Activity panel (publish history entries).
+
+#### 4.6 Drafts, publishing and go-live
+
+- **Save draft** keeps the changes; the published version keeps running ("Draft saved. The published version keeps running").
+- **Publish** needs: no designer issues (see §5.3) and a **reason**. The dialog asks *When it goes live*: **As soon as it is published** or **On a date** (the previous version runs until then).
+- Every publish adds a history entry: version, date, who, reason, number of changes, a summary and the steps before and after.
+- **Runs already started finish on the version they started on** (each run keeps its own copy of the steps).
+- Marking an action **Not used** hides it; marking it **used** restores it.
+
+#### 4.7 Start a run (demo)
+
+Row action **Start a run** (published workflows only) opens *Start {Product › Action}*: Deal reference (generated if empty), Counterparty (default "Dangote Industries"), Amount (default 45,000,000), Currency (NGN/USD/EUR/GBP). For workflows with an API or system step a checkbox **Make the first API or system step fail, to see how a failure is handled**. Set-up workflows ask only for the item. Starting opens the new run in Workflow History.
+
+
+### 18G.5 The workflow designer and its eleven step types
+
+`/business-process/workflows/:id/design`. Header: back arrow, **Design {Product › Action}**, subtitle (*Version N is live. Your changes are saved as a draft until you publish.* or *This workflow is a draft…*), buttons **Cancel · Save draft · Publish**.
+
+- **Tabs:** *Steps* (with a count; a red mark when there are issues) · *Start and events*.
+- **Steps tab:** an ordered **flow** with **Add a step** at the end of the flow and inside each path. Selecting a step opens its **settings panel** beside the flow. Each step has **Move up · Move down · Remove**.
+- **Start and events tab:** the start trigger (and the messages that start it) and the **workflow-wide event** ("if a named event happens at any point, the run goes to: Stop and exit / Exceptions queue / Cancel deal workflow").
+- Leaving with unsaved changes asks **Save draft / Discard**.
+- The same designer is read-only on the view page and is also used inside the **Template** form.
+
+#### 5.1 The eleven step types
+
+| Type | Purpose | Main settings |
+|---|---|---|
+| **Participant** | A task for a person, created in a **queue** | Queue · Task kind (**Input** captures · **Review** checks and passes on · **Authorise** approves) · Roles · Approvals needed (1 or 2) and Order (any order / one after another) · Outcomes (approve, reject, return to maker, request info) and custom outcomes · "A reason is required to reject or return" · Checklist items · SLA value and unit · Escalate to · Notify (in-app, email) · **Who can see or edit which fields** (default for the form: editable / read-only, plus per-field overrides) |
+| **System step** | Something the system does (post entries, update a position) | Action* · Wait for the response · On failure (*Exceptions queue* / *a queue* / *flag for resend and carry on*) · Retry automatically + Retries · Notify roles |
+| **Call an API** | Calls an integration from the library | API · Inputs/outputs · Reply (*Now* / *Later — wait for an event*, with Event, Time limit and Unit) · Request and Response transformation · Retries · Failures that count (4XX, 5XX, Timeout) · On failure |
+| **Transform data** | Runs a transformation rule on the deal data | Transformation rule · Save the result as · From · To |
+| **Decision** | Chooses a path | Decide using (*A decision rule* / *Simple conditions*) · Rule (shows the answers it gives) or conditions · **If nothing matches, go to** (a path) · **Paths** (named; each holds further steps) |
+| **Parallel** | Runs several paths at once | Continue when (*All paths finish* / *Any one path finishes*) · Paths |
+| **Wait** | Pauses the run | Wait for *An event* (Event*, Time limit*, Unit, *If nothing comes, go to* Exceptions queue / Carry on / Stop the run) · *A date* (date field on the deal, days after/before) · *A length of time* |
+| **Repeat for each** | Runs the inner steps once per item | List* · Run (one after another / all at once) · Continue when (all finish / a set number finish) |
+| **Reusable step** | Runs a reusable step from Templates, like a sub-workflow | Reusable step* · Version (*Linked: follows new approved versions* / *Fixed to one version*) · Inputs/outputs |
+| **Send message** | Sends a message or raises an event | Send (*A message* / *Raise an event*) · Message template* · Channels (Email, In-app) · To · Cc (deal parties, staff or teams only — outside addresses cannot be typed) · or Event name and Payload fields |
+| **AI agent** | A provided AI agent does part of the work | Agent* · Autonomy (**Advise**: findings only · **Suggest**: fills in or drafts, a person confirms · **Autonomous**: within what the agent may do) · Instructions in plain words · AI skills to use · Reads from · Checks against · Gives back |
+
+Every step also has: **Step name*** and an optional **Label on the flow**, and three optional rule groups:
+
+- **If it's late** — send a reminder · escalate to another queue.
+- **If it fails** — go to the Exceptions queue or a named queue.
+- **If an event happens meanwhile** — react to a named event while the step waits, then *Stop the run / Go to a named step / Go to a queue*.
+
+#### 5.2 Fields a rule or condition can read from the deal
+
+Deal amount · Currency · Trade date · Value date · Maturity date · Counterparty · Product · Rate or price · Trading book · Confirmed · Deal reference. Field types: Number, Amount, Currency, Date, List, Customer, String, Boolean (each with its own list of operators — *is, is not, is one of, is above, is at least, is below, is between, is after, is before*).
+
+#### 5.3 Checks before publishing
+
+Publishing is blocked until every issue is fixed; the issues are listed in an amber banner, and clicking one selects the step.
+
+| Step | Issue |
+|---|---|
+| Any | Missing step name |
+| Participant | Missing queue · No role assigned |
+| Call an API | No API chosen |
+| System step | Missing action |
+| Parallel | No paths |
+| Repeat | No list chosen |
+| Wait (for an event) | Missing event · No time limit |
+| Reusable step | No reusable step chosen |
+| AI agent | Missing agent |
+| Send message (message mode) | Missing message template |
+
+#### 5.4 Seeded workflows
+
+For demonstration the app seeds published workflows — e.g. **Spot › Create** (v3, code SPTC): *Capture deal → Review deal → Counterparty limit check (reusable) → Approval level (decision: Standard / Senior / Executive) → Post to core banking (API) → Send confirmation → Update trading position*. Others include Spot Amend / Authorise / Cancel / Settle, Outright Forwards Create (with an AI agent and a SWIFT MT300 transform), Bonds Create (message-started), Deposit, Repo, IRS, FRA, and the *EOD processor › Upload new version* and *Decision rule › Change a live rule* set-up workflows. Some are seeded as drafts or "Not used" so every status can be seen.
+
+
+### 18G.6 Queues
+
+**Queues** are where tasks for people wait. Header: "Queues" — *Where tasks for people wait, who works them, and how long each may take.* **Button:** *New queue*.
+
+- **Table columns:** Code · Queue Name · Type · Roles · Hand-out · Default SLA · **Waiting now** · **Late** (live counts from the run engine; late shown in red) · Status · ⋮ Actions.
+- **Filters:** Type (Input, Review, Authorise) · Hand-out · Status. Search by name, code, ID or role.
+- **Row actions:** View · Edit · Deactivate/Reactivate · Delete (see §3.6).
+
+#### 6.1 Queue form (five sections)
+
+| Section | Fields |
+|---|---|
+| **Queue** | Queue name* (≤80, unique) · Code (≤8, optional, unique, upper-case) · Queue type* (Input / Review / Authorise) · Purpose (≤255) |
+| **Who works it** | Roles* (multi) · Branches (All branches, Head Office, Lagos Island, Abuja, Port Harcourt) · How work is handed out* (**Pick up**: people claim · **In turn**: round robin · **Least busy**: fewest open tasks) · Limit tasks per person (toggle) and Tasks per person |
+| **Time** | Default SLA* and unit (hours / business days) · Working hours · Holiday calendar (Nigeria public holidays, UK bank holidays, US federal holidays, No calendar) · Remind after (hours) · Escalate to (another queue) · Supervisors (roles that see and reassign everything) |
+| **Which deals** | Currencies (All / Only / All except) and Currency list · Amount in USD equivalent (Any / Up to / Above) and Amount limit |
+| **Claim policy** | Who sees a claimed task (Everyone / Claimer and supervisors) · Who can take it over (Supervisors / Same role / Supervisors, then the same role after N hours) · Auto-release (Never / After N hours) |
+
+#### 6.2 View page
+
+Hero, fact cards (**Type · Waiting now · Late · Default SLA**), details in titled cards, *Used in*, *Record information*.
+
+#### 6.3 Seeded queues
+
+Treasury input (TIQ01) · Back office review (BOR02) · Back office authorise (BOA03) · Internal control (ICQ04, with a pending change) · Management sign-off (MSQ05) · Settlements (STQ06) · **Exceptions queue (EXC07)** (where failed runs go) · Risk review (RSK08) · Setup approvals (SUP09) · Treasury sales review (draft) · Legacy trade input (deactivated).
+
+
+### 18G.7 Decision Rules
+
+Decision tables that answer a question, e.g. *"Which approval level does this deal need?"*. Used by Decision steps and by Rule-type checklist items.
+
+- **Columns:** Rule ID · Rule Name · Applies to · Service · Answer ("name (n answers)" or "Yes / no") · Rows · Version · Status.
+- **Filters:** Service · Answer · Status.
+- **Form sections:** *What it decides* — Name*, Service* (Any service or one of the actions), What it decides*, Applies to* (products), Answer kind* (**Yes / no** or **Several named answers**), Match policy* (**First match**, **Only one match** — more than one matching row is an error, **All matches**) · *Decision table* — an editor: the inputs the rule reads (deal fields), the rows and the answer of each row, and an optional default row.
+- **Validation:** add at least one input; name the answer; at least one row; every row needs an answer; only one default row.
+- **Starting a change workflow:** a *Decision rule › Change a live rule* set-up workflow exists (§4.1).
+
+
+### 18G.8 Transformation Rules
+
+Field mappings that turn deal data into another shape (a SWIFT message, an API request).
+
+- **Columns:** Rule ID · Rule Name · From · To · Mode · Mappings · Version · Status. **Filters:** Mode · Target · Status.
+- **Form:** *From and to* — Name*, Mode* (**Visual mapping** / **FreeMarker template**), Description, From* (*Workflow data* / *Sample JSON*) and Source*, To* (*API request* / *Message* / *Sample JSON*) and Target* · *Mappings* — one mapping per target field (fill type: Source field, Whole object, List, Fixed value, Lookup, Condition, Join fields; field transforms: None, Upper case, Date format, Number format, Default value, Join fields), or the template text in FreeMarker mode.
+- **Validation:** Visual mapping needs at least one mapping and every mapping needs a target field; template mode needs the template text.
+- The **previous version is kept** so a change can be compared with it.
+
+
+### 18G.9 Integrations (APIs, Events, Connections)
+
+One page, three tabs (`?tab=apis | events | connections`), each with its own count, list, create form and view page. Header: "Integrations" — *The APIs a workflow calls, the events it can wait for, and the saved connections they use.*
+
+#### 9.1 APIs
+
+- **Columns:** API ID · API Name · Method and Path · Connection · Owner team · Reply · **Last test** (Passed / Failed / Not tested) · Status.
+- **Form:** *API* — Name*, Owner team*, Description, Connection* (active connections only), Route (Direct / Via the integration layer), Method* (GET, POST, PUT, DELETE), Endpoint path* (must start with `/`) · *Inputs and outputs* — editors · *Reply and failure* — Reply (**Immediately** / **Later**: the workflow waits for an event, with Event to wait for*, Time limit*, unit), Failures that count (4XX, 5XX, Timeout), Timeout (seconds), Retries.
+- **View page:** *Inputs (n)* table (Name · Type · Required · What it comes from), *Outputs (n)* table (Response field · Where it is saved) and a **Test** card with a **Run test** button (disabled while a change awaits approval).
+- **Test:** **Run test** runs a **simulated** call. It fails when the connection is not active (and, for the demo, the rate service `API-003` is "down"). The result (Passed/Failed, HTTP code, milliseconds, response) is shown on the card, written to the item's history, and appears in the list's *Last test* column.
+
+#### 9.2 Events
+
+Things a workflow can wait for or react to. **Columns:** Event ID · Event Name · Comes from (Kafka, HTTP, SWIFT gateway, Customer portal, Core banking webhook) · Matched by · Fields · Status. **Form:** Name*, Comes from*, Matched by* (how an event is tied to the right run, e.g. deal reference or UETR), Description, Fields (name and type; every field needs a name).
+
+#### 9.3 Connections
+
+Saved connections many APIs reuse. **Columns:** Connection ID · Name · Base URL · Authentication · APIs (how many use it) · Status. **Form:** Name*, Authentication* (None, API key, OAuth 2.0, Basic, Mutual TLS), Base URL* (must start with `http://` or `https://`), Description.
+
+
+### 18G.10 Checklist Items
+
+Checks a person, a rule or an API must pass at a step. A Participant step lists the checklist items it uses.
+
+- **Columns:** Item ID · Item Text · How It's Checked · Applies to · If It Fails · Version · Status. **Filters:** How checked · If it fails · Status.
+- **Form (one section):** Item text* (≤160, unique) · How it's checked* — **Person** (ticks it; optional "can attach evidence"), **Rule** (a decision rule must give a pass value: Decision rule* + *Passes when the answer is**), **API** (a call must meet a pass condition: API* + *Passes when**) · Applies to* (products) · If it fails* — **Block** (the task cannot go on) or **Override** (named roles may continue with a reason; Roles who may override*).
+- At run time a failing **blocking** item stops the task; an **override** needs a reason and one of the named roles (§13.4).
+
+
+### 18G.11 AI Skills and AI agents
+
+Page: "AI Skills" — *The bank's briefing notes for the trained AI agents. The agents are provided; the skills are yours.* Two tabs.
+
+#### 11.1 AI agents (provided, read only)
+
+Three agents ship with the product. Each has a read-only page (record switcher, *AI agent information*, *What it can and can't do*, *What it reads and gives back*, and the skills that brief it).
+
+| Agent | What it does | Cannot |
+|---|---|---|
+| **Document checker** (AGT-001) | Reads the documents attached to a deal and checks them against the bank's rules; gives back *Findings* | Decide or approve, send messages, post entries, change deal data |
+| **Data reader** (AGT-002) | Reads a document/message and fills matching fields for a person to confirm; says how sure it is per field; gives back *Filled fields* | Decide or approve, send messages, post entries, overwrite a field a person already confirmed |
+| **Drafting assistant** (AGT-003) | Drafts wording (a counterparty message, a note to the approver) from the deal and the bank's notes; gives back *A draft* | Decide or approve, send the message, post entries, change deal data |
+
+#### 11.2 AI skills (the bank's own)
+
+- **Columns:** Skill ID · Skill Name · Agent · Owner · Applies to · Agreement Rate · Version · Status. **Button:** *New AI skill* (on the skills tab only).
+- **Form:** Name*, Agent* (which agent it briefs), Owner*, Applies to*, **Instructions*** (plain language, up to 2000 characters), Checks against (Counterparty master agreement terms, Internal dealing mandate, Approved counterparty list, The deal form's field definitions, The SSI directory, The bank's approved message wording), and **Tests** (a sample deal and what a correct result must contain).
+- **Tests must pass before submitting.** A test passes when the instructions are at least 40 characters and the test has both a sample and an expected result. The form runs them; submitting before they have all passed on the *current* text shows *"Run the tests first: all of them must pass on the current text"*. Test runs are **simulated**.
+- **View page:** a *Tests (n)* table (Test · Sample deal · A correct result contains · result) with **Run all tests**; the outcome ("All N tests passed" / "n of N tests failed") is written to the item's history.
+
+
+### 18G.12 Templates
+
+Page: "Templates" — *Starting points for new workflows, and reusable steps for many workflows.* Two tabs with counts: **Starting points** and **Reusable steps** (`?tab=starting | reusable`).
+
+- **Starting point:** copied when used to begin a new workflow (New workflow › Starting point › *A template*). The "Used" column counts times it was used to create a workflow.
+- **Reusable step:** run from many workflows as a **Reusable step** block — like a sub-workflow. The "Used" column counts the workflows using it. A workflow can **follow new approved versions** (linked) or be **fixed to one version**.
+- **Columns:** Code (or ID) · Template Name · Type · Applies to · Steps · Used · Version · Status.
+- **Form:** Name*, Code (≤8), Type* (Starting point / Reusable step), Applies to*, Description, and **Steps** — the same designer used for workflows. At least one step is required.
+- A workflow can be saved as a template from the Workflows list (**Save as template**), as a draft *Starting point* or *Reusable step*.
+
+
+### 18G.13 Workflow History and the run engine
+
+#### 13.1 Workflow History list (`/business-process/workflow-history`)
+
+*"Every transaction that has passed through a workflow, and everything that happened to it."*
+
+- **Status tabs:** **All · Running · Waiting · Completed · Stopped** (with counts). There is no Batched Deal tab: batches are rows in these tabs. A run that is late or has failed is shown as **Waiting** (it is waiting for a person or for someone to retry the step).
+- **Toolbar:** search (reference, customer/item, originator, product, event) · filters **Mode** (Single / Batch: Batch is anything pulled in as a batch, e.g. uploaded deals), **Product**, **Event**, **Queue** · date range (when the run started) · CSV export.
+- **Columns:** S/N · Reference (link) · Product · **Event** (the workflow's name and its version, e.g. *Create v3*) · Customer/Item · **Originator** (name and role) · Amount · **Where It Is Now** · Last Activity · Status · ⋮ (View run). *Status sits second to last, before the actions column.*
+
+#### 13.2 Batches (Mode = Batch)
+
+**Every batch** uploaded in Deals (see the Deals document) is a row of the same table, with Mode **Batch** and the event **"Batch Deal Approval"** (Customer/Item shows *{n} deals*; Amount is the start amount). Submitted/Pending batches sit under Waiting, Activated under Completed, Rejected under Stopped. A batch is followed **inside Business Process**, not in the Deals table; when its final approval is given, its deals arrive in Deals as single deals.
+
+#### 13.3 Workflow run page (`/business-process/workflow-history/:id`)
+
+Master/detail (a searchable list of runs on the left).
+
+- **Header actions:** for a failed run **Send to Exceptions queue** and **Retry step**; when waiting: **The event arrives (demo)** or **Skip the wait (demo)**; a ⋮ menu with **Stop the workflow** (not for finished runs).
+- **Failure banner (red):** *"{step} failed"* with the reason and time, and the two options. **Retry** and **Send to Exceptions** each need a reason, recorded in the activity.
+- **Hero** (reference tag, workflow name, status; started and last-activity chips) and **three fact cards** — Customer (or Item) · Amount · Originator (name · role).
+- **Two tabs only:** **Overview** (cards: *Deal overview* with Reference, Product, Event, Customer/Item, Amount, Where It Is Now; *Deal terms* with trade/value/maturity dates, rate or price, trading book, confirmed, currency, settlement instructions, route — for a set-up change: *Overview* and *The change*) and **Progress** (a numbered **step flow** like Egora's Activity: each step shows its state, what it does, and who did it and when; the paths of a Parallel step sit inside its card).
+- **Activity** lives only in the Activity side panel (one sentence per event: who · did what · to what · result or reason · time).
+- **Stop the workflow:** needs a reason; the run ends and open tasks close. "This can't be undone."
+
+#### 13.4 How the engine behaves (simulation)
+
+Starting a run walks the workflow's steps from the first:
+
+| Step | What happens |
+|---|---|
+| Participant | Creates a **task** in its queue, the run goes to **Waiting**, and the activity says it was sent to the queue with its SLA |
+| System, API (immediate), Transform, Message, AI agent | Done at once; each writes one activity line (API steps record endpoint, method, code, tries, request/response) |
+| API (reply later) / Wait | The run waits; a **demo button** stands in for the event arriving |
+| Decision | Evaluates the rule (or conditions) on the deal and takes the matching path; the activity records the question, the answer and why |
+| Parallel / Repeat / Reusable step | Their inner steps are added to the run |
+| End | Run becomes **Completed** |
+
+Rules the engine enforces: a task must be **claimed** before it is worked; **maker–checker** (an approver cannot be the person who did the Input step; two approvals must be two different people); a reason is needed to **reject, return or pend**; a blocking checklist item that fails stops the task (an override needs a reason and one of the named roles); every action is written to the activity log; a run finishes on the version it started on.
+
+> **No task screen exists.** "My Work" was built and then removed on request. The engine still creates tasks, but nothing in the screens lets anyone claim or approve one, so runs that reach a person's step **simply wait**. See §17.
+
+
+### 18G.14 Page layouts used in this module
+
+Business Process reuses Egora's own components; nothing new was invented for visuals.
+
+| Page kind | Layout |
+|---|---|
+| **List** | Page header (title, subtitle, *New …* button) → panel → (tabs) → toolbar (search, filters, export) → data table → pagination. Row ⋮ menu; row click opens the view page. **Status sits second to last** before the actions column. |
+| **Create page** | Egora create-page pattern: layout toggle in the header (balanced two-column ↔ stacked), titled sections that fold, **Cancel · Save draft · Submit for approval** in the footer. A section containing an editor (a table or the designer) takes the full width. The subtitle says the item *starts as a draft and needs a second person's approval before it can be used*. |
+| **View page** | Master/detail (searchable list on the left). **Hero** with icon chips → **icon fact cards** → details **shared over titled cards** (grouped by kind) → **Used in** → **Record information** (Created by · Created · Last updated · Version). Edit happens **in place** (`?edit=1`): header shows **Cancel · Save draft · Submit for approval**; the Activity panel replaces any inline history. A Workflow view has a *Workflow information* card instead. |
+| **Designer** | Header with Cancel / Save draft / Publish → issues banner → panel with *Steps* / *Start and events* tabs → flow beside the step settings panel. |
+| **Run page** | Master/detail → failure banner → hero → three fact cards → Overview / Progress tabs. |
+
+Success pop-up after submitting: *"{name} was submitted for approval. A second person must approve it before it can be used."* with **View** and **Back to list**.
+
+
+### 18G.15 End-to-end flows
+
+#### Flow A — Create and approve a library item (queue, rule, API, checklist item, skill, template …)
+1. Open the module → **New {thing}**. 
+2. Fill the sections → **Save draft** (kept, not in use) **or Submit for approval**.
+3. The item shows **Pending approval**. A **second person** opens it → amber banner → **Approve** (or **Reject** with a reason).
+4. Approved: status **Active**, version 1, written to Audits. Rejected: back to **Draft** with the reason; **Edit and resubmit**.
+
+#### Flow B — Change a live item
+1. Open the item → **Edit** (in place) → change fields → **Save draft** or **Submit for approval**.
+2. The active version keeps running; the banner lists each changed field *old → new*.
+3. A second person approves — optionally with a **go-live date**. Until that date the previous version runs. On approval the item is **v2**, the previous version is kept.
+
+#### Flow C — Switch an item off or on
+Row menu or view page → **Deactivate** → confirm → a second person approves. Refused while a published workflow uses it. **Reactivate** works the same way. A draft is deleted, not deactivated.
+
+#### Flow D — Delete an item
+Row menu → **Delete** → confirm ("… will be removed. This can't be undone."). Refused while the item is used anywhere, or while a change awaits approval.
+
+#### Flow E — Build a workflow
+1. Workflows → **New workflow** (or the row action *Create workflow* on a "Not set up" action).
+2. Choose product/record type, action, start trigger (and optional workflow-wide event) and the starting point (blank / copy / template) → **Create workflow** (a draft).
+3. In the designer add steps, open each one's settings, pick queues, rules, APIs and checklist items.
+4. **Save draft** as often as needed. Fix any issue listed in the banner.
+5. **Publish** → enter a **reason** → choose *now* or a *date* → published as the next version.
+
+#### Flow F — Change a published workflow
+Open it → **Design** → change steps → **Save draft** (status *Unpublished changes*; the published version still runs) → **Publish** with a reason. New runs use the new version; runs already started finish on their own.
+
+#### Flow G — Reuse steps
+Workflows list → **Save as template** → choose *Starting point* or *Reusable step*. Reuse a starting point from *New workflow › Starting point*. Reuse a reusable step by adding a **Reusable step** block. Or **Copy steps from another product** into a draft.
+
+#### Flow H — Run a workflow (demo)
+Workflows → row action **Start a run** → fill the dialog → the run opens in Workflow History. Participant steps wait as tasks; system steps finish at once; **The event arrives (demo)** moves a waiting run on.
+
+#### Flow I — Handle a failed run
+A run with a failing API/system step is shown as **Waiting** with a red banner. On the run page choose **Retry step** (the step runs again) or **Send to Exceptions queue** (someone fixes it; the run resumes from the failed step). Either needs a reason.
+
+#### Flow J — Follow a batch
+A batch uploaded in Deals appears in **Workflow History** (filter Mode = Batch). Open it to see its deals, its status, and its Activity. Its approval is done from the approver's page (see the Deals document).
+
+#### Flow K — Test an AI skill
+New AI skill → fill the form → add tests (sample deal + what a correct result contains) → run the tests → all must pass → **Submit for approval**.
+
+
+### 18G.16 What is simulated and what the backend must provide
+
+| Area | Today (prototype) | Backend must provide |
+|---|---|---|
+| **Persistence** | All stores in browser memory; a refresh resets everything | Storage for every library item, workflow, version, history, run |
+| **Approvals** | Maker ≠ checker is checked in the browser against a fixed demo user | Server-side maker–checker and role checks |
+| **Run engine** | Browser simulation. System steps finish at once. "The event arrives / Skip the wait" buttons stand in for real events. | A real workflow engine, timers, SLAs, escalations, retries, events |
+| **API / skill tests** | Simulated results (see §9.1, §11.2) | Real test calls and real agent evaluation |
+| **AI agents** | Three fixed descriptions; agent steps log a canned "nothing unusual" finding | The actual agents |
+| **Products** | The eight deal-catalogue products in `WORKFLOW_PRODUCTS` | The real product list |
+| **Originator roles** | A fixed list written for the demo, not read from Administration user records | Real user and role data |
+| **Roles/queues** | The demo user works every queue (Admin) | Real queue membership |
+| **Go-live dates** | Version swaps are checked when the store loads/changes | Scheduled activation |
+| **Audit** | Approved library changes written to the in-memory audit log | Real audit service |
+
+
+### 18G.17 Decisions, removed items and open points
+
+- **Independent module.** Built as its own menu entry using Egora's own components, not the source specification's look.
+- **My Work removed** (on request). There is no task screen; tasks are still created by the engine. **Open question:** where should tasks live (for example, in the Home page's Workflow card)? No answer has been given yet.
+- **Activity only in the side panel.** The inline activity feed on run pages and the Version history tables on library view pages were removed.
+- **Workflow History status set** is Running / Waiting / Completed / Stopped. A late or failed run shows as Waiting; the failure banner and Retry / Send to Exceptions still work.
+- **Batched Deal tab** added to Workflow History (since replaced by the **Mode** filter, 12 Nov 2026). Batches are **no longer rows in the Deals table**.
+- **Stale wording to fix:** the *Start a run* dialog still says "Its first step appears as a task in My Work", and a code comment in `App.jsx` still lists My Work.
+- **Transformation rules** keep the previous version for comparison; other items keep their previous version internally.
+- **Everything is sample data.** Seeded queues, rules, APIs, workflows and runs are stand-ins.
+- **Repaired files.** A bad text replacement once corrupted `eodSetup.js` and `eodOps.js`; both were rewritten by hand. The Processing Cycle pages should be looked over for any odd wording, especially process and stage names.
+
+
+### 18G.18 Where things live in the code
+
+| Concern | File |
+|---|---|
+| Menu sections, step types, actions, record types, start triggers, deal fields | `src/config/businessProcess.js` |
+| Shared library rules (status, versions, approval, usage, history) | `src/data/bpLibrary.js` |
+| All library seeds and the per-module config the generic pages read (`BP_MODULES`) | `src/data/bpLibraryData.jsx` |
+| Block tree helpers and publish validation | `src/data/bpBlocks.js` |
+| Workflow store (draft, publish, history, usage registry) | `src/data/bpWorkflows.js` |
+| Run and task engine (simulation) | `src/data/bpRuns.js` |
+| Designer and step settings | `src/components/BpDesigner.jsx`, `BpDesigner.css` |
+| Field editors, rows, viewers | `src/components/BpEditors.jsx`, `BpRows.jsx`, `BpViewers.jsx` |
+| Approval banner | `src/components/BpApprovalBanner.jsx` |
+| View-page kit (icon facts, detail groups) | `src/components/bpViewKit.js` |
+| Library pages (list, form, view, Integrations, AI Skills, Templates) | `src/pages/BpLibraryPages.jsx` |
+| Workflow pages (list, form, view, designer) | `src/pages/BpWorkflowPages.jsx` |
+| Workflow History and run pages | `src/pages/BpRunPages.jsx`, `BpFlowSteps.css` |
+| Styles | `src/pages/BusinessProcess.css` |
+| Routes | `src/App.jsx` |
+| Breadcrumbs | `businessProcessCrumbs` in `src/hooks/useBreadcrumbs.js` |
+| Status pill labels | `src/components/StatusPill.jsx` |
+
+## 18H. Market Risk
+
+> **Limits moved to Configuration (12 Nov 2026).** Everything below that describes Limit now lives under **Configuration › Limits** (`/configuration/limits`, sub-modules at `/configuration/limits/<slug>/(new | :id)`); the sidebar's Configuration › Limits entry folds out into the ten sub-modules, and breadcrumbs read *Home › Configuration › Limits › Country › Nigeria*. The page has **no tab bar**: the sidebar sub-menu picks the sub-module (`?tab=<slug>`), and the page shows that sub-module's table under the *Limits* header. The Market Risk menu keeps Valuation, Market Quotes, Market Data Governance, Yield Curves and Pricing and Revaluation (placeholders). Old `/market-risk/limit…` addresses redirect. The Market Risk sample roles also hold the Limits page. The dashboard card is *Limits by Status*.
+
+> **As built in this project (12 Nov 2026).** Configuration › Accounting is hidden here (§18A), so Limit does not reuse Accounting's pages: it has its own config-driven list, create and view pages (`data/limits.js`, `pages/LimitPages.jsx`, `LimitRoutes.jsx`, `LimitPages.css`, `hooks/useLimitCrumbs.js`; sections in `config/marketRisk.js`). Create pages show Cancel · Save as draft · **Submit for approval**. The page has no subtitle (no helper subtext). The form's Status is stored as `limitStatus` and becomes Active or Suspended on approval. Each sub-module seeds 1–2 changes from Sarah Ojomo so a second user's approval can be shown. `/configuration/limits/<slug>` opens that tab. Audit objects are literally "Limit {Sub-module}" (e.g. "Limit Limit Review"), and amounts there show without a currency. Delete is allowed while a change is pending.
+
+### 18H.1 Overview and menu
+
+**Market Risk** has its own entry in the sidebar (after Operation, before Insights). It is about how much exposure the bank accepts and how market data and valuations are governed. Only **Limit** is built so far.
+
+#### Sidebar → Market Risk
+
+| Menu label | Route | Status |
+|---|---|---|
+| **Valuation** | `/market-risk/valuation` | Placeholder ("Valuation is on the way") |
+| **Limit** | `/configuration/limits` | **Built.** In the side panel Limit **folds out** into its ten sub-modules (like Configuration › Accounting). |
+| **Market Quotes** | `/market-risk/market-quotes` | Placeholder |
+| **Market Data Governance** | `/market-risk/market-data-governance` | Placeholder |
+| **Yield Curves and Pricing** | `/market-risk/yield-curves-and-pricing` | Placeholder |
+| **Revaluation** | `/market-risk/revaluation` | Placeholder |
+
+- Visiting `/market-risk` redirects to **Valuation** (the first section).
+- Placeholder pages show the standard *"{Name} is on the way — This module hasn't been built yet. It will appear here once it's ready."* screen.
+- The sidebar's Limit entry shows an indented list of the ten sub-modules; each opens the Limit page on that tab (`?tab=…`). The entry stays highlighted for the sub-module you are in, including on its create and view pages.
+- Breadcrumbs: `Home › Configuration › Limits › Country › Nigeria` (and `… › Country › New` for a create page).
+- **Configuration › Limits** (`/configuration/limits`) also exists in the Configuration menu. It is a **placeholder** page; the working Limit screens are under Market Risk.
+
+
+### 18H.2 Routes
+
+| Route | What it shows |
+|---|---|
+| `/market-risk` | Redirects to `/market-risk/valuation` |
+| `/market-risk/valuation`, `…/market-quotes`, `…/market-data-governance`, `…/yield-curves-and-pricing`, `…/revaluation` | Placeholder pages |
+| `/configuration/limits` | The Limit page — first tab (Country) |
+| `/configuration/limits?tab=<slug>` | The Limit page on a tab: `country`, `global-position`, `desk-limit`, `counterparty`, `currency`, `business-role`, `product-category`, `trading-book`, `limit-review`, `traders-limit` |
+| `/configuration/limits/<slug>/new` | Create page for that sub-module |
+| `/configuration/limits/<slug>/:id` | View page for one limit (`?edit=1` opens it in edit mode) |
+
+An unknown `<slug>` redirects back to the Limit page.
+
+
+### 18H.3 Rules that apply to every limit
+
+#### 3.1 Approval (maker–checker)
+
+Every limit sub-module is an **approval module**, built like Configuration › Accounting and using the same shared store (`createApprovalStore`):
+
+- **Create:** the new limit is submitted with status **Pending approval**. A success pop-up says *"{name} was submitted for approval. A second user must approve it before it takes effect."* with a link to the new record.
+- **Edit:** editing a live limit submits the change as **Pending approval**; the live values keep applying until a different user approves.
+- **Approve / Reject:** from the approval banner on the limit's view page (**Approve**, or **Reject** with a reason). The maker cannot approve their own change.
+- **Rejected:** a rejected *new* limit shows **Rejected** and can be edited and resubmitted; a rejected *edit* returns the limit to its previous status.
+- **Conflicts and locking:** while a change is pending, **Edit** is disabled ("A change is waiting for approval").
+- Every approved create/edit is written to **Administration › Audits** (object *Limit Country*, *Limit Counterparty*, … one row per changed field).
+
+#### 3.2 Delete is direct
+
+Limits are **deleted**, not recycled (the button reads **Delete** and the dialog says *"Delete {thing}? "{name}" will be removed. This can't be undone."*). Removal takes effect at once and does **not** go through approval. See §11 for why this differs from the rest of the app.
+
+#### 3.3 Statuses
+
+| Status | Meaning |
+|---|---|
+| **Active** | The limit applies. |
+| **Suspended** | Set on the form's *Status* field: the limit is held but kept. |
+| **Pending approval** | A create or edit is waiting for a second user. |
+| **Rejected** | A new limit was turned down. |
+
+A pending or rejected change shows that status in the table; otherwise the limit's own status (Active / Suspended) is shown.
+
+#### 3.4 The amount block every monetary limit shares
+
+Nine of the ten sub-modules (all but **Limit Review**) end with the same five fields:
+
+| Field | Rule |
+|---|---|
+| **Limit Currency*** | NGN, USD, EUR or GBP (default NGN) |
+| **{Limit Amount}*** | A whole number greater than zero (digits only). The label is *Limit Amount*, except *Daily Limit* for Business Role and Traders Limit. |
+| **Warning Level (%)*** | 1 to 100 (default 80). The level at which a warning is meant to be raised. |
+| **Effective Date*** | A date |
+| **Status*** | Active (default) or Suspended |
+
+**Utilised** is held on the record (an amount used so far) and shown as a percentage of the limit. The prototype displays it but has no live exposure calculation behind it.
+
+#### 3.5 Unique values
+
+Where the *subject* identifies a limit, it must be unique (case-insensitive): Country, Limit Name (Global Position), Desk, Counterparty, Business Role, Product Category and Trading Book. A duplicate shows *"{value}" already exists.* Currency, Traders Limit and Limit Review allow repeated subjects (e.g. USD can have a Net Open Position limit and an Intraday Exposure limit).
+
+
+### 18H.4 The Limit page
+
+`/configuration/limits` — one page with **one tab per sub-module**, built like Configuration › Accounting.
+
+- **Header:** "Limits" — *Configure risk limits and monitoring parameters.*
+- **Tabs** (in this order, 10): Country · Global Position · Desk Limit · Counterparty · Currency · Business Role · Product Category · Trading Book · Limit Review · Traders Limit. The selected tab is kept in the address (`?tab=`), so a sub-module can be linked and the browser's Back button works.
+- Each tab is a self-contained table with its own **search**, **filters**, **CSV export** and **New {thing}** button.
+
+#### 4.1 Table layout (the same on every tab)
+
+- **Toolbar:** search (placeholder is specific to the tab, e.g. *Search country, rating or limit ID…*) · one subject filter (e.g. **Rating**, **Position type**, **Desk**, **Limit type**, **Role**, **Measure**, **Outcome**) · **Status** filter · **Clear** · CSV export (columns: ID, Name, Status) · **New {thing}** button (e.g. *New country limit*).
+- **Columns:** *Limit ID* (or *Review ID*, link in brand colour) · the sub-module's own columns · **Limit** (currency and amount, right aligned) · **Utilised** (% of the limit) · **Status** · ⋮ Actions. Limit Review has no Limit/Utilised columns.
+- **Paging:** 10 rows per page; sortable columns where marked in §5.
+- **Row click** opens the limit's view page.
+- **Row ⋮ menu:** **View** · **Edit** (opens the view page already in edit mode; disabled while a change is pending) · **Delete** (danger, with a confirmation dialog).
+- **Empty states:** *No {things} yet — Set up the first {thing}.* / *No matching {things} — Try a different search term, or clear the filters.*
+
+
+### 18H.5 The ten limit sub-modules
+
+Each sub-module is described by the data it holds. The **ID prefix** gives each limit a readable id (`CLM-001`). Seeds are sample data.
+
+| # | Tab (menu) | What it sets | ID prefix | New button |
+|---|---|---|---|---|
+| 1 | **Country** | Country risk exposure limits | `CLM-` | New country limit |
+| 2 | **Global Position** | Global transaction limits | `GPL-` | New global position limit |
+| 3 | **Desk Limit** | Traders under a particular desk's limit | `DSK-` | New desk limit |
+| 4 | **Counterparty** | Counterparty credit limits | `CPL-` | New counterparty limit |
+| 5 | **Currency** | Currency exposure limits | `CCL-` | New currency limit |
+| 6 | **Business Role** | Trading limits by business role | `BRL-` | New business role limit |
+| 7 | **Product Category** | Product-specific risk limits | `PCL-` | New product category limit |
+| 8 | **Trading Book** | Trading-book position limits | `TBL-` | New trading book limit |
+| 9 | **Limit Review** | Reviews of the other limits on a schedule | `LRV-` | New limit review |
+| 10 | **Traders Limit** | Limits for individual traders | `TRL-` | New trader limit |
+
+#### 5.1 Country
+
+| Field | Type / rule |
+|---|---|
+| **Country*** | Nigeria, Ghana, South Africa, Kenya, United Kingdom, United States, Germany — unique |
+| **Risk Rating*** | AAA, AA, A, BBB, BB, B |
+| + amount block (§3.4) | |
+
+Table columns: Limit ID · **Country** (bold, sortable) · **Risk Rating** (sortable) · Limit · Utilised · Status. Filter: **Rating**. Subtitle on the hero: *"NGN 50,000,000,000 · 62% used"*. Seeds: Nigeria, Ghana, South Africa, United Kingdom, United States.
+
+#### 5.2 Global Position
+
+| Field | Type / rule |
+|---|---|
+| **Limit Name*** | Text up to 100 characters, unique (e.g. *Overnight Net Open Position*) |
+| **Position Type*** | Net Open Position · Gross Position · Intraday Position · Overnight Position |
+| + amount block | |
+
+Columns: Limit ID · **Limit** · **Position Type** · Limit · Utilised · Status. Filter: **Position type**. Seeds include *Overnight Net Open Position*, *Intraday Gross Position*, *Total Daily Transactions*, *Net Open Position*.
+
+#### 5.3 Desk Limit
+
+| Field | Type / rule |
+|---|---|
+| **Desk*** | FX Desk · Fixed Income Desk · Money Market Desk · Derivatives Desk · Equity Desk — unique |
+| **Desk Head*** | One of the sample staff |
+| **Traders Under Desk*** | A number |
+| + amount block | |
+
+Columns: Limit ID · **Desk** · **Desk Head** · **Traders** (right aligned) · Limit · Utilised · Status. Filter: **Desk**. One seed (Equity Desk) is **Suspended**.
+
+#### 5.4 Counterparty
+
+| Field | Type / rule |
+|---|---|
+| **Counterparty*** | Access Bank Plc, Zenith Bank Plc, Stanbic IBTC, First Bank of Nigeria, Guaranty Trust Bank, Standard Chartered, Citibank Nigeria — unique |
+| **Credit Rating*** | AAA … B |
+| **Maximum Tenor (days)*** | A number (e.g. 364) |
+| + amount block | |
+
+Columns: Limit ID · **Counterparty** · **Credit Rating** · **Max Tenor (days)** · Limit · Utilised · Status. Filter: **Rating**.
+
+#### 5.5 Currency
+
+| Field | Type / rule |
+|---|---|
+| **Currency*** | NGN, USD, EUR, GBP (not unique — one per limit type) |
+| **Limit Type*** | Net Open Position · Gross Exposure · Intraday Exposure |
+| + amount block | |
+
+Columns: Limit ID · **Currency** · **Limit Type** · Limit · Utilised · Status. Filter: **Limit type**.
+
+#### 5.6 Business Role
+
+| Field | Type / rule |
+|---|---|
+| **Business Role*** | Treasury Head · Treasury Dealer · Middle Office · Risk Manager · Market Risk Analyst — unique |
+| **Per-Deal Limit*** | A number (largest single deal) |
+| + amount block, labelled **Daily Limit** | |
+
+Columns: Limit ID · **Business Role** · **Per-Deal Limit** (with currency) · Limit · Utilised · Status. Filter: **Role**.
+
+#### 5.7 Product Category
+
+| Field | Type / rule |
+|---|---|
+| **Product Category*** | Foreign Exchange · Fixed Income · Money Market · Derivatives · Funds & Fees · Equity — unique (the same six categories as Deals) |
+| **Limit Measure*** | Notional · Face Value · Market Value |
+| + amount block | |
+
+Columns: Limit ID · **Product Category** · **Measure** · Limit · Utilised · Status. Filter: **Measure**.
+
+#### 5.8 Trading Book
+
+| Field | Type / rule |
+|---|---|
+| **Trading Book*** | One of the trading books (shown as *code · name*, e.g. `TBK000124 · FX Spot Trading Book`) — unique |
+| **Position Type*** | Long · Short · Net |
+| + amount block | |
+
+Columns: Limit ID · **Trading Book** (may wrap) · **Position Type** · Limit · Utilised · Status. Filter: **Position type**.
+
+#### 5.9 Limit Review
+
+The only sub-module **without** the amount block. It records that another limit is checked on a schedule.
+
+| Field | Type / rule |
+|---|---|
+| **Limit Reviewed*** | Text up to 100 characters (e.g. *Country · Nigeria*) |
+| **Review Period*** | Monthly · Quarterly · Semi-Annual · Annual |
+| **Reviewer*** | One of the sample staff |
+| **Next Review Date*** | A date |
+| **Last Outcome*** | Pending · Maintained · Increased · Reduced |
+| **Comment** | Up to 255 characters, full width |
+
+Columns: **Review ID** · **Limit** · **Period** · **Reviewer** · **Next Review** (date) · **Last Outcome** · Status. Filter: **Outcome**. The hero subtitle shows the review period. The view-page fact cards show the first four fields instead of limit figures.
+
+#### 5.10 Traders Limit
+
+| Field | Type / rule |
+|---|---|
+| **Trader*** | One of the sample staff |
+| **Desk*** | The five desks |
+| **Per-Deal Limit*** | A number |
+| + amount block, labelled **Daily Limit** | |
+
+Columns: Limit ID · **Trader** · **Desk** · **Per-Deal Limit** (with currency) · Limit · Utilised · Status. Filter: **Desk**.
+
+
+### 18H.6 Create, view and edit pages
+
+Limits use the **generic Accounting form and view pages**, so they look and behave the same as Configuration › Accounting.
+
+#### 6.1 Create page (`/configuration/limits/<slug>/new`)
+
+- **Header:** back arrow to the tab, title **New {thing}** (e.g. *New country limit*).
+- **Layout:** the Egora create-page pattern. One titled section named after the sub-module, holding the fields in §5. The layout toggle in the page header is not offered on these pages.
+- **Footer:** *Fields marked * are required* · **Cancel** (asks *Discard this record?* if anything was entered) · **Submit for approval**.
+- **Validation (on Submit):** required fields ("Enter …" / "Choose …"), uniqueness, Limit Amount greater than zero, Warning Level 1–100. A toast says *Complete the highlighted fields*.
+- **Success:** the pop-up in §3.1.
+
+#### 6.2 View page (`/configuration/limits/<slug>/:id`)
+
+Standard master/detail view:
+
+- **Left:** a searchable list of every limit of the sub-module (title, and the limit id), the current one highlighted. A dashed **+** beside the title opens the create page.
+- **Header:** back arrow to the tab · title (e.g. *Country*) · **Edit** (disabled with a tooltip while a change is pending).
+- **Approval banner** for a pending, rejected or approved-for-later change (Approve / Reject with reason).
+- **Hero card:** icon of the sub-module, limit id tag, the limit's name, a subtitle (*"NGN 50,000,000,000 · 62% used"*, or the review period for Limit Review) and the status pill.
+- **Fact cards:** for monetary limits — **{Subject}** · **Limit** · **Utilised** (%) · **Warning at** (%); for Limit Review — Limit Reviewed, Review Period, Reviewer, Next Review Date.
+- **{Sub-module} Details** card: *Limit ID* (or *Review ID*), every form field, and *Utilised* ("NGN 31,200,000,000 (62%)").
+- **Activity** in the Activity side panel (created, edited, approved, rejected).
+- **Delete this {thing}** strip at the bottom (see §3.2).
+
+#### 6.3 Editing in place
+
+**Edit** swaps the details card for the form on the same page (`?edit=1`); the header shows **Cancel | Save**. **Save** validates, then submits the change for approval (*"Changes to "{name}" submitted for approval"*). If nothing changed: *No changes to submit*. Cancel just returns to the record.
+
+
+### 18H.7 Access, authorities and audit
+
+- **Authorities:** Market Risk is registered as the Sidebar authority `sidebar.marketrisk` (name *Market Risk*) in Administration › Authority, and every Market Risk page is also a page a role can be given (so roles can be configured for it).
+- **Roles that hold Market Risk in the sample data:** Treasury Head, Treasury Dealer, Middle Office, Risk Manager (all with edit access) and Market Risk Analyst (view only — also has Insights › Analysis).
+- **Sidebar filtering by role** is behind the `ENFORCE_SIDEBAR_AUTHORITIES` switch, which is currently **off**, so every signed-in user sees the menu.
+- **Audit:** approved limit changes appear in Administration › Audits under objects named *Limit {Sub-module}* (e.g. *Limit Country*), one row per changed field, with the limit id and its name.
+- **Activity sample text:** limit records show the Activity panel with sample history (set up the limit, changed the limit amount, checked utilisation).
+- **Home page:** the Workflow card has a **Limit** tab alongside Deal, Batch Deal and Settlement. Its rows are placeholder mock tasks; they do not read these limit records.
+
+
+### 18H.8 Design conventions
+
+- **Visual language:** the existing Egora design (purple brand, same typography, tables, search, filters, buttons, pagination, status pills). Nothing new was invented.
+- **One page, tabs per sub-module** (like Accounting): the Tabs component with the selected tab in the address.
+- **Fold-out menu:** the sidebar side panel lists Limit as a group with its ten sub-modules indented underneath.
+- **Tables:** the standard data table style (see the Deals document, §5.1). Amounts are right aligned with the currency code; Utilised is a percentage.
+- **Forms:** sections with headings and no description lines; required fields marked `*`; Cancel left, **Submit for approval** right.
+- **Wording:** *Submit for approval* (a second user approves); destructive confirmations end *This can't be undone.*; **Delete** is used for limits (see §11).
+
+
+### 18H.9 End-to-end flows
+
+#### Flow A — Set up a limit
+1. Configuration › Limits → choose the tab (or open it from the sidebar's fold-out) → **New {thing}**.
+2. Fill the fields → **Submit for approval**.
+3. The limit shows **Pending approval**. A **second user** opens it → approval banner → **Approve** (or **Reject** with a reason).
+4. Approved: status **Active** (or **Suspended** if chosen), and the change is written to Audits. Rejected: **Rejected** with the reason; edit and resubmit.
+
+#### Flow B — Change a limit
+Open the limit (row click or ⋮ › View) → **Edit** → change the amount, warning level, status etc. → **Save**. The change is **Pending approval**; the live values keep applying until approved. Edit is disabled while a change is pending.
+
+#### Flow C — Suspend or reinstate a limit
+Edit the limit and change **Status** to *Suspended* (or back to *Active*) → Save → approval. A suspended limit stays on file.
+
+#### Flow D — Delete a limit
+Row ⋮ › **Delete** (or the *Delete this {thing}* strip on the view page) → confirm → removed at once. Not subject to approval.
+
+#### Flow E — Find a limit
+Pick the tab → search by id or any field → use the subject filter and **Status** → open a row. On the view page use the left list to switch between limits without going back. **Export** downloads the current list as a CSV (ID, Name, Status).
+
+#### Flow F — Schedule a review
+Limit Review tab → **New limit review** → say which limit is reviewed, the period, reviewer, next review date and last outcome → Submit for approval. Update *Last Outcome* and *Next Review Date* by editing it after each review.
+
+#### Flow G — Move around
+Sidebar › Configuration › Limits › *Country* … the fold-out opens the page on that tab; the breadcrumbs and the Back arrow return to the same tab.
+
+
+### 18H.10 What is not built and what the backend must provide
+
+**Not built (UI):** Valuation, Market Quotes, Market Data Governance, Yield Curves and Pricing, Revaluation (placeholders only). Configuration › Limits (placeholder).
+
+**Backend needed:**
+
+| Area | Needed |
+|---|---|
+| **Persistence** | Storage of all ten limit kinds, their versions and activity (a refresh currently resets everything) |
+| **Approvals** | Server-side maker–checker, conflict detection, role checks |
+| **Exposure** | Real **utilisation** — exposure calculated from deals, positions and market data against each limit |
+| **Monitoring** | Raising the **Warning Level** alert and enforcing the limit **when a deal is captured or approved** (nothing in Deals checks these limits today) |
+| **Limit Review** | A scheduler that raises reviews when *Next Review Date* arrives and records the outcome |
+| **Reference data** | Countries, counterparties, desks, desk heads, traders, roles and trading books come from fixed sample lists; they should come from Static Data and Administration |
+| **Audit** | Real audit endpoints (the in-memory audit log is used today) |
+| **Authorization** | Gating by role privileges (the helpers exist; nothing enforces them in this module) |
+
+
+### 18H.11 Decisions and open points
+
+- **Built like Accounting.** The Limit page, form and view are Accounting's generic pages, driven by configuration in `data/limits.js`. A new kind of limit is a new `limitModule({...})` entry plus a `LIMIT_SECTIONS` item.
+- **Sidebar fold-out.** The Limit menu folds out into its sub-modules, like Configuration › Accounting.
+- **Delete vs Recycle (to confirm).** The rest of the app says *Recycle* and routes retirement through approval. Limits say *Delete* and remove at once, because the generic pages were reused with `verb: 'Delete'`. Decide whether limits should follow the Recycle-with-approval rule.
+- **Two Limit entries in the menus.** *Configuration › Limits* is a placeholder next to the working *Configuration › Limits*. Decide whether to remove or repurpose the Configuration entry.
+- **Utilisation is sample data.** The percentage is stored on each record, not calculated.
+- **No enforcement.** Limits are recorded and approved but not yet checked against deals.
+- **Hand-typed subject lists.** Countries, counterparties, desks and people are fixed lists inside `data/limits.js`.
+- **Number fields accept digits only,** so amounts cannot have decimals and Warning Level cannot be fractional.
+
+
+### 18H.12 Where things live in the code
+
+| Concern | File |
+|---|---|
+| Market Risk sections, the ten Limit sections, base paths | `src/config/marketRisk.js` |
+| Menu (Market Risk group and the Limit fold-out flag) | `src/config/navigation.js` |
+| Sidebar fold-out rendering (`FOLD_OUTS.limit`) | `src/components/Sidebar.jsx` |
+| Limit data, fields, columns, validation, seeds (`LIMIT_MODULES`) | `src/data/limits.js` |
+| The Limit page (tabs) and the create/view routes | `src/pages/LimitPages.jsx` |
+| Generic list, create and view pages shared with Accounting | `src/pages/AccountingPages.jsx` (`ModuleList`, `AccountingFormPage`, `AccountingViewPage`) |
+| Approval store (maker–checker, activity, audit hook) | `src/data/approvalStore.js`, `src/components/ApprovalBanner.jsx` |
+| Status helper | `accStatus` in `src/data/accounting.js` |
+| Routes | `src/App.jsx` |
+| Breadcrumbs | `src/hooks/useBreadcrumbs.js` |
+| Authorities and role page lists | `src/data/authorityRegistry.js`, `src/data/roleAuthorities.js` (`MR_PAGES`) |
+| Sample activity text for limits | `src/data/sampleActivity.js` |
+| Master/detail view frame | `src/components/MasterDetail.jsx` |
+
+## 19. Administration
+
+> **As built in this project (12 Nov 2026).** The authority registry is built from the menu (`NAVIGATION`) and the Static Data tables: the §6.1 reference list first, then every menu page, then every table, so new Business Process and Market Risk pages appear automatically (Products, Settlement and Configuration › Limits count once each; Business Process › Integrations is the reference `sidebar.integrations`). Pages not in the menu (Applications, Book/Workflow Authority, Batch Deals, the hidden Accounting) are no longer authorities. Configure › Books lives in `SystemRoleBooksConfigPage.jsx` and saves through `submitBookAuthority`. The user view's ⋯ menu keeps Block User and Save as New. Any module records audit rows with `createApprovalStore({ …, audit: { object, id?, name? } })` or `recordChange({ objectType, objectId, name, user, changes })` (`data/auditTrail.js`).
+
+### 19.1 Overview and menu
+
+Administration controls **who can use Egora and what they can do**: roles, users, the authorities a role holds, the application-wide sign-in and password policies, and the audit log of changes.
+
+#### Sidebar → Administration
+
+The menu runs, in this order:
+
+| Menu label | Route | Status | Page title |
+|---|---|---|---|
+| **Authority** | `/administration/authorities` | Built (read-only) | Authority |
+| **Roles** | `/administration/system-roles` | Built | System Roles |
+| **Users** | `/administration/users` | Built | System Users (single user page: System User) |
+| **Security Policy** | `/administration/policies` | Built | Security Policy |
+| **Audits** | `/administration/manage-audit-trail` | Built (read-only) | Manage Audit |
+
+**Removed from the menu:** *Applications* (it was only a placeholder), *Book Authority* and *Workflow Authority*. Book access is now set from a role (Roles › Configure › Books, §3.5); the two Authority pages still exist at their addresses (§5) but nothing links to them.
+
+Breadcrumbs: `Home › Administration › System Roles`, `… › System Users`, `… › Authority`, `… › Audits`; a role's configure pages end in `Configure Authority` or `Configure Books`.
+Visiting `/administration` redirects to Roles. Any address the app does not have shows an in-app **Page not found** screen (you stay signed in).
+
+#### Route map
+
+| Route | What it shows |
+|---|---|
+| `/administration/system-roles` | Roles table |
+| `/administration/system-roles/new` | Create System Role form |
+| `/administration/system-roles/:id` | Role view page |
+| `/administration/system-roles/:id/edit` | Same view page, already in edit mode |
+| `/administration/system-roles/:id/configure` | Same view page, already in Configure › Authority mode |
+| `/administration/system-roles/:id/books` | Same view page, already in Configure › Books mode |
+| `/administration/users` | Users table |
+| `/administration/users/new` | Add User form |
+| `/administration/users/:id` | User view page |
+| `/administration/users/:id/edit` | Same view page, already in edit mode (`?reset=1` opens the reset dialog) |
+| `/administration/authorities` | Authorities table |
+| `/administration/authorities/:code` | Authority view page |
+| `/administration/policies` | Security Policy form |
+| `/administration/manage-audit-trail` | Audit table |
+| `/administration/manage-audit-trail/:id` | Audit record view page |
+| `/administration/book-authority` · `/:id` · `/:id/configure` | Book Authority list · view · configure (not in the menu, §5) |
+| `/administration/workflow-authority` · `/:id` · `/:id/configure` | Workflow Authority list · view · configure (not in the menu, §5) |
+| `/login` · `/login/verify` | Two-step sign-in (§7.6) |
+
+Old addresses (`/administration/system-role-authorities…`) redirect to the matching role.
+
+
+### 19.2 Rules that apply to the whole module
+
+#### 2.1 Two-step save ("stage, then Save all")
+
+Every Administration form has its own **Save**, but that Save only **stages** the change. Nothing takes effect yet.
+
+- A bar at the top of the page, **"N staged changes — not saved yet"**, lists everything staged (roles, users, role authorities, policies) with an **Undo** beside each and two buttons: **Discard all** and **Save all for approval**.
+- **Save all** does, in order: (1) validates every staged change together, (2) conflict-checks each one against the saved record, (3) applies all of them or none.
+- Leaving Administration with staged changes (a link, or closing the tab) asks **Save / Discard / Cancel**.
+- Order of application: roles → users → role authorities → policies (so a copied role exists before its authorities are written).
+- **Exception — book access.** A role's trading-book access (Configure › Books, §3.5) does **not** use the staged bar: its **Save** sends the change straight for approval ("Book access for "{role}" submitted for approval"). Book Authority and Workflow Authority changes (§5) behave the same way.
+
+#### 2.2 Four-eyes approval (maker–checker)
+
+- With four-eyes on (`FOUR_EYES_ENABLED = true`), Save all **submits** each change for approval; it is not effective yet. Records show **Pending approval**.
+- A **different administrator** approves or rejects from the **approval banner** on the record. **Reject requires a reason.** The maker **cannot approve their own change**.
+- On approval the change is applied and the record gets a new **version**. A rejected change shows the reason; a rejected *edit* returns the record to its previous status.
+- **Conflicts:** each staged edit remembers the version it was based on. If another administrator changed the record meanwhile (or it is awaiting approval), Save all refuses with *"…was changed by another administrator after you started editing it. Your changes were not saved. Reload and try again."* Nothing is applied.
+
+#### 2.3 Permissions
+
+Client-side switches in `data/adminAccess.js` (**not security**; the server must repeat every check):
+
+| Switch | Meaning |
+|---|---|
+| `CAN_VIEW_AUTHORITIES` | See the Administration modules |
+| `CAN_MODIFY_AUTHORITIES` | Create / edit / recycle / stage |
+| `CAN_VIEW_AUDIT_TRAIL` | Open Audits |
+| `FOUR_EYES_ENABLED` | Approval needed |
+| `ENFORCE_SIDEBAR_AUTHORITIES` | When on, the sidebar shows only pages the signed-in user's roles have enabled (currently **off**) |
+
+Without access a page shows a lock screen ("You don't have access") instead of its content. View-only users see disabled buttons with the reason on hover.
+
+#### 2.4 Statuses used across the module
+
+`Active` · `Staged` (change waiting for Save all) · `Staged for removal` / `Staged for retirement` (recycle waiting) · `Pending approval` · `Rejected` · `Inactive` · `Blocked` (users only).
+
+#### 2.5 Recycle, not delete
+
+Records are never permanently deleted from Administration. The action is **Recycle**: the role or user is retired and kept for audit. It is staged and needs approval like any other change.
+
+
+### 19.3 Roles (System Roles)
+
+A **system role** groups users who share the same authorities. Users and authorities refer to a role by its internal id (`SR-0001` …), never by name, so renaming keeps all relationships.
+
+#### 3.1 Roles table (`/administration/system-roles`)
+
+- **Header:** "System Roles". **Button:** *Create System Role*.
+- **Search:** by role name. **Filter:** Status (Active, Staged, Staged for removal, Pending approval, Rejected). **Clear** resets.
+- **Columns:** Role Name (link; a *Built-in* tag for Admin) · Users · Authorities (count) · Last Updated · Created Date · Status · ⋮ Actions. *(Status is last before the actions column.)*
+- Row click opens the view page. 10 rows per page.
+- **Row actions:** View Details · Edit · **Configure Authority** · **Configure Books** · Save as New · Recycle.
+  Disabled with a reason when: no modify access, change awaiting approval, built-in Admin role (cannot be recycled), role not yet saved (cannot be configured), already staged for recycle.
+- The staged-changes bar sits above the table.
+
+#### 3.2 Create System Role (`/new`)
+
+Fields (no section descriptions, no extra fields):
+
+| Field | Rule |
+|---|---|
+| **Name** (required) | 3–50 characters; letters, numbers, spaces, hyphens, underscores; unique (case-insensitive) |
+| **Comment** | up to 255 characters |
+
+Footer: **Cancel** (asks first if there are edits), **Save as New** (disabled when creating), **Save** (stages). A role is created first and its authorities are assigned afterwards.
+The **Assign** setting no longer appears on the form; a new role is created with Assign = No, and an existing role keeps its value.
+
+#### 3.3 Role view page (`/administration/system-roles/:id`)
+
+Laid out as the standard master/detail view (see §10):
+
+- **Left:** searchable list of all roles (name + user count); current one highlighted.
+- **Header bar:** back arrow, title "System Role"; buttons **Edit** and a **Configure ▾** dropdown with two entries, **Authority** and **Books** (see 3.5). Configure is disabled for a role not yet saved ("Save the role first, then configure it") and for users without modify access.
+- **Banners (when relevant):** approval banner for a pending role change; approval banner for pending *authority* changes ("Authority changes"); approval banner for pending *book* changes ("Book changes"); "Staged — not saved yet"; "Authorities staged"; "Staged for removal".
+- **Hero card:** shield icon, role id tag, role name, "System role / Built-in system role", status pill. No badge beside the name.
+- **Summary cards (with icons):** Users · Authorities · Created · Last updated.
+- **Role Information:** Name · Assign (Yes/No) · Comment · **Authority Information** ("N authorities assigned").
+- **Assigned Authorities:** table of what the role holds — Authority Code · Authority Name · Category · Operational Privileges. Empty state "No authorities configured". Only authorities from the Authority module are listed (see §6). Changed with *Configure › Authority*.
+- **Activated Trading Books:** table of the books switched on for the role — Book ID · Book Name · Currency. Empty state "No trading books — Users with only this role can't see any trading book." Changed with *Configure › Books*.
+- **Users:** chips linking to each user holding the role (membership is managed in Users).
+- **Activity:** shown in the Activity side panel (created / approved / rejected / edited events), not as a card in the page body.
+- **Recycle this role** card at the bottom (dashed red card): *Recycle role* button → confirmation → stages the recycle.
+
+#### 3.4 Edit role (in place)
+
+**Edit** swaps the record for the form on the same page; the header shows **Cancel | Save**. Editable: Name, Comment. The built-in **Admin** role cannot be renamed. Cancel with edits asks "Discard changes?". Save stages the edit and returns to the record.
+
+#### 3.5 Configure (in place): Authority and Books
+
+**Configure ▾** offers **Authority** and **Books**. Both open on the same page, in place of the record (header **Cancel | Save**; the role list stays on the left, and the role's header card stays visible above so it is clear which role is being configured). Each entry is disabled with a reason while a change of its own kind awaits approval.
+
+#### Configure › Books
+
+A trading-book table with **On/Off toggles** and a **"Configure Trading Books"** heading ("Switch a trading book on to let this role use it").
+
+- **Columns:** Book ID · Book Name · Currency · **Activate** (toggle with *On / Off*).
+- **Toolbar:** search (book ID or name) · filter **Access** (On / Off). A count line: *"N books · N on"*; 25 per page.
+- A book already granted keeps the access it has (**View**, or **View + Trade**, as set in Book Authority, §5); a book newly switched on is **View + Trade**. Switching off removes it.
+- A **"Not saved yet — N books changed"** notice shows while there are unsaved edits.
+- **Save** sends the change **for approval** (not staged); **Cancel** asks first when there are edits. Blocked for users without modify access or while a book change is awaiting approval.
+- Users with only a role that has no books activated cannot see any trading book. A role created after the first seeding starts with no books.
+
+#### Configure › Authority
+
+**Configure Authority** (formerly *Configure Authorities*) is the original authority configuration:
+
+- **List:** every registered authority with: Authority Code · Authority Name · Category · **Access** (toggle) · **Configuration** (privilege count button). (The registry counts every page in the menu, so the number grows as pages are added — it was 49 in the first build; Business Process and Market Risk pages are included.)
+- **Toolbar:** search by code/name; filters **Category**, **Access** (Enabled/Disabled), **Configuration** (Configured/Unconfigured); 25 per page.
+- **Assigning:** switching an authority **on** opens the **Operational Privileges** modal before anything is assigned:
+  - Checkboxes: **ALL** + the 13 privileges — `VIEW, CREATE, MODIFY, APPROVE, OPEN, DELETE, UPLOAD, UPDATE, PROCESS, DOWNLOAD, ACTIVATE, DEACTIVATE, START`.
+  - **Save** is disabled until at least one privilege is ticked. **Cancel** leaves the switch off and assigns nothing.
+  - The *N privileges* button in the Configuration column reopens the same modal with the saved ticks to change them.
+  - Switching an authority **off** removes it and its privileges (re-enabling starts from nothing, so access never comes back silently).
+- A **"Not staged yet — N added · N changed · N removed"** notice shows while there are unsaved edits.
+- **Save** (header) stages the whole configuration for the role and returns to the record; the general Save all submits it for approval. **Cancel** asks first when there are edits.
+- Blocked (button disabled with reason) when the role is awaiting approval, is a brand-new unsaved role, or the user lacks modify access.
+- Wildcard (`_ALL_` / `_ANY_`) page grants already on a role are kept as they are; they cannot be edited here.
+
+#### 3.6 Recycle (role)
+
+Blocked when: it is the built-in Admin role, or **users are assigned** (the dialog names them and says to move them first in Users). Otherwise: confirm → "Recycling … staged" → approved via Save all → role retired (kept for audit).
+
+#### 3.7 Save as New (role)
+
+Opens a dialog asking for the **New role name** (required, up to 60 characters, validated like Name). Copies **comment, Assign setting and authorities** — **never users**. The copy is staged as a new role.
+
+#### 3.8 Authority evaluation helpers (for the rest of the app)
+
+`accessLevel`, `canUseFunction`, `privilegesFor`, `hasPrivilege`, `isAuthorityEnabled`, `mayApprove` (needs APPROVE and not the maker), `bookAccess`, `canModifyBookDefinition`, `useVisibleNavigation` (sidebar filtering, behind the off switch). Buttons and pages in other modules are **not yet gated** by these.
+
+#### 3.9 Sample roles
+
+22 sample roles. The ones that matter for the newer modules: *Treasury Head, Treasury Dealer, Middle Office* and *Risk Manager* hold the Market Risk pages with edit access; *Market Risk Analyst* holds them view-only; *Auditor* holds Audits view-only.
+
+
+### 19.4 Users
+
+#### 4.1 Users table (`/administration/users`)
+
+- **Header:** "System Users" + count (e.g. "48 users"). **Button:** *New User*.
+- **Search:** username, name, email. **Filters:** System role · Status · Branch. **Clear** resets.
+- **Columns:** S/N · Username (text link) · Full Name · Email Address · Role (primary role, then **+N** for others; every role in the tooltip) · **Created Date** · Status · ⋮ Actions. *(Created Date sits directly before Status.)*
+- 48 sample users. Retired users are not listed.
+- **Row actions:** View Details · Edit User · Activate / Deactivate · Save as New · Reset User Account *(blocked users only)* · **Recycle User**.
+
+#### 4.2 Add User (`/new`) and Edit User
+
+Three sections, no descriptions:
+
+**Personal Info:** First Name\*, Last Name\* (≤50) · Email\* (valid format, unique) · Mobile (country code selector + number; 6–14 digits) · Branch (lookup) · Workspace ID\* (2–30 letters/digits/hyphens/underscores, starts with letter/digit; read-only when editing) · Address (≤255).
+
+**Login Info:** Username\* (read-only when editing) · Create Password\* (new users only; checked against the Security Policy password rules) · System Role\* (multi-select lookup). A callout appears when a Trader or Sales-Person role is chosen (their username should be registered in Domain Data; that is not automatic yet).
+
+**System Info:** IP Address · Host Name. **IP Address is optional unless the policy "Enforce IP address by user" is on** (§7.4); when on it is required and marked. Valid IPv4/IPv6 only. Host Name must be a valid RFC-1123 host name.
+
+Footer: **Cancel** and **Submit** (new) / **Save** (edit) — Submit/Save **stages**.
+Other user settings (organisations, proxies, dormancy override, blocked flag, password-reset settings) are not shown on the form but are **kept unchanged** when a user is saved. New users get the policy defaults.
+An administrator **cannot change their own authority settings** (roles) — shown as a callout.
+
+#### 4.3 User view page (`/administration/users/:id`)
+
+Standard master/detail view:
+
+- **Left:** searchable list of users (name + username).
+- **Header bar:** title "System User"; **Edit**, **Activate / Deactivate**, and ⋯ **Reset User Account** (blocked users only).
+- **Banners:** Staged, Staged for retirement, Retired, Inactive, **Blocked** (with the reason and date; "can't sign in until an administrator resets the account").
+- **Hero card:** person icon, username tag, full name, role names, status pill (no badge beside the name).
+- **Summary cards:** **System roles** (primary role, then "+N") · **Authorities** (number of different authorities the roles give) · Created · Last updated.
+- **Personal Info** · **Login Info** (Username beside Password; the password is shown only as a row of dots — it is hashed and can never be displayed) · **Authorities** (Role · Authority Code · Authority Name · Category · Operational Privileges, built from the user's roles' *approved* authorities) · **System Info** (IP Address, Host Name) · **Activity**.
+- **Recycle this user** card at the bottom.
+
+#### 4.4 Account states and sign-in rules
+
+A user is **Active**, **Inactive** (deactivated), **Blocked**, or **Retired**.
+
+`checkSignIn(username, clientIp)` is the rule the real authentication service must enforce. It refuses, in order:
+
+1. **Retired** — "This account has been retired."
+2. **Awaiting approval** — "This account is waiting for approval."
+3. **Inactive** — "This account is inactive. Contact an administrator."
+4. **Dormant** — idle longer than the user's own limit or the policy **Max. Inactivity**: the account is **blocked on the spot** (0 = no limit).
+5. **Blocked** — "Your account is blocked. Contact an administrator to reset it." (each attempt is counted).
+6. **IP mismatch** — only when the *Enforce IP address* policy is on, the user has an IP set and the request's IP differs (§7.4).
+
+A good sign-in resets the failure counter and records last login. `recordFailedLogin` counts failed passwords and **blocks the account** when the policy **Max. Failed Logins** is reached (0 = never).
+
+#### 4.5 Activate / Deactivate
+
+Dialog asks for confirmation → **staged** (it is a normal edit). Approved via Save all. **Blocked** (with the reason shown) when it is **your own account**, or the **last active Admin** (at least one active user must keep the Admin role).
+
+#### 4.6 Reset User Account (blocked users)
+
+From the row menu, the view page menu, or the Edit page banner: opens a dialog — choose to **reset the password** too or not → staged as "Account reset ready to stage" → on approval the account is **unblocked**, failure count returns to 0, the dormancy timer restarts; if the password is reset, a **one-time temporary password** is generated (satisfying the policy), **shown once**, and the user **must change it at next login**.
+
+#### 4.7 Save as New (user)
+
+Dialog asks for the new username and first/last name and email. Copies roles, organisations, proxies and settings — **not the password**.
+
+#### 4.8 Recycle User
+
+Confirmation: *"The user is recycled, not permanently deleted: they can no longer sign in and won't appear in user lists, but their history is kept for audit and the username can't be reused."* Staged, then approved via Save all. **Blocked** (reason shown) for **your own account** and for the **last active Admin**.
+
+
+### 19.5 Book Authority and Workflow Authority
+
+> **Not in the menu.** Both pages are still routed (`/administration/book-authority`, `/administration/workflow-authority`) and are the data the role pages read, but nothing links to them. *Applications* (the old placeholder) was removed completely.
+
+Both are **one record per role**, changed with **Configure** and sent for a second user's approval (the record's own approval banner; not the staged bar). The built-in **Admin** role always trades in every book and can do everything.
+
+#### 5.1 Book Authority — which trading books each role may use
+
+- **List:** Role Name · **Books** (count) · **Trading Books** (names) · Last Updated · Status; filter Status (Active, Pending approval, Rejected).
+- **View:** fact cards (Books · View + Trade · View only · Last updated), a table of the role's books (Book ID · Book Name · Legal Entity · Currency · Book Status · **Access** = *View* or *View + Trade*) and Record details.
+- **Configure:** tick **View** and/or **Trade** per book (Trade implies View). The role-page **Configure › Books** switch (§3.5) edits the same record: on = View + Trade, keeping an existing View.
+- **Access meanings:** *View* — see the book and its deals; *View + Trade* — also book deals into it.
+
+#### 5.2 Workflow Authority — which approval actions each role may take
+
+- **List:** Role Name · **Workflows** · **Actions** · **Can Approve** · Last Updated · Status; filter **Workflow** and Status.
+- **Workflows and their actions:** Deal Capture (Initiate, Amend, Approve, Reject, Cancel) · Static Data Changes (Initiate, Amend, Approve, Reject) · Administration Changes (Initiate, Approve, Reject) · Accounting Configuration (Initiate, Amend, Approve, Reject) · Manual Postings & Reversals (Initiate, Approve, Reject, Cancel) · EOD Rerun (Initiate, Approve, Reject) · EOD Waiver (Initiate, Approve, Reject).
+- **View:** fact cards (Workflows "n of 7" · Actions · Can approve · Last updated) and a **Workflow Actions** grid; an action not part of a workflow shows "—".
+- **Configure:** a grid of checkboxes, one per workflow action.
+
+Neither record is yet used to gate buttons or pages elsewhere.
+
+
+### 19.6 Authorities
+
+The menu entry is **Authority** (it was *Authorities*, then *Role Authority*, then plain *Authority*). It is the **central, read-only list** of the authorities a role can be given. The same list feeds *Configure › Authority* on Roles, so the two cannot disagree. There is **no Create, Edit or Delete**.
+
+#### 6.1 Authority table (`/administration/authorities`)
+
+- **Header:** "Authority" — *View and manage system authorities across Egora modules.*
+- **Search:** code, name, description, module. **Filters:** **Module** (Sidebar, generalservice, Static Data, …) and **Authority Name**. **Clear** resets.
+- **Columns:** S/N · Code (link) · Name · Description · Module · ⋮ (View). **12 per page**, sortable.
+- The first build had 49 authorities; every page added to the menu since (the nine Business Process pages and the six Market Risk sections are `sidebar.*` entries; the Limit tabs are not separate authorities) is added automatically. In this order:
+  1. The reference list first, with exact codes: `sidebar.generalservice`, `sidebar.workflow`, `sidebar.deal`, `sidebar.marketrisk`, `sidebar.dashboard`, `sidebar.auxilliaryservice`, `sidebar.message`, `sidebar.utility`, `sidebar.report`, `sidebar.analytic`, `generalservice.reference.reference` (Reference Number Scheme), `generalservice.rate.marginrate`, `generalservice.rate.indexrate`, `generalservice.rate.exchangerate`, `sidebar.updates`, `sidebar.resources`, `sidebar.feedback`, `sidebar.community`, `sidebar.events`, `sidebar.partners`, `sidebar.jobs`, `sidebar.subscriptions`, `sidebar.notifications`, `sidebar.integrations`.
+  2. Then every other page in the navigation (`sidebar.<page>`) and every Static Data table (`staticdata.<table>`).
+- Module is `Sidebar`, `generalservice` or `Static Data`. Descriptions are the lower-case name (the reference spelling is kept, e.g. "auxilliary service").
+- Functions (create deal, approve, …) are **not** authorities in this list.
+- Every authority offers all **13 operational privileges**.
+
+#### 6.2 Authority view page (`/administration/authorities/:code`)
+
+Standard master/detail view: left list of authorities (name + code); hero (code tag, name, description); summary cards **Module** and **Operational privileges (13)**; **Authority Information** (Code, Name, Description, Module). Unknown code → "Authority not found".
+*No Created/Last updated cards: the list has no dates yet (the server will provide them).*
+
+
+### 19.7 Security Policy and two-step sign-in
+
+One form (`/administration/policies`) holding the **sign-in, two-factor, cookie and password settings of the whole application**, stored as a single record. The menu entry and page are **Security Policy** (formerly *Policies*). Header "Security Policy" — *Sign-in, two-factor, cookie and password rules for the whole application.* The page has the layout toggle in its header and **three sections**: **Basic Details** and **Password Rules** (side by side in the balanced layout) and **Two-Factor Verification** below. Footer: a note (*Version N · Fields marked * are required*), **Cancel** (disabled until there are edits; asks before discarding) and **Save** (stages).
+
+#### 7.1 Basic Details
+
+| Setting | Default | Meaning / enforcement |
+|---|---|---|
+| **Max. Inactivity (Days)** | 90 | Days without signing in before an account is blocked as dormant. 0 = no limit. A user's own limit overrides it. **Enforced.** |
+| **Max. Failed Logins (Attempts)** | 5 | Failed sign-ins before the account is blocked. 0 = never block. **Enforced.** |
+| **Max. Proxy Duration (Days)** | 30 | Longest a proxy user's "valid from – to" period may be (1–365). **Enforced** on the user form. |
+| *Allow Proxy Users* (stored, **not shown on the form**) | On | When off, proxy users can't be added or changed on a user (existing ones stay). The toggle was taken off the page; the stored value stays On and is still enforced. |
+| **Save Login** | Off | Allow users to save credentials as a cookie. Stored; the sign-in service must enforce. |
+| **Alert login from new device** | On | Stored; the sign-in service must enforce. |
+| **Allow SID in request** | Off | Stored; the web server must enforce. |
+| **Enforce IP address by user** | Off | See §7.4. **Enforced** (validation); the sign-in check needs the server's client IP. |
+| **Use secure cookies** | On | Stored; the web server must enforce. |
+| **Force SSL** | On | Stored; the web server must enforce. |
+| **Content Security Policy** | `default-src 'self' 'unsafe-inline' 'unsafe-eval' 'unsafe-hashes' blob: data: http` | The header value. Stored; ≤2000 characters. |
+
+#### 7.2 Password Rules
+
+| Setting | Default | Rule |
+|---|---|---|
+| **Size** | 12 | Minimum length (8–128) |
+| **Numeric Chars** | 1 | Minimum digits |
+| **Upper Case Chars** | 1 | Minimum capitals |
+| **Special Chars** | 1 | Minimum symbols |
+| **Lower Case Chars** | 1 | Minimum lower-case letters |
+| **Max. Sequence Size** | 0 | Longest run like `abc`, `321` or `aaa`; 0 = no limit; 1 is not allowed |
+| **Max. Occurrences** | 0 | Times any one character may appear; 0 = no limit |
+| **Expiration (Days)** | 90 | Default password-reset frequency for new users (0 = never) |
+| **Enforce Password History (Password)** | 5 | A new password may not match any of the last N (0 = off) |
+| **Enforce Password Reset** | On | Default for new users: reset required on the expiration schedule |
+
+The password rules are checked whenever a password is set, and a **generated temporary password** is built to satisfy them. The character minimums plus the sequence/occurrence limits are all part of that check.
+
+#### 7.2a Two-Factor Verification
+
+| Setting | Default | Rule |
+|---|---|---|
+| **Two-Factor Method*** | OTP | Which second sign-in step users get by default: **OTP (code sent to email)** or **Authenticator (number matching)** |
+| **OTP Validity (Seconds)*** | 30 | How long a code or an approval request stays valid (15–300) |
+
+Both are **enforced** by the prototype's sign-in (§7.6).
+
+#### 7.3 Validation
+
+Whole numbers within range (shown under the field after Save): Max. Inactivity 0–3650, Max. Failed Logins 0–100, Max. Proxy Duration 1–365, Size 8–128, each character minimum 0–128, Max. Sequence Size 0–128 (1 not allowed), Max. Occurrences 0–128, Expiration 0–3650, Password History 0–24, OTP Validity 15–300. The four character minimums must not add up to more than **Size**. The content security policy may be at most 2000 characters.
+
+#### 7.4 "Enforce IP address by user"
+
+- **Off (default):** IP Address stays **optional** on Add/Edit User. It is **not** universally mandatory. A value, if typed, must still be a valid IPv4/IPv6.
+- **On:** IP Address becomes **required** on the user form ("Enter the IP address this user signs in from."), and **sign-in is limited** to that address for users who have one: another address is refused with *"You can only sign in from the IP address set on your account. Contact an administrator."* Users with no IP set are unrestricted until they are edited.
+- **Needs the server:** a browser cannot know its own IP. The check exists (`checkSignIn(username, clientIp)`) but the sign-in page cannot supply the IP, so the prototype lets the sign-in through when no IP is given.
+
+#### 7.5 Flow and states
+
+Save **stages**; the staged bar lists "Change the policies"; **Save all for approval** submits; a **second administrator approves** from the banner (*Changes pending approval — submitted by … — Approve / Reject*). While a change is pending, the form is **locked**. Only **approved** values are read by the rest of the app (staged or pending values are never used). Approved changes also appear in Audits ("Policy" rows).
+
+#### 7.6 Two-step sign-in
+
+Sign-in is two pages. There is no separate SSO button: access is meant to sit on the bank's directory (AD / single sign-on) underneath.
+
+**Step 1 — `/login`** ("Sign in to your vault — Continue to the Egora Treasury workspace"): **Username** (or email) and **Password**, a *Remember me* checkbox and **Sign in to Egora** (enabled once both are filled). The account rules of §4.4 are applied first; a refusal shows its message under the username and a *LOGIN FAILED* process record is kept. Otherwise it continues to step 2. A policy note links to the Security Terms and Data Handling Policy.
+
+**Step 2 — `/login/verify`** (two-factor verification; going straight to this address without step 1 returns to the sign-in page). It opens on the method set in the policy; a segmented switch **OTP | Authenticator** at the top right offers the other. Each method has its **own countdown** (OTP Validity).
+
+| Method | What the user sees |
+|---|---|
+| **OTP** | *Enter verification code* — "We sent a 6-digit code to xx***@domain" (masked email of the user), six boxes, **Verify code** (enabled when all six are typed), and *Code expires in m:ss* (turns red under 10 seconds). |
+| **Authenticator** | *Approve sign-in* — a two-digit number to select in the authenticator app, a *Waiting for approval* spinner and *Request expires in m:ss*. In the prototype the "app" approves after about 6 seconds, then shows *✓ Approved — signing you in*. |
+
+When the countdown runs out the screen says **Code expired** / **Request expired** with **Sign in again**. A good verification records a *LOGIN* process record and opens Home. **Back to sign in** returns to step 1. The prototype accepts any 6-digit code; real code checking needs the server.
+
+
+### 19.8 Audits
+
+A **read-only log of changes made in Egora**, one row per field changed. Header **"Manage Audit"** — *Review the changes made in Egora. Records here are read-only.* No Create/Edit/Delete. **All times are UTC.**
+
+#### 8.1 Audit table (`/administration/manage-audit-trail`)
+
+- **Columns (in order):** **Id** (link) · **Object Name** · **Name** · **Field Name** · **User** · **Old Value** · **New Value** · **Date/Time** (`2026-10-16 15:04:22`) · ⋮ Actions.
+- A **creation** is one row: Field Name "Record created", empty old/new. An **update** is one row per field that changed. Secrets (password, token, secret, PIN, API/private key, credential, OTP) are stored as `********` — a password change still shows as a change, never the value.
+- **Search:** object, id, name, field, user or value. **Filters:** **Object** (ALL + every object type) · **User Name** (a typed field; matches part of a name, case-insensitive) · **Date** range (UTC days; end date included for the whole day). **Clear** resets.
+- Count line: *"70 records · Times shown in UTC"*. **12 per page**; default sort **Date/Time, newest first**; every column sortable.
+- **Row actions:** **View** (opens the audit page) · **Export** (downloads a CSV of that object's whole change history, times in UTC).
+- Empty states: *No audit records found.* / *No records match your search or selected date range.*
+
+#### 8.2 Audit record page (`/administration/manage-audit-trail/:id`)
+
+Standard master/detail view:
+
+- **Left:** searchable list of audit rows (object · name, field · user · date).
+- **Hero card:** the object's **Id** (tag), **Name** (title), object type (subtitle).
+- **Summary cards (icons):** Object name · Field name · User · Date/Time (UTC) · Old value · New value. *(A change is written once and never edited, so Date/Time is both its created and last-updated time.)*
+- **Activity** timeline — everything that happened to the same object:
+  - Filter control **All · Created · Updated · System**.
+  - Events grouped by **day** (UTC date chips) on one continuous rail; each card shows **who**, **(field)**, the time (`07:06:52 UTC`), a one-line summary, and **old → new** (old struck through). The change you opened is marked **"This change"**; every other one has a **View** link.
+  - If values were not captured, the card says so; nothing is invented.
+- Unknown id → "Audit record not found".
+
+#### 8.3 What is recorded and where it comes from
+
+- **Data changes:** every **approved** create / edit / deactivation in a module that uses the shared approval store records its field changes. Object types today: Account, Country, Currency, Currency Count Basis, Currency Pair, Holiday Calendar, Legal Entity, Legal Entity Type, Position, Position Account, Position Balance Adjustment, **Role** (System Role), **Role Authorities**, **User**, **Policy**, **Book Authority**, **Workflow Authority**; the Configuration › Accounting objects; every **Business Process** library item (e.g. *Business Process Queue*); and every **Configuration › Limits** sub-module (*Limit Country*, *Limit Counterparty*, …).
+- **Process records** (sign-in, failed sign-in, sign-out, with username, time and IP when known) are **also kept**, but have **no screen** at the moment (the Process Audit tab was removed).
+- The history already in the log when the app starts is **generated sample data** in the same shape the server should return.
+
+
+### 19.9 How the sub-modules connect
+
+```
+Authorities (registry, read-only)
+      │ the same list
+      ▼
+Roles ── Configure › Authority ──► privileges per authority
+      │ role ids
+      ▼
+Users ── hold roles ──► see the roles' approved authorities on their view page
+      │
+Security Policy ── password rules, inactivity, failed logins, proxy length, IP enforcement, two-factor method ──► used by Users and sign-in
+      │
+Roles ── Configure › Books ──► trading books each role may use (same record as Book Authority)
+      │
+All of the above ──► Save all / approval ──► approved changes recorded in Audits
+```
+
+- **Roles ↔ Authority:** Configure › Authority lists the registry; the Authority page shows the same list. A role's authority rows are matched to the registry by page (key), so renaming an authority's display name never loses a grant.
+- **Roles ↔ Users:** a user holds role ids; a role's user count and the "Users" chips are derived from users. A role with users cannot be recycled.
+- **Roles ↔ Books:** Configure › Books and the Book Authority record are the same data; a role's *Activated Trading Books* table reads it.
+- **Users ↔ Security Policy:** password rules, Max. Inactivity, Max. Failed Logins, Allow Proxy Users, Max. Proxy Duration, expiration/reset defaults, IP enforcement, and the Two-Factor Method / OTP Validity used at sign-in all read the **approved** policy.
+- **Everything ↔ Audits:** approved changes (here and in every approval-store module: Accounting, Business Process, Market Risk) are written to the audit log.
+
+
+### 19.10 Design conventions used on every page
+
+**Visual language:** the existing Egora design — purple brand, the same typography, tables, search, filters, date range, pagination, buttons and icons. Pages from this module reuse existing components; nothing new was invented for visuals.
+
+**Standard view page (Roles, Users, Authority, Audits, and Account):**
+left searchable list → header bar (back, title, action buttons) → banners → **hero card** (icon, tag, title, subtitle, status) → **summary cards with icons** → section cards → **Activity** → danger card.
+- **Activity is shown in the Activity side panel** (an icon in the page header opens a panel that slides in from the right and pushes the page over; comments and emails can be posted from it), not as a card in the page body.
+- Section cards show a **heading only — no description line** (Roles' section cards still carry a short description, e.g. "The authorities this role holds…").
+- The hero shows **no badge** beside the name (the "Updated" badge was removed everywhere); a **Last updated** summary card carries the date instead.
+- Every view page carries **Created** and **Last updated** (summary card or a *Record details* section). Where the data has no dates (Authorities) it is not shown.
+
+**Standard table:**
+search + filters + date range where relevant → count line → table → pagination. **Status sits immediately before the actions column.** Row actions are in a ⋮ menu; clicking a row opens it.
+
+**Standard create / edit form:**
+sections with headings (no descriptions), required fields marked, **Cancel** (left) and **Save / Submit** (right) in the footer; Save only stages. Edit happens **in place on the view page** with Cancel | Save in the header.
+
+**Themes:** the account menu (top right) has **Dark theme / Light theme**; the sidebar's palette button cycles the sidebar look (White, Dark purple, Grey) for the current page load only.
+
+**Wording:** *Recycle* (not Delete/Remove) for retiring roles and users; *Authority* / *Roles* / *Users* / *Security Policy* / *Audits* in the menu; *System Roles*, *System Users* and *Manage Audit* as page titles.
+
+**Never faked:** passwords are never displayed; secrets are masked in the audit; nothing pretends to be real security — see §12.
+
+
+### 19.11 End-to-end flows
+
+#### Flow A — Create a role and give it authorities
+1. Roles → **Create System Role** → enter Name (and Comment) → **Save** (staged).
+2. In the staged bar → **Save all for approval**. The role shows **Pending approval**.
+3. A second administrator opens the role → banner → **Approve** (or **Reject** with a reason).
+4. Open the role → **Configure ▾ › Authority** (same page).
+5. Switch an authority **on** → the **Operational Privileges** modal opens → tick privileges → **Save**. Repeat for each authority.
+6. Header **Save** (staged) → **Save all for approval** → second administrator approves.
+7. The role view page now lists the authorities with their privileges; Audits shows the changes.
+
+#### Flow B — Edit a role
+Role view → **Edit** → change Name/Comment → **Save** (staged) → Save all for approval → approve. Conflict check: if another administrator changed it first, nothing is saved and you are told to reload.
+
+#### Flow C — Change a role's authorities
+Role view → **Configure ▾ › Authority** → toggle / edit privileges (the "N privileges" button) → **Save** → Save all → approval. Disabling an authority removes it and its privileges.
+
+#### Flow C2 — Give a role its trading books
+Role view → **Configure ▾ › Books** → switch the trading books **On** (search or filter by Access if needed) → **Save** → the change goes **straight for approval** (no staged bar) → a second administrator approves from the *Book changes* banner → the books appear in the role's *Activated Trading Books* table.
+
+#### Flow D — Save a role as new
+Row menu → **Save as New** → enter a name → staged copy (comment, Assign, authorities; no users) → Save all → approval.
+
+#### Flow E — Recycle a role
+Row menu or the card at the bottom of the view page → confirm → staged → Save all → approval. Refused (with the user names) while users hold the role; refused for Admin.
+
+#### Flow F — Add a user
+Users → **New User** → Personal Info, Login Info (username, password per the Security Policy rules, role(s)), System Info (IP required only if the IP policy is on) → **Submit** (staged) → Save all → approval. The user cannot sign in until approved ("waiting for approval").
+
+#### Flow G — Edit a user
+User view → **Edit** (in place) → change profile or roles → **Save** → Save all → approval. (You cannot change your own roles.)
+
+#### Flow H — Activate / Deactivate a user
+Header button or row menu → confirm → staged → Save all → approval. Deactivated users cannot sign in.
+
+#### Flow I — Unblock a user
+A user becomes **Blocked** after too many failed sign-ins (Security Policy), a dormancy period, or by an administrator. Row menu / view menu → **Reset User Account** → choose whether to reset the password → staged → Save all → approval → the account is unblocked; with a password reset, a **one-time temporary password** is shown once and must be changed at next sign-in.
+
+#### Flow J — Recycle a user
+Row menu or the card at the bottom of the view page → confirm → staged → Save all → approval → the user is retired (cannot sign in, hidden from lists, history kept, username not reusable).
+
+#### Flow K — A user signs in
+Step 1: username → password → rules in §4.4 (retired, pending, inactive, dormant, blocked, IP). Failed passwords count toward the block. Step 2: two-factor verification on the method set in Security Policy (OTP code or Authenticator number matching), within the OTP Validity countdown (§7.6). Sign-in and sign-out are recorded as process records.
+
+#### Flow L — Change the security policy
+Security Policy → edit values → **Save** (validated, staged) → Save all for approval → the page locks and shows *Changes pending approval* → a second administrator **Approves** → the new rules take effect everywhere, and the version number moves on. **Rejected** shows the reason; the old policies stay in force.
+
+#### Flow M — Browse authorities
+Authority → search / filter by Module or Authority Name → click a code (or ⋮ → View) → read-only page; the left list switches authority without going back.
+
+#### Flow N — Investigate a change in Audits
+Audits → filter **Object** / **User Name** / **Date** or search → click a row's Id (or ⋮ → **View**) → see who changed what, old → new, in UTC → read the **Activity** timeline of the same object → **Export** (row menu) to download that object's history as CSV.
+
+#### Flow O — Saving and approving (applies to every flow above)
+Stage (module Save) → bar lists it → **Save all** (validate → conflict-check → apply all or none) → record shows **Pending approval** → second administrator **Approve / Reject** → applied, versioned, audited.
+
+
+### 19.12 What the backend must provide
+
+Everything below is currently a browser stand-in:
+
+| Area | Needed |
+|---|---|
+| **Authentication** | Real sign-in with server-side password hashing/comparison; sign-in must enforce every rule in §4.4; the **client IP** must be passed for the IP rule; lockout, dormancy and failed-login counting server-side |
+| **Authorization** | Every create/edit/recycle/approve call must re-check ViewAuthorities/ModifyAuthorities/ViewAuditTrail and **the maker ≠ approver** rule; refuse audit data to unauthorised users |
+| **Sessions** | Real sessions, expiry, forced invalidation, concurrent sessions *(the Active Users screen was removed; no session data is kept now)* |
+| **Persistence** | All stores (roles, users, role authorities, policies, audit log) — a refresh currently resets everything |
+| **Authority registry** | An endpoint for authorities, their codes, modules and supported privileges (today hard-coded), including created/updated dates |
+| **Policies** | Store and **enforce** the settings that are only recorded today: Save Login, new-device alert, SID in request, secure cookies, Force SSL, Content Security Policy; read them at sign-in |
+| **Two-factor** | Real OTP delivery and checking, a real authenticator approval flow, enforcement of OTP Validity (today any 6-digit code is accepted and the authenticator "approves" after a few seconds) |
+| **Book and workflow access** | Persist Book Authority / Workflow Authority and enforce them when deals are viewed, booked, approved or cancelled |
+| **Audit service** | Real audit endpoints in the one-row-per-field-change shape, server-side search/date filtering and pagination, capturing the user, UTC time, old/new values, and **hiding secrets before storing** |
+| **Process audit** | An endpoint for sign-in / sign-out / process records (with real IPs) if a screen for them is wanted again |
+| **Approvals** | Server-side approval workflow, versions, conflict detection |
+| **Enforcement in other modules** | Gating of buttons/pages and of data by role privileges (helpers exist, nothing uses them yet); sidebar filtering switch |
+
+
+### 19.13 Scope decisions and things deliberately left out
+
+- **Removed / never built:** Active Users, Logger Levels, the separate "System Role Authorities" menu item (now Configure › Authority on a role), the Data Authorities panel (quote sets, filters, processors), the Process Audit screen, function-type authorities, the *Applications* menu item.
+- **Taken out of the menu but kept:** Book Authority and Workflow Authority (still routed; Book access is edited from Roles › Configure › Books).
+- **Hidden but still stored:** legacy data-level grants and wildcard rows on sample roles are not listed anywhere; function permission rows still exist on sample roles so deal permission checks behave as before.
+- **Sample data:** 22 roles, 48 users, 70 audit rows and the policy defaults are stand-ins. Sample users that used to be Blocked were set to Active.
+- **Unreachable code kept:** the old Basis, Position, Position Account and Balance view pages are in the project but not routed.
+- **Not built:** an authority view with created/updated dates; gating other modules by privileges or by book/workflow access.
+- **Stored but not shown:** *Allow Proxy Users* (policy) keeps its default (On) but has no toggle on the Security Policy page.
+- **Status labels:** "Staged for removal" / "Staged for retirement" kept as internal status names while the action is called Recycle.
+
+
+### 19.14 Where things live in the code
+
+| Concern | File |
+|---|---|
+| Menu | `src/config/navigation.js` |
+| Routes | `src/App.jsx` |
+| Breadcrumbs | `src/hooks/useBreadcrumbs.js` |
+| Permissions and system constants | `src/data/adminAccess.js` |
+| General Save / staged bar | `src/data/adminStaging.js`, `src/components/AdminStagedBar.jsx` |
+| Approval store (maker–checker, activity, audit hook) | `src/data/approvalStore.js`, `src/components/ApprovalBanner.jsx` |
+| Roles data and rules | `src/data/systemRoles.js` |
+| Role authorities, privileges, evaluation helpers | `src/data/roleAuthorities.js` |
+| Book / Workflow access records | `src/data/roleAccess.js`, `src/pages/RoleAccessPages.jsx` |
+| Sign-in (step 1 and 2) | `src/pages/SignInPage.jsx`, `src/pages/VerifyEmailPage.jsx`, `src/components/OtpInput.jsx`, `SegmentedControl.jsx` |
+| Activity side panel | `src/components/ActivityPanel.jsx`, `src/state/activityPanel.js` |
+| Theme | `src/state/theme.js`, `src/styles/dark.css` |
+| Tab-key quick fill | `src/utils/quickFill.js` |
+| Authority registry (codes, modules, privileges) | `src/data/authorityRegistry.js` |
+| Users data, validation, sign-in rules | `src/data/users.js`, `src/data/passwords.js` |
+| Policies | `src/data/policies.js` |
+| Audit log | `src/data/auditTrail.js` |
+| Roles pages | `src/pages/SystemRolesListPage.jsx`, `SystemRoleFormPage.jsx`, `SystemRoleDetailsPage.jsx`, `SystemRoleAuthorityConfigPage.jsx`, `SystemRoleBooksConfigPage.jsx` |
+| Role and user actions | `src/hooks/useSystemRoleActions.jsx`, `src/hooks/useUserActions.jsx` |
+| Users pages | `src/pages/UsersListPage.jsx`, `UserFormPage.jsx`, `UserDetailsPage.jsx` |
+| Authorities pages | `src/pages/AuthoritiesListPage.jsx`, `AuthorityDetailsPage.jsx` |
+| Policies page | `src/pages/PoliciesPage.jsx` |
+| Audit pages | `src/pages/ManageAuditTrailPage.jsx`, `AuditDetailsPage.jsx`, `src/components/AuditActivity.jsx` |
+| Shared view/table pieces | `src/components/RecordHero.jsx`, `FactCard.jsx`, `DetailSection.jsx`, `DataTable.jsx`, `TableToolbar.jsx`, `FilterSelect.jsx`, `DateRangeFilter.jsx` |
+
+
+### 19.15 What changed since the previous version
+
+| Area | Before | Now |
+|---|---|---|
+| Menu | Roles · Users · Applications · Authorities · Policies · Audits | **Authority · Roles · Users · Security Policy · Audits** |
+| Applications | Placeholder page | Removed |
+| Book / Workflow Authority | Menu items | Not in the menu; Book access via **Roles › Configure › Books** |
+| Role header | Edit · Configure Authorities | Edit · **Configure ▾** (Authority, Books) |
+| Role view | Authorities table, All Users chips | **Assigned Authorities**, **Activated Trading Books**, **Users** |
+| Role table | Created Date before Last Updated | Last Updated, then Created Date, then Status |
+| Page titles | Manage Users · Authorities · Policies | **System Users / System User** · **Authority** · **Security Policy** |
+| Security Policy | Basic Details, Password Rules | Plus **Two-Factor Verification** (method, OTP validity); *Proxy User Validity Period* renamed **Max. Proxy Duration**; *Allow Proxy Users* toggle removed from the page |
+| Sign-in | Single step | **Two steps**: credentials, then OTP or Authenticator |
+| Activity | Card in the page body | **Activity side panel** |
+| Themes | One look | **Dark theme / Light theme** in the account menu |
+| Audit objects | Static-data objects, roles, users, policy | Plus Book/Workflow Authority, Accounting, Business Process and Configuration › Limits objects |
+
 
 ## 20. Placeholder & Not found pages
 
 ### 20.1 Placeholder screens
-`PlaceholderPage`: wrapper `.placeholder` (flex column, gap 24, max-width 1800, centred) → `PageHeader` with the nav label → a `Panel` with `EmptyState` using the nav item's icon, title "**<Label> is on the way**", description "This module hasn’t been built yet. It will appear here once it’s ready." Applies to Dashboard, Administration › Applications, Configuration › Products / General Service / Workflows, Batch Operations, Operation › My Deals / Batch Deals / Market Risks / Auxiliary Services / Utilities, Insights › Reports / Analysis.
+`PlaceholderPage`: wrapper `.placeholder` (flex column, gap 24, max-width 1800, centred) → `PageHeader` with the nav label → a `Panel` with `EmptyState` using the nav item's icon, title "**<Label> is on the way**", description "This module hasn’t been built yet. It will appear here once it’s ready." Applies to Dashboard, Administration › Applications, Configuration › Products / Processes / Limits, Operation › Market Risks / Auxiliary Services / Utilities, Insights › Reports / Analysis.
 
 ### 20.2 Not found
 `NotFoundPage` handles any address inside the shell that has no route (and `/administration/*`), so the user stays signed in: `PageHeader` "Page not found", then a `Panel` with `EmptyState` (`Compass`) "We couldn’t find that page" / "The address may be mistyped, or the page may have moved. Use the menu, or go back home." and an inline primary **Go to Home** (`Home` 16) → `/home`. Its breadcrumb is just "Home". Inside Administration the staged-changes leave guard still applies.
@@ -1654,7 +3632,14 @@ All in `src/data`. Names used in activity: makers **Sarah Ojomo**, **Omotoyosi I
 | `tradingBooks.js` | 25 books `TBK000125…TBK000101` across EGORA/MERISTEM, each with a code (e.g. GR1), product category/sub-category, bank portfolio, profit sharing, effective date, Book Type (MTM, FVTPL, OCI, AMORTISED_COST, GAAP) and Accounting Book (ledger books ACB-001…ACB-012), hierarchy and attributes | 4 Inactive (High Yield Credit, Legacy Rates, Frontier Markets, Test Book (Sandbox)) |
 | `domains.js` | **56** domains (11 explicit incl. `legalEntityType`, `accountType`, `contactType`, `bondStatus`, `Bond.subtype`; 40 generated; 4 structured — `currencyBasis`, `currencyPosition`, `positionAccount`, `portfolioClass`; `domainName` system), history (9 entries), imports (3), exports (3) | `bondStatus` has a pending `AUTHORIZED` value by the current user; `Bond.subtype` has a pending constraint change |
 | Administration stores | `systemRoles.js`, `roleAuthorities.js`, `users.js`, `policies.js`, `authorityRegistry.js`, `auditTrail.js`, `adminStaging.js`, `adminAccess.js`, `passwords.js` | See §19.15 |
-| `mockData.js` | `CURRENT_USER`, `INSTITUTION`, market rates, 24 Home deals, 18 workflow tasks | |
+| `deals.js` | The All Deals store: seeded deals across the products and statuses (Activated, Submitted in different queues, Pending, Rejected, Matured, Liquidated, Inactive) built from `mockData.js`'s deals, each with `values`, `queueHistory`, `activity`, liquidations; the Treasury Bill calculations (`dealFigures`), validation (`validateDeal`), progress (`dealProgress`), the approval actions (`create`, `save`, `approve`, `pend`, `reject`, `deactivate`, `liquidate`, `remove`) and `dealWorkflowTasks` for Home | FX seed deals without a sub-product rate get a 15.00 discount rate |
+| `batchDeals.js` | **18 batches** `BTCH8375`–`BTCH8392` (10 Activated, 2 Rejected, 2 Pending, 4 Submitted in different queues) with uploaders and approvers; seeded batches generate their deals deterministically from a seed (`dealsOf`), uploaded batches keep the deals from their file (`deals`); `sampleDealsForFile` (rows for an `.xlsx`), `batchTotals`, `batchWorkflowTasks` | The next upload is `BTCH8393` |
+| `dashboardData.js` | The numbers behind every dashboard card, shared by the cards and their expanded views: volume series, product / status / currency / counterparty breakdowns, maturity buckets, tenors, counterparty types, daily P&L, the booking heatmap, liquidity gap, upcoming maturities, counterparty limits, settlements due today, FX positions, portfolio yield, money-market rates, USD/NGN for 30 days, yield-curve points, and `useWorkflowTasks()` (live deals + batches + sample tasks) | Live where the app has the data (deals, batches, workflow); repeatable sample data otherwise |
+| `dashboards.js` | **6 dashboards** `DB-0001`–`DB-0006`: Executive Overview (Admin, Treasury Head + Pamela), Treasury Team (Trader, Treasury Dealer), Finance Team (Finance), Financial Reports (Report Viewer), Risk & Compliance (Risk Manager, Compliance Officer, Market Risk Analyst), Back Office Operations (Back Office, Operations, Settlements); each built from a template's cards, with owner, created and last-viewed times. `dashboardsFor(all, roleId)`, `dashboardsStore.create / update / viewed` | The next one is `DB-0007` |
+| `accounting.js` | Accounting books (`ACB-…`), events, rules (`BR…`) with mappings and book mappings, the accounting audit trail | |
+| `eodSetup.js` / `eodOps.js` | EOD pipelines (EOD v12.4, EOM, EOY), stages, processors (incl. a pending P07), schedules, checks, history; the live-run simulation, exceptions, period close, history and diagnostics | |
+| `bookAuthorities.js` / `workflowAuthorities.js` | Per-role book access (View / Trade) and workflow actions, with approval | |
+| `mockData.js` | `CURRENT_USER`, `INSTITUTION`, market rates, 24 Home deals, sample Settlement / Limit workflow tasks | |
 | `bankProfile.js` | tenant name/type/logo/address (edited nowhere in the UI; the sidebar reads it) | |
 
 Reference helpers: `fxReference.js` (indicative FX rates per USD, base currency NGN, entities/books/GL chart used by currency helpers, a deterministic `seeded()` pseudo-random).
@@ -1675,14 +3660,14 @@ Reference helpers: `fxReference.js` (indicative FX rates per USD, base currency 
 | `vite` | ^8.3.3 | Dev server / build (`npm run dev`, `build`, `preview`) |
 | `@vitejs/plugin-react` | ^6.1.2 | JSX |
 
-`vite.config.js` is just `defineConfig({ plugins: [react()] })`. `vercel.json` rewrites every path to `/index.html` (SPA). `.gitignore`: `node_modules`, `dist`. No CSS framework, no CSS-in-JS, no state library, no TypeScript, no test runner. Plain CSS, one co-located `.css` per component/page, plus three global sheets (`global.css`, `v11.css`, `v2.css`).
+`vite.config.js` is just `defineConfig({ plugins: [react()] })`. `vercel.json` rewrites every path to `/index.html` (SPA). `.gitignore`: `node_modules`, `dist`. No CSS framework, no CSS-in-JS, no state library, no TypeScript, no test runner. Plain CSS, one co-located `.css` per component/page, plus the global sheets `global.css` (tokens, light theme) and `dark.css` (dark theme, §3).
 
 ### 22.2 Entry points
 
 * `index.html` — title **"Egora Treasury"**, favicon `/favicon.svg` (the purple Egora swoosh mark), preconnects to Google Fonts and loads **Fraunces** (opsz 9..144, weights 500/600/700).
 * `src/main.jsx` — `React.StrictMode` → `BrowserRouter` → `<App/>`; imports `styles/global.css`.
 * `src/App.jsx` — wraps everything in `<ToastProvider><SuccessProvider>` then `<Routes>` (§8). `SuccessProvider` must be inside the router because it navigates.
-* `AppLayout.jsx` additionally imports `styles/v11.css` and `styles/v2.css`.
+* `state/theme.js` sets `<html data-theme>` on load, before the first render, so the remembered theme never flashes.
 
 ### 22.3 Folder structure
 
@@ -1692,18 +3677,22 @@ src/
   components/   shared, reusable UI — most Foo.jsx have a Foo.css beside it (SelectField/TextAreaField share
                 TextField.css; LayoutToggle.jsx also exports the useWideLayout hook)
   pages/        routed screens (+ shared per-module CSS: AccountPages.css, CountryPages.css [also holds the shared
-                Version 1 master/detail classes, §11.4], CurrencyPages.css, HolidayPages.css, LegalEntityPages.css,
-                ContactPages.css, TradingBookPages.css, DomainPages.css, RolePages.css, UserPages.css, AdminViewPages.css, …)
-  config/       navigation.js, staticData.js, icons.js
+                master/detail classes, §11.4], CurrencyPages.css, HolidayPages.css, LegalEntityPages.css,
+                ContactPages.css, TradingBookPages.css, DomainPages.css, RolePages.css, UserPages.css, AdminViewPages.css,
+                AccountingPages.css, AccSetup.css, AccRules.css, AccOps.css, EodSetupPages.css, EodOperationsPages.css,
+                DealPages.css, BatchDealPages.css, …)
+  config/       navigation.js, staticData.js, icons.js, dealProducts.js (deal catalogue, queues, addresses, the deal
+                form), dealAreas.js (the deal form's other areas)
   data/         in-memory mock stores + reference data (accounts, countries, currencies, currencyPairs, domains,
                 holidayCalendars, legalEntities, legalEntityTypes, additionalInfo, contacts, tradingBooks, fxReference,
                 coreBanking.js, coreLegalEntities.js, lookups.jsx, approvalStore.js, auditTrail.js, bankProfile.js,
-                mockData.js; Administration: adminAccess.js, adminStaging.js, authorityRegistry.js, passwords.js,
-                policies.js, roleAuthorities.js, systemRoles.js, users.js)
-  hooks/        useBreadcrumbs, useRecordActions, use<Module>Actions (incl. useSystemRoleActions, useUserActions),
-                useUnsavedChanges
-  state/        appVersion.js
-  styles/       global.css, v11.css, v2.css
+                mockData.js; deals.js, batchDeals.js; accounting.js, eodSetup.js, eodOps.js; Administration:
+                adminAccess.js, adminStaging.js, authorityRegistry.js, bookAuthorities.js, workflowAuthorities.js,
+                passwords.js, policies.js, roleAuthorities.js, systemRoles.js, users.js)
+  hooks/        useBreadcrumbs, useRecordActions, use<Module>Actions (incl. useDealActions, useSystemRoleActions,
+                useUserActions), useUnsavedChanges
+  state/        theme.js (light / dark), activityPanel.js (the Activity side panel)
+  styles/       global.css, dark.css
   utils/        format.js, csv.js, quickFill.js
 public/         favicon.svg, fonts/ (empty — see 22.4)
 ```
@@ -1744,21 +3733,28 @@ Used for chrome icons (sidebar, top bar, drawers). `absoluteStrokeWidth` keeps s
 * A "Menu" label above the sidebar nav list; an inline accordion for sidebar groups.
 * All/Active/Inactive status tab rows above tables (status is a dropdown filter).
 * Standalone Account Type, Legal Entity Types, Broker, Business Unit, Chart of Accounts, Settlement, Admin (bank profile), Basis, Position, Position Account(+Balance) screens — all retired (Basis / Position / Position Account now live as structured domains in Domain Data).
-* Persisting the sidebar collapsed state, sidebar theme or app version across reloads (the old `egora.appVersion` and `egora.sidebarTheme` keys are actively removed on load).
+* Persisting the sidebar collapsed state or sidebar look across reloads (the old `egora.sidebarTheme` key is actively removed on load). Only the light/dark theme is remembered.
+* **Any layout/version switch** — the avatar menu's "Versions" entry is gone and the app is one design.
+* **Deal Capture**; the Accounting entries **General Business Rule, Posting Journal, Period Control, GL Export**; the SSO button and `/login/credentials`; the countdown bar on two-factor.
+* Country / Currency **"Used by"**; the currency page's **"Currency pairs for X"** table; Account **Processing Organization**; the Holiday Calendar list's **Non-Business Days** column; Legal Entity contacts' **Role, Processing Organization, Fax, Telex, Swift**; Legal Entity **LE-** prefixed IDs.
+* An Activity card in a view page's body, or a fixed strip on the right edge for it; a review pop-up before submitting; two status pills on one record; coloured icons in the New Deal picker.
 * The word "Delete" for removing a record — it is "Recycle" everywhere.
 * Country ISO numeric code and default holiday calendar; currency holiday calendar; pair position reference / mirror / factors / rounding / override / risky currency; trading book progress counter and Clear button — all removed from the current screens.
 
 ### 23.2 Quirks worth knowing (don't "fix" while replicating unless asked)
-* `Ticker`/`NetworkGraphic` are only on the sign-in panel. Several unused sub-table definitions sit in `legalEntitySections.jsx`. Dead CSS exists but isn't mounted: `.le-drawer`, `.static-data*` (also in `v11.css`: `.vtabs*`, `.feature-card--dense`), `.limit-bar`, `.snapshot`, `.reval-*`, `.pnl*`, `.pull-card`, `.pull-working*`, `.bool-tile`, `Sidebar.css`'s `.nav__sub*` / `.nav__flyout*` and `GroupSection.css`'s `.sub-tabs`.
+* `Ticker`/`NetworkGraphic` are only on the sign-in panel. Several unused sub-table definitions sit in `legalEntitySections.jsx`. Dead CSS exists but isn't mounted: `.le-drawer`, `.static-data*` (and the retired `.vtabs*`, `.feature-card--dense` rules), `.limit-bar`, `.snapshot`, `.reval-*`, `.pnl*`, `.pull-card`, `.pull-working*`, `.bool-tile`, `Sidebar.css`'s `.nav__sub*` / `.nav__flyout*` and `GroupSection.css`'s `.sub-tabs`.
 * The Static Data nav item declares `to: '/static-data'`, but `navigationFor()` replaces it with the category group, so it still opens a sub-panel.
 * `useVisibleNavigation` (authority-filtered sidebar) exists but is off and not called.
 * `bankProfile.js`'s comment still mentions a retired edit screen; nothing in the UI edits it.
 * `SearchField` accepts a `shortcut` (kbd hint) that no page passes.
 * Pull Account / Pull Legal Entity have **no real core-banking connection**, and Pull Countries has no real ISO feed — they read the mock modules; the 1 s search delay and the pulling screens are timers.
 * Pulled records skip maker-checker approval (they're treated as already live in the source); a repeat pull refreshes the existing record silently.
-* A **recycle reason** is required on the Version 1 Account view but not stored anywhere (the account and its activity are removed); its toast uses the Account ID ("ACC… recycled") even though Version 1 shows account numbers. Deactivation reasons are stored on the activity entry.
+* A **recycle reason** is required on the Account view but not stored anywhere (the account and its activity are removed); its toast uses the Account ID ("ACC… recycled") even though the screens show account numbers. Deactivation reasons are stored on the activity entry.
 * S/N columns show the row's position in the current sort, not a stored number.
-* In Version 1 both the `/edit` form page and the inline edit on the view page exist for every master/detail module. The row-menu **Edit** opens the form page; the view page's **Edit** edits in place.
+* **Dead code from retired layouts:** `state/appVersion.js` is fixed on one value with no way to change it, so the alternative branches (`…DetailsLegacy` components, `styles/v11.css`, `styles/v2.css`, `CategoryTabs`, the cards-mode code in `FormLayout`/`FormSection`) never render. Don't replicate them.
+* Home's **All Deals** panel still shows the 24 sample deals from `mockData.js` and its "New deal" button does nothing; the live deals are in Operation › All Deals.
+* For now every deal product captures on the Treasury Bill form.
+* Both the `/edit` form page and the inline edit on the view page exist for every master/detail module. The row-menu **Edit** opens the form page; the view page's **Edit** edits in place.
 * `StatusPill`'s tone map has `Pending` twice (both amber).
 * Notifications bell, "My profile", "Settings", "Manage widgets", "Page settings", "New deal" and the Home table row actions have no behaviour yet.
 * Inline Contact / Additional Information entered while *creating* a legal entity are saved immediately (before the entity is approved).
@@ -1768,17 +3764,20 @@ Used for chrome icons (sidebar, top bar, drawers). `absoluteStrokeWidth` keeps s
 * Mock permissions are all `true` (Administration: four-eyes on, sidebar enforcement off).
 
 ### 23.3 Corrections to older copies of this document
-Standard input height is **36px** (not 41px); sidebar nav item gap is **2px** (not 1px); form section title rail is **180px** (not 220px); the Holiday Calendar form has **no** jump bar (only the Legal Entity *create* page does); Legal Entity create supports **multiple** inline Additional Information and Contact records; Legal Entity Types and Account Types are Domain Data domains; plain `FactCards`, the form card and several tiles do carry a 1px border; the `RecordHero` tag chip is filled purple-50, not bordered; Static Data categories are named **Country** and **Trading Book** and the pairs table is **Currency Pairs**; the Version 1 master/detail view is no longer Account-only; the Legal Entity form **does** have a required Legal Entity Type field again (the earlier "don't reintroduce" rule is withdrawn).
+Standard input height is **36px** (not 41px); sidebar nav item gap is **2px** (not 1px); form section title rail is **180px** (not 220px); the Holiday Calendar form has **no** jump bar (only the Legal Entity *create* page does); Legal Entity create supports **multiple** inline Additional Information and Contact records; Legal Entity Types and Account Types are Domain Data domains; plain `FactCards`, the form card and several tiles do carry a 1px border; the `RecordHero` tag chip is filled purple-50, not bordered; Static Data categories are named **Country** and **Trading Book** and the pairs table is **Currency Pairs**; the master/detail view is no longer Account-only; the Legal Entity form **does** have a required Legal Entity Type field again (the earlier "don't reintroduce" rule is withdrawn).
 
-### 23.4 What changed in this revision (2026-10-26)
+### 23.4 What changed in this revision (2026-11-03)
+See §0 for the full list: one design (no version selection), dark theme, Activity side panel, roomier shared success pop-up, `AttributeGrid` boxes, the two-step sign-in with OTP / Authenticator, Legal Entity rework (numeric Unique ID, plain additional information, slimmer contacts, read-only Account section), Country/Currency/Account/Holiday Calendar removals, Accounting trimmed to four sections with one status, Operation › All Deals and Batch Deals (with the inline-editable upload table), Home › Workflow on live data, Book Authority and Workflow Authority, the two-factor policies.
+
+### 23.5 Earlier revision (2026-10-26)
 * **Design guidelines** (§2) written out as a rulebook: principles, colour, type, spacing, shape, icons, component choice, states, content & voice, motion, accessibility, responsive, do/don't.
 * **Administration** module (§19): Roles (with authority configuration), Users, Authorities, Policies, Audits, the two-step staging model, `AdminLayout`, `AdminStagedBar`, `AuditActivity`, `DateRangeFilter`.
 * **Delete → Recycle** in every menu, dialog, toast and empty state; `ConfirmDialog` defaults to "Recycle".
-* **Version 1 master/detail** (mini list, inline edit, "+" in the title, small Edit/Deactivate buttons, icon fact cards, recycle strip) now covers Account, Country, Currency, Currency Pair, Holiday Calendar, Legal Entity and Trading Book (§11.4).
-* **Pull Countries** (§13.5) and **Pull Legal Entity** (§16.7); Pull Account Multiple now works on account numbers (§12A.3); the Version 1 Account "+" menu.
+* **Master/detail view** (mini list, inline edit, "+" in the title, small Edit/Deactivate buttons, icon fact cards, recycle strip) now covers Account, Country, Currency, Currency Pair, Holiday Calendar, Legal Entity and Trading Book (§11.4).
+* **Pull Countries** (§13.5) and **Pull Legal Entity** (§16.7); Pull Account Multiple now works on account numbers (§12A.3); the Account "+" menu.
 * **Country:** no ISO numeric or default calendar; 18 time zones; Pull button.
 * **Currency:** ISO numeric code, Additional information, no holiday calendar. **Currency Pairs:** fully redesigned (spot days, point value, rate type, basis point, tolerances, effective date).
-* **Holiday Calendar:** Country column/filter; Used by = legal entities and trading books; dates edited inline in Version 1.
+* **Holiday Calendar:** Country column/filter; Used by = legal entities and trading books; dates edited inline on the view page.
 * **Legal Entity:** redesigned list (S/N, Name, Type, Number, Country, Status), one Basic Info form section with ~20 core-banking fields and a required Legal Entity Type, rebuilt details, inline "Add New" forms in the AI/Contact panels, read-only Account sub-table.
 * **Trading Book:** Code, Book Type, Accounting Book, Product & Portfolio, Effective Date; Excel export; rebuilt details.
 * **Domain Data:** four structured domains (Basis, Position, Position Account, Portfolio Class); Recycle wording.
@@ -1792,8 +3791,8 @@ Standard input height is **36px** (not 41px); sidebar nav item gap is **2px** (n
 1. `npm create vite` (React) → add `react-router-dom`, `lucide-react`; keep Vite 8 / React 19.
 2. Create `global.css` (tokens §4, zoom 1.05, hidden scrollbars, helpers) and import it in `main.jsx`; add the Euclid font files to `public/fonts` and Fraunces in `index.html`.
 3. Build primitives first: `Button`, `IconButton`, `StatusPill`, `Tabs`, `Panel`, `PageHeader` (with `onBack` and the title "+" combo), `EmptyState`, `Callout`, `Modal`, `ConfirmDialog`, `Drawer`, `Menu`, `FilterSelect`, `SearchField`, `DateRangeFilter`, `TableToolbar`, `DataTable` + `Pagination` (with the rows-per-page dropdown), `Toast` (plain + rich), `SuccessDialog`, field components, `LookupField`, `KeyValueEditor`, `FormLayout`/`FormSection` (+ `useWideLayout`), details components (`RecordHero`, `RecordNav`, `RecordPicker`, `DetailSection`, `FactCards`, `ActivityTimeline`, `ApprovalBanner`, `UsedByList`, `LinkTile`, `SectionNav`).
-4. Build the shell: `AppLayout` (state), `Sidebar` (+ `SubPanel`, theme switch, tenant card), `Topbar` (+ breadcrumbs hook, markets drawer, account menu with Versions), `appVersion` store, `v11.css`, `v2.css`.
-5. Add `config/navigation.js` + `config/staticData.js`, then `approvalStore.js`, `auditTrail.js` and the mock data modules (§21), then pages in this order: auth → Home → the shared master/detail CSS (§11.4) → Account (Version 1 screens with `PullMenu`/`PullAccountModal`, and the Account Definition screens for 1.1/2) → Country (+ `PullCountriesModal`) → Holiday Calendar → Currency/Currency Pairs → Legal Entity (+ AI, Contact, `PullEntityModal`) → Trading Book → Domain Data → Administration (`AdminLayout`, `AdminStagedBar`, Roles, Users, Authorities, Policies, Audits) → placeholders and Not found.
+4. Build the shell: `AppLayout` (state, Activity-panel push), `Sidebar` (+ `SubPanel` with the Accounting fold-out, sidebar look switch, tenant card), `Topbar` (+ breadcrumbs hook, markets drawer, account menu with the one-click theme toggle), `state/theme.js` + `dark.css`, `state/activityPanel.js` + `ActivityPanel`, `AttributeGrid`.
+5. Add `config/navigation.js` + `config/staticData.js`, then `approvalStore.js`, `auditTrail.js` and the mock data modules (§21), then pages in this order: auth (username + two-factor) → Home → the shared master/detail CSS (§11.4) → Account (with `PullMenu`/`PullAccountModal`) → Country (+ `PullCountriesModal`) → Holiday Calendar → Currency/Currency Pairs → Legal Entity (+ AI, Contact, `PullEntityModal`) → Trading Book → Domain Data → Configuration › Accounting and Processing Cycle Setup → Operation › All Deals (picker, form, review page, view, approver review), Batch Deals (upload with the inline deals table, view, review) and Processing Cycle → Administration (`AdminLayout`, `AdminStagedBar`, Roles, Users, Authorities, Book Authority, Workflow Authority, Policies, Audits) → placeholders and Not found.
 6. Wire `useBreadcrumbs`, the `use<Module>Actions` hooks, `useUnsavedChanges`, quick-fill, CSV/Excel export, and the success/toast flows.
-7. Walk through Version 1: pull accounts (individual and multiple), countries and a legal entity; open each module's details page, use the mini list, "+", Edit in place → Save (banner shows "Changes pending approval"), Deactivate, and find Recycle only at the bottom. In Administration: create a role, configure its authorities, add a user, change a policy, then **Save all for approval** and check the staged bar, banners and Audits.
+7. Walk through the app (in both themes): sign in with OTP and with Authenticator; create a deal → review page → submit → approve it from Home › Workflow; upload a batch file, edit a cell, add and remove a row, submit; open the Activity panel and post a comment and an email; pull accounts (individual and multiple), countries and a legal entity; open each module's details page, use the mini list, "+", Edit in place → Save (banner shows "Changes pending approval"), Deactivate, and find Recycle only at the bottom. In Administration: create a role, configure its authorities, add a user, change a policy, then **Save all for approval** and check the staged bar, banners and Audits.
 8. Verify against §2 (guidelines), §11 (page anatomy), §4.4 (shape rules) and §23.1 (removed items). Check at 1440px that no `.table-wrap` scrolls horizontally on the standard list pages and that no stray scrollbar is visible anywhere.

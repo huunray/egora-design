@@ -6,10 +6,10 @@ import TableToolbar from './TableToolbar.jsx';
 import { ALL } from './FilterSelect.jsx';
 import DateRangeFilter from './DateRangeFilter.jsx';
 import DataTable from './DataTable.jsx';
-import ColumnPicker from './ColumnPicker.jsx';
 import StatusPill from './StatusPill.jsx';
 import EmptyState from './EmptyState.jsx';
 import Menu from './Menu.jsx';
+import NewDealMenu from './NewDealMenu.jsx';
 import { useToast } from './Toast.jsx';
 import { dealPath } from '../config/dealProducts.js';
 import { DEAL_STATUSES, productName } from '../data/deals.js';
@@ -17,8 +17,13 @@ import useDealActions from '../hooks/useDealActions.jsx';
 import { downloadCsv } from '../utils/csv.js';
 import { formatDate, formatMoney } from '../utils/format.js';
 
-// The My Deals table: search (reference or counterparty), Product / Status / Currency, a Settlement Date range, CSV export
-export default function MyDealsTable({ deals }) {
+const PAGE_SIZES = [8, 16, 32];
+
+/**
+ * The Deals table (also Home's My Deals card): search (reference or counterparty), Product / Status / Currency,
+ * a Settlement Date range, CSV export of the filtered rows; 8 rows a page; no column picker.
+ */
+export default function MyDealsTable({ deals, title, count, actions }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { itemsFor, dialogs } = useDealActions();
@@ -27,7 +32,6 @@ export default function MyDealsTable({ deals }) {
   const [status, setStatus] = useState(ALL);
   const [currency, setCurrency] = useState(ALL);
   const [range, setRange] = useState({ from: '', to: '' });
-  const [hidden, setHidden] = useState(() => new Set());
 
   const productOptions = useMemo(() => [...new Set(deals.map(productName))].sort(), [deals]);
   const currencyOptions = useMemo(() => [...new Set(deals.map((d) => d.currency))].sort(), [deals]);
@@ -47,9 +51,9 @@ export default function MyDealsTable({ deals }) {
 
   const exportCsv = () => {
     downloadCsv(
-      'my-deals.csv',
+      'deals.csv',
       [
-        { header: 'Reference', value: (d) => d.ref },
+        { header: 'Deal Reference', value: (d) => d.ref },
         { header: 'Counterparty', value: (d) => d.counterpartyName },
         { header: 'Product', value: productName },
         { header: 'Currency', value: (d) => d.currency },
@@ -64,9 +68,9 @@ export default function MyDealsTable({ deals }) {
     toast(`Exported ${rows.length} deals`);
   };
 
-  const all = [
+  const columns = [
     { key: 'sn', header: 'S/N', width: 56, render: (_d, i) => <span className="muted num">{i + 1}</span> },
-    { key: 'ref', header: 'Reference', sortable: true, render: (d) => <b className="ref num">{d.ref}</b> },
+    { key: 'ref', header: 'Deal Reference', sortable: true, render: (d) => <b className="ref num">{d.ref}</b> },
     { key: 'counterparty', header: 'Counterparty', sortable: true, wrap: true, sortValue: (d) => d.counterpartyName, render: (d) => d.counterpartyName },
     { key: 'product', header: 'Product', sortable: true, wrap: true, sortValue: productName, render: productName },
     { key: 'start', header: 'Start Amount', align: 'right', sortable: true, render: (d) => <span className="num">{formatMoney(d.start, d.currency)}</span> },
@@ -74,13 +78,9 @@ export default function MyDealsTable({ deals }) {
     { key: 'settlement', header: 'Settlement Date', sortable: true, render: (d) => formatDate(d.settlement) },
     { key: 'trade', header: 'Trade Date', sortable: true, render: (d) => formatDate(d.trade) },
     { key: 'status', header: 'Status', sortable: true, render: (d) => <StatusPill status={d.status} /> },
-  ];
-  const pickable = all.filter((c) => c.key !== 'sn' && c.key !== 'ref').map((c) => ({ key: c.key, label: c.header }));
-  const columns = [
-    ...all.filter((c) => !hidden.has(c.key)),
     {
       key: 'actions',
-      header: <ColumnPicker columns={pickable} hidden={hidden} onToggle={(k) => setHidden((h) => { const n = new Set(h); n.has(k) ? n.delete(k) : n.add(k); return n; })} />,
+      header: <span className="sr-only">Actions</span>,
       width: 36,
       align: 'right',
       render: (d) => (
@@ -92,7 +92,7 @@ export default function MyDealsTable({ deals }) {
   ];
 
   return (
-    <Panel>
+    <Panel title={title} count={count} actions={actions}>
       <TableToolbar
         search={query}
         onSearch={setQuery}
@@ -111,12 +111,13 @@ export default function MyDealsTable({ deals }) {
         columns={columns}
         rows={rows}
         rowKey="ref"
-        pageSize={10}
+        pageSize={PAGE_SIZES[0]}
+        pageSizes={PAGE_SIZES}
         compact
         onRowClick={(d) => navigate(dealPath(d.ref))}
         empty={
           deals.length === 0 ? (
-            <EmptyState icon={Briefcase} title="No deals yet" description="Create the first deal with New Deal." />
+            <EmptyState icon={Briefcase} title="No deals yet" description="Create the first deal to see it here." action={<NewDealMenu />} />
           ) : (
             <EmptyState icon={SearchX} title="No matching deals" description="Try a different search term or clear the filters." />
           )

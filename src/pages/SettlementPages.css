@@ -1,0 +1,386 @@
+/* Configuration › Settlement — the seven sections share the Accounting page frame (AccountingPages.css). */
+
+.set-page .table-toolbar {
+  padding: 12px 16px;
+}
+
+/* full-width fields inside the view's in-place edit grid */
+.set-edit .form-section__full,
+.set-edit .set-routebox {
+  grid-column: 1 / -1;
+}
+
+.set-edit-extra {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.set-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding-top: 4px;
+}
+
+.set-products > .field__label {
+  margin: 0 0 6px;
+}
+
+/* Preferred, with its Priority right beside it once ticked */
+.set-pref {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.set-pref__priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2, #4b4858);
+}
+
+.set-page .set-pref__priority .field__input {
+  width: 58px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+
+.set-pref__priority .field__input.is-error {
+  border-color: var(--red-ink, #c4314b);
+}
+
+.set-checks {
+  align-items: center;
+}
+
+.set-grid__check {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 38px;
+  padding-bottom: 6px;
+}
+
+/* Method + Add */
+.set-method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.set-method .field {
+  min-width: 0;
+}
+
+.set-page .set-method__add {
+  height: 38px;
+}
+
+.country-edit .set-method__add {
+  height: 32px;
+}
+
+/* SSI route: Agent | Intermediary | Intermediary 2 | Direct */
+.set-routebox {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.set-routebox {
+  min-width: 0;
+}
+
+.set-routebox .tabs {
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.set-routebox .tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.set-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.set-grid .form-section__full {
+  grid-column: 1 / -1;
+}
+
+.set-agent {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--purple-50, #f7f5ff);
+}
+
+.set-agent div {
+  min-width: 0;
+}
+
+.set-agent dt {
+  font-size: 11px;
+  color: var(--ink-3, #8a8797);
+}
+
+.set-agent dd {
+  margin: 1px 0 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-1, #1d1b26);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-agent--wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.set-clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--red-ink, #c4314b);
+  cursor: pointer;
+}
+
+.set-route-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #ecebf1);
+}
+
+.set-route-label {
+  font-size: 12px;
+  color: var(--ink-3, #8a8797);
+}
+
+.set-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-route__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-route__arrow {
+  flex: none;
+  color: var(--ink-3, #8a8797);
+}
+
+.set-route__node {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 14px;
+  border: 1px solid var(--line, #ecebf1);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+.set-route__node small {
+  font-size: 11px;
+  color: var(--ink-3, #8a8797);
+}
+
+.set-route__node b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.set-route__node.is-org {
+  border-color: transparent;
+  background: var(--purple-50, #f7f5ff);
+}
+
+.set-route__node.is-end {
+  border-color: transparent;
+  background: var(--green-bg, #e9f8ef);
+}
+
+/* small read-only tables: overlap prompt, netting preview, checks, state history */
+.set-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.set-mini-table th {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line, #ecebf1);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink-3, #8a8797);
+  white-space: nowrap;
+}
+
+.set-mini-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+  vertical-align: top;
+}
+
+.set-mini-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.set-mini-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.set-mini-table .muted {
+  color: var(--ink-3, #8a8797);
+}
+
+.set-mini-table .is-total td {
+  font-weight: 600;
+  background: var(--purple-50, #f7f5ff);
+}
+
+.set-checks-table td:last-child {
+  width: 38%;
+}
+
+.set-checks-table small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: var(--ink-3, #8a8797);
+}
+
+.set-note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2, #4b4858);
+}
+
+.set-ok,
+.set-exc {
+  font-weight: 500;
+}
+
+.set-ok {
+  color: var(--green-ink, #1f8a4c);
+}
+
+.set-exc {
+  font-size: 12.5px;
+  color: var(--red-ink, #c4314b);
+}
+
+.set-ok svg,
+.set-exc svg {
+  vertical-align: -2px;
+}
+
+.set-row-exc td:first-child {
+  box-shadow: inset 2px 0 0 var(--red-ink, #c4314b);
+}
+
+.set-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red-ink, #c4314b);
+}
+
+/* SSI In Use prompt */
+.set-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.set-choice__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.set-choice__body .set-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--purple-50, #f7f5ff);
+}
+
+.set-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.set-radio input {
+  margin-top: 2px;
+  accent-color: var(--purple-600, #6d4bd8);
+}
+
+.set-radio small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3, #8a8797);
+}
+
+/* Settlement Controls: Cut-off Times | Limits | Four-Eye Thresholds */
+.set-subtabs {
+  padding: 0 16px;
+}
+
+.set-subtabs .tabs {
+  margin: 0;
+}
+
+.set-trf-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.set-page .detail-section__head .field {
+  min-width: 170px;
+}
+
+.set-page .detail-section__head .country-actions {
+  align-items: flex-end;
+}
+
+@media (max-width: 640px) {
+  .set-grid,
+  .set-agent--wide {
+    grid-template-columns: 1fr;
+  }
+
+  .set-mini-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

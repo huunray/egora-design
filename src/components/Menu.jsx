@@ -7,11 +7,15 @@ const MENU_ESTIMATED_HEIGHT = 200;
 // Dropdown rendered with fixed positioning so it isn't clipped by scrolling tables.
 export default function Menu({ trigger, items, label, align = 'end', triggerClassName = '' }) {
   const [position, setPosition] = useState(null);
+  const [openGroup, setOpenGroup] = useState(null); // the sub-menu shown (opened by click, not hover)
   const triggerRef = useRef(null);
   const listRef = useRef(null);
   const open = position !== null;
 
-  const close = () => setPosition(null);
+  const close = () => {
+    setPosition(null);
+    setOpenGroup(null);
+  };
 
   const toggle = () => {
     if (open) return close();
@@ -60,8 +64,8 @@ export default function Menu({ trigger, items, label, align = 'end', triggerClas
             const Icon = item.icon;
             if (item.children) {
               return (
-                <div key={item.label} className="menu__group">
-                  <button type="button" role="menuitem" aria-haspopup="menu" className="menu__item menu__item--parent">
+                <div key={item.label} className={`menu__group${openGroup === item.label ? ' is-open' : ''}`}>
+                  <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={openGroup === item.label} className="menu__item menu__item--parent" onClick={() => setOpenGroup((g) => (g === item.label ? null : item.label))}>
                     <ChevronLeft size={14} className="menu__chev" />
                     {Icon && <Icon size={15} />}
                     {item.label}

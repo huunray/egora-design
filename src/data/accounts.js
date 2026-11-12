@@ -1,6 +1,7 @@
 import { createApprovalStore, seedActivity } from './approvalStore.js';
 import { entitiesStore } from './legalEntities.js';
 import { CURRENT_USER } from './mockData.js';
+import { todayIso } from '../utils/format.js';
 
 /*
  * Account Definition (mock data until the API is wired up): the institution's internal accounts.
@@ -311,7 +312,7 @@ export const accountsStore = {
       store.amend(existing.id, (r) => ({ ...r, ...fresh, customerId: customer.id }), { action: 'Refreshed from core banking' });
       return { refreshed: true };
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     store.insert(
       { ...PULL_DEFAULTS, ...account, lifecycle: account.status === 'Inactive' ? 'Disabled' : 'Enabled', legalEntityId: entityId(customer.legalEntity), effectiveDate: today, activeFrom: today, customerId: customer.id },
       { accountId: nextAccountId(), createdBy: CURRENT_USER.name },

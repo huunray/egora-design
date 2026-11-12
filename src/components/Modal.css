@@ -91,3 +91,8 @@
 .modal__card--xl {
   width: min(1040px, 100%);
 }
+
+/* fields in a dialog keep the form spacing */
+.modal__body > .field + .field {
+  margin-top: 14px;
+}

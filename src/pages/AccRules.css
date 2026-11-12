@@ -276,7 +276,7 @@
   color: var(--ink-3);
 }
 
-/* Accounting Rules: tabs flush with the page title, like the EOD Setup tabs */
+/* Accounting Rules: tabs flush with the page title, like the Processing Cycle Setup tabs */
 .acc-rl-tabs > .tabs {
   padding: 0;
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Columns2, SearchX, Send } from 'lucide-react';
+import { Columns2, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -12,7 +12,7 @@ import TextAreaField from '../components/TextAreaField.jsx';
 import ToggleField from '../components/ToggleField.jsx';
 import KeyValueEditor from '../components/KeyValueEditor.jsx';
 import Callout from '../components/Callout.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import IconButton from '../components/IconButton.jsx';
 import LookupField from '../components/LookupField.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -106,6 +106,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   const [submitted, setSubmitted] = useState(false);
   // trial: lets you compare the original layout against the balanced two-column one below — defaults to the original
   const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const saveDraft = useFormDraft(values, setValues);
 
   const backTo = isEdit ? `${CURRENCY_BASE}/${id}` : CURRENCY_BASE;
 
@@ -122,6 +123,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
 
   const awaitingApproval = existing?.status === 'Pending approval';
   const errors = validate(values, existing);
+  const ready = Object.keys(errors).length === 0;
   const errorFor = (f) => ((touched[f] || submitted) && errors[f]) || undefined;
 
   const set = (patch) => setValues((v) => ({ ...v, ...patch }));
@@ -413,15 +415,16 @@ export function CurrencyFormPageForm({ id, onCancel }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => (onCancel ? onCancel() : navigate(backTo))}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={awaitingApproval}>
-              <Send size={15} />
-              Submit for approval
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            disabled={awaitingApproval}
+            onCancel={() => (onCancel ? onCancel() : navigate(backTo))}
+            onDraft={() => {
+              saveDraft();
+              if (onCancel) onCancel();
+              else navigate(backTo);
+            }}
+          />
         }
       >
         {wide ? (

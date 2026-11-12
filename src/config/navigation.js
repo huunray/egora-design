@@ -1,23 +1,19 @@
 import {
   Activity,
-  AppWindow,
-  BookLock,
   BookOpen,
+  ArrowLeftRight,
   Briefcase,
-  Calculator,
   CalendarClock,
   ChartLine,
   ChartPie,
   Database,
   FileText,
-  GitPullRequestArrow,
   Gauge,
   History,
   Home,
   KeyRound,
-  Layers,
   LayoutDashboard,
-  LifeBuoy,
+  ListChecks,
   Package,
   ScrollText,
   Settings,
@@ -26,8 +22,22 @@ import {
   UserCog,
   Users,
   Workflow,
+  Inbox,
+  GitBranch,
+  Shuffle,
+  Plug,
+  ClipboardCheck,
+  Sparkles,
+  LayoutTemplate,
+  Scale,
+  CandlestickChart,
+  TrendingUp,
+  RefreshCw,
 } from 'lucide-react';
+import { BP_SECTIONS } from './businessProcess.js';
+import { LIMIT_BASE, LIMIT_SECTIONS, MARKET_RISK_SECTIONS, limitSectionAt } from './marketRisk.js';
 import { STATIC_DATA_GROUPS } from './staticData.js';
+import { ACCOUNTING_ENABLED } from './features.js';
 
 // Configuration › Accounting's sections: each is a `?tab=` of the Accounting page, listed under Accounting in the sub-menu.
 // `seg` is the path segment its records open under (/configuration/accounting/<seg>/:id), so the section stays highlighted there.
@@ -47,23 +57,73 @@ export const accountingSectionAt = (pathname, search) => {
   return ACCOUNTING_SECTIONS.find((s) => s.seg && pathname.startsWith(`${ACCOUNTING_BASE}/${s.seg}/`)) ?? null;
 };
 
+// Configuration › Settlement's sections (EGR-BRD-SET-001), the same way: a `?tab=` each, records under /configuration/settlement/<seg>/:id
+export const SETTLEMENT_BASE = '/configuration/settlement';
+export const SETTLEMENT_SECTIONS = [
+  { tab: 'ssi', label: 'SSI', seg: 'ssi' },
+  { tab: 'agents', label: 'Agents', seg: 'agents' },
+  { tab: 'methods', label: 'Settlement Methods', seg: 'methods' },
+  { tab: 'transfers', label: 'Transfer Workbench', seg: 'transfers' },
+  { tab: 'messages', label: 'Message Config', seg: 'messages' },
+  { tab: 'netting', label: 'Netting Rules', seg: 'netting' },
+  { tab: 'controls', label: 'Settlement Controls', seg: 'controls' },
+];
+export const settlementSectionAt = (pathname, search) => {
+  if (pathname === SETTLEMENT_BASE) {
+    const tab = new URLSearchParams(search).get('tab');
+    return SETTLEMENT_SECTIONS.find((s) => s.tab === tab) ?? SETTLEMENT_SECTIONS[0];
+  }
+  return SETTLEMENT_SECTIONS.find((s) => pathname.startsWith(`${SETTLEMENT_BASE}/${s.seg}/`)) ?? null;
+};
+
+// Configuration › Products: one page per product family (empty for now), each at /configuration/products/<seg>
+export const PRODUCTS_BASE = '/configuration/products';
+export const PRODUCTS_SECTIONS = [
+  { seg: 'fx', label: 'FX Products' },
+  { seg: 'repo', label: 'Repo and Reverse Repo', short: 'Repo' },
+  { seg: 'cashflow-engine', label: 'Cashflow Engine' },
+  { seg: 'charges', label: 'Charges' },
+  { seg: 'collateral-management', label: 'Collateral Management', short: 'Collateral MGT' },
+  { seg: 'debt-instruments', label: 'Debts Instruments' },
+  { seg: 'money-market-placement', label: 'Money Market Placement', short: 'Money Market' },
+].map((s) => ({ ...s, tab: s.seg, to: `${PRODUCTS_BASE}/${s.seg}` })); // `short`: the sidebar's one-line name; pages keep `label`
+export const productsSectionAt = (pathname) =>
+  PRODUCTS_SECTIONS.find((s) => pathname === s.to || pathname.startsWith(`${s.to}/`)) ?? null;
+
+const BP_ICONS = {
+  workflows: Workflow,
+  queues: Inbox,
+  'decision-rules': GitBranch,
+  'transformation-rules': Shuffle,
+  integrations: Plug,
+  'checklist-items': ClipboardCheck,
+  'ai-skills': Sparkles,
+  templates: LayoutTemplate,
+  'workflow-history': History,
+};
+const MR_ICONS = {
+  valuation: Scale,
+  limit: Gauge,
+  'market-quotes': CandlestickChart,
+  'market-data-governance': ShieldCheck,
+  'yield-curves-and-pricing': TrendingUp,
+  revaluation: RefreshCw,
+};
+
 // Items with `children` render as collapsible groups; everything else is a direct link.
 // Child icons aren't shown in the sidebar — they're used for page-level visuals (e.g. empty states).
 export const NAVIGATION = [
   { id: 'home', label: 'Home', icon: Home, to: '/home' },
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
   {
     id: 'administration',
     label: 'Administration',
     icon: UserCog,
     children: [
+      // Book Authority and Workflow Authority are still routed but not in the menu (book access is set from Roles › Configure › Books)
+      { label: 'Authority', to: '/administration/authorities', icon: KeyRound },
       { label: 'Roles', to: '/administration/system-roles', icon: ShieldCheck },
       { label: 'Users', to: '/administration/users', icon: Users },
-      { label: 'Applications', to: '/administration/applications', icon: AppWindow },
-      { label: 'Authorities', to: '/administration/authorities', icon: KeyRound },
-      { label: 'Book Authority', to: '/administration/book-authority', icon: BookLock },
-      { label: 'Workflow Authority', to: '/administration/workflow-authority', icon: GitPullRequestArrow },
-      { label: 'Policies', to: '/administration/policies', icon: ScrollText },
+      { label: 'Security Policy', to: '/administration/policies', icon: ScrollText },
       { label: 'Audits', to: '/administration/manage-audit-trail', icon: History },
     ],
   },
@@ -73,30 +133,61 @@ export const NAVIGATION = [
     label: 'Configuration',
     icon: Settings,
     children: [
-      { label: 'Products', to: '/configuration/products', icon: Package },
-      { label: 'Processes', to: '/configuration/processes', icon: Workflow },
-      { label: 'Limits', to: '/configuration/limits', icon: Gauge },
+      { label: 'Rules Engine', to: '/configuration/rules', icon: ListChecks },
       {
-        label: 'Accounting',
-        to: ACCOUNTING_BASE,
-        icon: BookOpen,
-        children: ACCOUNTING_SECTIONS.map((s) => ({ label: s.label, to: `${ACCOUNTING_BASE}?tab=${s.tab}`, tab: s.tab })),
+        label: 'Products',
+        to: PRODUCTS_BASE,
+        icon: Package,
+        sectionAt: productsSectionAt,
+        children: PRODUCTS_SECTIONS.map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab })),
       },
-      { label: 'EOD Setup', to: '/configuration/eod-setup', icon: CalendarClock },
+      { label: 'Processes', to: '/configuration/processes', icon: Workflow },
+      // Limits folds out into its ten sub-modules (each a `?tab=` of the Limits page)
+      { label: 'Limits', to: LIMIT_BASE, icon: Gauge, sectionAt: limitSectionAt, children: LIMIT_SECTIONS.map((l) => ({ label: l.label, to: l.to, tab: l.tab })) },
+      // hidden for now (config/features.js); its pages are kept
+      ...(ACCOUNTING_ENABLED
+        ? [
+            {
+              label: 'Accounting',
+              to: ACCOUNTING_BASE,
+              icon: BookOpen,
+              sectionAt: accountingSectionAt,
+              children: ACCOUNTING_SECTIONS.map((s) => ({ label: s.label, to: `${ACCOUNTING_BASE}?tab=${s.tab}`, tab: s.tab })),
+            },
+          ]
+        : []),
+      {
+        label: 'Settlement',
+        to: SETTLEMENT_BASE,
+        icon: ArrowLeftRight,
+        sectionAt: settlementSectionAt,
+        children: SETTLEMENT_SECTIONS.map((s) => ({ label: s.label, to: `${SETTLEMENT_BASE}?tab=${s.tab}`, tab: s.tab })),
+      },
+      { label: 'Processing Cycle Setup', to: '/configuration/eod-setup', icon: CalendarClock },
+      { label: 'Dashboards', to: '/configuration/dashboards', icon: LayoutDashboard },
     ],
+  },
+  {
+    id: 'business-process',
+    label: 'Business Process',
+    icon: Workflow,
+    children: BP_SECTIONS.map((s) => ({ label: s.label, to: s.to, icon: BP_ICONS[s.seg] })),
   },
   {
     id: 'operation',
     label: 'Operation',
     icon: Briefcase,
     children: [
-      { label: 'My Deals', to: '/operation/my-deals', icon: Briefcase },
-      { label: 'Batch Deals', to: '/operation/batch-deals', icon: Layers },
-      { label: 'Market Risks', to: '/operation/market-risks', icon: ShieldAlert },
-      { label: 'Auxiliary Services', to: '/operation/auxiliary-services', icon: LifeBuoy },
-      { label: 'Utilities', to: '/operation/utilities', icon: Calculator },
-      { label: 'EOD Operations', to: '/operation/eod-operations', icon: Activity },
+      // the Deals entry also owns the batch upload under /operation/batch-deals
+      { label: 'Deals', to: '/operation/my-deals', icon: Briefcase },
+      { label: 'Processing Cycle', to: '/operation/eod-operations', icon: Activity },
     ],
+  },
+  {
+    id: 'market-risk',
+    label: 'Market Risk',
+    icon: ShieldAlert,
+    children: MARKET_RISK_SECTIONS.map((s) => ({ label: s.label, to: s.to, icon: MR_ICONS[s.seg] })),
   },
   {
     id: 'insights',
@@ -122,9 +213,11 @@ export const navigationFor = () =>
 export const NAV_ROUTES = [
   ...NAVIGATION.flatMap((item) =>
     item.children
-      ? item.children.map((child) => ({ ...child, icon: child.icon ?? item.icon, group: item.label }))
+      ? item.children.filter((child) => child.to !== PRODUCTS_BASE).map((child) => ({ ...child, icon: child.icon ?? item.icon, group: item.label }))
       : [{ label: item.label, to: item.to, icon: item.icon }]
   ),
+  // Configuration › Products' pages (each an empty state for now)
+  ...PRODUCTS_SECTIONS.map(({ label, to }) => ({ label, to, icon: Package, group: 'Configuration', parent: { label: 'Products', to: PRODUCTS_SECTIONS[0].to } })),
   // Static Data tables are opened from cards on the Static Data page, not the sidebar.
   ...STATIC_DATA_GROUPS.flatMap((g) =>
     g.tables.map(({ label, to }) => ({ label, to, icon: g.icon, group: `Static Data · ${g.label}` }))

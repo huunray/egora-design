@@ -106,12 +106,13 @@
   padding-right: 6px;
 }
 
-.menu__group:hover > .menu__flyout,
-.menu__group:focus-within > .menu__flyout {
+/* opened by clicking its item (hover alone is too easy to lose) */
+.menu__group.is-open > .menu__flyout {
   display: block;
 }
 
-.menu__group:hover > .menu__item--parent {
+.menu__group:hover > .menu__item--parent,
+.menu__group.is-open > .menu__item--parent {
   background: var(--purple-50);
 }
 
@@ -132,4 +133,11 @@
 .menu__check {
   margin-left: auto;
   color: var(--purple-600);
+}
+
+/* a long sub-menu (e.g. Roles) scrolls inside its card */
+.menu__flyout-card {
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }

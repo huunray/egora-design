@@ -9,7 +9,7 @@ import { useWideLayout } from '../components/LayoutToggle.jsx';
 import FormSection from '../components/FormSection.jsx';
 import TextField from '../components/TextField.jsx';
 import TextAreaField from '../components/TextAreaField.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import AdminStagedBar from '../components/AdminStagedBar.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { CAN_MODIFY_AUTHORITIES, NO_MODIFY, ROLES_BASE } from '../data/adminAccess.js';
@@ -36,11 +36,13 @@ export default function SystemRoleFormPage({ onCancel }) {
   const [values, setValues] = useState(BLANK);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const saveDraft = useFormDraft(values, setValues);
 
   const errors = {
     name: roleNameError(values.name, { otherNames: stagedRoleNames() }),
     comment: commentError(values.comment),
   };
+  const ready = !errors.name && !errors.comment;
   const errorFor = (f) => ((touched[f] || submitted) && errors[f]) || undefined;
   const change = (f) => (e) => setValues((s) => ({ ...s, [f]: e.target.value }));
   const blur = (f) => () => setTouched((t) => ({ ...t, [f]: true }));
@@ -121,17 +123,15 @@ export default function SystemRoleFormPage({ onCancel }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => (onCancel ? onCancel() : leave(ROLES_BASE))}>
-              Cancel
-            </Button>
-            <Button type="button" variant="neutral" block={false} disabled title="Available when editing an existing role">
-              Save as New
-            </Button>
-            <Button type="submit" block={false}>
-              Save
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            onCancel={() => (onCancel ? onCancel() : leave(ROLES_BASE))}
+            onDraft={() => {
+              saveDraft();
+              if (onCancel) onCancel();
+              else navigate(ROLES_BASE);
+            }}
+          />
         }
       >
         {wide ? (

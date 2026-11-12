@@ -1,232 +1,167 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  ArrowLeftRight,
-  ArrowRight,
-  Ban,
-  BadgeCheck,
-  Briefcase,
-  CheckCircle2,
-  Clock,
-  Eye,
-  Gauge,
-  HandCoins,
-  Hourglass,
-  Landmark,
-  Layers,
-  LayoutGrid,
-  MoreVertical,
-  Pencil,
-  Plus,
-  SearchX,
-  SlidersHorizontal,
-  Wallet,
-  Workflow,
-} from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Briefcase, Eye, Gauge, HandCoins, Inbox, LayoutDashboard, MoreVertical, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
-import KpiCard from '../components/KpiCard.jsx';
+import SegmentedControl from '../components/SegmentedControl.jsx';
+import HomeDashboards from '../components/HomeDashboards.jsx';
+import MyWork from '../components/MyWork.jsx';
 import Panel from '../components/Panel.jsx';
-import DataTable from '../components/DataTable.jsx';
-import StatusPill from '../components/StatusPill.jsx';
 import Tabs from '../components/Tabs.jsx';
 import TableToolbar from '../components/TableToolbar.jsx';
 import { ALL } from '../components/FilterSelect.jsx';
-import { useToast } from '../components/Toast.jsx';
-import { downloadCsv } from '../utils/csv.js';
+import DataTable from '../components/DataTable.jsx';
+import StatusPill from '../components/StatusPill.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import Button from '../components/Button.jsx';
-import IconButton from '../components/IconButton.jsx';
 import Menu from '../components/Menu.jsx';
-import { CURRENT_USER, DEALS, TRANSACTION_VOLUME as VOLUME, UNSETTLED_DEALS, WORKFLOW_TASKS } from '../data/mockData.js';
-import { formatCompactMoney, formatDate, formatDateTime, formatMoney, initials } from '../utils/format.js';
-import { batchReviewPath, dealReviewPath } from '../config/dealProducts.js';
+import MyDealsTable from '../components/MyDealsTable.jsx';
+import NewDealMenu from '../components/NewDealMenu.jsx';
+import { useToast } from '../components/Toast.jsx';
+import { IN_WORKFLOW, batchReviewPath, dealReviewPath } from '../config/dealProducts.js';
 import { dealWorkflowTasks, useDeals } from '../data/deals.js';
 import { batchWorkflowTasks, useBatches } from '../data/batchDeals.js';
+import { CURRENT_USER, WORKFLOW_TASKS } from '../data/mockData.js';
+import { downloadCsv } from '../utils/csv.js';
+import { formatDateTime } from '../utils/format.js';
 import './HomePage.css';
-
-const DEAL_STATUSES = ['Activated', 'Pending', 'Matured', 'Liquidated'];
-const DEAL_PRODUCTS = [...new Set(DEALS.map((d) => d.product))].sort();
-// Deal and Batch Deal items come from the live stores; the other tabs are still sample data
-const OTHER_TASKS = WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type }));
-const reviewPath = (t) => (t.category === 'deal' ? dealReviewPath(t.ref) : t.category === 'batch' ? batchReviewPath(t.ref) : null);
-
-const WORKFLOW_TABS = [
-  { value: 'deal', label: 'Deal', icon: Briefcase },
-  { value: 'batch', label: 'Batch Deal', icon: Layers },
-  { value: 'settlement', label: 'Settlement', icon: HandCoins },
-  { value: 'limit', label: 'Limit', icon: Gauge },
-];
 
 const greeting = () => {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-const matches = (row, query, fields) => {
-  const q = query.trim().toLowerCase();
-  return !q || fields.some((f) => String(row[f]).toLowerCase().includes(q));
-};
-
-const DEAL_COLUMNS = [
-  { key: 'ref', header: 'Deal Ref.', sortable: true, render: (r) => <span className="ref">{r.ref}</span> },
-  { key: 'counterparty', header: 'Counterparty', sortable: true, wrap: true },
-  { key: 'product', header: 'Product', sortable: true, wrap: true },
-  {
-    key: 'start',
-    header: 'Start Amount',
-    align: 'right',
-    sortable: true,
-    render: (r) => <span className="num">{formatMoney(r.start, r.currency)}</span>,
-  },
-  {
-    key: 'balance',
-    header: 'Balance Amount',
-    align: 'right',
-    sortable: true,
-    render: (r) => <span className="num">{formatMoney(r.balance, r.currency)}</span>,
-  },
-  { key: 'settlement', header: 'Settlement Date', sortable: true, render: (r) => formatDate(r.settlement) },
-  { key: 'trade', header: 'Trade Date', sortable: true, render: (r) => formatDate(r.trade) },
-  { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill status={r.status} /> },
-  {
-    key: 'actions',
-    header: <span className="sr-only">Actions</span>,
-    width: 40,
-    align: 'right',
-    render: (r) => (
-      <Menu
-        label={`Actions for ${r.ref}`}
-        triggerClassName="row-action"
-        trigger={<MoreVertical size={16} />}
-        items={[
-          { label: 'View deal', icon: Eye },
-          { label: 'Edit deal', icon: Pencil },
-          { label: 'Liquidate', icon: Ban, danger: true },
-        ]}
-      />
-    ),
-  },
+const HOME_TABS = [
+  { value: 'work', label: 'My Work', icon: Briefcase },
+  { value: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
 ];
 
-const WORKFLOW_COLUMNS = [
-  { key: 'ref', header: 'Reference', sortable: true, render: (r) => <span className="ref">{r.ref}</span> },
-  { key: 'product', header: 'Product', sortable: true, wrap: true },
-  {
-    key: 'queue',
-    header: 'Queue',
-    render: (r) => (
-      <span className="queue">
-        <span className="queue__from">{r.from}</span>
-        <ArrowRight size={14} />
-        <span className="queue__to">{r.to}</span>
-      </span>
-    ),
-  },
-  {
-    key: 'user',
-    header: 'Originating User',
-    sortable: true,
-    render: (r) => (
-      <span className="user-cell">
-        <span className={`user-cell__avatar${r.user === 'System' ? ' user-cell__avatar--system' : ''}`}>
-          {r.user === 'System' ? <Workflow size={12} /> : initials(r.user)}
-        </span>
-        {r.user}
-      </span>
-    ),
-  },
-  {
-    key: 'submitted',
-    header: 'Submitted',
-    sortable: true,
-    render: (r) => <span className="muted">{formatDateTime(r.submitted)}</span>,
-  },
-  { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill status={r.status} /> },
+/* ---------- Workflow card: Deal (live stores, single and batch) · Settlement · Limit (placeholder tasks) ---------- */
+
+const WORKFLOW_TABS = [
+  { value: 'deal', label: 'Deal', icon: Briefcase },
+  { value: 'settlement', label: 'Settlement', icon: HandCoins },
+  { value: 'limit', label: 'Limit', icon: Gauge },
 ];
 
-export default function HomePage() {
+// placeholder limit tasks until Configuration › Limits feeds the workflow
+const LIMIT_TASKS = [
+  { id: 'limit-LMT2026/000214', category: 'limit', ref: 'LMT2026/000214', product: 'Counterparty limit increase', from: 'Risk Review', to: 'CIO Approve', user: 'Femi Adewale', submitted: '2026-11-11T10:20:00', status: 'Submitted' },
+  { id: 'limit-LMT2026/000213', category: 'limit', ref: 'LMT2026/000213', product: 'Dealer limit breach', from: '—', to: 'Risk Review', user: 'System', submitted: '2026-11-10T15:05:00', status: 'Pending' },
+];
+const PLACEHOLDER_TASKS = [...WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type })), ...LIMIT_TASKS].filter((t) => IN_WORKFLOW.includes(t.status));
+
+const reviewPath = (t) => (t.category === 'deal' ? dealReviewPath(t.ref) : t.category === 'batch' ? batchReviewPath(t.ref) : null);
+const PAGE_SIZES = [8, 16, 32];
+// Mode: Single, or Batch for items pulled in as a batch (an uploaded batch of deals sits under Deal)
+const MODES = ['Single', 'Batch'];
+const modeOf = (t) => t.mode ?? (t.category === 'batch' ? 'Batch' : 'Single');
+const tabOf = (t) => (t.category === 'batch' ? 'deal' : t.category);
+
+function WorkflowCard() {
   const navigate = useNavigate();
-  const liveDeals = useDeals();
-  const liveBatches = useBatches();
-  const allTasks = useMemo(() => [...dealWorkflowTasks(liveDeals), ...batchWorkflowTasks(liveBatches), ...OTHER_TASKS], [liveDeals, liveBatches]);
-  const taskStatuses = useMemo(() => [...new Set(allTasks.map((t) => t.status))].sort(), [allTasks]);
-  const [currency, setCurrency] = useState('NGN');
-  const [dealQuery, setDealQuery] = useState('');
-  const [dealStatus, setDealStatus] = useState(ALL);
-  const [dealProduct, setDealProduct] = useState(ALL);
-  const [workflowTab, setWorkflowTab] = useState('deal');
-  const [workflowQuery, setWorkflowQuery] = useState('');
-  const [taskStatus, setTaskStatus] = useState(ALL);
   const toast = useToast();
+  const deals = useDeals();
+  const batches = useBatches();
+  const all = useMemo(() => [...dealWorkflowTasks(deals), ...batchWorkflowTasks(batches), ...PLACEHOLDER_TASKS], [deals, batches]);
+  const [tab, setTab] = useState('deal');
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState(ALL);
+  const [mode, setMode] = useState(ALL);
 
-  const countByStatus = (status) => DEALS.filter((d) => d.status === status).length;
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return all.filter((t) => tabOf(t) === tab && (mode === ALL || modeOf(t) === mode) && (status === ALL || t.status === status) && (!q || [t.ref, t.product, t.user, t.from, t.to].some((v) => String(v).toLowerCase().includes(q))));
+  }, [all, tab, query, status, mode]);
 
-  const deals = useMemo(
-    () =>
-      DEALS.filter(
-        (d) =>
-          (dealStatus === ALL || d.status === dealStatus) &&
-          (dealProduct === ALL || d.product === dealProduct) &&
-          matches(d, dealQuery, ['ref', 'counterparty', 'product'])
-      ),
-    [dealQuery, dealStatus, dealProduct]
-  );
-
-  const tasks = useMemo(
-    () =>
-      allTasks.filter(
-        (t) =>
-          t.category === workflowTab &&
-          (taskStatus === ALL || t.status === taskStatus) &&
-          matches(t, workflowQuery, ['ref', 'product', 'user', 'from', 'to'])
-      ),
-    [allTasks, workflowTab, workflowQuery, taskStatus]
-  );
-
-  const workflowTabs = WORKFLOW_TABS.map((t) => ({
-    ...t,
-    count: allTasks.filter((w) => w.category === t.value).length,
-  }));
-
-  const activeTab = WORKFLOW_TABS.find((t) => t.value === workflowTab);
-  const activeTabLabel = activeTab.label.toLowerCase();
-  const workflowFiltered = Boolean(workflowQuery) || taskStatus !== ALL;
-
-  const exportDeals = () => {
-    downloadCsv(
-      'my-deals.csv',
-      [
-        { header: 'Deal ref', value: (d) => d.ref },
-        { header: 'Counterparty', value: (d) => d.counterparty },
-        { header: 'Product', value: (d) => d.product },
-        { header: 'Currency', value: (d) => d.currency },
-        { header: 'Start amount', value: (d) => d.start },
-        { header: 'Balance amount', value: (d) => d.balance },
-        { header: 'Settlement date', value: (d) => d.settlement },
-        { header: 'Trade date', value: (d) => d.trade },
-        { header: 'Status', value: (d) => d.status },
-      ],
-      deals
-    );
-    toast(`Exported ${deals.length} deals`);
+  const open = (t) => {
+    const path = reviewPath(t);
+    if (path) navigate(path);
+    else toast(`${t.ref} opens from the ${t.category === 'limit' ? 'limit' : 'settlement'} desk`);
   };
 
-  const exportTasks = () => {
+  const exportCsv = () => {
     downloadCsv(
-      `workflow-${workflowTab}.csv`,
+      `workflow-${tab}.csv`,
       [
         { header: 'Reference', value: (t) => t.ref },
+        { header: 'Mode', value: modeOf },
         { header: 'Product', value: (t) => t.product },
-        { header: 'Previous queue', value: (t) => t.from },
-        { header: 'Current queue', value: (t) => t.to },
-        { header: 'Originating user', value: (t) => t.user },
+        { header: 'Previous Queue', value: (t) => t.from },
+        { header: 'Current Queue', value: (t) => t.to },
+        { header: 'Originating User', value: (t) => t.user },
         { header: 'Submitted', value: (t) => t.submitted },
         { header: 'Status', value: (t) => t.status },
       ],
-      tasks
+      rows
     );
-    toast(`Exported ${tasks.length} workflow items`);
+    toast(`Exported ${rows.length} workflow items`);
   };
+
+  const columns = [
+    { key: 'ref', header: 'Reference', sortable: true, render: (t) => <b className="ref num">{t.ref}</b> },
+    { key: 'product', header: 'Product', sortable: true, wrap: true },
+    {
+      key: 'queue',
+      header: 'Queue',
+      render: (t) => (
+        <span className="queue">
+          <span>{t.from}</span>
+          <ArrowRight size={13} />
+          <span className="queue__to">{t.to}</span>
+        </span>
+      ),
+    },
+    { key: 'user', header: 'Originating User', sortable: true },
+    { key: 'submitted', header: 'Submitted', sortable: true, render: (t) => <span className="muted">{formatDateTime(t.submitted)}</span> },
+    { key: 'status', header: 'Status', sortable: true, render: (t) => <StatusPill status={t.status} /> },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Actions</span>,
+      width: 36,
+      align: 'right',
+      render: (t) => (
+        <span onClick={(e) => e.stopPropagation()}>
+          <Menu label={`Actions for ${t.ref}`} triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={[{ label: 'View details', icon: Eye, onClick: () => open(t) }]} />
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <Panel title="Workflow" count={all.length}>
+      <Tabs label="Workflow type" tabs={WORKFLOW_TABS.map((t) => ({ ...t, count: all.filter((w) => tabOf(w) === t.value).length }))} value={tab} onChange={(v) => (setTab(v), setStatus(ALL), setMode(ALL))} />
+      <TableToolbar
+        search={query}
+        onSearch={setQuery}
+        searchPlaceholder="Search reference, product or user…"
+        filters={[
+          { key: 'mode', label: 'Mode', allLabel: 'All', value: mode, options: MODES, onChange: setMode },
+          { key: 'status', label: 'Status', allLabel: 'All', value: status, options: IN_WORKFLOW, onChange: setStatus },
+        ]}
+        onExport={exportCsv}
+      />
+      <DataTable
+        columns={columns}
+        rows={rows}
+        pageSize={PAGE_SIZES[0]}
+        pageSizes={PAGE_SIZES}
+        compact
+        onRowClick={open}
+        empty={
+          query || status !== ALL || mode !== ALL ? (
+            <EmptyState icon={SearchX} title="No matching items" description="Try a different search term or clear the filters." />
+          ) : (
+            <EmptyState icon={Inbox} title="Nothing waiting" description="Items appear here while they move through the approval queues." />
+          )
+        }
+      />
+    </Panel>
+  );
+}
+
+export default function HomePage() {
+  const [params, setParams] = useSearchParams();
+  const homeTab = params.get('tab') === 'dashboard' ? 'dashboard' : 'work';
+  const deals = useDeals();
 
   return (
     <div className="home">
@@ -234,171 +169,19 @@ export default function HomePage() {
         title={`${greeting()}, ${CURRENT_USER.firstName}`}
         subtitle="Here’s what’s happening across your treasury today."
         actions={
-          <>
-            <Button variant="outline" block={false}>
-              <LayoutGrid size={16} />
-              Manage widgets
-            </Button>
-            <IconButton label="Page settings" variant="outline">
-              <SlidersHorizontal size={18} />
-            </IconButton>
-          </>
+          <SegmentedControl label="Home view" size="sm" options={HOME_TABS} value={homeTab} onChange={(v) => setParams(v === 'dashboard' ? { tab: 'dashboard' } : {}, { replace: true })} />
         }
       />
 
-      <section className="home__kpis" aria-label="Key metrics">
-        <KpiCard
-          label="Unsettled Deals"
-          value={UNSETTLED_DEALS}
-          icon={Hourglass}
-          tone="amber"
-          trend={{ value: '8%', direction: 'down', good: true }}
-          hint="vs last week"
-        />
-        <KpiCard
-          label="Pending Deals"
-          value={countByStatus('Pending')}
-          icon={Clock}
-          tone="blue"
-          trend={{ value: '14%', direction: 'up', good: false }}
-          hint="vs last week"
-        />
-        <KpiCard
-          label="Activated Deals"
-          value={countByStatus('Activated')}
-          icon={CheckCircle2}
-          tone="green"
-          trend={{ value: '6%', direction: 'up', good: true }}
-          hint="vs last week"
-        />
-        <KpiCard
-          label="Vol. of Transaction"
-          value={formatCompactMoney(VOLUME[currency], currency)}
-          icon={Wallet}
-          tone="purple"
-          trend={{ value: '12%', direction: 'up', good: true }}
-          hint="vs last week"
-          action={
-            <select
-              className="kpi__select"
-              value={currency}
-              aria-label="Volume currency"
-              onChange={(e) => setCurrency(e.target.value)}
-            >
-              <option value="NGN">₦ NGN</option>
-              <option value="USD">$ USD</option>
-            </select>
-          }
-        />
-        <KpiCard
-          label="Matured Deals"
-          value={countByStatus('Matured')}
-          icon={BadgeCheck}
-          tone="slate"
-          trend={{ value: '3%', direction: 'up', good: true }}
-          hint="vs last week"
-        />
-      </section>
-
-      <Panel
-        title="My Deals"
-        count={`${DEALS.length} deals`}
-        description="All deals you have booked, across every instrument."
-        actions={
-          <Button block={false}>
-            <Plus size={16} />
-            New deal
-          </Button>
-        }
-      >
-        <TableToolbar
-          search={dealQuery}
-          onSearch={setDealQuery}
-          searchPlaceholder="Search by ref, counterparty or product…"
-          filters={[
-            { key: 'status', label: 'Status', allLabel: 'All statuses', value: dealStatus, options: DEAL_STATUSES, onChange: setDealStatus },
-            { key: 'product', label: 'Product', allLabel: 'All products', value: dealProduct, options: DEAL_PRODUCTS, onChange: setDealProduct },
-          ]}
-          onExport={exportDeals}
-        />
-        <DataTable
-          columns={DEAL_COLUMNS}
-          rows={deals}
-          empty={<EmptyState icon={SearchX} title="No matching deals" description="Try a different search term or clear the filters." />}
-        />
-      </Panel>
-
-      <Panel
-        title="Workflow"
-        count={`${allTasks.length} items`}
-        description="Items moving through approval queues."
-      >
-        <Tabs label="Workflow type" tabs={workflowTabs} value={workflowTab} onChange={setWorkflowTab} />
-        <TableToolbar
-          search={workflowQuery}
-          onSearch={setWorkflowQuery}
-          searchPlaceholder="Search by reference, product or user…"
-          filters={[
-            { key: 'status', label: 'Status', allLabel: 'All statuses', value: taskStatus, options: taskStatuses, onChange: setTaskStatus },
-          ]}
-          onExport={exportTasks}
-        />
-        <DataTable
-          columns={[
-            ...WORKFLOW_COLUMNS,
-            {
-              key: 'actions',
-              header: <span className="sr-only">Actions</span>,
-              width: 40,
-              align: 'right',
-              render: (r) =>
-                reviewPath(r) && (
-                  <span onClick={(e) => e.stopPropagation()}>
-                    <Menu label={`Actions for ${r.ref}`} triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={[{ label: 'View details', icon: Eye, onClick: () => navigate(reviewPath(r)) }]} />
-                  </span>
-                ),
-            },
-          ]}
-          rows={tasks}
-          onRowClick={(r) => reviewPath(r) && navigate(reviewPath(r))}
-          empty={
-            <EmptyState
-              icon={workflowFiltered ? SearchX : activeTab.icon}
-              title={workflowFiltered ? 'No matching items' : `No ${activeTabLabel} items in the queue`}
-              description={workflowFiltered ? 'Try a different search term or clear the filters.' : 'Items will appear here as soon as they are submitted for approval.'}
-            />
-          }
-        />
-      </Panel>
-
-      <div className="home__split">
-        <Panel title="Reconciliation">
-          <EmptyState
-            icon={ArrowLeftRight}
-            title="No reconciliation found"
-            description="Reconcile transactions to close gaps between your ledger and bank statements."
-            action={
-              <Button variant="soft" block={false}>
-                <Plus size={16} />
-                Start reconciliation
-              </Button>
-            }
-          />
-        </Panel>
-        <Panel title="Fixed Income">
-          <EmptyState
-            icon={Landmark}
-            title="No fixed income found"
-            description="You don’t have any fixed-income instruments recorded yet."
-            action={
-              <Button variant="soft" block={false}>
-                <Plus size={16} />
-                Book fixed income
-              </Button>
-            }
-          />
-        </Panel>
-      </div>
+      {homeTab === 'dashboard' ? (
+        <HomeDashboards />
+      ) : (
+        <>
+          <MyWork />
+          <WorkflowCard />
+          <MyDealsTable deals={deals} title="My Deals" count={deals.length} actions={<NewDealMenu />} />
+        </>
+      )}
     </div>
   );
 }

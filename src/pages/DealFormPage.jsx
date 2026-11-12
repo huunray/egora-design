@@ -1,11 +1,13 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Repeat, SearchX, Send } from 'lucide-react';
+import { Repeat, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import Badge from '../components/Badge.jsx';
+import StatusPill from '../components/StatusPill.jsx';
 import Callout from '../components/Callout.jsx';
 import FormLayout from '../components/FormLayout.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
@@ -15,7 +17,7 @@ import DealReview from '../components/DealReview.jsx';
 import { DealArea, DealRecords } from '../components/DealSections.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
-import { DEALS_BASE, IN_WORKFLOW, dealPath, findProduct, queuesFor, slugToRef } from '../config/dealProducts.js';
+import { DEALS_BASE, IN_WORKFLOW, dealPath, findProduct, formFor, queuesFor, slugToRef } from '../config/dealProducts.js';
 import { DEAL_AREAS } from '../config/dealAreas.js';
 import {
   LIMITED_FIELDS,
@@ -26,6 +28,7 @@ import {
   dealFigures,
   dealPathLabel,
   dealProgress,
+  cashflowAccountFilter,
   dealsStore,
   editBlock,
   lastDecision,
@@ -36,6 +39,8 @@ import {
   validateDeal,
 } from '../data/deals.js';
 import { CURRENT_USER } from '../data/mockData.js';
+import { accountsStore } from '../data/accounts.js';
+import { CUSTODIANS, DELIVERY_TYPES, DEALING_METHODS } from '../config/dealAreas.js';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
 import { newDealPath } from '../hooks/useDealActions.jsx';
 import { formatDateTime } from '../utils/format.js';
@@ -72,10 +77,14 @@ function DealForm({ mode, slug, params }) {
   const subProductId = deal?.subProductId ?? source?.subProductId ?? params.get('template') ?? '';
 
   // the values the page opened with (the approver chooses Process Action afresh)
+  // a duplicate copies the terms; its reference, documents and history are not copied and its dates start fresh
   const initial = useRef(null);
   if (initial.current === null) {
-    const base = deal ?? source;
-    initial.current = base ? { ...base.values, ...(review ? { processAction: '' } : {}) } : productId ? blankValues(productId, subProductId) : {};
+    if (deal) initial.current = { ...deal.values, ...(review ? { processAction: '' } : {}) };
+    else if (source) {
+      const fresh = blankValues(productId, subProductId);
+      initial.current = { ...source.values, tradeDate: fresh.tradeDate, settlementDate: '', maturityDate: fresh.maturityDate || source.values.maturityDate, documents: {}, externalDocs: [] };
+    } else initial.current = productId ? blankValues(productId, subProductId) : {};
   }
   const [values, setValues] = useState(initial.current);
   const [touched, setTouched] = useState({});
@@ -88,6 +97,7 @@ function DealForm({ mode, slug, params }) {
   const readOnly = (key) => (review ? key !== 'processAction' : limited ? !LIMITED_FIELDS.includes(key) : false);
   const dirty = !review && JSON.stringify(values) !== JSON.stringify(initial.current);
   const { leave, dialog } = useUnsavedChanges(dirty, { title: 'Discard unsaved changes?', description: 'You have unsaved changes on this page. Discard them and leave?' });
+  const saveDraft = useFormDraft(values, setValues);
 
   const figures = useMemo(() => dealFigures(values), [values]);
   const locked = useMemo(() => lockedFields(productId, subProductId), [productId, subProductId]);
@@ -122,14 +132,61 @@ function DealForm({ mode, slug, params }) {
   const extra = { dealStatus: deal?.status ?? 'New', dealer: deal?.createdBy ?? CURRENT_USER.name };
   const backTo = review ? '/home' : deal ? dealPath(deal.ref) : DEALS_BASE;
 
+  // what the dealer should know about the deal on this page
+  const callouts = [
+    source && { tone: 'info', title: `Duplicated from ${source.ref}`, text: 'Its terms were copied. The reference, documents and history were not, and the dates start fresh.' },
+    amend && { tone: 'warning', title: 'Amending a deal', text: `Every term can be changed. Saving sends it back to the ${firstQueue} queue for approval.` },
+    limited && { tone: 'info', title: 'This deal is activated', text: 'Its financial terms are locked. Only Common Reference, Deal Notes, the Cashflow accounts and Process Action can change; use Amend Deal to change the rest.' },
+    deal?.batchRef && { tone: 'info', title: 'Booked before Deal Capture forms existed', text: `It came from batch ${deal.batchRef}, so only its list details were captured.` },
+  ].filter(Boolean);
+
   const allErrors = review ? {} : validateDeal(values, productId);
   // only what can be changed here is checked (an Activated deal's limited edit leaves the rest alone)
   const errors = Object.fromEntries(Object.entries(allErrors).filter(([k]) => !readOnly(k.startsWith('doc:') ? 'documents' : k)));
   const errorFor = (k) => ((touched[k] || submitted) && errors[k]) || undefined;
   const set = (k, v) => setValues((s) => ({ ...s, [k]: v }));
+
+  // quick-fill only reaches the area on screen, so a fill completes the other areas here (empty fields only):
+  // the security facts, the Auxiliary Service, the Settlement and Charge accounts and the required documents
+  useEffect(() => {
+    if (mode !== 'create') return undefined;
+    const plus = (iso, n) => {
+      const d = new Date(`${iso}T00:00:00`);
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const onFill = () =>
+      setValues((s) => {
+        const or = (k, v) => (s[k] === '' || s[k] == null ? v : s[k]);
+        const account = accountsStore.getAll().find(cashflowAccountFilter(s.currency, s.tradingBook))?.id ?? '';
+        const today = new Date().toISOString().slice(0, 10);
+        const required = formFor(productId).documents.filter((d) => d.required);
+        return {
+          ...s,
+          maturityDate: or('maturityDate', plus(s.settlementDate || today, 91)),
+          issueDate: or('issueDate', today),
+          bondIssuer: or('bondIssuer', 'Federal Government of Nigeria'),
+          issue: or('issue', findProduct(productId)?.name ?? 'Treasury Bill'),
+          bookingType: or('bookingType', 'Primary Market'),
+          counterpartyReference: or('counterpartyReference', `CP-${String(Date.now()).slice(-6)}`),
+          deliveryType: or('deliveryType', DELIVERY_TYPES[0]),
+          dealingMethod: or('dealingMethod', DEALING_METHODS[0]),
+          custodian: or('custodian', CUSTODIANS[0]),
+          custodianCommission: or('custodianCommission', '25,000.00'),
+          portfolio: or('portfolio', s.investmentType === 'Held for Trade' ? 'Held for Trade' : s.investmentType === 'Available For Sale' ? 'Available for Sale' : 'Held to Maturity'),
+          settlementAccount: or('settlementAccount', account),
+          chargeAccount: or('chargeAccount', account),
+          documents: { ...Object.fromEntries(required.map((d) => [d.id, `${d.name}.pdf`])), ...s.documents },
+          documentMeta: { ...Object.fromEntries(required.map((d, i) => [d.id, { ref: `DOC-${String(Date.now() + i).slice(-6)}`, title: d.name, date: today }])), ...s.documentMeta },
+        };
+      });
+    window.addEventListener('egora:quickfill', onFill);
+    return () => window.removeEventListener('egora:quickfill', onFill);
+  }, [mode, productId]);
   const ctx = { values, figures, extra, set, errorFor, readOnly, locked, productId, touch: (k) => setTouched((t) => ({ ...t, [k]: true })) };
   const progress = dealProgress(values, productId, extra);
   const errorCount = Object.keys(errors).length;
+  const ready = errorCount === 0;
   const areaHasError = (id) => submitted && Object.keys(errors).some((k) => areaOf(k) === id);
 
   const submit = (e) => {
@@ -143,11 +200,10 @@ function DealForm({ mode, slug, params }) {
       setTimeout(() => document.querySelector('.deal-form .field--error, .deal-form .field__error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
       return;
     }
-    if (mode === 'create' || amend) {
-      setReviewing(true);
-      return window.scrollTo({ top: 0 });
-    }
-    saveEdit();
+    if (mode === 'edit' && !amend && dealChanges(deal.values, values).length === 0) return toast('No changes to save');
+    // the review page replaces the form in place (create, edit and amend)
+    setReviewing(true);
+    window.scrollTo({ top: 0 });
   };
 
   const saveEdit = () => {
@@ -161,7 +217,7 @@ function DealForm({ mode, slug, params }) {
 
   const confirmSubmit = () => {
     setReviewing(false);
-    if (amend) return saveEdit();
+    if (mode === 'edit') return saveEdit();
     const created = dealsStore.create({ productId, subProductId, values });
     initial.current = values;
     success(`${created.ref} was submitted to the ${firstQueue} queue for approval.`, dealPath(created.ref), { copy: created.ref });
@@ -192,7 +248,7 @@ function DealForm({ mode, slug, params }) {
           </span>
         }
         onBack={reviewing ? () => setReviewing(false) : undefined}
-        subtitle={reviewing ? `Review before you submit · ${dealPathLabel(productId, subProductId)}` : dealPathLabel(productId, subProductId)}
+        subtitle={reviewing ? `Review before you ${mode === 'edit' ? 'save' : 'submit'} · ${dealPathLabel(productId, subProductId)}` : dealPathLabel(productId, subProductId)}
         actions={
           <div className="deal-actions">
             {!reviewing && toggle}
@@ -202,9 +258,20 @@ function DealForm({ mode, slug, params }) {
                 Change product
               </Button>
             )}
+            {mode === 'edit' && <StatusPill status={deal.status} />}
           </div>
         }
       />
+
+      {!review && !reviewing && callouts.length > 0 && (
+        <div className="deal-callouts">
+          {callouts.map((c) => (
+            <Callout key={c.title} tone={c.tone} title={c.title}>
+              {c.text}
+            </Callout>
+          ))}
+        </div>
+      )}
 
       {review && deal && (
         <Callout tone={CLOSE_TONE[deal.status] ?? 'info'} title={inFlow ? `${deal.status} · ${deal.queue} Queue` : deal.status}>
@@ -219,7 +286,7 @@ function DealForm({ mode, slug, params }) {
       )}
 
       {reviewing ? (
-        <DealReview values={values} figures={figures} extra={extra} productId={productId} onBack={() => (setReviewing(false), window.scrollTo({ top: 0 }))} onSubmit={confirmSubmit} />
+        <DealReview values={values} figures={figures} extra={extra} productId={productId} editing={mode === 'edit'} onBack={() => (setReviewing(false), window.scrollTo({ top: 0 }))} onSubmit={confirmSubmit} />
       ) : (
         <div className={`deal-form${wide ? ' deal-form--wide' : ''}`}>
           <aside className="deal-setup" aria-label="Deal Setup">
@@ -267,15 +334,15 @@ function DealForm({ mode, slug, params }) {
               }
               actions={
                 !review && (
-                  <>
-                    <Button type="button" variant="outline" block={false} onClick={() => leave(backTo)}>
-                      Cancel
-                    </Button>
-                    <Button type="submit" block={false}>
-                      <Send size={15} />
-                      {mode === 'edit' && !amend ? 'Save' : 'Submit'}
-                    </Button>
-                  </>
+                  <FormButtons
+                    ready={ready}
+                    submitLabel={mode === 'edit' ? 'Save Changes' : 'Submit'}
+                    onCancel={() => leave(backTo)}
+                    onDraft={() => {
+                      saveDraft();
+                      navigate(backTo);
+                    }}
+                  />
                 )
               }
             >

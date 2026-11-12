@@ -305,22 +305,25 @@ export function validateUser(v, existing, others = []) {
   if (p.enforceIpByUser && !ip) e.ipAddress = 'Enter the IP address this user signs in from.';
   else if (ip && !isValidIp(ip)) e.ipAddress = 'Enter a valid IPv4 or IPv6 address.';
   if (v.hostName.trim() && !isValidHost(v.hostName.trim())) e.hostName = 'Enter a valid host name (letters, digits and hyphens, separated by dots).';
-  // Security & Access
-  if (!v.organisations?.length) e.organisations = 'Choose at least one processing organization.';
-  const whole = (s) => /^\d+$/.test(String(s).trim());
-  if (String(v.dormancyDays ?? '').trim() && (!whole(v.dormancyDays) || +v.dormancyDays < 1 || +v.dormancyDays > 3650)) e.dormancyDays = 'Use a whole number of days from 1 to 3650, or leave it empty.';
-  if (!String(v.passwordResetDays ?? '').trim()) e.passwordResetDays = 'Enter how often the password must be reset.';
-  else if (!whole(v.passwordResetDays) || +v.passwordResetDays < 1 || +v.passwordResetDays > 999) e.passwordResetDays = 'Use a whole number of days from 1 to 999.';
-  if (v.proxyUserId) {
-    const proxy = usersStore.get(v.proxyUserId);
-    if (existing && v.proxyUserId === existing.id) e.proxyUserId = 'A user can’t be their own proxy.';
-    else if (!proxy || proxy.retired || proxy.state !== 'Active') e.proxyUserId = 'The proxy must be an active user.';
-    if (!v.proxyFrom) e.proxyFrom = 'Enter the date the proxy starts.';
-    if (!v.proxyTo) e.proxyTo = 'Enter the date the proxy ends.';
-    else if (v.proxyFrom && v.proxyTo < v.proxyFrom) e.proxyTo = 'The end date can’t be before the start date.';
-    else if (v.proxyFrom && (Date.parse(v.proxyTo) - Date.parse(v.proxyFrom)) / 86400000 + 1 > p.maxProxyDays) e.proxyTo = `A proxy can last at most ${p.maxProxyDays} days (Max. Proxy Duration policy).`;
-  } else if (v.proxyFrom || v.proxyTo) e.proxyUserId = 'Choose the proxy user, or clear the dates.';
+  // Organisations, proxies, dormancy and password-reset settings are not on the form (they're kept as they are),
+  // so they're not checked here; see proxyProblem() for the proxy rules.
   return e;
+}
+
+/**
+ * The proxy rules, for wherever a proxy is set: the policy must allow proxy users, the proxy must be another active
+ * user, and the period may last at most Max. Proxy Duration days. Returns a message, or null.
+ */
+export function proxyProblem({ userId, from, to }, ownerId) {
+  const p = approvedPolicies();
+  if (!p.allowProxyUsers) return 'Proxy users are switched off in the Security Policy.';
+  const proxy = usersStore.get(userId);
+  if (userId === ownerId) return 'A user can’t be their own proxy.';
+  if (!proxy || proxy.retired || proxy.state !== 'Active') return 'The proxy must be an active user.';
+  if (!from || !to) return 'Enter the dates the proxy starts and ends.';
+  if (to < from) return 'The end date can’t be before the start date.';
+  if ((Date.parse(to) - Date.parse(from)) / 86400000 + 1 > p.maxProxyDays) return `A proxy can last at most ${p.maxProxyDays} days (Max. Proxy Duration policy).`;
+  return null;
 }
 
 // form values → stored values (settings not on the form are kept from `existing`, or the policy defaults)
@@ -338,7 +341,8 @@ export function toUserValues(v, existing) {
     ipAddress: v.ipAddress.trim(),
     hostName: v.hostName.trim(),
     organisations: [...(v.organisations ?? [])],
-    proxies: v.proxyUserId ? [{ userId: v.proxyUserId, from: v.proxyFrom, to: v.proxyTo }] : [],
+    // with Allow Proxy Users off, proxies can't be added or changed (existing ones stay)
+    proxies: p.allowProxyUsers === false ? [...(existing?.proxies ?? [])] : v.proxyUserId ? [{ userId: v.proxyUserId, from: v.proxyFrom, to: v.proxyTo }] : [],
     dormancyDays: String(v.dormancyDays ?? '').trim() ? Number(v.dormancyDays) : null,
     passwordResetDays: String(v.passwordResetDays ?? '').trim() ? Number(v.passwordResetDays) : p.pwExpirationDays,
     passwordResetRequired: v.passwordResetRequired ?? p.pwEnforceReset,
@@ -401,13 +405,13 @@ export function recordSuccessfulLogin(username, ip = '') {
   const u = findByUsername(username);
   if (!u) return;
   usersStore.amend(u.id, (r) => ({ ...r, failedLogins: 0, lastLoginAt: new Date().toISOString() }));
-  recordProcess('Sign in', u.username, ip);
+  recordProcess('LOGIN', u.username, ip);
 }
 
 // counts a failed password; blocks the account when the policy limit is reached (0 = never)
 export function recordFailedLogin(username, ip = '') {
   const u = findByUsername(username);
-  recordProcess('Failed sign-in', username, ip);
+  recordProcess('LOGIN FAILED', username, ip);
   if (!u || u.retired) return;
   const count = u.failedLogins + 1;
   usersStore.amend(u.id, (r) => ({ ...r, failedLogins: count }));
@@ -415,4 +419,4 @@ export function recordFailedLogin(username, ip = '') {
   if (maxFailedLogins > 0 && count >= maxFailedLogins && u.state === 'Active') block({ ...u, failedLogins: count }, `${count} failed sign-ins`);
 }
 
-export const recordSignOut = (username, ip = '') => recordProcess('Sign out', username, ip);
+export const recordSignOut = (username, ip = '') => recordProcess('LOGOUT', username, ip);

@@ -12,7 +12,7 @@ import './EodSetupPages.css';
 
 const TABS = ['pipeline', 'processors', 'schedules', 'checks', 'history'];
 
-// Configuration › EOD Setup: what runs at end of day, in what order, when, and under what safety checks
+// Configuration › Processing Cycle Setup: what runs at end of day, in what order, when, and under what safety checks
 export default function EodSetupPage() {
   const eod = useEod();
   const [params, setParams] = useSearchParams();
@@ -24,12 +24,12 @@ export default function EodSetupPage() {
   return (
     <div className="eod-page">
       <PageHeader
-        title="EOD Setup"
+        title="Processing Cycle Setup"
       />
 
       <div className="eod-tabs">
         <Tabs
-          label="EOD Setup"
+          label="Processing Cycle Setup"
           value={tab}
           onChange={(t) => go({ tab: t })}
           tabs={[

@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Bell, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import FormLayout from '../components/FormLayout.jsx';
 import FormSection from '../components/FormSection.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
@@ -19,7 +19,7 @@ import './EodSetupPages.css';
 const BACK = `${EOD_BASE}?tab=schedules`;
 const fromDefaults = (pid) => ({ ...SCHEDULE_DEFAULTS[pid], pipelineId: pid, notifyBeforeStart: true, notifyLeadTime: 30, notifyRoles: ['Trade Operations', 'EOD owner'], notifyChannels: ['in_app'] });
 
-// Configuration › EOD Setup › Schedules: add a schedule for a published pipeline, or edit one
+// Configuration › Processing Cycle Setup › Schedules: add a schedule for a published pipeline, or edit one
 export default function EodScheduleFormPage() {
   const { id } = useParams();
   const { schedules, pipelines } = useEod();
@@ -59,6 +59,7 @@ function ScheduleForm({ schedule, available }) {
   const preset = available.find((p) => p.id === params.get('pipeline'))?.id;
   const [form, setForm] = useState(() => (schedule ? { ...schedule } : fromDefaults(preset ?? available[0].id)));
   const [tried, setTried] = useState(false);
+  const saveDraft = useFormDraft(form, setForm);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const pid = form.pipelineId;
@@ -76,6 +77,8 @@ function ScheduleForm({ schedule, available }) {
     roles: form.notifyRoles.length === 0 ? 'Choose at least one person to notify.' : undefined,
     channels: form.notifyChannels.length === 0 ? 'Choose at least one channel.' : undefined,
   };
+  // the error values are undefined when fine, so check them rather than counting keys
+  const ready = !errors.roles && !errors.channels;
   const flip = (key, v) => set({ [key]: form[key].includes(v) ? form[key].filter((x) => x !== v) : [...form[key], v] });
   const slow = history && form.cycle < history.avg;
   const tight = buffer >= 0 && buffer < 5;
@@ -101,14 +104,14 @@ function ScheduleForm({ schedule, available }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => navigate(BACK)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false}>
-              Save schedule
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            onCancel={() => navigate(BACK)}
+            onDraft={() => {
+              saveDraft();
+              navigate(BACK);
+            }}
+          />
         }
       >
         <FormSection row={1} col={1} title="Pipeline" fold={false}>

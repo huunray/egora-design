@@ -112,7 +112,6 @@ export const CATEGORY_NOTE = {
 };
 export const BOOKING_METHODS = ['Incremental', 'Reversal', 'N/A'];
 export const BOOKING_NOTE = { Incremental: 'Post only the difference between old and new value', Reversal: 'Reverse the previous value and post the new value', 'N/A': 'Not applicable to the event' };
-export const PROMPTS = ['EOD', 'REAL_TIME'];
 export const PRODUCTS = ['Bond', 'FX', 'FX Forward', 'FX Swap', 'Corporate Action', 'Loan', 'Money Market', 'Equity', 'Derivative', 'Commodity', 'Credit', 'Other'];
 export const VALUATION_TRIGGERS = ['TRADE_VALUATION', 'POSITION_VALUATION'];
 // fee definitions with Accounting ticked (a Fee Event must carry one of these names)
@@ -204,24 +203,24 @@ const BOOK_SPEC = [
   ['ACB-013', 'Bond_HTM', 'Amortized Cost (Held To Maturity)', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active'],
   ['ACB-014', 'Bond_OCI_LocalGAAP', 'Local regulatory view', 'AmortizedValue', 'Local GAAP', 'NGN', 'M', 'Suspended', ['TBK000109']],
 ];
-const SEED_BOOKS = BOOK_SPEC.map(([id, name, description, classification, gaap, currency, org, status, extra = []], i) => {
+const SEED_BOOKS = BOOK_SPEC.map(([id, name, description, classification, gaap, currency, , status, extra = []], i) => {
   const at = `2026-0${i < 10 ? 5 : 6}-${String(10 + i).padStart(2, '0')}T09:30:00`;
   return {
-    id, name, description, classification, gaap, currency, processingOrg: org === 'E' ? egora() : meristem(), status,
+    id, name, description, classification, gaap, currency, status,
     extraTradingBooks: extra, approval: 'Approved', pending: null, createdBy: ADMIN, createdAt: at, updatedAt: at,
     activity: status === 'Suspended' ? [{ id: `${id}-s`, action: 'Status changed', by: ADMIN, at: '2026-09-02T10:00:00', changes: [{ field: 'Status', from: 'Active', to: 'Suspended' }] }, ...approvedActivity(at)] : approvedActivity(at),
   };
 });
 // One waiting for a second person, made by the Accounting Admin
 SEED_BOOKS.push({
-  id: 'ACB-015', name: 'Deriv_USGAAP', description: 'Derivatives – US GAAP view', classification: 'Trading', gaap: 'US GAAP', currency: 'USD', processingOrg: null, status: 'Active',
+  id: 'ACB-015', name: 'Deriv_USGAAP', description: 'Derivatives – US GAAP view', classification: 'Trading', gaap: 'US GAAP', currency: 'USD', status: 'Active',
   extraTradingBooks: [], approval: 'Pending approval', pending: { type: 'create', by: ADMIN, at: '2026-10-26T15:12:00' }, createdBy: ADMIN, createdAt: '2026-10-26T15:12:00', updatedAt: '2026-10-26T15:12:00',
   activity: [{ id: 'ACB-015-c', action: 'Created and submitted for approval', by: ADMIN, at: '2026-10-26T15:12:00' }],
 });
 
 /* ---------- seed: accounting events (SCR-02, Table 15 + product-specific events) ---------- */
 
-// [type, product, category, booking, triggers, retroactivity, prompt, property, description, fee]
+// [type, product, category, booking, triggers, retroactivity, (unused), property, description, fee]
 const EVENT_SPEC = [
   ['Nominal', ALL, 'BALANCE', 'N/A', ['TRADE_CREATION'], 'None', 'EOD', 'NONE', 'Principal / notional at inception'],
   ['Accrual', ALL, 'INVENTORY', 'Reversal', ['TRADE_VALUATION'], 'Full', 'EOD', 'NONE', 'Accrual of income or expense over time based on contractual terms.'],
@@ -249,10 +248,10 @@ const EVENT_SPEC = [
   ['Impairment', 'Credit', 'INVENTORY', 'Incremental', ['IMPAIRMENT'], 'Closing Period', 'EOD', 'NONE', 'Expected credit loss on credit exposures.'],
   ['Payment', 'Corporate Action', 'REALIZED', 'N/A', ['PAYMENT'], 'None', 'REAL_TIME', 'PAYMENT', 'Dividend or redemption from a corporate action.'],
 ];
-const SEED_EVENTS = EVENT_SPEC.map(([eventType, product, category, bookingMethod, triggers, retroactivity, prompt, property, description, fee = false], i) => {
+const SEED_EVENTS = EVENT_SPEC.map(([eventType, product, category, bookingMethod, triggers, retroactivity, , property, description, fee = false], i) => {
   const at = `2026-06-${String(1 + (i % 20)).padStart(2, '0')}T09:00:00`;
   return {
-    id: `EV${String(101 + i).padStart(4, '0')}`, eventType, product, category, bookingMethod, triggers, retroactivity, retroDate: '', prompt, property, description, fee,
+    id: `EV${String(101 + i).padStart(4, '0')}`, eventType, product, category, bookingMethod, triggers, retroactivity, retroDate: '', property, description, fee,
     status: 'Active', approval: 'Approved', pending: null, createdBy: ADMIN, createdAt: at, updatedAt: at, activity: approvedActivity(at),
   };
 });
@@ -500,7 +499,7 @@ const SEED_AUDIT = [
   audit({ at: '2026-09-02T10:00:00Z', entity: 'Accounting Book', entityId: 'ACB-014', name: 'Bond_OCI_LocalGAAP', action: 'Status change', user: ADMIN, changes: [{ field: 'Status', before: 'Active', after: 'Suspended' }] }),
   audit({ at: '2026-06-16T17:10:00Z', entity: 'Accounting Rule', entityId: 'BR000123', name: 'MTM & Accrual Posting Rule', action: 'Approve', user: SUP, changes: [{ field: 'Status', before: 'Pending approval', after: 'Active' }] }),
   audit({ at: '2026-06-16T11:00:00Z', entity: 'Account', entityId: 'ACC00012393', name: 'Accrued Interest Payable - USD', action: 'Approve', user: SUP, changes: [{ field: 'Status', before: 'Pending approval', after: 'Active' }] }),
-  audit({ at: '2026-05-19T09:30:00Z', entity: 'Accounting Book', entityId: 'ACB-009', name: 'Bond_OCI', action: 'Create', user: ADMIN, changes: [{ field: 'Classification', before: '—', after: 'AmortizedValue' }, { field: 'GAAP', before: '—', after: 'IFRS 9' }] }),
+  audit({ at: '2026-05-19T09:30:00Z', entity: 'Accounting Book', entityId: 'ACB-009', name: 'Bond_OCI', action: 'Create', user: ADMIN, changes: [{ field: 'Classification', before: '—', after: 'AmortizedValue' }, { field: 'Financial Standard', before: '—', after: 'IFRS 9' }] }),
 ];
 
 /* ---------- store ---------- */
@@ -538,8 +537,8 @@ const fail = (error) => ({ ok: false, error });
 
 /* ---------- books ---------- */
 
-export const BOOK_FIELDS = { name: 'Name', description: 'Description', classification: 'Classification', gaap: 'GAAP', currency: 'Functional Currency', processingOrg: 'Processing Organisation', status: 'Status' };
-const showField = (k, v) => (k === 'processingOrg' ? orgName(v) : v || '—');
+export const BOOK_FIELDS = { name: 'Name', description: 'Description', classification: 'Classification', gaap: 'Financial Standard', currency: 'Functional Currency', status: 'Status' };
+const showField = (k, v) => v || '—';
 const diffOf = (fields, before, after) =>
   Object.keys(fields)
     .filter((k) => k in after && JSON.stringify(before[k] ?? '') !== JSON.stringify(after[k] ?? ''))
@@ -570,13 +569,18 @@ export function validateBook(v, exceptId) {
   else if (state.books.some((b) => b.id !== exceptId && b.approval !== 'Rejected' && b.name.toLowerCase() === v.name.trim().toLowerCase())) e.name = msg('ACC-001');
   if ((v.description ?? '').length > 255) e.description = 'Use 255 characters or fewer.';
   if (!v.classification) e.classification = msg('ACC-002', { field: 'Classification' });
-  if (!v.gaap) e.gaap = msg('ACC-002', { field: 'GAAP' });
+  if (!v.gaap) e.gaap = msg('ACC-002', { field: 'Financial Standard' });
   if (!v.currency) e.currency = msg('ACC-002', { field: 'Functional Currency' });
-  if (!v.processingOrg) e.processingOrg = msg('ACC-002', { field: 'Processing Organisation' });
   if (!v.status) e.status = msg('ACC-002', { field: 'Status' });
+  // trading books picked on the New book page must fit the classification (FR-BK-07)
+  if (v.tradingBooks?.length && v.classification) {
+    const draft = { name: v.name || 'this book', classification: v.classification, gaap: v.gaap || 'its financial standard', status: 'Active' };
+    const bad = allTradingBooks().filter((t) => v.tradingBooks.includes(t.id)).map((t) => eligibility(draft, t)).find(Boolean);
+    if (bad) e.tradingBooks = bad;
+  }
   return e;
 }
-const pickBook = (v) => ({ name: v.name.trim(), description: (v.description ?? '').trim(), classification: v.classification, gaap: v.gaap, currency: v.currency, processingOrg: v.processingOrg, status: v.status });
+const pickBook = (v) => ({ name: v.name.trim(), description: (v.description ?? '').trim(), classification: v.classification, gaap: v.gaap, currency: v.currency, status: v.status });
 const nextBookId = () => `ACB-${String(1 + Math.max(0, ...state.books.map((b) => Number(b.id.slice(4)) || 0))).padStart(3, '0')}`;
 const patchBook = (id, fn) => set({ books: state.books.map((b) => (b.id === id ? fn(b) : b)) });
 
@@ -584,9 +588,19 @@ export function createBook(values) {
   const id = nextBookId();
   const at = nowIso();
   const data = pickBook(values);
-  set({ books: [{ id, ...data, extraTradingBooks: [], approval: 'Pending approval', pending: { type: 'create', by: actor().name, at }, createdBy: actor().name, createdAt: at, updatedAt: at, activity: [activity('Created and submitted for approval')] }, ...state.books] });
-  log({ entity: 'Accounting Book', entityId: id, name: data.name, action: 'Create', changes: diffOf(BOOK_FIELDS, {}, data) });
+  // trading books picked on the New book page are linked from the start
+  const extra = [...new Set(values.tradingBooks ?? [])];
+  const names = allTradingBooks().filter((t) => extra.includes(t.id)).map((t) => t.name);
+  set({ books: [{ id, ...data, extraTradingBooks: extra, approval: 'Pending approval', pending: { type: 'create', by: actor().name, at }, createdBy: actor().name, createdAt: at, updatedAt: at, activity: [activity('Created and submitted for approval', names.length ? { note: `Linked trading books: ${names.join(', ')}` } : {})] }, ...state.books] });
+  log({ entity: 'Accounting Book', entityId: id, name: data.name, action: 'Create', changes: [...diffOf(BOOK_FIELDS, {}, data), ...(names.length ? [{ field: 'Linked trading books', before: '—', after: names.join(', ') }] : [])] });
   return id;
+}
+// A change made elsewhere (e.g. a business rule attached in the Rules Engine) written to the book's activity and the audit log
+export function noteBookChange(bookId, action, note, change) {
+  const b = findBook(bookId);
+  if (!b) return;
+  patchBook(bookId, (x) => ({ ...x, activity: [activity(action, { note }), ...x.activity] }));
+  log({ entity: 'Accounting Book', entityId: bookId, name: b.name, action: 'Update', changes: change ? [change] : [] });
 }
 // Live books hold the change until a second person approves it. Rejected new books are fixed and resubmitted.
 export function updateBook(id, values) {
@@ -664,7 +678,7 @@ export function unlinkTradingBook(bookId, tradingBookId) {
 
 /* ---------- events ---------- */
 
-export const EVENT_FIELDS = { eventType: 'Event Type', product: 'Product', description: 'Description', retroactivity: 'Retroactivity', bookingMethod: 'Booking Method', category: 'Event Category', property: 'Event Property', triggers: 'Trigger Events', prompt: 'Prompt', fee: 'Fee Event' };
+export const EVENT_FIELDS = { eventType: 'Event Type', product: 'Product', description: 'Description', retroactivity: 'Retroactivity', bookingMethod: 'Booking Method', category: 'Event Category', property: 'Event Property', triggers: 'Trigger Events', fee: 'Fee Event' };
 export const findEvent = (id) => state.events.find((e) => e.id === id);
 export const eventLabel = (e) => (e ? `${e.eventType} (${e.product === ALL ? 'All' : e.product})` : '—');
 export const retroText = (e) => (e.retroactivity === 'DATE:MM/DD/YYYY' && e.retroDate ? `DATE:${e.retroDate}` : e.retroactivity);
@@ -686,13 +700,12 @@ export function validateEvent(v, exceptId) {
   if (!v.property) e.property = msg('ACC-002', { field: 'Event Property' });
   if (!v.triggers?.length) e.triggers = msg('ACC-002', { field: 'Trigger Events' });
   else if (v.category === 'INVENTORY' && !v.triggers.some((t) => VALUATION_TRIGGERS.includes(t))) e.triggers = msg('ACC-006');
-  if (!v.prompt) e.prompt = msg('ACC-002', { field: 'Prompt' });
   if (v.fee && !ACCOUNTING_FEES.some((f) => f.toLowerCase() === String(v.eventType).toLowerCase())) e.fee = `The event name must equal a fee name with Accounting ticked (${ACCOUNTING_FEES.join(', ')}).`;
   if (v.eventType && v.product && v.triggers?.length && state.events.some((x) => x.id !== exceptId && x.approval !== 'Rejected' && x.eventType === v.eventType && x.product === v.product && x.triggers.some((t) => v.triggers.includes(t))))
     e.eventType = `${v.eventType} for ${v.product === ALL ? 'All' : v.product} with this trigger already exists.`;
   return e;
 }
-const pickEvent = (v) => ({ eventType: v.eventType, product: v.product, description: (v.description ?? '').trim(), retroactivity: v.retroactivity, retroDate: v.retroactivity === 'DATE:MM/DD/YYYY' ? v.retroDate : '', bookingMethod: v.bookingMethod, category: v.category, property: v.property, triggers: v.triggers, prompt: v.prompt, fee: Boolean(v.fee) });
+const pickEvent = (v) => ({ eventType: v.eventType, product: v.product, description: (v.description ?? '').trim(), retroactivity: v.retroactivity, retroDate: v.retroactivity === 'DATE:MM/DD/YYYY' ? v.retroDate : '', bookingMethod: v.bookingMethod, category: v.category, property: v.property, triggers: v.triggers, fee: Boolean(v.fee) });
 const showEv = (k, v) => (Array.isArray(v) ? v.join(', ') || '—' : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v || '—');
 const diffEvent = (before, after) => Object.keys(EVENT_FIELDS).filter((k) => JSON.stringify(before[k] ?? '') !== JSON.stringify(after[k] ?? '')).map((k) => ({ field: EVENT_FIELDS[k], before: showEv(k, before[k]), after: showEv(k, after[k]) }));
 const patchEvent = (id, fn) => set({ events: state.events.map((e) => (e.id === id ? fn(e) : e)) });

@@ -91,7 +91,7 @@ export default function EodChecksTab({ pid, onPipeline }) {
 
   return (
     <>
-      <Panel title="Pre-run checks" description={`Checks run when ${pid} starts, before stage 1. You can also run them any time from EOD Operations.`}>
+      <Panel title="Pre-run checks" description={`Checks run when ${pid} starts, before stage 1. You can also run them any time from Processing Cycle.`}>
         <div className="eod-panel-tabs">
           <Tabs
             label="Pipeline"

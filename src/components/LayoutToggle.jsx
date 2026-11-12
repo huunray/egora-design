@@ -8,7 +8,7 @@ import './LayoutToggle.css';
  * The header button on create and edit pages that switches the form between the compact two-column layout
  * (the default) and the stacked one (the same toggle Country, Currency, Holiday Calendar and Account have).
  * → { wide, toggle }: pass `wide` to <FormLayout> and put `toggle` in the PageHeader's actions.
- * Version 2 lays forms out in cards already, so there it does nothing — unless `showInV2` (My Deals and
+ * Version 2 lays forms out in cards already, so there it does nothing — unless `showInV2` (All Deals and
  * Batch Deals show the icon in every version).
  */
 export function useWideLayout({ showInV2 = false } = {}) {

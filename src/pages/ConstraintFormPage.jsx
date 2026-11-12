@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { SearchX, Send } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -10,7 +10,7 @@ import FormSection from '../components/FormSection.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import Callout from '../components/Callout.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import { breaching, domainById, domainStore, useDomainState } from '../data/domains.js';
@@ -37,6 +37,12 @@ function ConstraintForm({ id }) {
   const [max, setMax] = useState(existing?.constraint?.max ?? '');
   const [submitted, setSubmitted] = useState(false);
   const { wide, toggle } = useWideLayout();
+  const restoreDraft = useCallback((d) => {
+    setDomainId(d.domainId);
+    setMin(d.min);
+    setMax(d.max);
+  }, []);
+  const saveDraft = useFormDraft({ domainId, min, max }, restoreDraft);
 
   if (isEdit && !existing?.constraint) {
     return (
@@ -58,10 +64,10 @@ function ConstraintForm({ id }) {
   if (max === '' || !Number.isInteger(hi) || hi < 1) errors.max = 'Enter a whole number, 1 or more.';
   else if (!errors.min && lo > hi) errors.max = 'Maximum must be at least the minimum.';
   const show = (f) => (submitted && errors[f]) || undefined;
+  const ready = Object.keys(errors).length === 0;
 
   const ok = !errors.min && !errors.max;
   const bad = domain && ok ? breaching(domain, { min: lo, max: hi }) : [];
-  const ctrl = domain?.controlled;
 
   const onSubmit = (e) => {
     e.preventDefault();
@@ -124,15 +130,14 @@ function ConstraintForm({ id }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => navigate(BACK)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false}>
-              {ctrl ? <Send size={15} /> : null}
-              {ctrl ? 'Submit for approval' : 'Save constraint'}
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            onCancel={() => navigate(BACK)}
+            onDraft={() => {
+              saveDraft();
+              navigate(BACK);
+            }}
+          />
         }
       >
         {wide ? (

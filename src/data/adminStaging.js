@@ -73,7 +73,7 @@ export const findRoleView = (id) => rolesView().find((r) => r.id === id);
 export const usersView = () => [...changes.filter((c) => c.kind === 'user' && c.action === 'create').map(virtualUser), ...liveUsers().map((u) => overlay(u, 'user'))];
 export const findUserView = (id) => usersView().find((u) => u.id === id);
 
-// grants as staged (or approved when nothing is staged) — for Configure Authorities
+// grants as staged (or approved when nothing is staged) — for Configure › Authority
 export const stagedGrantsFor = (roleId) => stagedFor('roleAuthorities', roleId)?.data.grants ?? authorityRecordFor(roleId)?.grants ?? [];
 
 /* ---------- statuses shown in tables and on records ---------- */
@@ -124,7 +124,7 @@ export function labelOf(c) {
       recycle: `Recycle user ${u}`,
     }[c.action];
   }
-  if (c.kind === 'roleAuthorities') return `Configure authorities for “${roleNameOf(c.targetId)}”`;
+  if (c.kind === 'roleAuthorities') return `Configure authority for “${roleNameOf(c.targetId)}”`;
   return 'Change the policies';
 }
 

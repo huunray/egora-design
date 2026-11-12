@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, ChartCandlestick, ChevronDown, Layers, LogOut, Menu as MenuIcon, Moon, Settings, Sun, User } from 'lucide-react';
+import { Bell, CalendarDays, ChartCandlestick, ChevronDown, LogOut, ShieldCheck, Menu as MenuIcon, Moon, Settings, Sun, User } from 'lucide-react';
 import IconButton from './IconButton.jsx';
 import Menu from './Menu.jsx';
 import Breadcrumbs from './Breadcrumbs.jsx';
 import MarketsDrawer from './MarketsDrawer.jsx';
 import { ICON, ICON_SM } from '../config/icons.js';
 import { CURRENT_USER } from '../data/mockData.js';
-import { VERSIONS, setAppVersion, useAppVersion } from '../state/appVersion.js';
 import { setTheme, useTheme } from '../state/theme.js';
+import { setCurrentRole, useCurrentRole } from '../state/currentRole.js';
+import { liveRoles, roleName, useSystemRoles } from '../data/systemRoles.js';
 import { formatBusinessDate, initials } from '../utils/format.js';
 import './Topbar.css';
 
 export default function Topbar({ onOpenMobileNav }) {
   const navigate = useNavigate();
   const [marketsOpen, setMarketsOpen] = useState(false);
-  const version = useAppVersion();
   const theme = useTheme();
+  const role = useCurrentRole();
+  useSystemRoles();
 
   return (
     <header className="topbar">
@@ -55,7 +57,7 @@ export default function Topbar({ onOpenMobileNav }) {
                 <span className="profile__avatar">{initials(CURRENT_USER.name)}</span>
                 <span className="profile__text">
                   <span className="profile__name">{CURRENT_USER.name}</span>
-                  <span className="profile__role">{CURRENT_USER.role}</span>
+                  <span className="profile__role">{roleName(role)}</span>
                 </span>
                 <ChevronDown {...ICON_SM} className="profile__chevron" />
               </span>
@@ -66,7 +68,7 @@ export default function Topbar({ onOpenMobileNav }) {
               theme === 'dark'
                 ? { label: 'Light theme', icon: Sun, onClick: () => setTheme('light') }
                 : { label: 'Dark theme', icon: Moon, onClick: () => setTheme('dark') },
-              { label: 'Versions', icon: Layers, children: VERSIONS.map((v) => ({ label: v.label, checked: v.id === version, onClick: () => setAppVersion(v.id) })) },
+              { label: 'Roles', icon: ShieldCheck, children: liveRoles().map((r) => ({ label: r.name, checked: r.id === role, onClick: () => setCurrentRole(r.id) })) },
               { label: 'Sign out', icon: LogOut, danger: true, onClick: () => navigate('/login') },
             ]}
           />

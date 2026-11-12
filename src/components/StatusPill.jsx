@@ -32,10 +32,16 @@ const TONES = {
   'Staged for retirement': 'red',
   Blocked: 'red',
   Retired: 'slate',
-  // EOD Setup
+  // Processing Cycle Setup
   Draft: 'slate',
   Published: 'green',
   'Unpublished changes': 'amber',
+  // Business Process workflows and runs
+  'Not set up': 'slate',
+  'Not used': 'slate',
+  Running: 'blue',
+  Waiting: 'amber',
+  Stopped: 'red',
   Configured: 'green',
   'Needs attention': 'amber',
   Suspended: 'amber',
@@ -44,7 +50,19 @@ const TONES = {
   Failed: 'red',
   New: 'purple',
   Changed: 'amber',
+  // Settlement: SSIs and transfer states
+  Expired: 'slate',
+  'Pending verification': 'amber',
+  Verified: 'blue',
+  'Pending settlement': 'blue',
+  'Partially settled': 'purple',
+  Cancelled: 'slate',
+  Amended: 'amber',
+  Reversed: 'purple',
   Unchanged: 'slate',
+  // Business Process library items
+  Deactivated: 'slate',
+  'Not tested': 'slate',
 };
 
 export default function StatusPill({ status }) {

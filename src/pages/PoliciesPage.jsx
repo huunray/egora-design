@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Layers, Lock, Save } from 'lucide-react';
+import { Layers, Lock } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import FormLayout from '../components/FormLayout.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
@@ -8,7 +8,7 @@ import TextField from '../components/TextField.jsx';
 import TextAreaField from '../components/TextAreaField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import ToggleField from '../components/ToggleField.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons from '../components/FormButtons.jsx';
 import Callout from '../components/Callout.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ApprovalBanner from '../components/ApprovalBanner.jsx';
@@ -31,8 +31,9 @@ const toForm = (src) => Object.fromEntries(KEYS.map((k) => [k, BOOLEAN_POLICIES.
 const sameValues = (a, b) => KEYS.every((k) => a[k] === b[k]);
 
 /**
- * Application policies: one record holding the sign-in, cookie and password settings of the whole app.
- * Save only stages the change; "Save all for approval" in the staged bar submits it and a second administrator
+ * Security Policy: one record holding the sign-in, two-factor, cookie and password settings of the whole app.
+ * Allow Proxy Users is stored but not on the page: the form carries its value through unchanged.
+ * Submit only stages the change; "Save all for approval" in the staged bar submits it and a second administrator
  * approves it from the banner. While a change waits for approval the form is locked.
  */
 export default function PoliciesPage() {
@@ -47,9 +48,9 @@ export default function PoliciesPage() {
 
   return (
     <div className="admin-page">
-      <PageHeader title="Policies" subtitle="Sign-in, two-factor, cookie and password rules for the whole application." actions={toggle} />
+      <PageHeader title="Security Policy" subtitle="Sign-in, two-factor, cookie and password rules for the whole application." actions={toggle} />
       <AdminStagedBar />
-      <ApprovalBanner record={record} name="Application policies" subject="policies" store={policiesApproval} />
+      <ApprovalBanner record={record} name="Security Policy" subject="policies" store={policiesApproval} />
       <PoliciesForm key={formKey} record={record} staged={staged} locked={locked} wide={wide} />
     </div>
   );
@@ -66,9 +67,10 @@ function PoliciesForm({ record, staged, locked, wide }) {
   const readOnly = locked || !CAN_MODIFY_AUTHORITIES;
   const dirty = !readOnly && !sameValues(values, base);
   const errors = submitted ? validatePolicies(values) : {};
+  const ready = Object.keys(validatePolicies(values)).length === 0;
   const { dialog } = useUnsavedChanges(dirty, {
     title: 'Discard your policy edits?',
-    description: 'You have edits on this page that haven’t been staged. Discard them and leave, or keep editing and Save.',
+    description: 'You have edits on this page that haven’t been staged. Discard them and leave, or keep editing and Submit.',
   });
 
   const set = (k) => (v) => setValues((s) => ({ ...s, [k]: v }));
@@ -148,15 +150,7 @@ function PoliciesForm({ record, staged, locked, wide }) {
           )
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} disabled={!dirty} onClick={() => setDiscarding(true)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={readOnly}>
-              <Save size={15} />
-              Save
-            </Button>
-          </>
+          <FormButtons ready={ready} disabled={readOnly} onCancel={() => dirty && setDiscarding(true)} />
         }
       >
         <FormSection row={1} col={1} title="Basic Details">

@@ -1,63 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, Download, FileSpreadsheet, FileUp, Send, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CheckCircle2, ChevronDown, Download, FileSpreadsheet, FileUp, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import FormLayout from '../components/FormLayout.jsx';
 import FormSection from '../components/FormSection.jsx';
 import SelectField from '../components/SelectField.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import Menu from '../components/Menu.jsx';
+import BatchDealsEditor from '../components/BatchDealsEditor.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
-import { BATCHES_BASE, BATCH_QUEUES, DEAL_PRODUCTS, batchPath, findProduct } from '../config/dealProducts.js';
-import { batchesStore, nextBatchRef, subTypeOptions } from '../data/batchDeals.js';
+import { BATCH_HISTORY, BATCH_QUEUES, DEALS_BASE, DEAL_PRODUCTS, batchPath, findProduct } from '../config/dealProducts.js';
+import { batchesStore, nextBatchRef, sampleDealsForFile, subTypeOptions } from '../data/batchDeals.js';
 import { entitiesStore } from '../data/legalEntities.js';
-import { downloadCsv, downloadExcel } from '../utils/csv.js';
+import { downloadTemplate, fileProblem, readSheet, rowDeal, rowFromDeal, rowProblems, sizeLabel, toRows } from '../utils/batchFile.js';
 import { todayIso } from '../utils/format.js';
 import './DomainPages.css'; // the upload drop zone
 import './BatchDealPages.css';
 
-const ACCEPT = /\.(xls|xlsx|csv)$/i;
-const MAX_BYTES = 10 * 1024 * 1024;
 const UPLOAD_MS = 1000; // the mock upload takes about a second
 
-const sizeLabel = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
-
-function fileProblem(f) {
-  if (!ACCEPT.test(f.name)) return 'Use an .xls, .xlsx or .csv file.';
-  if (f.size === 0) return 'The file is empty.';
-  if (f.size > MAX_BYTES) return 'The file is larger than 10 MB.';
-  return null;
-}
-
-const TEMPLATE_COLUMNS = ['Deal Reference', 'Counterparty', 'Product', 'Currency', 'Start Amount', 'Balance Amount', 'Settlement Date', 'Trade Date'];
-
-function downloadTemplate(kind, productId) {
-  const product = findProduct(productId) ?? findProduct('zcb');
-  const today = todayIso();
-  const sample = [
-    `${product.prefix}${today.slice(0, 4)}/0000001`,
-    entitiesStore.getAll()[0]?.fullName ?? '',
-    product.name,
-    'NGN',
-    100000000,
-    98500000,
-    today,
-    today,
-  ];
-  const columns = TEMPLATE_COLUMNS.map((header, i) => ({ header, value: (r) => r[i] }));
-  if (kind === 'csv') downloadCsv('batch-deal-template.csv', columns, [sample]);
-  else downloadExcel('batch-deal-template.xls', columns, [sample]);
-}
-
+/*
+ * Upload Batch Deal (/operation/batch-deals/new): Deal type + sub-type, the Deal File (read in the browser), and
+ * the Deals in the File, editable in place before submitting.
+ */
 export default function BatchDealFormPage() {
   const success = useSuccess();
+  const navigate = useNavigate();
   const { wide, toggle } = useWideLayout({ showInV2: true });
   const inputRef = useRef(null);
-  const [previewRef] = useState(nextBatchRef);
+  const [shownRef, setShownRef] = useState(nextBatchRef);
   const [productId, setProductId] = useState('');
   const [subTypeId, setSubTypeId] = useState('');
-  const [file, setFile] = useState(null); // { name, size, progress }
+  const [file, setFile] = useState(null); // { name, size, progress, startedAt }
+  const [rows, setRows] = useState(null); // the file's deals, once read
   const [fileError, setFileError] = useState(null);
   const [over, setOver] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -73,48 +50,91 @@ export default function BatchDealFormPage() {
   }, [uploading]);
 
   const errors = {};
-  if (!productId) errors.productId = 'Choose a deal type.';
-  if (!subTypeId) errors.subTypeId = 'Choose a deal sub-type.';
-  if (!file) errors.file = 'Attach the deal file.';
+  if (!productId) errors.productId = 'Choose the deal type.';
+  if (!subTypeId) errors.subTypeId = 'Choose the deal sub-type.';
+  if (!file) errors.file = 'Choose the file.';
+  else if (uploading) errors.file = 'Wait for the file to finish uploading.';
+  else if (rows && rows.length === 0) errors.deals = 'Add at least one deal.';
+  else if (rows?.some((r) => rowProblems(r) > 0)) errors.deals = 'Fix the highlighted cells.';
   const errorFor = (f) => (submitted && errors[f]) || undefined;
+  const showDeals = Boolean(file) && !uploading && rows;
 
   const dirty = !saved && Boolean(productId || subTypeId || file);
 
-  const pickFile = (f) => {
-    if (!f) return;
-    const problem = fileProblem(f);
-    if (problem) return setFileError(problem);
-    setFileError(null);
-    setFile({ name: f.name, size: f.size, progress: 0, startedAt: Date.now() });
-  };
-
   const removeFile = () => {
     setFile(null);
+    setRows(null);
     setFileError(null);
     if (inputRef.current) inputRef.current.value = '';
   };
 
+  const pickFile = async (f) => {
+    if (!f) return;
+    const problem = fileProblem(f);
+    if (problem) return setFileError(problem);
+    setFileError(null);
+    setRows(null);
+    setFile({ name: f.name, size: f.size, progress: 0, startedAt: Date.now() });
+    const sheet = await readSheet(f).catch(() => null);
+    const read = sheet && toRows(sheet);
+    if (sheet && !read) {
+      removeFile();
+      return setFileError('This file doesn’t match the deal template. Download the template and try again.');
+    }
+    // a .xlsx can't be read in the browser: sample rows (5–40, from the file size) stand in for it
+    setRows(read ?? sampleDealsForFile({ productId, subTypeId, name: f.name, size: f.size }).map(rowFromDeal));
+  };
+
+  // drop the file and its deals, then pick a new one
+  const reupload = () => {
+    removeFile();
+    inputRef.current?.click();
+  };
+
   const submit = () => {
     setSubmitted(true);
-    if (Object.keys(errors).length || uploading) return;
-    const batch = batchesStore.submit({ productId, subTypeId, file });
+    if (Object.keys(errors).length || uploading || !rows) return;
+    const batch = batchesStore.submit({ productId, subTypeId, file, deals: rows.map(rowDeal) });
     setSaved(true);
+    setShownRef(batch.ref);
     success(`${batch.dealCount} deals in ${batch.ref} were submitted for approval. The batch is now in the ${BATCH_QUEUES[0]} queue.`, batchPath(batch.ref), {
       copy: batch.ref,
-      secondary: { label: 'Back to Batch Deals', to: BATCHES_BASE },
+      secondary: { label: 'Back to Batched Deals', to: BATCH_HISTORY },
       primaryLabel: 'View Batch',
     });
   };
 
-  const { leave, dialog } = useUnsavedChanges(dirty, { onSave: submit, saveLabel: 'Submit' });
+  // Submit is on once the required fields are in (and off while uploading); cell problems show on a Submit attempt
+  const ready = Boolean(productId && subTypeId && file) && !uploading && Boolean(rows);
+
+  // a draft keeps the chosen type, sub-type and the read file with its (edited) deals
+  const restoreDraft = useCallback((d) => {
+    setProductId(d.productId);
+    setSubTypeId(d.subTypeId);
+    setFile(d.file);
+    setRows(d.rows);
+  }, []);
+  const saveDraft = useFormDraft({ productId, subTypeId, file, rows }, restoreDraft);
+
+  const { leave, dialog } = useUnsavedChanges(dirty, {
+    onSave: submit,
+    saveLabel: 'Submit',
+    title: 'Discard this batch?',
+    description: 'The deal type and the uploaded file haven’t been submitted. Submit them, or discard them and leave.',
+  });
 
   const onSubmit = (e) => {
     e.preventDefault();
     submit();
   };
 
+  const template = (kind) => {
+    const product = findProduct(productId) ?? findProduct('zcb');
+    downloadTemplate(kind, { name: product.name, prefix: product.prefix, counterparty: entitiesStore.getAll()[0]?.fullName ?? '', today: todayIso() });
+  };
+
   const typeSection = (
-    <FormSection key="type" row={1} col={1} fold={false} title="Deal Details">
+    <FormSection key="type" row={1} col={1} fold={false} title="Basic Info">
       <SelectField
         label="Deal type"
         required
@@ -141,7 +161,7 @@ export default function BatchDealFormPage() {
   );
 
   const fileSection = (
-    <FormSection key="file" row={1} col={2} fold={false} title="Upload">
+    <FormSection key="file" row={1} col={2} fold={false} title="Deal File">
       <div className="form-section__full">
         <div className="field">
           <span className="field__label">
@@ -204,8 +224,8 @@ export default function BatchDealFormPage() {
             </>
           }
           items={[
-            { label: 'Excel (.xls)', icon: FileSpreadsheet, onClick: () => downloadTemplate('xls', productId) },
-            { label: 'CSV (.csv)', icon: FileSpreadsheet, onClick: () => downloadTemplate('csv', productId) },
+            { label: 'Excel (.xls)', icon: FileSpreadsheet, onClick: () => template('xls') },
+            { label: 'CSV (.csv)', icon: FileSpreadsheet, onClick: () => template('csv') },
           ]}
         />
       </div>
@@ -214,7 +234,7 @@ export default function BatchDealFormPage() {
 
   return (
     <div className="batch-page">
-      <PageHeader onBack={() => leave(BATCHES_BASE)} title={previewRef} subtitle="Upload Batch Deal" actions={toggle} />
+      <PageHeader onBack={() => leave(DEALS_BASE)} title={shownRef} subtitle="Upload Batch Deal" actions={toggle} />
       <FormLayout
         wide={wide}
         onSubmit={onSubmit}
@@ -224,19 +244,26 @@ export default function BatchDealFormPage() {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => leave(BATCHES_BASE)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={uploading}>
-              <Send size={15} />
-              Submit
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            onCancel={() => leave(DEALS_BASE)}
+            onDraft={() => {
+              saveDraft();
+              navigate(DEALS_BASE);
+            }}
+          />
         }
       >
         {typeSection}
         {fileSection}
+        {showDeals && (
+          <FormSection key="deals" row={2} stacked fold={false} title="Deals in the File">
+            <div className="form-section__full">
+              <BatchDealsEditor rows={rows} setRows={setRows} showAll={submitted} onReupload={reupload} />
+              {errorFor('deals') && <p className="field__error">{errors.deals}</p>}
+            </div>
+          </FormSection>
+        )}
       </FormLayout>
       {dialog}
     </div>

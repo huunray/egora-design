@@ -1,0 +1,169 @@
+/* Multi-select dropdown: trigger like a select, a pop-up list with tick boxes, small chips under the field */
+.ms__trigger {
+  padding-right: 34px;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ms__trigger.is-empty {
+  color: #7b7b87;
+}
+.ms__pop {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 240px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgba(27, 27, 31, 0.12);
+  overflow: hidden;
+}
+.ms__search {
+  padding: 8px;
+  border-bottom: 1px solid var(--line-soft, #eeedf2);
+}
+.ms__search .search-field {
+  width: 100%;
+}
+.ms__list {
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ms__option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ms__option:hover {
+  background: var(--surface-2, #f6f6f9);
+}
+.ms__box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--line-strong, #c9c8d2);
+  border-radius: 4px;
+  color: var(--on-accent, #fff);
+}
+.ms__option.is-on .ms__box {
+  border-color: var(--purple-700);
+  background: var(--purple-700);
+}
+.ms__text {
+  flex: 1;
+  min-width: 0;
+}
+.ms__meta {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.ms__none {
+  padding: 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.ms__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  border-top: 1px solid var(--line-soft, #eeedf2);
+  background: var(--surface-2, #fafafb);
+}
+.ms__clear,
+.ms__done {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ms__clear {
+  background: none;
+  color: var(--ink-2);
+}
+.ms__clear:disabled {
+  color: var(--ink-3);
+  opacity: 0.6;
+  cursor: default;
+}
+.ms__done {
+  background: var(--purple-700);
+  color: var(--on-accent, #fff);
+}
+/* the picks stay on one line and scroll sideways */
+.ms__chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ms__chips.is-overflow {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.ms__chips::-webkit-scrollbar {
+  display: none;
+}
+.ms__chips > * {
+  flex: none;
+  white-space: nowrap;
+}
+.ms__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px 1px 8px;
+  border: 1px solid var(--purple-100, #ece6fb);
+  border-radius: 999px;
+  background: var(--purple-50, #f6f2fe);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--purple-700);
+}
+.ms__chip button {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.ms__chip button:hover {
+  background: var(--purple-100, #ece6fb);
+}
+.ms__more {
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}

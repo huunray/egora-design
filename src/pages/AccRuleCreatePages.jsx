@@ -87,7 +87,16 @@ export function mappingFields({ line, set, err, rules, events, lockRule = false 
             <SelectField label="Rule" required value={line.ruleId} placeholder="Select rule" options={ruleOptions(rules)} onChange={(e) => set({ ruleId: e.target.value, debitAccount: '', creditAccount: '' })} error={err('ruleId')} />
           )}
         </div>
-        <SelectField label="Event" required value={line.event} placeholder="Select event" options={eventOptions} onChange={(e) => set({ event: e.target.value })} error={err('event')} />
+        <SelectField
+          label="Event"
+          required
+          value={line.event}
+          placeholder="Select event"
+          // events this rule already maps with the chosen polarity are marked, so they aren't picked twice
+          options={eventOptions.map((ev) => (ev !== line.event && rule?.lines.some((l) => l.id !== line.id && l.event === ev && l.polarity === line.polarity) ? { value: ev, label: `${ev} · in use` } : ev))}
+          onChange={(e) => set({ event: e.target.value })}
+          error={err('event')}
+        />
         <SelectField label="Polarity" required value={line.polarity} options={POLARITIES} onChange={(e) => set({ polarity: e.target.value })} error={err('polarity')} />
       </>
     ),
@@ -125,7 +134,20 @@ export function bookMappingFields({ m, set, err, rules, books, lockRule = false 
         onChange={(e) => set({ bookId: e.target.value })}
         error={err('bookId')}
       />
-      <SelectField label="Product Type" required value={m.product} placeholder="Select product" options={[{ value: ALL, label: 'ALL' }, ...PRODUCTS]} onChange={(e) => set({ product: e.target.value })} error={err('product')} />
+      <SelectField
+        label="Product Type"
+        required
+        value={m.product}
+        placeholder="Select product"
+        // products another rule already maps for this book (and the same events) are marked "in use"
+        options={[{ value: ALL, label: 'ALL' }, ...PRODUCTS].map((o) => {
+          const p = typeof o === 'string' ? { value: o, label: o } : o;
+          const clash = rule && m.bookId && p.value !== m.product && validateMapping({ ...m, id: m.id ?? '__new', product: p.value }, rule).bookId;
+          return clash ? { ...p, label: `${p.label} · in use` } : p;
+        })}
+        onChange={(e) => set({ product: e.target.value })}
+        error={err('product')}
+      />
       <SelectField label="Static Data Filter" value={m.sdf || NO_SDF} options={[{ value: NO_SDF, label: 'No filter' }, ...SDFS.map((s) => ({ value: s.name, label: `${s.name} · ${s.description}` }))]} onChange={(e) => set({ sdf: e.target.value === NO_SDF ? '' : e.target.value })} />
       <TextField label="Priority" required type="number" min={1} max={99} value={m.priority} onChange={(e) => set({ priority: e.target.value })} error={err('priority')} />
     </>

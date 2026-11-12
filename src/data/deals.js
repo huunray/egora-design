@@ -11,14 +11,15 @@ import {
   findProduct,
   findSubProduct,
   formFor,
+  hasForm,
   queuesFor,
   subProductsFor,
 } from '../config/dealProducts.js';
-import { AUXILIARY_FIELDS, PORTFOLIOS, SECURITY_FIELDS, USD_NGN_RATE } from '../config/dealAreas.js';
+import { AUXILIARY_FIELDS, IMPLIED_AMOUNTS, PORTFOLIOS, SECURITY_FIELDS, USD_NGN_RATE } from '../config/dealAreas.js';
 import { formatDay, todayIso } from '../utils/format.js';
 
 /*
- * My Deals (mock data until the API is wired up): the deals store, the status rules, the Treasury Bill
+ * Operation › Deals (mock data until the API is wired up): the deals store, the status rules, the Treasury Bill
  * calculations, validation and the approval workflow. Every deal starts in the first queue of its category
  * (FO Input) as Submitted; each approval moves it on, and the last one activates it.
  *
@@ -73,6 +74,13 @@ export function dealFigures(v) {
   const discountAmortizedAdjustment = discountAmount != null ? round(discountAmount - discountAmortized, 2) : null;
   const dailyDiscount = discountAmount != null && t > 0 ? round(discountAmount / t, 2) : null;
   const daysToMaturity = v.tradeDate && v.maturityDate ? daysBetween(v.tradeDate, v.maturityDate) : null;
+  // yield on the discounted price: rate ÷ (1 − rate × t), as a percentage, 4 decimals
+  const currentYield = rate != null && t != null && t > 0 && price > 0 ? round(rate / (1 - (rate / 100) * (t / 365)), 4) : null;
+  // at booking nothing is earned or realised yet: a Buy carries the whole discount as unearned income
+  const unearnedBuyIncome = discountAmount != null ? (v.direction === 'Sell' ? 0 : discountAmortizedAdjustment) : null;
+  const accountProfit = discountAmount != null ? 0 : null;
+  const tradeProfit = discountAmount != null ? 0 : null;
+  const plType = (n) => (n == null ? null : n > 0 ? 'Profit' : n < 0 ? 'Loss' : 'Nil');
   const naira = face == null ? null : v.currency === 'NGN' ? face : v.currency === 'USD' ? face * USD_NGN_RATE : null;
   return {
     price,
@@ -82,6 +90,14 @@ export function dealFigures(v) {
     discountAmortizedAdjustment,
     dailyDiscount,
     daysToMaturity,
+    currentYield,
+    securityRate: rate,
+    unearnedBuyIncome,
+    accountProfit,
+    tradeProfit,
+    unearnedBuyProfitType: plType(unearnedBuyIncome),
+    accountProfitType: plType(accountProfit),
+    tradeProfitType: plType(tradeProfit),
     baseFcy: naira == null ? null : round(naira / USD_NGN_RATE, 2),
     baseFcyRate: naira == null ? null : USD_NGN_RATE,
     localCcy: naira == null ? null : round(naira, 2),
@@ -92,7 +108,7 @@ export function dealFigures(v) {
 /* ---------- form values ---------- */
 
 // Security facts a sub-product fills in (and locks)
-const FACTS = { bondIssuer: 'issuer', issue: 'issue', maturityDate: 'maturityDate' };
+const FACTS = { bondIssuer: 'issuer', issue: 'issue', issueDate: 'issueDate', maturityDate: 'maturityDate' };
 export const lockedFields = (productId, subProductId) => {
   const sub = findSubProduct(productId, subProductId);
   return new Set(Object.keys(FACTS).filter((k) => sub && !isBlank(sub[FACTS[k]])));
@@ -107,8 +123,10 @@ export const blankValues = (productId, subProductId) => {
     direction: '',
     tradeDate: todayIso(),
     settlementDate: '',
+    bookingType: '',
     currency: sub.currency ?? 'NGN',
     faceValue: '',
+    tentativeFaceValue: '',
     discountRate: sub.rate != null ? String(sub.rate) : '',
     dealNotes: '',
     tradingBook: '',
@@ -116,13 +134,18 @@ export const blankValues = (productId, subProductId) => {
     processAction: '',
     bondIssuer: sub.issuer ?? '',
     issue: sub.issue ?? '',
+    issueDate: sub.issueDate ?? '',
     maturityDate: sub.maturityDate ?? '',
     dayCountBasis: 'Actual/Actual',
     counterpartyReference: '',
     confirmationRequired: 'Yes',
     deliveryType: '',
     dealingMethod: '',
+    custodian: '',
+    custodianCommission: '',
+    custodianCommissionCcy: 'NGN',
     portfolio: '',
+    documentMeta: {},
     externalDocs: [],
     documents: {},
     chargeAccount: '',
@@ -144,7 +167,7 @@ export const accountLabel = (id) => {
 
 // Which area of the form a field (or error key) belongs to
 export const areaOf = (key) => {
-  if (key.startsWith('doc:') || ['chargeAccount', 'settlementAccount', 'externalDocs'].includes(key)) return 'records';
+  if (key.startsWith('doc:') || ['chargeAccount', 'externalDocs'].includes(key)) return 'records';
   if (SECURITY_FIELDS.some((f) => f.key === key)) return 'security';
   if (AUXILIARY_FIELDS.some((f) => f.key === key)) return 'auxiliary';
   return 'terms';
@@ -182,7 +205,7 @@ export function dealProgress(v, productId, extra = {}) {
   const auxDone = aux.filter((k) => (k === 'dealStatus' || k === 'dealer' ? Boolean(extra[k]) : has(k))).length;
   return {
     terms,
-    implied: count(['discountAmount', 'discountAmortized', 'discountAmortizedAdjustment', 'dailyDiscount']),
+    implied: count(IMPLIED_AMOUNTS),
     security: count(SECURITY_FIELDS.map((f) => f.key)),
     auxiliary: { done: auxDone, total: aux.length },
     records,
@@ -192,17 +215,25 @@ export function dealProgress(v, productId, extra = {}) {
 
 /* ---------- status rules ---------- */
 
+// permissions (always granted in the prototype)
 export const CAN_MANAGE_DEALS = true;
+export const NO_PERMISSION = 'You need the “Manage Deals” permission.';
 export const DEAL_STATUSES = ['Activated', 'Submitted', 'Pending', 'Rejected', 'Matured', 'Liquidated', 'Inactive'];
 // what an Activated deal may still change (everything else needs Amend Deal)
 export const LIMITED_FIELDS = ['commonReference', 'dealNotes', 'chargeAccount', 'settlementAccount', 'processAction'];
 
 const CLOSED = ['Matured', 'Liquidated', 'Inactive'];
-export const editBlock = (d) => (CLOSED.includes(d.status) ? `${d.status} deals can’t be edited.` : null);
-export const deleteBlock = (d) => (IN_WORKFLOW.includes(d.status) ? null : `${d.status} deals can’t be deleted.`);
-export const deactivateBlock = (d) => (d.status === 'Activated' ? null : 'Only activated deals can be deactivated.');
-export const amendBlock = (d) => (d.status === 'Activated' ? null : 'Only activated deals can be amended.');
-export const liquidateBlock = (d) => (d.status === 'Activated' ? null : 'Only activated deals can be liquidated.');
+const allowed = (reason) => (CAN_MANAGE_DEALS ? reason : NO_PERMISSION);
+export const editBlock = (d) => allowed(CLOSED.includes(d.status) ? `${d.status} deals can’t be edited.` : null);
+export const deleteBlock = (d) => allowed(IN_WORKFLOW.includes(d.status) ? null : `${d.status} deals can’t be deleted.`);
+// Deactivate: deals in the workflow and Activated deals
+export const deactivateBlock = (d) => allowed(IN_WORKFLOW.includes(d.status) || d.status === 'Activated' ? null : `${d.status} deals can’t be deactivated.`);
+// Duplicate and Amend need a deal form for the product (Amend opens every term, whatever the status)
+export const duplicateBlock = (d) => allowed(hasForm(d.productId) ? null : 'This product has no deal form yet.');
+export const amendBlock = (d) => allowed(hasForm(d.productId) ? null : 'This product has no deal form yet.');
+export const liquidateBlock = (d) => allowed(d.status === 'Activated' ? null : 'Only activated deals can be liquidated.');
+// Reverse Deal (Service History): reverses a liquidation, or deactivates the deal as Reversed
+export const reverseBlock = (d) => allowed(d.status === 'Liquidated' || d.status === 'Activated' ? null : `${d.status} deals can’t be reversed.`);
 
 export const nextQueueOf = (d) => {
   const path = queuesFor(d.productId);
@@ -247,18 +278,18 @@ export const dealChanges = (before, after) =>
 
 // mock product name → [product id, sub-product id (or the currency pair's name)]
 const PRODUCT_OF = {
-  'SDF Placement': ['sdf', 'cbn-sdf'],
+  'SDF Placement': ['deposit', 'cbn-sdf'],
   'FX Spot': ['fx-spot', 'USD/NGN'],
-  'Interbank Call': ['interbank-call', 'term-overnight'],
-  'FGN Bond': ['fgn-bond', 'fgn-2034'],
+  'Interbank Call': ['call-trade', 'NGN'],
+  'FGN Bond': ['bond', 'fgn-2034'],
   'Treasury Bill': ['zcb', 'ntb-91'],
   Swap: ['fx-swap', 'USD/NGN'],
   'Repo Agreement': ['repo', 'cbn-slf'],
-  'Mutual Fund': ['mutual-fund', 'fund-money-market'],
-  Bond: ['fgn-bond', 'fgn-2029'],
+  'Mutual Fund': ['fund', 'fund-money-market'],
+  Bond: ['bond', 'fgn-2029'],
   'FX Forward': ['fx-forward', 'USD/NGN'],
   'Money Market Placement': ['deposit', 'term-30'],
-  'Commercial Paper': ['commercial-paper', 'cp-dangote-270'],
+  'Commercial Paper': ['promissory-note', 'cp-dangote-270'],
   'Fixed Deposit': ['deposit', 'term-90'],
 };
 const subFor = (productId, key) => {
@@ -306,7 +337,7 @@ const SEED = DEALS.map((m, i) => {
     deliveryType: i % 2 ? 'Receive Against Payment Confirmation' : 'Deliver Against Payment Confirmation',
     dealingMethod: i % 4 === 3 ? 'Broker' : 'Phone',
     portfolio: PORTFOLIOS[i % PORTFOLIOS.length],
-    documents: { 'management-approval': 'Management Approval.pdf' },
+    documents: { 'client-instruction': 'Client Instruction.pdf' },
     chargeAccount: firstAccount,
     settlementAccount: firstAccount,
   };
@@ -440,7 +471,7 @@ export const dealsStore = {
       const next = withValues(d, values);
       if (amend || d.status === 'Rejected') {
         const first = queuesFor(d.productId)[0];
-        const action = amend ? 'Amended' : 'Resubmitted';
+        const action = d.status === 'Rejected' ? 'Resubmitted' : 'Amended';
         return {
           ...next,
           status: 'Submitted',
@@ -483,8 +514,72 @@ export const dealsStore = {
       activity: [log('Liquidated', { changes: [{ field: 'Status', from: d.status, to: 'Liquidated' }] }), ...d.activity],
     }));
   },
+  // Service History › Reverse Deal: a liquidated deal gets its balance back (Activated again); an Activated one is deactivated as Reversed
+  reverse(ref) {
+    patch(ref, (d) => {
+      if (d.status === 'Liquidated') {
+        const last = d.liquidations[d.liquidations.length - 1];
+        return {
+          ...d,
+          status: 'Activated',
+          balance: d.balance + (last?.amount ?? 0),
+          liquidations: d.liquidations.slice(0, -1),
+          activity: [log('Liquidation reversed', { changes: [{ field: 'Status', from: 'Liquidated', to: 'Activated' }] }), ...d.activity],
+        };
+      }
+      return { ...d, status: 'Inactive', activity: [log('Reversed', { note: 'Deactivated as Reversed', changes: [{ field: 'Status', from: d.status, to: 'Inactive' }] }), ...d.activity] };
+    });
+  },
   remove(ref) {
     commit(deals.filter((d) => d.ref !== ref));
+  },
+
+  /**
+   * A fully approved batch: its deals join Deals one by one as single, Activated deals (references already on
+   * file are left alone). The batch's deals only carry the list's columns, so the rest of the form starts blank.
+   * batch: { ref, productId, subTypeId, uploadedBy }, rows: [{ ref, counterparty, currency, startAmount, balanceAmount, settlementDate, tradeDate }]
+   */
+  addFromBatch(batch, rows) {
+    const known = new Set(deals.map((d) => d.ref));
+    const at = now();
+    const fresh = rows
+      .filter((r) => r.ref && !known.has(r.ref) && (known.add(r.ref), true))
+      .map((r) => {
+        const entity = entitiesStore.getAll().find((e) => e.fullName === r.counterparty);
+        const values = {
+          ...blankValues(batch.productId, batch.subTypeId),
+          counterparty: entity?.id ?? r.counterparty,
+          tradeDate: r.tradeDate,
+          settlementDate: r.settlementDate,
+          currency: r.currency,
+          faceValue: formatAmount(r.startAmount),
+          dealNotes: `Booked from batch ${batch.ref}.`,
+        };
+        return {
+          id: r.ref,
+          ref: r.ref,
+          productId: batch.productId,
+          subProductId: batch.subTypeId,
+          status: 'Activated',
+          queue: null,
+          queueHistory: [{ id: uid('q'), queue: 'Batch', action: 'Activated', by: ME, at, reason: `Batch ${batch.ref}` }],
+          activity: [log(`Activated from batch ${batch.ref}`)],
+          createdBy: batch.uploadedBy,
+          createdAt: at,
+          updatedAt: at,
+          values,
+          start: r.startAmount,
+          balance: r.balanceAmount,
+          currency: r.currency,
+          settlement: r.settlementDate,
+          trade: r.tradeDate,
+          counterpartyName: r.counterparty,
+          liquidations: [],
+          batchRef: batch.ref,
+        };
+      });
+    if (fresh.length) commit([...fresh, ...deals]);
+    return fresh.length;
   },
 };
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Ban, CalendarPlus, Copy, History, KeyRound, Layers, MoreHorizontal, Pencil, Plus, Power, RotateCcw, SearchX, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
@@ -20,8 +20,7 @@ import RecordActivity from '../components/ActivityPanel.jsx';
 import { useToast } from '../components/Toast.jsx';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
 import useUserActions, { blockBlock, changeBlock, copyBlock, recycleBlock, stagedUserIdentities, toggleBlock } from '../hooks/useUserActions.jsx';
-import { dmy, findUser, fullName, isMe, orgName, passwordResetDate, roleSummary, toUserValues, useUsers, usersApproval, validateUser } from '../data/users.js';
-import { approvedPolicies } from '../data/policies.js';
+import { findUser, fullName, isMe, roleSummary, toUserValues, useUsers, usersApproval, validateUser } from '../data/users.js';
 import { findUserView, labelOf, savedIdOf, stage, stagedFor, useStaged, userStatus, usersView } from '../data/adminStaging.js';
 import { roleName, useSystemRoles } from '../data/systemRoles.js';
 import { approvedAuthorityRows, useRoleAuthorities } from '../data/roleAuthorities.js';
@@ -52,7 +51,7 @@ const AUTHORITY_COLUMNS = [
 
 /**
  * User view page — standard master/detail view: searchable user list on the left; header actions; banners; hero;
- * summary cards; Personal / Login / Authorities / System sections; Activity; Recycle. Edit happens in place
+ * summary cards; Personal / Login / Authorities / System sections; Activity (side panel); Recycle. Edit happens in place
  * (`mode="edit"` opens straight into it; `?reset=1` opens Reset User Account). Every change is staged only.
  */
 export default function UserDetailsPage({ mode }) {
@@ -173,7 +172,7 @@ export default function UserDetailsPage({ mode }) {
   if (!user) {
     return (
       <div className="country-page user-page">
-        <PageHeader backTo={USERS_BASE} title="User" />
+        <PageHeader backTo={USERS_BASE} title="System User" />
         <AdminStagedBar />
         <div className="country-split">
           {miniList}
@@ -198,10 +197,6 @@ export default function UserDetailsPage({ mode }) {
   const authorities = authorityRows(user.roleIds);
   const authorityCount = new Set(authorities.map((a) => a.code)).size;
   const roleNames = user.roleIds.map(roleName);
-  const policies = approvedPolicies();
-  const resetDate = passwordResetDate(user);
-  const proxy = user.proxies?.[0];
-  const today = new Date().toISOString().slice(0, 10);
 
   const menuItems = [
     blocked
@@ -216,7 +211,7 @@ export default function UserDetailsPage({ mode }) {
         backTo={USERS_BASE}
         title={
           <span className="page-header__title-combo">
-            User
+            System User
             {!editing && CAN_MODIFY_AUTHORITIES && (
               <IconButton label="New user" variant="ghost" className="page-header__title-add" onClick={() => setCreating(true)}>
                 <Plus size={16} />
@@ -382,28 +377,6 @@ export default function UserDetailsPage({ mode }) {
                   ['Account Status', user.retired ? 'Retired' : user.state],
                   ['Failed Sign-ins', String(user.failedLogins ?? 0)],
                   ['Last Login', user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'],
-                ]}
-              />
-
-              <DetailSection
-                title="Security & Access"
-                fields={[
-                  ['Processing Organization', (user.organisations ?? []).map(orgName).join(', ') || '—', { wide: true }],
-                  ['Dormancy', user.dormancyDays == null ? `Policy default (${policies.maxInactivityDays} days)` : `Blocked after ${user.dormancyDays} days without a sign-in`],
-                  ['Password Reset Frequency', user.passwordResetDays ? `Every ${user.passwordResetDays} days` : '—'],
-                  ['Password Reset Date', resetDate ? dmy(resetDate) : 'Set when the user is approved'],
-                  ['Enforce Password Reset', user.passwordResetRequired ? 'Yes' : 'No'],
-                  [
-                    'Proxy User',
-                    proxy ? (
-                      <Link key="proxy" to={`${USERS_BASE}/${proxy.userId}`} className="code-link">
-                        {findUser(proxy.userId)?.username ?? proxy.userId}
-                      </Link>
-                    ) : (
-                      'None'
-                    ),
-                  ],
-                  ['Proxy Validity Period', proxy ? `${dmy(proxy.from)} – ${dmy(proxy.to)}${proxy.to < today ? ' (expired)' : ''}` : '—'],
                 ]}
               />
 

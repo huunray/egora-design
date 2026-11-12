@@ -42,9 +42,9 @@ const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function printPdf(rows) {
   const w = window.open('', '_blank');
   if (!w) return false;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>EOD Setup · Configuration history</title>
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Processing Cycle Setup · Configuration history</title>
 <style>body{font:12px system-ui,sans-serif;color:#1b1b1f;margin:24px}h1{font-size:16px;margin:0 0 12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #dcdae2;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f2f6}</style></head>
-<body><h1>EOD Setup · Configuration history</h1><table><tr>${EXPORT_COLUMNS.map((c) => `<th>${esc(c.header)}</th>`).join('')}</tr>${rows
+<body><h1>Processing Cycle Setup · Configuration history</h1><table><tr>${EXPORT_COLUMNS.map((c) => `<th>${esc(c.header)}</th>`).join('')}</tr>${rows
     .map((r) => `<tr>${EXPORT_COLUMNS.map((c) => `<td>${esc(c.value(r))}</td>`).join('')}</tr>`)
     .join('')}</table></body></html>`);
   w.document.close();

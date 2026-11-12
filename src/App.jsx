@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import AppLayout from './components/AppLayout.jsx';
 import SignInPage from './pages/SignInPage.jsx';
 import TwoFactorPage from './pages/TwoFactorPage.jsx';
@@ -44,7 +44,6 @@ import TradingBookDetailsPage from './pages/TradingBookDetailsPage.jsx';
 import DealsListPage from './pages/DealsListPage.jsx';
 import DealFormPage from './pages/DealFormPage.jsx';
 import DealDetailsPage from './pages/DealDetailsPage.jsx';
-import BatchDealsListPage from './pages/BatchDealsListPage.jsx';
 import BatchDealFormPage from './pages/BatchDealFormPage.jsx';
 import BatchDealDetailsPage from './pages/BatchDealDetailsPage.jsx';
 import EodSetupPage from './pages/EodSetupPage.jsx';
@@ -58,6 +57,10 @@ import AccEventFormPage from './pages/AccEventFormPage.jsx';
 import AccEventDetailsPage from './pages/AccEventDetailsPage.jsx';
 import { BookMappingNewPage, RuleDefinitionNewPage, RuleMappingNewPage } from './pages/AccRuleCreatePages.jsx';
 import { BookMappingViewPage, RuleDefinitionViewPage, RuleMappingViewPage } from './pages/AccRuleViewPages.jsx';
+import SettlementPage from './pages/SettlementPage.jsx';
+import { SetNewPage, SetViewPage } from './components/SetShared.jsx';
+import { TransferDetailsPage } from './components/TransferWorkbench.jsx';
+import { SETTLEMENT_ENTITIES } from './config/settlementEntities.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import AdminLayout from './components/AdminLayout.jsx';
@@ -78,18 +81,41 @@ import WorkflowAuthorityListPage from './pages/WorkflowAuthorityListPage.jsx';
 import WorkflowAuthorityDetailsPage from './pages/WorkflowAuthorityDetailsPage.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import { SuccessProvider } from './components/SuccessDialog.jsx';
-import { NAV_ROUTES } from './config/navigation.js';
+import { NAV_ROUTES, PRODUCTS_BASE, PRODUCTS_SECTIONS } from './config/navigation.js';
+import { ACCOUNTING_ENABLED } from './config/features.js';
+import { DashboardNewPage, DashboardTemplatesPage, DashboardViewPage, DashboardsListPage } from './pages/DashboardPages.jsx';
+import RulesListPage from './pages/RulesListPage.jsx';
+import RuleNewPage from './pages/RuleNewPage.jsx';
+import RuleDetailsPage from './pages/RuleDetailsPage.jsx';
+import BusinessProcessRoutes from './pages/BusinessProcessRoutes.jsx';
+import LimitRoutes from './pages/LimitRoutes.jsx';
+import { LIMIT_BASE, MARKET_RISK_SECTIONS, OLD_LIMIT_BASE } from './config/marketRisk.js';
 
 // Routes with a real page; every other nav route falls back to the placeholder.
-const BUILT_ROUTES = new Set(['/home', '/static-data', '/operation/my-deals', '/operation/batch-deals', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting']);
+const BUILT_ROUTES = new Set(['/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/rules']);
 const isBuilt = (path) =>
   BUILT_ROUTES.has(path) ||
-  path.startsWith('/administration/') || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/'].some((p) => path.startsWith(p));
+  path.startsWith('/administration/') || path.startsWith('/business-process/') || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/'].some((p) => path.startsWith(p));
 
 // old System Role Authorities addresses open the matching role
 function OldRoleAuthorities() {
   const { id } = useParams();
   return <Navigate to={`/administration/system-roles/${id}`} replace />;
+}
+
+// the deal's old Service address opens its view page; an old batch address opens the batch in Workflow History
+function OldDealService() {
+  const { ref } = useParams();
+  return <Navigate to={`/operation/my-deals/${ref}`} replace />;
+}
+// an old Market Risk › Limit address opens the same page under Configuration › Limits
+function OldLimitAddress() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${LIMIT_BASE}${pathname.slice(OLD_LIMIT_BASE.length)}${search}`} replace />;
+}
+function OldBatchView() {
+  const { ref } = useParams();
+  return <Navigate to={`/business-process/workflow-history/batched/${ref}`} replace />;
 }
 
 export default function App() {
@@ -126,28 +152,58 @@ export default function App() {
             <Route key={`${slug}-view`} path={`/static-data/currency/${slug}/:id`} element={<Details />} />,
             <Route key={`${slug}-edit`} path={`/static-data/currency/${slug}/:id/edit`} element={<Form />} />,
           ])}
-          {/* Operation › My Deals and Batch Deals; the approver reviews them from Home › Workflow */}
+          {/* Operation › All Deals and Batch Deals; the approver reviews them from Home › Workflow */}
           <Route path="/operation/my-deals" element={<DealsListPage />} />
           <Route path="/operation/my-deals/new" element={<DealFormPage />} />
           <Route path="/operation/my-deals/:ref" element={<DealDetailsPage />} />
           <Route path="/operation/my-deals/:ref/edit" element={<DealFormPage mode="edit" />} />
           <Route path="/workflow/deals/:ref" element={<DealFormPage mode="review" />} />
-          <Route path="/operation/batch-deals" element={<BatchDealsListPage />} />
+          <Route path="/operation/my-deals/:ref/service" element={<OldDealService />} />
+          <Route path="/operation/deal-capture" element={<Navigate to="/operation/my-deals" replace />} />
+          {/* batches are created from Deals › New Deal › Batch Deal and followed in Business Process › Workflow History › Batched Deal */}
+          <Route path="/operation/batch-deals" element={<Navigate to="/business-process/workflow-history?mode=batch" replace />} />
           <Route path="/operation/batch-deals/new" element={<BatchDealFormPage />} />
-          <Route path="/operation/batch-deals/:ref" element={<BatchDealDetailsPage />} />
+          <Route path="/operation/batch-deals/:ref" element={<OldBatchView />} />
+          <Route path="/business-process/workflow-history/batched/:ref" element={<BatchDealDetailsPage />} />
+          <Route path="/business-process/*" element={<BusinessProcessRoutes />} />
+          {/* Market Risk: its sections are placeholders (from the menu). Limit moved to Configuration › Limits */}
+          <Route path="/market-risk" element={<Navigate to={MARKET_RISK_SECTIONS[0].to} replace />} />
+          <Route path="/market-risk/limit/*" element={<OldLimitAddress />} />
+          <Route path="/configuration/limits/*" element={<LimitRoutes />} />
           <Route path="/workflow/batch-deals/:ref" element={<BatchDealDetailsPage mode="review" />} />
-          <Route path="/configuration/accounting" element={<AccountingPage />} />
-          <Route path="/configuration/accounting/books/new" element={<AccBookFormPage />} />
-          <Route path="/configuration/accounting/books/:id" element={<AccBookDetailsPage />} />
-          <Route path="/configuration/accounting/events/new" element={<AccEventFormPage />} />
-          <Route path="/configuration/accounting/events/:id" element={<AccEventDetailsPage />} />
-          <Route path="/configuration/accounting/rules/new" element={<RuleDefinitionNewPage />} />
-          <Route path="/configuration/accounting/rules/mapping/new" element={<RuleMappingNewPage />} />
-          <Route path="/configuration/accounting/rules/book-mapping/new" element={<BookMappingNewPage />} />
-          <Route path="/configuration/accounting/rules/definition/:id" element={<RuleDefinitionViewPage />} />
-          <Route path="/configuration/accounting/rules/mapping/:id" element={<RuleMappingViewPage />} />
-          <Route path="/configuration/accounting/rules/book-mapping/:id" element={<BookMappingViewPage />} />
+          {/* Configuration › Accounting: hidden for now (config/features.js) */}
+          {ACCOUNTING_ENABLED && (
+            <>
+              <Route path="/configuration/accounting" element={<AccountingPage />} />
+              <Route path="/configuration/accounting/books/new" element={<AccBookFormPage />} />
+              <Route path="/configuration/accounting/books/:id" element={<AccBookDetailsPage />} />
+              <Route path="/configuration/accounting/events/new" element={<AccEventFormPage />} />
+              <Route path="/configuration/accounting/events/:id" element={<AccEventDetailsPage />} />
+              <Route path="/configuration/accounting/rules/new" element={<RuleDefinitionNewPage />} />
+              <Route path="/configuration/accounting/rules/mapping/new" element={<RuleMappingNewPage />} />
+              <Route path="/configuration/accounting/rules/book-mapping/new" element={<BookMappingNewPage />} />
+              <Route path="/configuration/accounting/rules/definition/:id" element={<RuleDefinitionViewPage />} />
+              <Route path="/configuration/accounting/rules/mapping/:id" element={<RuleMappingViewPage />} />
+              <Route path="/configuration/accounting/rules/book-mapping/:id" element={<BookMappingViewPage />} />
+            </>
+          )}
+          {/* Configuration › Settlement: SSI, Agents, Methods, Transfer Workbench, Message Configuration, Netting Rules, Settlement Controls */}
+          <Route path="/configuration/settlement" element={<SettlementPage />} />
+          <Route path="/configuration/settlement/transfers/:id" element={<TransferDetailsPage />} />
+          {SETTLEMENT_ENTITIES.flatMap((e) => [
+            <Route key={`${e.seg}-new`} path={`/configuration/settlement/${e.seg}/new`} element={<SetNewPage key={e.seg} entity={e} />} />,
+            <Route key={`${e.seg}-view`} path={`/configuration/settlement/${e.seg}/:id`} element={<SetViewPage key={e.seg} entity={e} />} />,
+          ])}
           <Route path="/configuration/eod-setup" element={<EodSetupPage />} />
+          {/* Configuration › Dashboards; Home › Dashboard shows the ones assigned to the current role */}
+          <Route path="/configuration/rules" element={<RulesListPage />} />
+          <Route path="/configuration/rules/new" element={<RuleNewPage />} />
+          <Route path="/configuration/rules/:code" element={<RuleDetailsPage />} />
+          <Route path="/configuration/dashboards" element={<DashboardsListPage />} />
+          <Route path="/configuration/dashboards/new" element={<DashboardTemplatesPage />} />
+          <Route path="/configuration/dashboards/new/:template" element={<DashboardNewPage />} />
+          <Route path="/configuration/dashboards/:id" element={<DashboardViewPage />} />
+          <Route path="/dashboard" element={<Navigate to="/home?tab=dashboard" replace />} />
           <Route path="/operation/eod-operations" element={<EodOperationsPage />} />
           <Route path="/configuration/eod-setup/processors/python/new" element={<EodPythonEditorPage />} />
           <Route path="/configuration/eod-setup/processors/python/:id" element={<EodPythonEditorPage />} />
@@ -199,13 +255,13 @@ export default function App() {
             <Route path="system-roles/:id" element={<SystemRoleDetailsPage />} />
             <Route path="system-roles/:id/edit" element={<SystemRoleDetailsPage mode="edit" />} />
             <Route path="system-roles/:id/configure" element={<SystemRoleDetailsPage mode="configure" />} />
+            <Route path="system-roles/:id/books" element={<SystemRoleDetailsPage mode="books" />} />
             <Route path="system-role-authorities" element={<Navigate to="/administration/system-roles" replace />} />
             <Route path="system-role-authorities/:id/*" element={<OldRoleAuthorities />} />
             <Route path="users" element={<UsersListPage />} />
             <Route path="users/new" element={<UserFormPage />} />
             <Route path="users/:id" element={<UserDetailsPage />} />
             <Route path="users/:id/edit" element={<UserDetailsPage mode="edit" />} />
-            <Route path="applications" element={<PlaceholderPage />} />
             <Route path="authorities" element={<AuthoritiesListPage />} />
             <Route path="authorities/:code" element={<AuthorityDetailsPage />} />
             <Route path="book-authority" element={<BookAuthorityListPage />} />
@@ -219,6 +275,7 @@ export default function App() {
             <Route path="manage-audit-trail/:id" element={<AuditDetailsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
+          <Route path={PRODUCTS_BASE} element={<Navigate to={PRODUCTS_SECTIONS[0].to} replace />} />
           {NAV_ROUTES.filter((r) => !isBuilt(r.to)).map((r) => (
             <Route key={r.to} path={r.to} element={<PlaceholderPage />} />
           ))}

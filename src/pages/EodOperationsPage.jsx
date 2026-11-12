@@ -26,7 +26,7 @@ function Switch({ checked, onChange, label }) {
   );
 }
 
-// Operation › EOD Operations: run, watch, fix and close the end-of-day batch, and review what happened
+// Operation › Processing Cycle: run, watch, fix and close the end-of-day batch, and review what happened
 export default function EodOperationsPage() {
   const ops = useOps();
   const toast = useToast();
@@ -41,7 +41,7 @@ export default function EodOperationsPage() {
   return (
     <div className="eod-page ops-page">
       <PageHeader
-        title="EOD Operations"
+        title="Processing Cycle"
       />
 
       <div className="ops-demo" aria-label="Demo controls">
@@ -68,7 +68,7 @@ export default function EodOperationsPage() {
 
       <div className="eod-tabs">
         <Tabs
-          label="EOD Operations"
+          label="Processing Cycle"
           value={tab}
           onChange={(t) => go(t)}
           tabs={[

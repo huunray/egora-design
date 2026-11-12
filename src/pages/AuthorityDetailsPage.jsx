@@ -102,7 +102,6 @@ export default function AuthorityDetailsPage() {
               facts={[
                 { label: 'Module', value: authority.module, icon: LayoutGrid, tone: 'blue' },
                 { label: 'Operational privileges', value: authority.privileges.length, icon: KeyRound, tone: 'purple' },
-                { label: 'System roles', value: holders.length, icon: Users, tone: 'green' },
               ]}
             />
           </div>
@@ -144,7 +143,7 @@ export default function AuthorityDetailsPage() {
               rows={holders}
               pageSize={10}
               compact
-              empty={<EmptyState icon={Users} title="No role holds this authority" description="Give it to a role from that role’s Configure Authorities." />}
+              empty={<EmptyState icon={Users} title="No role holds this authority" description="Give it to a role from that role’s Configure › Authority." />}
             />
           </DetailSection>
           {/* a catalogue entry has no change history of its own: the panel holds comments and emails */}

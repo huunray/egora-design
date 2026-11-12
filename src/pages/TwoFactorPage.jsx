@@ -8,7 +8,7 @@ import OtpInput from '../components/OtpInput.jsx';
 import Button from '../components/Button.jsx';
 import SegmentedControl from '../components/SegmentedControl.jsx';
 import { approvedPolicies } from '../data/policies.js';
-import { usersStore } from '../data/users.js';
+import { recordSuccessfulLogin, usersStore } from '../data/users.js';
 import './TwoFactorPage.css';
 
 const CODE_LENGTH = 6;
@@ -32,20 +32,19 @@ const maskEmail = (email) => {
 };
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-// seconds left, ticking down once a second from `seconds`
-function useCountdown(seconds) {
-  const [left, setLeft] = useState(seconds);
+// the current time, moving on once a second
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (left <= 0) return;
-    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [left]);
-  return left;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
 }
 
 function Timer({ label, left }) {
   return (
-    <p className={`tfa__timer${left <= 10 ? ' is-low' : ''}`}>
+    <p className={`tfa__timer${left < 10 ? ' is-low' : ''}`}>
       {label} <b>{clock(left)}</b>
     </p>
   );
@@ -69,57 +68,69 @@ function Expired({ title }) {
 
 /**
  * Step 2 of sign-in: two-factor verification, after username / email and password. The bank picks the default
- * method in Administration › Policies (Two-Factor Method); the switch at the top right offers the other one.
+ * method in Administration › Security Policy (Two-Factor Method); the OTP | Authenticator switch at the top right
+ * offers the other one.
  *  - OTP: a 6-digit code sent to the user's email.
  *  - Authenticator: the user selects the number shown here in their authenticator app.
- * Either one expires after the policy's OTP Validity; then the user signs in again.
+ * Each method has its own countdown (the policy's OTP Validity), started the first time it is shown and kept when
+ * switching back and forth; when one runs out, that method says so and the user signs in again.
+ * A good verification records a LOGIN process record and opens Home.
  */
 export default function TwoFactorPage() {
   const { state } = useLocation();
+  const navigate = useNavigate();
   const policy = approvedPolicies();
-  const [method, setMethod] = useState(policy.twoFactorMethod);
-  const [expired, setExpired] = useState(false);
+  const [method, setMethod] = useState(policy.twoFactorMethod === 'number' ? 'number' : 'otp');
+  // when each method's countdown started (ms), set the first time it's shown
+  const [started, setStarted] = useState(() => ({ [method]: Date.now() }));
+  const now = useNow();
 
   if (!state?.login) return <Navigate to="/login" replace />;
 
-  const step = { validity: policy.otpValiditySeconds, expired, onExpired: () => setExpired(true) };
+  const choose = (m) => {
+    setMethod(m);
+    setStarted((s) => (s[m] ? s : { ...s, [m]: Date.now() }));
+  };
+  const elapsed = Math.max(0, Math.floor((now - (started[method] ?? now)) / 1000));
+  const left = Math.max(0, policy.otpValiditySeconds - elapsed);
+  const signIn = () => {
+    recordSuccessfulLogin(state.username ?? state.login);
+    navigate('/home');
+  };
 
   return (
     <AuthLayout>
       <div className="verify">
         <div className="tfa__top">
           <BackLink to="/login">Back to sign in</BackLink>
-          <SegmentedControl size="sm" label="Verification method" options={METHODS} value={method} onChange={setMethod} disabled={expired} />
+          <SegmentedControl size="sm" label="Verification method" options={METHODS} value={method} onChange={choose} />
         </div>
         <div className="verify__badge">
           <Badge dot={false}>Two-factor verification</Badge>
         </div>
-        {/* a new method starts its own countdown */}
-        {method === 'number' ? <NumberMatchStep key="number" {...step} /> : <OtpStep key="otp" email={emailFor(state.login)} {...step} />}
+        {method === 'number' ? (
+          <NumberMatchStep key="number" left={left} elapsed={elapsed} onApproved={signIn} />
+        ) : (
+          <OtpStep key="otp" email={emailFor(state.login)} left={left} onVerified={signIn} />
+        )}
       </div>
     </AuthLayout>
   );
 }
 
-function OtpStep({ email, validity, expired, onExpired }) {
-  const navigate = useNavigate();
+function OtpStep({ email, left, onVerified }) {
   const [code, setCode] = useState('');
-  const left = useCountdown(validity);
-
-  useEffect(() => {
-    if (left <= 0) onExpired();
-  }, [left, onExpired]);
 
   const verify = (e) => {
     e.preventDefault();
-    // TODO: call verify-code API
-    navigate('/home');
+    // TODO(backend): verify the code; the prototype accepts any 6 digits
+    onVerified();
   };
 
   return (
     <>
       <h2 className="verify__title">Enter verification code</h2>
-      {expired ? (
+      {left <= 0 ? (
         <Expired title="Code expired" />
       ) : (
         <form className="tfa__form" onSubmit={verify}>
@@ -137,26 +148,22 @@ function OtpStep({ email, validity, expired, onExpired }) {
   );
 }
 
-function NumberMatchStep({ validity, expired, onExpired }) {
-  const navigate = useNavigate();
+function NumberMatchStep({ left, elapsed, onApproved }) {
   const number = useMemo(() => 10 + Math.floor(Math.random() * 90), []);
-  const left = useCountdown(validity);
-  const approved = left > 0 && validity - left >= APP_APPROVES_AFTER;
+  // the mock app approves a few seconds in, while the request is still valid
+  const done = elapsed >= APP_APPROVES_AFTER && left > 0;
 
   useEffect(() => {
-    if (left <= 0 && !approved) onExpired();
-  }, [left, approved, onExpired]);
-
-  useEffect(() => {
-    if (!approved) return;
-    const t = setTimeout(() => navigate('/home'), 900);
+    if (!done) return;
+    const t = setTimeout(onApproved, 900);
     return () => clearTimeout(t);
-  }, [approved, navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
 
   return (
     <>
       <h2 className="verify__title">Approve sign-in</h2>
-      {expired ? (
+      {left <= 0 ? (
         <Expired title="Request expired" />
       ) : (
         <>
@@ -166,7 +173,7 @@ function NumberMatchStep({ validity, expired, onExpired }) {
             </span>
             <p className="verify__text">Select this number in your authenticator app</p>
           </div>
-          {approved ? (
+          {done ? (
             <p className="tfa__status is-approved">
               <CheckCircle2 size={16} /> Approved — signing you in
             </p>

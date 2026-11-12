@@ -16,10 +16,9 @@ import DetailSection from '../components/DetailSection.jsx';
 import Callout from '../components/Callout.jsx';
 import Badge from '../components/Badge.jsx';
 import WorkflowDecision from '../components/WorkflowDecision.jsx';
-import RecordActivity from '../components/ActivityPanel.jsx';
-import { toTimelineItems } from '../components/ActivityTimeline.jsx';
+import BatchAuditTrail from '../components/BatchAuditTrail.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { BATCHES_BASE, batchPath, slugToRef } from '../config/dealProducts.js';
+import { BATCH_HISTORY, batchPath, slugToRef } from '../config/dealProducts.js';
 import { batchTotals, batchesStore, dealsOf, isInWorkflow, nextQueue, useBatches } from '../data/batchDeals.js';
 import { formatDateTime, formatDay, formatMoney } from '../utils/format.js';
 import '../components/RecordPicker.css';
@@ -34,16 +33,21 @@ const BANNER = {
   Rejected: { tone: 'danger', icon: XCircle },
 };
 
-// Submitted / Pending / Rejected: status · queue, with the reason of the last pend or rejection
-function WorkflowBanner({ batch }) {
+// Submitted / Pending / Rejected: which queue it waits in (the review: status · queue, with what approving does),
+// with the reason of the last pend or rejection
+function WorkflowBanner({ batch, review = false }) {
   if (!isInWorkflow(batch)) return null;
   const { tone, icon } = BANNER[batch.status];
   const last = [...batch.history].reverse().find((h) => /^(Pended|Rejected)/.test(h.action));
   const reasoned = batch.status !== 'Submitted' && last;
+  const next = nextQueue(batch);
+  const approving = batch.status === 'Rejected' ? null : next ? `Approving moves it to the ${next} queue.` : `Approving activates it and adds its ${batch.dealCount} deals to Deals.`;
   return (
-    <Callout tone={tone} icon={icon} title={`${batch.status} · ${batch.queue} queue`}>
+    <Callout tone={tone} icon={icon} title={review ? `${batch.status} · ${batch.queue} Queue` : `In the workflow · ${batch.status} in the ${batch.queue} queue`}>
+      {review && approving}
       {reasoned && (
         <>
+          {review && approving ? ' ' : ''}
           {last.by} {batch.status === 'Pending' ? 'pended' : 'rejected'} this on {formatDateTime(last.at)}: “{last.note}”
         </>
       )}
@@ -93,7 +97,7 @@ const DEAL_COLUMNS = [
 ];
 const PICKABLE = DEAL_COLUMNS.filter((c) => c.key !== 'sn' && c.key !== 'ref').map((c) => ({ key: c.key, label: c.header }));
 
-// The batch's deals: show / hide columns only, same filters as My Deals, no export, 10 rows a page
+// The batch's deals: show / hide columns only (no adding), same filters as Deals, no export, 10 rows a page (10 / 20 / 50)
 function DealsPanel({ batch, withCount }) {
   const deals = dealsOf(batch);
   const [query, setQuery] = useState('');
@@ -142,7 +146,7 @@ function DealsPanel({ batch, withCount }) {
         extraActive={Boolean(range.from || range.to)}
         onClearExtra={() => setRange({ from: '', to: '' })}
       />
-      <DataTable columns={columns} rows={rows} pageSize={10} compact empty={<EmptyState icon={SearchX} title="No matching deals" description="Try a different search term or clear the filters." />} />
+      <DataTable columns={columns} rows={rows} pageSize={10} pageSizes={[10, 20, 50]} compact empty={<EmptyState icon={SearchX} title="No matching deals" description="Try a different search term or clear the filters." />} />
     </Panel>
   );
 }
@@ -150,7 +154,7 @@ function DealsPanel({ batch, withCount }) {
 function NotFound({ backTo }) {
   return (
     <div className="batch-page">
-      <PageHeader backTo={backTo} title="Batch Deals" />
+      <PageHeader backTo={backTo} title="Batched Deal" />
       <Panel>
         <EmptyState icon={SearchX} title="Batch not found" description="Go back to the list to pick another." />
       </Panel>
@@ -172,17 +176,13 @@ function BatchView() {
     return batches.filter((b) => !s || `${b.ref} ${b.product} ${b.subType}`.toLowerCase().includes(s));
   }, [batches, q]);
 
-  if (!batch) return <NotFound backTo={BATCHES_BASE} />;
+  if (!batch) return <NotFound backTo={BATCH_HISTORY} />;
 
   const totals = batchTotals(batch);
-  // oldest decision first, ending with the queue the batch is waiting in
-  const activity = [...batch.history];
-  if (isInWorkflow(batch)) activity.push({ id: 'current-queue', action: 'Is the current queue', by: batch.queue, at: new Date().toISOString() });
-  const items = toTimelineItems(activity.reverse(), formatDateTime);
 
   return (
     <div className="batch-page">
-      <PageHeader backTo={BATCHES_BASE} title="Batch Deals" />
+      <PageHeader backTo={BATCH_HISTORY} title="Batched Deal" />
 
       <div className="country-split">
         <aside className="country-mini" aria-label="Batches">
@@ -221,7 +221,7 @@ function BatchView() {
           />
           <BatchInfo batch={batch} />
           <DealsPanel batch={batch} withCount />
-          <RecordActivity items={items} />
+          <BatchAuditTrail batch={batch} />
         </div>
       </div>
     </div>
@@ -237,16 +237,27 @@ function BatchReview() {
   const batch = useBatches().find((b) => b.ref === slugToRef(slug));
 
   if (!batch) return <NotFound backTo="/home" />;
+  if (!isInWorkflow(batch)) {
+    return (
+      <div className="batch-page">
+        <PageHeader backTo="/home" title={batch.ref} subtitle={`${batch.product} › ${batch.subType}`} />
+        <Panel>
+          <EmptyState icon={SearchX} title={`${batch.ref} isn’t in the workflow`} description={`It is ${batch.status}, so there is nothing to review.`} />
+        </Panel>
+      </div>
+    );
+  }
 
   const next = nextQueue(batch);
-  const closed = batch.status === 'Rejected' ? 'This batch was rejected.' : batch.status === 'Activated' ? 'This batch is already activated.' : null;
-  const blocked = { approve: closed, reject: closed, pend: closed };
+  const closed = batch.status === 'Rejected' ? 'This batch was rejected.' : null;
+  const blocked = { approve: closed, reject: closed, pend: closed || (batch.status === 'Pending' ? 'It is already pending in this queue.' : null) };
 
+  // the last approval activates the batch, adds its deals to Deals and lands on Workflow History › Batched Deal
   const approve = () => {
     const r = batchesStore.approve(batch.ref);
     if (r?.activated) {
-      toast(`${batch.ref} activated`);
-      navigate(BATCHES_BASE);
+      toast(`${batch.ref} activated · ${r.added} deal${r.added === 1 ? '' : 's'} added to Deals`);
+      navigate(BATCH_HISTORY);
     } else {
       toast(`${batch.ref} moved to the ${r?.queue} queue`);
       navigate('/home');
@@ -266,7 +277,7 @@ function BatchReview() {
   return (
     <div className="batch-page batch-review">
       <PageHeader backTo="/home" title={batch.ref} subtitle={`${batch.product} › ${batch.subType}`} actions={batch.queue && <Badge>{batch.queue} Queue</Badge>} />
-      <WorkflowBanner batch={batch} />
+      <WorkflowBanner batch={batch} review />
       <BatchHero batch={batch} />
       <DealsPanel batch={batch} />
       <BatchInfo batch={batch} />

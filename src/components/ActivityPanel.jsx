@@ -4,7 +4,17 @@ import { useLocation } from 'react-router-dom';
 import { ArrowRight, Bell, Check, ChevronDown, ChevronUp, History, Search, Send, X } from 'lucide-react';
 import { CURRENT_USER } from '../data/mockData.js';
 import { fullName, useUsers } from '../data/users.js';
-import { addActivityEntry, registerActivity, setActivityOpen, useActivityEntries, useActivityOpen } from '../state/activityPanel.js';
+import {
+  addActivityEntry,
+  isActivitySeen,
+  markActivitySeen,
+  registerActivity,
+  setActivityBadge,
+  setActivityOpen,
+  useActivityBadge,
+  useActivityEntries,
+  useActivityOpen,
+} from '../state/activityPanel.js';
 import './ActivityPanel.css';
 
 // how many of the latest entries show before "Show earlier"
@@ -65,32 +75,42 @@ function withMentions(text, names) {
  * after its action buttons (ActivityButton), and that opens the Activity panel, which slides in from the right
  * and pushes the page over (folding the sidebar) to show who did what and when, with search, comments and
  * emails. Drop it where the page used to show its Activity card.
- * items: the same timeline items the page builds for its history ({ key, title, by, at?, time, note?, changes? }).
+ * seeded: false leaves out the sample follow-ups (a personal feed, not a record's).
+ * items: the same timeline items the page builds for its history ({ key, title, by, at?, time, note?, changes?, fresh? }).
+ * Items marked fresh put a red count on the activity icon until the panel is first opened, and are highlighted then.
  */
-export default function RecordActivity({ items }) {
+export default function RecordActivity({ items, seeded = true }) {
   const open = useActivityOpen();
+  const { pathname } = useLocation();
+  const fresh = items.filter((i) => i.fresh).length;
   useEffect(() => registerActivity(), []);
-  return open ? createPortal(<ActivityPanel items={items} />, document.body) : null;
+  useEffect(() => {
+    setActivityBadge(pathname, fresh);
+    return () => setActivityBadge(null, 0);
+  }, [pathname, fresh]);
+  return open ? createPortal(<ActivityPanel items={items} seeded={seeded} />, document.body) : null;
 }
 
 // The icon in a view page's header, right after its action buttons; it opens and closes the panel
 export function ActivityButton() {
   const open = useActivityOpen();
+  const badge = useActivityBadge();
   return (
     <button
       type="button"
       className={`act-btn${open ? ' is-open' : ''}`}
       title={open ? 'Hide activity' : 'Activity'}
-      aria-label={open ? 'Hide activity' : 'Show activity'}
+      aria-label={open ? 'Hide activity' : badge ? `Show activity, ${badge} new` : 'Show activity'}
       aria-pressed={open}
       onClick={() => setActivityOpen(!open)}
     >
       <History size={17} />
+      {badge > 0 && <span className="act-btn__badge">{badge}</span>}
     </button>
   );
 }
 
-function ActivityPanel({ items }) {
+function ActivityPanel({ items, seeded }) {
   const { pathname } = useLocation();
   const added = useActivityEntries(pathname);
   const users = useUsers();
@@ -98,6 +118,9 @@ function ActivityPanel({ items }) {
   const [q, setQ] = useState('');
   const [showAll, setShowAll] = useState(false);
   const listRef = useRef(null);
+  // the first time this feed is opened its fresh entries stand out (and the icon's count clears)
+  const [highlight] = useState(() => !isActivitySeen(pathname));
+  useEffect(() => markActivitySeen(pathname), [pathname]);
 
   const names = useMemo(() => [...new Set([...PEOPLE, ...users.map(fullName)])], [users]);
 
@@ -105,10 +128,10 @@ function ActivityPanel({ items }) {
     const times = items.map((i) => (i.at ? new Date(i.at).getTime() : NaN)).filter((t) => !Number.isNaN(t));
     const start = times.length ? Math.min(...times) : Date.now() - 6 * 864e5;
     // the page's history is newest-first; entries without a timestamp keep their place at the start
-    const own = [...items].reverse().map((i, n) => ({ key: `r-${i.key}`, kind: 'event', by: i.by, at: i.at, time: i.time, text: sentence(i.title), note: i.note, changes: i.changes, order: n }));
-    const all = [...own, ...seededFollowUps(pathname, start), ...added.map((e) => ({ ...e, key: e.id }))];
+    const own = [...items].reverse().map((i, n) => ({ key: `r-${i.key}`, kind: 'event', by: i.by, at: i.at, time: i.time, text: sentence(i.title), note: i.note, changes: i.changes, fresh: i.fresh, order: n }));
+    const all = [...own, ...(seeded ? seededFollowUps(pathname, start) : []), ...added.map((e) => ({ ...e, key: e.id }))];
     return all.sort((a, b) => (a.at ? new Date(a.at).getTime() : start - 1 + (a.order ?? 0)) - (b.at ? new Date(b.at).getTime() : start - 1 + (b.order ?? 0)));
-  }, [items, added, pathname]);
+  }, [items, added, pathname, seeded]);
 
   const needle = q.trim().toLowerCase();
   const matches = needle
@@ -169,7 +192,7 @@ function ActivityPanel({ items }) {
         {shown.length === 0 && <p className="act-empty">{needle ? `Nothing matches “${q}”.` : 'No activity yet.'}</p>}
         <ul className="act-list">
           {shown.map((e) => (
-            <li key={e.key} className={`act-item act-item--${e.kind}`}>
+            <li key={e.key} className={`act-item act-item--${e.kind}${highlight && e.fresh ? ' is-new' : ''}`}>
               <div className="act-item__line">
                 <p>
                   <span className="act-item__who">{e.by || 'System'}</span> {e.kind === 'comment' ? 'commented' : e.kind === 'email' ? `sent an email to ${e.to.join(', ')}` : e.text}

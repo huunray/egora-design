@@ -1,6 +1,7 @@
 import { createApprovalStore, isLive, seedActivity } from './approvalStore.js';
 import { CURRENT_USER } from './mockData.js';
 import { calendarsForCountry } from './holidayCalendars.js';
+import { todayIso } from '../utils/format.js';
 
 // Duplicated from data/accounts.js (not imported — that module imports entitiesStore from here, and a
 // circular import would run this file's seed data before accounts.js finishes initialising BRANCHES).
@@ -505,7 +506,7 @@ export const entitiesStore = {
       store.amend(existing.id, (r) => ({ ...r, ...main, sections: { ...r.sections, attributes: [...keep(r.sections.attributes), ...core.attributes], contact: [...keep(r.sections.contact), ...core.contact] } }), { action: 'Refreshed from core banking' });
       return { refreshed: true };
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const lifecycle = customer.leStatus === 'Dormant' ? 'Disabled' : customer.leStatus === 'Pending KYC' ? 'Pending' : 'Enabled';
     store.insert(
       { ...main, typeCode: customer.typeCode, roles: ['Counterparty'], parentId: '', comment: '', lifecycle, activeFrom: today },

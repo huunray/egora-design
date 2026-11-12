@@ -76,7 +76,6 @@ export default function UsersListPage() {
       sortValue: (u) => roleSummary(u.roleIds),
       render: (u) => <span title={u.roleIds.map(roleName).join(', ')}>{roleSummary(u.roleIds)}</span>,
     },
-    { key: 'lastLoginAt', header: 'Last Login', sortable: true, sortValue: (u) => u.lastLoginAt ?? '', render: (u) => (u.lastLoginAt ? day(u.lastLoginAt) : <span className="muted">Never</span>) },
     { key: 'createdAt', header: 'Created Date', sortable: true, sortValue: (u) => u.createdAt, render: (u) => day(u.createdAt) },
     { key: 'status', header: 'Status', sortable: true, sortValue: (u) => u.listStatus, render: (u) => <StatusPill status={u.listStatus} /> },
     {
@@ -97,7 +96,7 @@ export default function UsersListPage() {
       <PageHeader
         title={
           <span className="page-header__title-combo">
-            Manage Users
+            System Users
             <span className="panel__count">{all.length}</span>
           </span>
         }

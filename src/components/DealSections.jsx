@@ -8,6 +8,7 @@ import SelectField from './SelectField.jsx';
 import TextAreaField from './TextAreaField.jsx';
 import LookupField from './LookupField.jsx';
 import Button from './Button.jsx';
+import Modal from './Modal.jsx';
 import DetailSection from './DetailSection.jsx';
 import { DEAL_CURRENCIES, formFor } from '../config/dealProducts.js';
 import { AUXILIARY_FIELDS, CURRENCY_REPORTING, DEAL_RECORD_SECTIONS, IMPLIED_TERMS, SECURITY_FIELDS } from '../config/dealAreas.js';
@@ -22,13 +23,14 @@ import './KeyValueEditor.css';
  * ctx: { values, figures, extra: { dealStatus, dealer }, set(key, value), errorFor(key), readOnly(key), locked: Set, productId }
  */
 
-const AMOUNT_KEYS = ['discountedNominal', 'discountAmount', 'discountAmortized', 'discountAmortizedAdjustment', 'dailyDiscount'];
+const AMOUNT_KEYS = ['discountedNominal', 'discountAmount', 'discountAmortized', 'discountAmortizedAdjustment', 'dailyDiscount', 'unearnedBuyIncome', 'accountProfit', 'tradeProfit'];
 
 // How a calculated value reads
 const calcText = (key, figures) => {
   const v = figures[key];
   if (v == null) return '';
-  if (key === 'price') return formatAmount(v, 4);
+  if (typeof v === 'string') return v;
+  if (key === 'price' || key === 'currentYield') return formatAmount(v, 4);
   if (key === 'daysToMaturity') return String(v);
   return formatAmount(v);
 };
@@ -40,6 +42,7 @@ function AmountField({ def, ctx }) {
   const { values, set, errorFor, readOnly } = ctx;
   const error = errorFor(def.key);
   const ro = readOnly(def.key);
+  const ccyKey = def.ccyKey ?? 'currency';
   // currency + amount need the room of two fields
   return (
     <div className={`field form-section__full${error ? ' field--error' : ''}`}>
@@ -49,7 +52,7 @@ function AmountField({ def, ctx }) {
       </label>
       <div className="deal-amount">
         <div className="field__control deal-amount__ccy">
-          <select className="field__input field__select" aria-label="Currency" value={values.currency} disabled={readOnly('currency')} onChange={(e) => set('currency', e.target.value)}>
+          <select className="field__input field__select" aria-label="Currency" value={values[ccyKey] ?? 'NGN'} disabled={readOnly(ccyKey)} onChange={(e) => set(ccyKey, e.target.value)}>
             {DEAL_CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -65,7 +68,7 @@ function AmountField({ def, ctx }) {
             inputMode="decimal"
             readOnly={ro}
             aria-invalid={error ? true : undefined}
-            value={values[def.key]}
+            value={values[def.key] ?? ''}
             onChange={(e) => set(def.key, e.target.value)}
             onBlur={() => {
               const n = toNumber(values[def.key]);
@@ -76,6 +79,23 @@ function AmountField({ def, ctx }) {
         </div>
       </div>
       {error && <p className="field__error">{error}</p>}
+    </div>
+  );
+}
+
+// A calculated amount: the deal's currency (read-only) beside the value
+function CalcAmountField({ def, ctx }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={id}>
+        {def.label}
+        {def.required && <span className="field__req">*</span>}
+      </label>
+      <div className="deal-amount deal-amount--calc">
+        <input className="field__input" readOnly aria-label={`${def.label} currency`} value={ctx.values.currency ?? 'NGN'} />
+        <input id={id} className="field__input num" readOnly value={calcText(def.key, ctx.figures) || formatAmount(0)} />
+      </div>
     </div>
   );
 }
@@ -106,11 +126,14 @@ export function DealField({ def, ctx }) {
     case 'readonly':
       return <TextField label={def.label} readOnly value={def.key in extra ? extra[def.key] : values[def.key]} />;
     case 'calc':
-      return <TextField label={def.label} required={def.required} readOnly value={calcText(def.key, figures)} className="field__input num" />;
+      if (AMOUNT_KEYS.includes(def.key)) return <CalcAmountField def={def} ctx={ctx} />;
+      return <TextField label={def.label} required={def.required} readOnly value={calcText(def.key, figures)} className={def.plType ? 'field__input' : 'field__input num'} />;
     case 'reporting':
       return <ReportingField def={def} figures={figures} />;
     case 'amount':
       return <AmountField def={def} ctx={ctx} />;
+    case 'account':
+      return <LookupField label={def.label} required={def.required} lookup="dealAccount" value={values[def.key]} filter={cashflowAccountFilter(values.currency, values.tradingBook)} disabled={ro} error={error} placeholder={`Select ${def.label}`} onChange={(v) => (set(def.key, v), touch())} />;
     case 'counterparty':
       return <LookupField label={def.label} required={def.required} lookup="counterparty" value={values[def.key]} disabled={ro} error={error} placeholder="Select Counterparty" onChange={(v) => (set(def.key, v), touch())} />;
     case 'select':
@@ -119,7 +142,7 @@ export function DealField({ def, ctx }) {
           label={def.label}
           required={def.required}
           options={def.options}
-          value={values[def.key]}
+          value={values[def.key] ?? ''}
           disabled={ro}
           error={error}
           placeholder={`Select ${def.label.replace(/ \(.*\)$/, '')}`}
@@ -128,7 +151,7 @@ export function DealField({ def, ctx }) {
         />
       );
     case 'date':
-      return <TextField label={def.label} required={def.required} type="date" value={values[def.key]} readOnly={ro} error={error} onChange={(e) => set(def.key, e.target.value)} onBlur={touch} />;
+      return <TextField label={def.label} required={def.required} type="date" value={values[def.key] ?? ''} readOnly={ro} error={error} onChange={(e) => set(def.key, e.target.value)} onBlur={touch} />;
     case 'percent':
       return <TextField label={def.label} required={def.required} inputMode="decimal" className="field__input num" value={values[def.key]} readOnly={ro} error={error} onChange={(e) => set(def.key, e.target.value)} onBlur={touch} />;
     case 'textarea':
@@ -242,27 +265,93 @@ function InlineTable({ columns, rows, empty }) {
   );
 }
 
+// where an external document lives: the link's host
+const sourceOf = (link) => {
+  try {
+    return new URL(link).hostname.replace(/^www\./, '');
+  } catch {
+    return '—';
+  }
+};
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const DOC_ACCEPT = '.pdf,.png,.jpg,.jpeg,.gif,.doc,.docx,.xls,.xlsx,.csv';
+const MAX_DOC_BYTES = 10 * 1024 * 1024;
+
+// a section's small add button, at the top right of its table
+function TableAdd({ icon: Icon = Plus, label, onClick }) {
+  return (
+    <div className="form-section__full deal-rec-actions">
+      <button type="button" className="kv__add" onClick={onClick}>
+        <Icon size={14} />
+        {label}
+      </button>
+    </div>
+  );
+}
+
+// Link external document: only the reference and details are kept; the document stays in its own system
+function LinkDocumentModal({ open, onClose, onSave }) {
+  const empty = { ref: '', title: '', source: '', link: '' };
+  const [draft, setDraft] = useState(empty);
+  const [tried, setTried] = useState(false);
+  const put = (k) => (e) => setDraft((d) => ({ ...d, [k]: e.target.value }));
+  const close = () => {
+    setDraft(empty);
+    setTried(false);
+    onClose();
+  };
+  const save = () => {
+    setTried(true);
+    if (!draft.ref.trim() || !draft.title.trim()) return;
+    onSave({ ref: draft.ref.trim(), name: draft.title.trim(), source: draft.source.trim(), link: draft.link.trim() });
+    close();
+  };
+  return (
+    <Modal
+      open={open}
+      onClose={close}
+      size="md"
+      title="Link external document"
+      description="Only the reference and details are kept here; the document itself stays in its own system."
+      actions={
+        <>
+          <Button type="button" variant="neutral" block={false} onClick={close}>
+            Cancel
+          </Button>
+          <Button type="button" block={false} onClick={save}>
+            Link document
+          </Button>
+        </>
+      }
+    >
+      <TextField label="Document Reference" required value={draft.ref} onChange={put('ref')} error={tried && !draft.ref.trim() ? 'Enter the document reference.' : undefined} />
+      <TextField label="Title" required value={draft.title} onChange={put('title')} error={tried && !draft.title.trim() ? 'Enter the title.' : undefined} />
+      <TextField label="Source System" value={draft.source} onChange={put('source')} placeholder="e.g. document archive" />
+      <div className="field">
+        <TextField label="Link" value={draft.link} onChange={put('link')} placeholder="https://…" />
+        <p className="field__hint">Optional.</p>
+      </div>
+    </Modal>
+  );
+}
+
 function ExternalDocs({ ctx }) {
   const { values, set, readOnly } = ctx;
   const ro = readOnly('externalDocs');
-  const [draft, setDraft] = useState(null);
-  const [tried, setTried] = useState(false);
+  const [open, setOpen] = useState(false);
   const rows = values.externalDocs ?? [];
-  const save = () => {
-    setTried(true);
-    if (!draft.name.trim() || !draft.link.trim()) return;
-    set('externalDocs', [...rows, { id: `x${Date.now()}`, name: draft.name.trim(), link: draft.link.trim() }]);
-    setDraft(null);
-    setTried(false);
-  };
   return (
     <>
+      {!ro && <TableAdd label="Link document" onClick={() => setOpen(true)} />}
       <InlineTable
         empty="No external documents linked."
         rows={rows}
         columns={[
-          { key: 'name', header: 'Document', render: (r) => r.name },
-          { key: 'link', header: 'Link', render: (r) => <a className="cell-link" href={r.link} target="_blank" rel="noreferrer">{r.link}</a> },
+          { key: 'ref', header: 'Reference', render: (r) => r.ref ?? '—' },
+          { key: 'name', header: 'Title', render: (r) => r.name },
+          { key: 'source', header: 'Source', render: (r) => r.source || (r.link ? sourceOf(r.link) : '—') },
+          { key: 'link', header: 'Link', render: (r) => (r.link ? <a className="cell-link" href={r.link} target="_blank" rel="noreferrer">{r.link}</a> : '—') },
           {
             key: 'x',
             header: <span className="sr-only">Remove</span>,
@@ -275,29 +364,89 @@ function ExternalDocs({ ctx }) {
           },
         ]}
       />
-      {!ro &&
-        (draft ? (
-          <>
-            <TextField label="Document Name" required value={draft.name} error={tried && !draft.name.trim() ? 'Enter document name.' : undefined} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
-            <TextField label="Link" required value={draft.link} error={tried && !draft.link.trim() ? 'Enter link.' : undefined} onChange={(e) => setDraft((d) => ({ ...d, link: e.target.value }))} />
-            <div className="form-section__full deal-inline-actions">
-              <Button type="button" variant="outline" block={false} onClick={() => (setDraft(null), setTried(false))}>
-                Cancel
-              </Button>
-              <Button type="button" block={false} onClick={save}>
-                Save
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="form-section__full">
-            <button type="button" className="kv__add" onClick={() => setDraft({ name: '', link: '' })}>
-              <Plus size={14} />
-              Link document
-            </button>
-          </div>
-        ))}
+      <LinkDocumentModal open={open} onClose={() => setOpen(false)} onSave={(doc) => set('externalDocs', [...rows, { id: `x${Date.now()}`, ...doc }])} />
     </>
+  );
+}
+
+// Upload document: type, file, title and issue date (a row's Upload picks its type)
+function UploadDocumentModal({ open, onClose, docs, preset, onSave }) {
+  const fresh = () => ({ type: preset ?? '', file: null, title: preset ? docs.find((d) => d.id === preset)?.name ?? '' : '', date: todayIso() });
+  const [draft, setDraft] = useState(fresh);
+  const [tried, setTried] = useState(false);
+  const [fileError, setFileError] = useState('');
+  // start clean each time it opens (set during render, so typing never re-runs it)
+  const [shownFor, setShownFor] = useState(null);
+  const key = open ? `open:${preset ?? ''}` : null;
+  if (key !== shownFor) {
+    setShownFor(key);
+    if (open) {
+      setDraft(fresh());
+      setTried(false);
+      setFileError('');
+    }
+  }
+  const pick = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > MAX_DOC_BYTES) return setFileError('The file is larger than 10.0 MB.');
+    setFileError('');
+    setDraft((d) => ({ ...d, file: f.name, title: d.title || f.name.replace(/\.[^.]+$/, '') }));
+  };
+  const errs = {
+    type: !draft.type && 'Choose the document type.',
+    file: fileError || (!draft.file && 'Choose a file.'),
+    title: !draft.title.trim() && 'Enter the document title.',
+    date: !draft.date && 'Enter the issue date.',
+  };
+  const save = () => {
+    setTried(true);
+    if (Object.values(errs).some(Boolean)) return;
+    onSave(draft);
+    onClose();
+  };
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      icon={Upload}
+      title="Upload document"
+      description="PDF, image, Word or Excel, up to 10.0 MB."
+      actions={
+        <>
+          <Button type="button" variant="neutral" block={false} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" block={false} onClick={save}>
+            Upload
+          </Button>
+        </>
+      }
+    >
+      <SelectField
+        label="Document Type"
+        required
+        options={docs.map((d) => ({ value: d.id, label: d.name }))}
+        value={draft.type}
+        placeholder="Select a type"
+        error={tried ? errs.type || undefined : undefined}
+        onChange={(e) => setDraft((d) => ({ ...d, type: e.target.value, title: d.title || docs.find((x) => x.id === e.target.value)?.name || '' }))}
+      />
+      <div className={`field${(tried || fileError) && errs.file ? ' field--error' : ''}`}>
+        <span className="field__label">
+          File<span className="field__req">*</span>
+        </span>
+        <label className="deal-file-pick">
+          <span className="deal-file-pick__btn">Choose file</span>
+          <span className="deal-file-pick__name">{draft.file ?? 'No file chosen'}</span>
+          <input type="file" hidden accept={DOC_ACCEPT} onChange={pick} />
+        </label>
+        {(tried || fileError) && errs.file && <p className="field__error">{errs.file}</p>}
+      </div>
+      <TextField label="Document Title" required value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} error={tried ? errs.title || undefined : undefined} />
+      <TextField label="Issue Date" required type="date" value={draft.date} onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))} error={tried ? errs.date || undefined : undefined} />
+    </Modal>
   );
 }
 
@@ -305,17 +454,26 @@ function Documents({ ctx }) {
   const { values, set, readOnly, errorFor, productId } = ctx;
   const ro = readOnly('documents');
   const docs = formFor(productId).documents;
-  const put = (id, name) => set('documents', { ...values.documents, [id]: name });
+  const [upload, setUpload] = useState(null); // { preset } while the pop-up is open
+  const meta = (id) => values.documentMeta?.[id];
+  const store = (id, file, m) => {
+    set('documents', { ...values.documents, [id]: file });
+    const next = { ...(values.documentMeta ?? {}) };
+    if (file) next[id] = m;
+    else delete next[id];
+    set('documentMeta', next);
+  };
   const errors = docs.map((d) => errorFor(`doc:${d.id}`)).filter(Boolean);
   return (
     <>
+      {!ro && <TableAdd label="Add document" onClick={() => setUpload({ preset: null })} />}
       <InlineTable
         empty="No documents for this product."
         rows={docs}
         columns={[
           {
             key: 'name',
-            header: 'Document',
+            header: 'Document Type',
             render: (d) => (
               <>
                 {d.name}
@@ -323,38 +481,44 @@ function Documents({ ctx }) {
               </>
             ),
           },
+          { key: 'ref', header: 'Document Reference', render: (d) => (values.documents?.[d.id] ? (meta(d.id)?.ref ?? '—') : <span className="muted">Not uploaded</span>) },
+          { key: 'title', header: 'Document Title', render: (d) => (values.documents?.[d.id] ? meta(d.id)?.title || values.documents[d.id] : '—') },
           { key: 'req', header: 'Requirement', render: (d) => (d.required ? 'Required' : 'Optional') },
-          {
-            key: 'file',
-            header: 'File',
-            render: (d) => {
-              const file = values.documents?.[d.id];
-              if (file) return <span className="deal-file">{file}</span>;
-              if (ro) return <span className="muted">—</span>;
-              return (
-                <label className="kv__add deal-upload">
-                  <Upload size={14} />
-                  Upload
-                  <input type="file" hidden onChange={(e) => e.target.files?.[0] && put(d.id, e.target.files[0].name)} />
-                </label>
-              );
-            },
-          },
+          { key: 'date', header: 'Issue Date', render: (d) => (values.documents?.[d.id] && meta(d.id)?.date ? formatDay(meta(d.id).date) : '—') },
           {
             key: 'x',
-            header: <span className="sr-only">Remove</span>,
+            header: <span className="sr-only">Upload</span>,
             align: 'right',
-            render: (d) =>
-              !ro &&
-              values.documents?.[d.id] && (
-                <button type="button" className="kv__remove" aria-label={`Remove ${d.name}`} title="Remove" onClick={() => put(d.id, '')}>
-                  <X size={14} />
-                </button>
-              ),
+            render: (d) => {
+              const file = values.documents?.[d.id];
+              if (ro) return file ? <span className="deal-file">{file}</span> : <span className="muted">—</span>;
+              if (!file)
+                return (
+                  <button type="button" className="kv__add deal-upload" onClick={() => setUpload({ preset: d.id })}>
+                    <Upload size={14} />
+                    Upload
+                  </button>
+                );
+              return (
+                <span className="deal-file-cell">
+                  <span className="deal-file">{file}</span>
+                  <button type="button" className="kv__remove" aria-label={`Remove ${d.name}`} title="Remove" onClick={() => store(d.id, '')}>
+                    <X size={14} />
+                  </button>
+                </span>
+              );
+            },
           },
         ]}
       />
       {errors.length > 0 && <p className="form-section__full field__error">{errors.join(' ')}</p>}
+      <UploadDocumentModal
+        open={Boolean(upload)}
+        preset={upload?.preset}
+        docs={docs}
+        onClose={() => setUpload(null)}
+        onSave={(draft) => store(draft.type, draft.file, { ref: `DOC-${String(Date.now()).slice(-6)}`, title: draft.title.trim(), date: draft.date })}
+      />
     </>
   );
 }
@@ -366,6 +530,7 @@ export function ChargesTable({ productId }) {
       rows={formFor(productId).charges}
       columns={[
         { key: 'name', header: 'Charge', render: (c) => c.name },
+        { key: 'basis', header: 'Basis', render: (c) => c.basis ?? 'Flat' },
         { key: 'amount', header: 'Amount', align: 'right', render: (c) => formatAmount(c.amount) },
         { key: 'ccy', header: 'Currency', render: (c) => c.currency },
       ]}
@@ -382,6 +547,7 @@ export function LiquidationTable({ deal, currency }) {
         { key: 'date', header: 'Liquidation Date', render: (l) => formatDay(l.date) },
         { key: 'amount', header: 'Amount', align: 'right', render: (l) => <span className="num">{currency} {formatAmount(l.amount)}</span> },
         { key: 'by', header: 'By', render: (l) => l.by },
+        { key: 'status', header: 'Status', render: (l) => l.status ?? (l.reversed ? 'Reversed' : 'Liquidated') },
       ]}
     />
   );
@@ -403,14 +569,42 @@ export function QueueHistoryTable({ deal }) {
   );
 }
 
-// Charge and Settlement Account: active accounts in the settlement currency owned by the trading book's legal entity
+// The deal's projected cash flows: the settlement leg (discounted nominal) and the maturity leg (face value)
+export const cashflowsOf = (values, figures) => {
+  const buy = values.direction !== 'Sell';
+  const rows = [];
+  if (values.settlementDate && figures.discountedNominal != null)
+    rows.push({ id: 'cf-settle', date: values.settlementDate, description: 'Purchase consideration', direction: buy ? 'Pay' : 'Receive', amount: figures.discountedNominal, currency: values.currency, status: 'Projected' });
+  if (values.maturityDate && toNumber(values.faceValue) != null)
+    rows.push({ id: 'cf-mature', date: values.maturityDate, description: 'Redemption at maturity', direction: buy ? 'Receive' : 'Pay', amount: toNumber(values.faceValue), currency: values.currency, status: 'Projected' });
+  return rows;
+};
+
+export function CashflowTable({ values, figures }) {
+  return (
+    <InlineTable
+      empty="No cashflows yet."
+      rows={cashflowsOf(values, figures)}
+      columns={[
+        { key: 'date', header: 'Payment Date', render: (r) => formatDay(r.date) },
+        { key: 'desc', header: 'Description', render: (r) => r.description },
+        { key: 'dir', header: 'Direction', render: (r) => r.direction },
+        { key: 'amount', header: 'Amount', align: 'right', render: (r) => <span className="num">{formatAmount(r.amount)}</span> },
+        { key: 'ccy', header: 'Currency', render: (r) => r.currency },
+        { key: 'status', header: 'Status', render: (r) => r.status },
+      ]}
+    />
+  );
+}
+
+// Charge Account: active accounts in the settlement currency owned by the trading book's legal entity
 function CashflowFields({ ctx }) {
-  const { values, set, readOnly } = ctx;
+  const { values, figures, set, readOnly } = ctx;
   const filter = cashflowAccountFilter(values.currency, values.tradingBook);
   return (
     <>
+      <CashflowTable values={values} figures={figures} />
       <LookupField label="Charge Account" lookup="dealAccount" value={values.chargeAccount} filter={filter} disabled={readOnly('chargeAccount')} placeholder="Select Charge Account" onChange={(v) => set('chargeAccount', v)} />
-      <LookupField label="Settlement Account" lookup="dealAccount" value={values.settlementAccount} filter={filter} disabled={readOnly('settlementAccount')} placeholder="Select Settlement Account" onChange={(v) => set('settlementAccount', v)} />
     </>
   );
 }
@@ -455,7 +649,9 @@ export function fieldText(def, values, figures, extra) {
       return amount == null ? '—' : `${formatAmount(amount)} @ ${formatAmount(figures[`${def.key}Rate`])}`;
     }
     case 'amount':
-      return isBlank(v) ? '—' : `${values.currency} ${formatAmount(toNumber(v))}`;
+      return isBlank(v) ? '—' : `${values[def.ccyKey ?? 'currency'] ?? 'NGN'} ${formatAmount(toNumber(v))}`;
+    case 'account':
+      return accountLabel(v) || '—';
     case 'counterparty':
       return dash(counterpartyName(v));
     case 'date':
@@ -473,6 +669,7 @@ export function fieldText(def, values, figures, extra) {
 export function DealSummary({ values, figures, extra, productId, records = false }) {
   const groups = [...areaGroups('terms', productId), ...areaGroups('implied'), ...areaGroups('security'), ...areaGroups('auxiliary')];
   const form = formFor(productId);
+  const uploaded = form.documents.filter((d) => values.documents?.[d.id]);
   return (
     <div className="deal-summary">
       {groups.map((g) => (
@@ -486,17 +683,17 @@ export function DealSummary({ values, figures, extra, productId, records = false
         <>
           <DetailSection
             title="Cashflow"
-            fields={[
-              ['Charge Account', accountLabel(values.chargeAccount) || '—'],
-              ['Settlement Account', accountLabel(values.settlementAccount) || '—'],
-            ]}
+            fields={[['Charge Account', accountLabel(values.chargeAccount) || '—']]}
           />
-          <DetailSection title="Documents" fields={form.documents.map((d) => [`${d.name}${d.required ? ' *' : ''}`, values.documents?.[d.id] || '—'])} />
-          <DetailSection title="Charges" fields={form.charges.length ? form.charges.map((c) => [c.name, formatAmount(c.amount)]) : [['Charges', 'None configured.']]} />
           <DetailSection
             title="External Document"
-            fields={(values.externalDocs ?? []).length ? values.externalDocs.map((x) => [x.name, x.link]) : [['External Document', 'None linked.']]}
+            fields={(values.externalDocs ?? []).length ? values.externalDocs.map((x) => [x.name, x.link]) : [['External Document', 'None added.']]}
           />
+          <DetailSection
+            title="Documents"
+            fields={uploaded.length ? uploaded.map((d) => [`${d.name}${d.required ? ' *' : ''}`, values.documents[d.id]]) : [['Documents', 'None added.']]}
+          />
+          <DetailSection title="Charges" fields={form.charges.length ? form.charges.map((c) => [c.name, formatAmount(c.amount)]) : [['Charges', 'None added.']]} />
         </>
       )}
     </div>

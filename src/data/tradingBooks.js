@@ -2,27 +2,74 @@ import { useSyncExternalStore } from 'react';
 import { ME_USER, entitiesStore } from './legalEntities.js';
 
 /*
- * Trading Books (mock data until the API is wired up): every deal belongs to exactly one book. A book owns
- * the deal (its Legal Entity, a Processing Org), sets the accounting scheme, the trading-day cut-off
- * (Time Zone + End of Day), the base currency for P&L, and the holiday calendars for value dates.
+ * Trading Books (mock data until the API is wired up): every deal belongs to exactly one book. A book owns the deal
+ * (its Legal Entity, a Processing Org) and reports under one accounting book = Financial Standard + Category, picked
+ * here (a standard, not something we build). It lists the products and traders that book into it, the trading-day
+ * cut-off, the base currency and the holiday calendars. Posting rules come from Configuration › Rules and are
+ * attached to the book (bookPostingRules.js); no debit/credit accounts live on the book.
+ * Saving a book sends it for approval (maker-checker).
  */
 
 export const BUSINESS_ACTIVITIES = [
-  'Trading – Rates',
   'Trading – FX',
+  'Trading – Rates',
   'Trading – Money Market',
   'Trading – Credit',
   'Trading – Equities',
-  'Trading – Commodities',
   'Trading – Derivatives',
-  'Hedging',
   'Investment – Securities',
   'Banking – Loans',
+  'Hedging',
 ];
 
-// The accounting classification a book's postings follow ("Book Type" on screen). NOTE (to confirm in
-// requirements validation): GAAP is a framework, not a measurement category equivalent to the other three,
-// so how it combines with them still needs to be settled.
+/* ---------- accounting book: Financial Standard + Category (fixed lists) ---------- */
+
+export const FINANCIAL_STANDARDS = [
+  { value: 'IFRS', label: 'IFRS (IFRS 9)', short: 'IFRS' },
+  { value: 'GAAP', label: 'GAAP', short: 'GAAP' },
+];
+// portfolio: the derived Bank Portfolio; `code` is what posting rules test with bank_portfolio
+export const ACCOUNTING_CATEGORIES = [
+  { value: 'AC', standard: 'IFRS', label: 'Amortised Cost', portfolio: 'Held to Maturity', code: 'HTM', valuation: 'Amortised cost (what was paid plus interest)', meaning: 'Kept at what was paid plus interest and held to maturity. Price moves are not booked.' },
+  { value: 'FVOCI', standard: 'IFRS', label: 'Fair Value through OCI', portfolio: 'Available for Sale', code: 'AFS', valuation: 'Fair value, changes to the OCI reserve', meaning: 'Revalued to fair value. Changes go to the OCI reserve in equity until the position is sold.' },
+  { value: 'FVTPL', standard: 'IFRS', label: 'Fair Value through Profit or Loss', portfolio: 'Held for Trading', code: 'HFT', valuation: 'Fair value, changes to profit or loss', meaning: 'Revalued to fair value every day. Changes go straight to profit or loss.' },
+  { value: 'FV', standard: 'GAAP', label: 'Fair Value', portfolio: 'Held for Trading', code: 'HFT', valuation: 'Fair value', meaning: 'Revalued to fair value. GAAP has one category for these books.' },
+];
+export const categoriesFor = (standard) => ACCOUNTING_CATEGORIES.filter((c) => c.standard === standard);
+export const findCategory = (value) => ACCOUNTING_CATEGORIES.find((c) => c.value === value);
+export const standardShort = (value) => FINANCIAL_STANDARDS.find((s) => s.value === value)?.short ?? value ?? '';
+// "IFRS · Fair Value through OCI"
+export const accountingBookText = (b) => (b?.financialStandard && b?.accountingCategory ? `${standardShort(b.financialStandard)} · ${findCategory(b.accountingCategory)?.label ?? b.accountingCategory}` : '—');
+
+/* ---------- who books here: products (each in a rule product class) and traders (system user ids) ---------- */
+
+export const BOOK_PRODUCTS = [
+  ['FX Spot', 'Forex Spot'],
+  ['FX Forward', 'Forex Forward'],
+  ['FX Swap', 'Forex Swap'],
+  ['NDF', 'Forex Forward', 'Forward'], // shown as "Forward" in the product dropdown
+  ['FX Option', 'Currency Options'],
+  ['FGN Bonds', 'Bonds'],
+  ['Treasury Bills', 'Bonds'],
+  ['Eurobonds', 'Bonds'],
+  ['Corporate Bonds', 'Bonds'],
+  ['MM Placement', 'Call Deposits'],
+  ['Call Deposit', 'Call Deposits'],
+  ['Repo', 'Borrowing & Lending'],
+  ['Loans', 'Borrowing & Lending'],
+  ['Interest Rate Swap', 'Cross Currency Swap'],
+  ['Cross Currency Swap', 'Cross Currency Swap'],
+  ['Forward Rate Agreement', 'Forward Rate Agreement'],
+  ['Futures', 'Futures'],
+  ['Equities', 'Equity'],
+  ['ETF', 'Exchange Traded Funds'],
+].map(([name, productClass, shown]) => ({ name, productClass, shown: shown ?? productClass }));
+export const productClassOf = (name) => BOOK_PRODUCTS.find((p) => p.name === name)?.productClass;
+export const productClassesOf = (products = []) => [...new Set(products.map(productClassOf).filter(Boolean))];
+
+export const PROFIT_SHARING_TYPES = ['Amount', 'Percentage'];
+
+// Kept for the hidden Accounting module (Configuration › Accounting), which still reads them; not shown on trading books.
 export const ACCOUNTING_BOOKS = [
   ['MTM', 'Mark to Market', 'Measurement category'],
   ['FVTPL', 'Fair Value Through Profit or Loss (FVTPL)', 'Measurement category'],
@@ -31,9 +78,6 @@ export const ACCOUNTING_BOOKS = [
   ['GAAP', 'Generally Accepted Accounting Principles (GAAP)', 'Accounting framework'],
 ].map(([id, name, scheme]) => ({ id, name, scheme }));
 export const findAccountingBook = (id) => ACCOUNTING_BOOKS.find((a) => a.id === id);
-
-// Accounting Books (set up in the Accounting module, referenced here — BR-03): the accounting scheme and the
-// ledger that receives a trading book's postings. Stored on a book as `ledgerBookId`.
 export const LEDGER_BOOKS = [
   ['ACB-001', 'Rates Book – Amortised Cost', 'IFRS 9', 'GL 1101 – Rates', 'USD'],
   ['ACB-002', 'FX Book – Amortised Cost', 'IFRS 9', 'GL 1201 – Foreign Exchange', 'USD'],
@@ -55,17 +99,12 @@ const LEDGER_FOR_ACTIVITY = {
   'Trading – Money Market': 'ACB-003',
   'Trading – Credit': 'ACB-004',
   'Trading – Equities': 'ACB-005',
-  'Trading – Commodities': 'ACB-006',
   'Trading – Derivatives': 'ACB-007',
   Hedging: 'ACB-008',
   'Investment – Securities': 'ACB-009',
   'Banking – Loans': 'ACB-010',
 };
-
-export const PRODUCT_CATEGORIES = ['FX Spot', 'FX Forward', 'FX Swap', 'FX Option', 'Money Market', 'Fixed Income', 'Derivatives', 'Equities', 'Commodities'];
-export const PRODUCT_SUB_CATEGORIES = ['Spot', 'Forward', 'Swap', 'Option', 'Structured'];
-export const BANK_PORTFOLIOS = ['Held for Trade', 'Held to Maturity', 'Available for Sale', 'Fair Value Option'];
-export const PROFIT_SHARING_TYPES = ['Amount', 'Percentage'];
+const LEGACY_PRODUCT_CATEGORY = { 'Trading – FX': 'FX Spot', 'Trading – Money Market': 'Money Market', 'Trading – Equities': 'Equities', 'Trading – Derivatives': 'Derivatives', Hedging: 'Derivatives', 'Banking – Loans': 'Money Market' };
 
 // Attributes a book can carry. Some take free text, some a fixed list.
 export const ATTRIBUTE_DEFS = [
@@ -82,77 +121,68 @@ export const attributeDef = (name) => ATTRIBUTE_DEFS.find((a) => a.name === name
 export const BOOK_FIELDS = {
   name: 'Name',
   businessActivity: 'Business Activity',
-  accountingBook: 'Book Type',
-  ledgerBookId: 'Accounting Book',
+  legalEntityId: 'Legal Entity',
   parentId: 'Parent Book',
-  productCategory: 'Product Category',
-  productSubCategory: 'Product Sub Category',
-  bankPortfolio: 'Bank Portfolio',
+  status: 'Status',
+  description: 'Description',
+  financialStandard: 'Financial Standard',
+  accountingCategory: 'Category',
+  baseCurrency: 'Base Currency',
+  timeZone: 'Time Zone',
+  eod: 'Trading Cut-off (end of day)',
+  holidays: 'Holiday Calendars',
+  products: 'Products',
+  traders: 'Traders',
+  postingRules: 'Posting rules',
   profitSharingType: 'Profit Sharing Type',
   profitSharingAmount: 'Profit Sharing',
   effectiveDate: 'Effective Date',
-  legalEntityId: 'Legal Entity',
-  timeZone: 'Time Zone',
-  eod: 'End of Day',
-  baseCurrency: 'Base Currency',
-  holidays: 'Holidays',
-  description: 'Description',
   attributes: 'Attributes',
-  status: 'Status',
 };
 
 const egora = () => entitiesStore.getAll().find((e) => e.shortName === 'EGORA')?.id;
 const meristem = () => entitiesStore.getAll().find((e) => e.shortName === 'MERISTEM')?.id;
 
 const attrs = (pairs) => pairs.map(([name, value], i) => ({ id: `a${i}${name.length}`, name, value }));
-const FULL = [['Risk Appetite', 'Medium'], ['Valuation Method', 'MTM'], ['Performance Reporting', 'Daily'], ['Allow Manual Price', 'Yes'], ['Benchmarks', 'SOFR'], ['Internal Book', 'No'], ['FRTB designation', 'Trading book']];
+const FULL = [['Risk Appetite', 'Medium'], ['Valuation Method', 'Fair value'], ['Performance Reporting', 'Daily'], ['Allow Manual Price', 'Yes'], ['Benchmarks', 'SOFR'], ['Internal Book', 'No'], ['FRTB designation', 'Trading book']];
 
-// [name, activity, accounting book id, entity, ccy, time zone, eod, status, by, holidays, deals, parent index]
+// [name, activity, standard, category, entity, ccy, time zone, cut-off, status, by, holidays, deals, parent index, products]
 const SPEC = [
-  ['Global Rates Trading Book', 'Trading – Rates', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 1820],
-  ['FX Spot Trading Book', 'Trading – FX', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 2410],
-  ['Money Market Trading Book', 'Trading – Money Market', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON'], 960],
-  ['Credit Trading Book', 'Trading – Credit', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'mjohnson', ['GBLON', 'USNYC'], 410],
-  ['Equities Trading Book', 'Trading – Equities', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON'], 275],
-  ['Government Bonds Book', 'Investment – Securities', 'OCI', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'jdoe', ['USNYC'], 188, 0],
-  ['Eurozone Rates Book', 'Trading – Rates', 'AMORTISED_COST', 'E', 'EUR', 'Europe/Berlin', '18:00', 'Active', 'mjohnson', ['DEFRA', 'FRPAR'], 320, 0],
-  ['Sterling Rates Book', 'Trading – Rates', 'AMORTISED_COST', 'E', 'GBP', 'Europe/London', '17:30', 'Active', 'asmith', ['GBLON'], 210, 0],
-  ['FX Forwards Book', 'Trading – FX', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 640, 1],
-  ['FX Options Book', 'Trading – Derivatives', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 95, 1],
-  ['Overnight Deposits Book', 'Trading – Money Market', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '16:00', 'Active', 'mjohnson', ['GBLON'], 410, 2],
-  ['Repo Book', 'Trading – Money Market', 'AMORTISED_COST', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'jdoe', ['USNYC'], 150, 2],
-  ['Investment Grade Credit Book', 'Trading – Credit', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'mjohnson', ['GBLON', 'USNYC'], 120, 3],
-  ['High Yield Credit Book', 'Trading – Credit', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'mjohnson', ['GBLON'], 0, 3],
-  ['Commodities Trading Book', 'Trading – Commodities', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 64],
-  ['Hedging Book', 'Hedging', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON'], 52],
-  ['Nigeria Treasury Bills Book', 'Investment – Securities', 'OCI', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'jdoe', ['NGLAG'], 700],
-  ['Nigeria FX Book', 'Trading – FX', 'AMORTISED_COST', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'asmith', ['NGLAG', 'USNYC'], 880],
-  ['Nigeria Money Market Book', 'Trading – Money Market', 'AMORTISED_COST', 'M', 'NGN', 'Africa/Lagos', '16:00', 'Active', 'mjohnson', ['NGLAG'], 530],
-  ['Corporate Loans Book', 'Banking – Loans', 'AMORTISED_COST', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'jdoe', ['NGLAG'], 140],
-  ['Legacy Rates Book', 'Trading – Rates', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'asmith', ['GBLON'], 0],
-  ['Frontier Markets Book', 'Trading – FX', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'mjohnson', ['GBLON'], 0],
-  ['Structured Products Book', 'Trading – Derivatives', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 38],
-  ['Asia Rates Book', 'Trading – Rates', 'AMORTISED_COST', 'E', 'USD', 'Asia/Singapore', '17:00', 'Active', 'asmith', ['SGSIN'], 260],
-  ['Test Book (Sandbox)', 'Trading – Rates', 'AMORTISED_COST', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'mjohnson', ['GBLON'], 0],
+  ['Global Rates Trading Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 1820, null, ['FGN Bonds', 'Eurobonds', 'Interest Rate Swap']],
+  ['FX Spot Trading Book', 'Trading – FX', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 2410, null, ['FX Spot']],
+  ['Money Market Trading Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON'], 960, null, ['MM Placement', 'Call Deposit']],
+  ['Credit Trading Book', 'Trading – Credit', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'mjohnson', ['GBLON', 'USNYC'], 410, null, ['Corporate Bonds', 'Eurobonds']],
+  ['Equities Trading Book', 'Trading – Equities', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON'], 275, null, ['Equities', 'ETF']],
+  ['Government Bonds Book', 'Investment – Securities', 'IFRS', 'FVOCI', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'jdoe', ['USNYC'], 188, 0, ['FGN Bonds', 'Eurobonds', 'Treasury Bills']],
+  ['Eurozone Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'EUR', 'Europe/Berlin', '18:00', 'Active', 'mjohnson', ['DEFRA', 'FRPAR'], 320, 0, ['Eurobonds', 'Interest Rate Swap']],
+  ['Sterling Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'GBP', 'Europe/London', '17:30', 'Active', 'asmith', ['GBLON'], 210, 0, ['Interest Rate Swap', 'Forward Rate Agreement']],
+  ['FX Forwards Book', 'Trading – FX', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 640, 1, ['FX Forward', 'NDF', 'FX Swap']],
+  ['FX Options Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 95, 1, ['FX Option']],
+  ['Overnight Deposits Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '16:00', 'Active', 'mjohnson', ['GBLON'], 410, 2, ['Call Deposit']],
+  ['Repo Book', 'Trading – Money Market', 'GAAP', 'FV', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'jdoe', ['USNYC'], 150, 2, ['Repo']],
+  ['Investment Grade Credit Book', 'Trading – Credit', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'mjohnson', ['GBLON', 'USNYC'], 120, 3, ['Corporate Bonds']],
+  ['High Yield Credit Book', 'Trading – Credit', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'mjohnson', ['GBLON'], 0, 3, ['Corporate Bonds']],
+  ['Commodities Trading Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 64, null, ['Futures']],
+  ['Hedging Book', 'Hedging', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON'], 52, null, ['Interest Rate Swap', 'Cross Currency Swap', 'FX Forward']],
+  ['Nigeria Treasury Bills Book', 'Investment – Securities', 'IFRS', 'FVOCI', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'jdoe', ['NGLAG'], 700, null, ['Treasury Bills', 'FGN Bonds']],
+  ['Nigeria FX Book', 'Trading – FX', 'IFRS', 'FVTPL', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'asmith', ['NGLAG', 'USNYC'], 880, null, ['FX Spot', 'FX Forward', 'NDF', 'FX Swap', 'FX Option', 'Cross Currency Swap', 'Futures']],
+  ['Nigeria Money Market Book', 'Trading – Money Market', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '16:00', 'Active', 'mjohnson', ['NGLAG'], 530, null, ['MM Placement', 'Call Deposit', 'Repo']],
+  ['Corporate Loans Book', 'Banking – Loans', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'jdoe', ['NGLAG'], 140, null, ['Loans']],
+  ['Legacy Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'asmith', ['GBLON'], 0, null, ['FGN Bonds']],
+  ['Frontier Markets Book', 'Trading – FX', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'mjohnson', ['GBLON'], 0, null, ['FX Spot', 'NDF']],
+  ['Structured Products Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 38, null, ['Interest Rate Swap', 'FX Option']],
+  ['Asia Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'USD', 'Asia/Singapore', '17:00', 'Active', 'asmith', ['SGSIN'], 260, null, ['Eurobonds']],
+  ['Test Book (Sandbox)', 'Trading – Rates', 'GAAP', 'FV', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'mjohnson', ['GBLON'], 0, null, ['FGN Bonds']],
 ];
+// traders (system user ids), cycling through the dealing-room users; the Nigeria FX Book has eight
+const TRADER_POOL = ['USR-0005', 'USR-0006', 'USR-0007', 'USR-0008', 'USR-0009', 'USR-0010', 'USR-0011', 'USR-0012'];
+const tradersFor = (i) => (i === 17 ? TRADER_POOL : [TRADER_POOL[i % 8], ...(i % 3 === 0 ? [TRADER_POOL[(i + 3) % 8]] : [])]);
+// one book waiting for a checker (sent by someone else, so the signed-in user can approve it)
+const PENDING_ROW = 22;
 
 const day = (i) => {
   const d = new Date(Date.UTC(2025, 4, 18 - i));
   return d.toISOString().slice(0, 10);
-};
-
-// "Business Activity" → "Product Category" (the activity concept folds into the product category now)
-const PRODUCT_CATEGORY_OF = {
-  'Trading – Rates': 'Fixed Income',
-  'Trading – FX': 'FX Spot',
-  'Trading – Money Market': 'Money Market',
-  'Trading – Credit': 'Fixed Income',
-  'Trading – Equities': 'Equities',
-  'Trading – Commodities': 'Commodities',
-  'Trading – Derivatives': 'Derivatives',
-  Hedging: 'Derivatives',
-  'Investment – Securities': 'Fixed Income',
-  'Banking – Loans': 'Money Market',
 };
 
 // internal notes on a few books (not shown on deal tickets or external reports)
@@ -162,7 +192,7 @@ const DESCRIPTIONS = {
   16: 'Nigerian Treasury Bills held for investment.',
 };
 
-const SEED = SPEC.map(([name, businessActivity, accountingBook, owner, baseCurrency, timeZone, eod, status, by, holidays, deals, parentIdx], i) => {
+const SEED = SPEC.map(([name, businessActivity, financialStandard, accountingCategory, owner, baseCurrency, timeZone, eod, status, by, holidays, deals, parentIdx, products], i) => {
   const id = `TBK${String(125 - i).padStart(6, '0')}`;
   const created = `${day(i)}T10:15:00`;
   const rec = {
@@ -170,15 +200,14 @@ const SEED = SPEC.map(([name, businessActivity, accountingBook, owner, baseCurre
     name,
     parentId: parentIdx != null ? `TBK${String(125 - parentIdx).padStart(6, '0')}` : '',
     businessActivity,
-    productCategory: PRODUCT_CATEGORY_OF[businessActivity] ?? 'FX Spot',
-    productSubCategory: i === 0 ? 'Government Bonds' : i === 1 ? 'Spot' : '',
-    bankPortfolio: businessActivity === 'Investment – Securities' ? 'Held to Maturity' : 'Held for Trade',
+    financialStandard,
+    accountingCategory,
+    products,
+    traders: tradersFor(i),
     profitSharingType: 'Amount',
     profitSharingAmount: i === 0 ? 50000 : 0,
     effectiveDate: day(i),
     legalEntityId: owner === 'E' ? egora() : meristem(),
-    accountingBook,
-    ledgerBookId: owner === 'M' ? 'ACB-011' : timeZone === 'America/New_York' ? 'ACB-012' : LEDGER_FOR_ACTIVITY[businessActivity],
     timeZone,
     eod,
     baseCurrency,
@@ -186,12 +215,17 @@ const SEED = SPEC.map(([name, businessActivity, accountingBook, owner, baseCurre
     description: DESCRIPTIONS[i] ?? '',
     attributes: attrs(i === 0 ? FULL : i % 2 ? FULL.slice(0, 3) : FULL.slice(2, 6)),
     status,
+    approval: 'Approved',
+    pending: null,
     createdBy: by,
     createdAt: created,
     updatedBy: by,
     updatedAt: created,
     usage: { deals, valuationRuns: deals ? Math.ceil(deals / 150) : 0, limits: deals > 500 ? 2 : deals ? 1 : 0 },
     activity: [{ id: `${id}-c`, action: 'Created', by, at: created }],
+    // read only by the hidden Accounting module
+    ledgerBookId: owner === 'M' ? 'ACB-011' : timeZone === 'America/New_York' ? 'ACB-012' : LEDGER_FOR_ACTIVITY[businessActivity],
+    productCategory: LEGACY_PRODUCT_CATEGORY[businessActivity] ?? 'Fixed Income',
   };
   if (status === 'Inactive') {
     rec.updatedAt = `${day(i - 1)}T16:40:00`;
@@ -201,9 +235,16 @@ const SEED = SPEC.map(([name, businessActivity, accountingBook, owner, baseCurre
     rec.updatedBy = 'asmith';
     rec.updatedAt = '2025-05-18T14:05:00';
     rec.activity = [
-      { id: `${id}-u`, action: 'Updated', by: 'asmith', at: '2025-05-18T14:05:00', changes: [{ field: 'Holidays', from: 'GBLON', to: 'GBLON, USNYC' }] },
+      { id: `${id}-u`, action: 'Updated', by: 'asmith', at: '2025-05-18T14:05:00', changes: [{ field: 'Holiday Calendars', from: 'GBLON', to: 'GBLON, USNYC' }] },
       ...rec.activity,
     ];
+  }
+  if (i === PENDING_ROW) {
+    rec.approval = 'Pending approval';
+    rec.pending = { type: 'update', by: 'jdoe', at: '2026-11-10T15:20:00' };
+    rec.updatedBy = 'jdoe';
+    rec.updatedAt = '2026-11-10T15:20:00';
+    rec.activity = [{ id: `${id}-p`, action: 'Submitted for approval', by: 'jdoe', at: '2026-11-10T15:20:00', changes: [{ field: 'Traders', from: '1 trader', to: '2 traders' }] }, ...rec.activity];
   }
   return rec;
 });
@@ -225,19 +266,21 @@ const now = () => new Date().toISOString();
 const entry = (action, extra = {}) => ({ id: `ba${++actSeq}`, action, by: ME_USER, at: now(), ...extra });
 
 const nameOf = (id) => state.find((b) => b.id === id)?.name ?? id;
+const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const show = (field, v) => {
   if (field === 'parentId') return v ? nameOf(v) : '—';
   if (field === 'legalEntityId') return entitiesStore.get(v)?.fullName ?? v;
   if (field === 'description') return v ? (v.length > 48 ? `${v.slice(0, 48)}…` : v) : '—';
-  if (field === 'accountingBook') return findAccountingBook(v)?.name ?? v;
-  if (field === 'ledgerBookId') return findLedgerBook(v)?.name ?? (v || '—');
-  if (field === 'holidays') return v.join(', ') || '—';
-  if (field === 'attributes') return `${v.length} attribute${v.length === 1 ? '' : 's'}`;
+  if (field === 'financialStandard') return standardShort(v) || '—';
+  if (field === 'accountingCategory') return findCategory(v)?.label ?? (v || '—');
+  if (field === 'holidays' || field === 'products' || field === 'postingRules') return v?.join(', ') || '—';
+  if (field === 'traders') return count(v?.length ?? 0, 'trader');
+  if (field === 'attributes') return count(v.length, 'attribute');
   return v === '' || v == null ? '—' : String(v);
 };
 export const bookDiff = (before, after) =>
   Object.keys(BOOK_FIELDS)
-    .filter((k) => k in after && JSON.stringify(before[k]) !== JSON.stringify(after[k]))
+    .filter((k) => k in after && k in before && JSON.stringify(before[k]) !== JSON.stringify(after[k]))
     .map((k) => ({ field: BOOK_FIELDS[k], from: show(k, before[k]), to: show(k, after[k]) }));
 
 export const useTradingBooks = () => useSyncExternalStore(subscribe, () => state);
@@ -245,6 +288,9 @@ export const findBook = (id) => state.find((b) => b.id === id);
 export const activeBooks = () => state.filter((b) => b.status === 'Active');
 export const allTradingBooks = () => state;
 export const bookOwnerName = (b) => entitiesStore.get(b.legalEntityId)?.shortName ?? '—';
+// what the status pill shows: "Pending approval" while a checker hasn't approved the last save
+export const bookStatus = (b) => (b.approval === 'Pending approval' || b.approval === 'Draft' ? b.approval : b.status);
+export const canApproveBook = (b) => b.approval === 'Pending approval' && b.pending?.by !== ME_USER;
 // Fields whose change re-times or revalues a book's existing deals (BR-05)
 export const REVALUATION_FIELDS = ['baseCurrency', 'timeZone', 'eod'];
 export const revaluationChanges = (before, after) => (before?.usage.deals ? REVALUATION_FIELDS.filter((k) => before[k] !== after[k]).map((k) => BOOK_FIELDS[k]) : []);
@@ -272,19 +318,32 @@ export const referencesForBook = (b) =>
     { label: 'Child books', count: childrenOfBook(b.id).length },
   ].filter((r) => r.count > 0);
 
+const pendingBy = (type, at, draft) => (draft ? { approval: 'Draft', pending: null } : { approval: 'Pending approval', pending: { type, by: ME_USER, at } });
+
 export const booksStore = {
-  create(data) {
+  // Book ID is generated on save (TBK000126…); the book waits for a checker
+  // { draft: true } keeps it as a Draft instead of sending it for approval
+  create(data, { draft = false } = {}) {
     const next = Math.max(...state.map((b) => Number(b.id.slice(3)))) + 1;
     const id = `TBK${String(next).padStart(6, '0')}`;
     const at = now();
-    const rec = { status: 'Active', ...data, id, createdBy: ME_USER, createdAt: at, updatedBy: ME_USER, updatedAt: at, usage: { deals: 0, valuationRuns: 0, limits: 0 }, activity: [entry('Created', { at })] };
+    const rec = { status: 'Active', ...data, id, ...pendingBy('create', at, draft), createdBy: ME_USER, createdAt: at, updatedBy: ME_USER, updatedAt: at, usage: { deals: 0, valuationRuns: 0, limits: 0 }, activity: [entry(draft ? 'Saved as draft' : 'Created and submitted for approval', { at })] };
     set([rec, ...state]);
     return rec;
   },
-  update(id, data) {
+  update(id, data, extraChanges = [], { draft = false } = {}) {
     const before = findBook(id);
-    const changes = bookDiff(before, data);
-    set(state.map((b) => (b.id === id ? { ...b, ...data, updatedBy: ME_USER, updatedAt: now(), activity: [entry('Updated', { changes }), ...b.activity] } : b)));
+    const changes = [...bookDiff(before, data), ...extraChanges];
+    const at = now();
+    set(state.map((b) => (b.id === id ? { ...b, ...data, ...pendingBy(b.approval === 'Draft' && !draft ? 'create' : 'update', at, draft), updatedBy: ME_USER, updatedAt: at, activity: [entry(draft ? 'Saved as draft' : 'Updated and submitted for approval', { at, changes }), ...b.activity] } : b)));
+  },
+  // a Draft sent for approval as it is
+  submit(id) {
+    const at = now();
+    set(state.map((b) => (b.id === id ? { ...b, ...pendingBy('create', at), activity: [entry('Submitted for approval', { at }), ...b.activity] } : b)));
+  },
+  approve(id) {
+    set(state.map((b) => (b.id === id ? { ...b, approval: 'Approved', pending: null, activity: [entry('Approved'), ...b.activity] } : b)));
   },
   setStatus(id, status) {
     const before = findBook(id);

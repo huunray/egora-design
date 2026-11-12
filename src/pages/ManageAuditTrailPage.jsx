@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, Eye, FileClock, MoreVertical, SearchX } from 'lucide-react';
+import { Download, Eye, FileClock, MoreVertical, SearchX, UserRound } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import TableToolbar from '../components/TableToolbar.jsx';
@@ -33,28 +33,25 @@ function AuditTable() {
   const all = useAuditTrail();
   const [query, setQuery] = useState('');
   const [object, setObject] = useState(ALL);
-  const [idValue, setIdValue] = useState('');
-  const [user, setUser] = useState(ALL);
+  const [user, setUser] = useState('');
   const [range, setRange] = useState({ from: '', to: '' });
 
   const objectTypes = useMemo(() => uniqueSorted(all.map((r) => r.objectType)), [all]);
-  const users = useMemo(() => uniqueSorted(all.map((r) => r.user)), [all]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const idq = idValue.trim().toLowerCase();
+    const uq = user.trim().toLowerCase();
     return all.filter((r) => {
       const day = utcDay(r.at); // UTC day; the end date counts for the whole day
       return (
         (object === ALL || r.objectType === object) &&
-        (!idq || String(r.objectId).toLowerCase().includes(idq)) &&
-        (user === ALL || r.user === user) &&
+        (!uq || String(r.user).toLowerCase().includes(uq)) &&
         (!range.from || day >= range.from) &&
         (!range.to || day <= range.to) &&
         (!q || [r.objectType, r.objectId, r.id, r.name, r.field, r.user, r.oldValue, r.newValue].some((v) => String(v).toLowerCase().includes(q)))
       );
     });
-  }, [all, query, object, idValue, user, range]);
+  }, [all, query, object, user, range]);
 
   const exportHistory = (r) => {
     const count = exportObjectHistory(r.objectType, r.objectId);
@@ -72,6 +69,7 @@ function AuditTable() {
         </Link>
       ),
     },
+    { key: 'objectType', header: 'Object Name', headerWrap: true, sortable: true, wrap: true },
     {
       key: 'name',
       header: 'Name',
@@ -86,7 +84,6 @@ function AuditTable() {
         </span>
       ),
     },
-    { key: 'objectType', header: 'Object Name', headerWrap: true, sortable: true, wrap: true },
     { key: 'field', header: 'Field Name', sortable: true, wrap: true },
     { key: 'user', header: 'User', sortable: true, wrap: true },
     { key: 'oldValue', header: 'Old Value', sortable: true, wrap: true, render: (r) => value(r.oldValue) },
@@ -123,18 +120,17 @@ function AuditTable() {
           onSearch={setQuery}
           searchPlaceholder="Search object, id, name, field, user or value…"
           filters={[
-            { key: 'object', label: 'Object Name', allLabel: 'All', value: object, options: objectTypes, onChange: setObject },
-            { key: 'user', label: 'User Name', allLabel: 'All', value: user, options: users, onChange: setUser },
+            { key: 'object', label: 'Object', allLabel: 'ALL', value: object, options: objectTypes, onChange: setObject },
           ]}
           extra={
             <>
-              <TextFilter label="Id Value" value={idValue} onChange={setIdValue} placeholder="e.g. USR-0007" />
+              <TextFilter label="User Name" icon={UserRound} value={user} onChange={setUser} placeholder="e.g. Sarah" />
               <DateRangeFilter label="Date" from={range.from} to={range.to} onChange={setRange} />
             </>
           }
-          extraActive={Boolean(idValue || range.from || range.to)}
+          extraActive={Boolean(user || range.from || range.to)}
           onClearExtra={() => {
-            setIdValue('');
+            setUser('');
             setRange({ from: '', to: '' });
           }}
         />

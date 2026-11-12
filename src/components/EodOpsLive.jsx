@@ -287,7 +287,7 @@ export default function EodOpsLive({ onExceptions, onHistory, onDiagnostics }) {
           showChecklist && (
             <Panel
               title="Pre-run checklist"
-              description={phase === 'PRE_RUN' ? `Enabled ${RUN_TYPE_LABEL[runType]} checks from EOD Setup · Pre-run checks.` : undefined}
+              description={phase === 'PRE_RUN' ? `Enabled ${RUN_TYPE_LABEL[runType]} checks from Processing Cycle Setup · Pre-run checks.` : undefined}
               actions={
                 <>
                   {checks.lastCheckedAt && (
@@ -377,7 +377,7 @@ export default function EodOpsLive({ onExceptions, onHistory, onDiagnostics }) {
       </Panel>
 
       {/* stages */}
-      <Panel title="Pipeline stages" count={stages.length} description={`Published ${RUN_TYPE_LABEL[run?.type ?? runType]} pipeline from EOD Setup.`}>
+      <Panel title="Pipeline stages" count={stages.length} description={`Published ${RUN_TYPE_LABEL[run?.type ?? runType]} pipeline from Processing Cycle Setup.`}>
         <StagesList stages={stages} run={run} onOpen={setJobId} onException={() => openExc && setExcId(openExc.id)} />
       </Panel>
 
@@ -708,7 +708,7 @@ function JobDrawer({ job, run, stages, exc, onClose, onException, onRerun, onCoc
                   </button>
                 </Callout>
               ) : (
-                <p className="ops-plain">{s.status === 'done' ? 'Completed without incidents.' : s.status === 'waiting' ? 'Waiting for its prerequisites.' : s.status === 'running' ? 'Running.' : 'Skipped (deactivated in EOD Setup).'}</p>
+                <p className="ops-plain">{s.status === 'done' ? 'Completed without incidents.' : s.status === 'waiting' ? 'Waiting for its prerequisites.' : s.status === 'running' ? 'Running.' : 'Skipped (deactivated in Processing Cycle Setup).'}</p>
               )}
               <dl className="eod-dl">
                 <dt>Target</dt>

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, LogOut, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Logo from './Logo.jsx';
 import IconButton from './IconButton.jsx';
-import { accountingSectionAt, navigationFor } from '../config/navigation.js';
+import { navigationFor } from '../config/navigation.js';
 import { useAppVersion } from '../state/appVersion.js';
 import { ICON, ICON_SM } from '../config/icons.js';
 import { useBankProfile } from '../data/bankProfile.js';
@@ -28,16 +28,16 @@ function useSidebarTheme() {
   return useState('light');
 }
 
-// Palette icon beside Sign out: hover (or focus) to pick a sidebar version, click to step to the next one
+// Palette icon beside Sign out: hover (or focus) to pick a sidebar colour, click to step to the next one
 function ThemeSwitch({ theme, onChange }) {
   const next = THEMES[(THEMES.findIndex((t) => t.id === theme) + 1) % THEMES.length];
   return (
     <div className="theme-switch">
-      <button type="button" className="theme-switch__btn" aria-label="Switch sidebar version" title="Switch sidebar version" onClick={() => onChange(next.id)}>
+      <button type="button" className="theme-switch__btn" aria-label="Switch sidebar colour" title="Switch sidebar colour" onClick={() => onChange(next.id)}>
         <Palette {...ICON} />
       </button>
-      <div className="theme-switch__menu" role="menu" aria-label="Sidebar version">
-        <p>Sidebar version</p>
+      <div className="theme-switch__menu" role="menu" aria-label="Sidebar colour">
+        <p>Sidebar colour</p>
         {THEMES.map((t) => (
           <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === theme} className={t.id === theme ? 'is-active' : undefined} onClick={() => onChange(t.id)}>
             <span className="theme-switch__swatch" style={{ background: t.swatch }} />
@@ -84,15 +84,15 @@ function NavItem({ item, collapsed, panelOpen, onPanel }) {
         <span className="nav__label">{item.label}</span>
         <ChevronRight className="nav__chevron" {...ICON_SM} />
       </button>
-      {collapsed && !panelOpen && <span className="nav__tooltip">{item.label}</span>}
+      {collapsed && <span className="nav__tooltip">{item.label}</span>}
     </li>
   );
 }
 
-// A sub-menu entry with its own pages (Accounting): a fold-out list, open while one of its pages is showing
+// A sub-menu entry with its own pages (Accounting, Settlement): a fold-out list, open while one of its pages is showing
 function SubGroup({ child }) {
   const { pathname, search } = useLocation();
-  const section = accountingSectionAt(pathname, search);
+  const section = child.sectionAt(pathname, search);
   const [open, setOpen] = useState(Boolean(section));
   return (
     <li>

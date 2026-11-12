@@ -1,5 +1,5 @@
 import { createApprovalStore, seedActivity } from './approvalStore.js';
-import { AUTHORITIES, PRIVILEGES, findAuthority, authorityForPage } from './authorityRegistry.js';
+import { AUTHORITIES, PRIVILEGES, authoritiesInGroup, findAuthority, authorityForPage } from './authorityRegistry.js';
 import { ADMIN_ROLE_ID, ENFORCE_SIDEBAR_AUTHORITIES } from './adminAccess.js';
 import { findRole, liveRoles, roleName } from './systemRoles.js';
 import { recordChange } from './auditTrail.js';
@@ -9,7 +9,7 @@ import { recordChange } from './auditTrail.js';
  * from the registry, so renaming an authority's display name never loses a grant.
  * Hidden but still stored (not listed anywhere): `wildcards` (_ALL_ / _ANY_ page grants on sample roles) and
  * `functions` (deal permission rows) — kept as they are so existing checks behave as before.
- * Configure Authorities stages a whole new `grants` list; Save all submits it for approval.
+ * Configure › Authority stages a whole new `grants` list; Save all submits it for approval.
  */
 
 const ALL = PRIVILEGES;
@@ -17,21 +17,27 @@ const V = ['VIEW'];
 const VD = ['VIEW', 'DOWNLOAD'];
 const RW = ['VIEW', 'CREATE', 'MODIFY', 'UPDATE'];
 const STATIC = AUTHORITIES.filter((a) => a.module === 'Static Data').map((a) => a.code);
+// Market Risk: the group entry plus every Market Risk page in the menu (new sections are picked up automatically)
+const MARKET_RISK = ['sidebar.marketrisk', ...authoritiesInGroup('Market Risk').map((a) => a.code), ...[authorityForPage('/configuration/limits')?.code].filter(Boolean)];
+const mr = (privileges) => MARKET_RISK.map((c) => [c, privileges]);
+const MR_EDIT = ['VIEW', 'CREATE', 'MODIFY', 'UPDATE'];
 
 // role name → [[code, privileges]] (+ hidden rows)
+// Treasury Head, Treasury Dealer, Middle Office and Risk Manager hold the Market Risk pages with edit access;
+// Market Risk Analyst holds them view-only (plus Insights › Analysis); Auditor holds Audits view-only.
 const GRANTS = {
   Admin: { grants: AUTHORITIES.map((a) => [a.code, ALL]), wildcards: [{ key: '_ALL_', privileges: ALL }], functions: ['createDeal', 'amendDeal', 'approveDeal', 'cancelDeal'] },
-  'Treasury Head': { grants: [['sidebar.dashboard', V], ['sidebar.deal', ['VIEW', 'APPROVE']], ['sidebar.marketrisk', ['VIEW', 'APPROVE']], ['sidebar.report', VD], ['sidebar.analytic', V], ['staticdata.tradingbooks', ['VIEW', 'APPROVE']]], functions: ['approveDeal'] },
-  Trader: { grants: [['sidebar.dashboard', V], ['sidebar.deal', [...RW, 'PROCESS']], ['sidebar.mydeals', ['VIEW', 'MODIFY']], ['generalservice.rate.exchangerate', V]], functions: ['createDeal', 'amendDeal'] },
-  'Treasury Dealer': { grants: [['sidebar.dashboard', V], ['sidebar.deal', RW], ['sidebar.marketrisk', V], ['sidebar.report', VD]], functions: ['createDeal'] },
-  'Sales-Person': { grants: [['sidebar.dashboard', V], ['sidebar.deal', ['VIEW', 'CREATE']], ['sidebar.mydeals', V]], functions: ['createDeal'] },
-  'Back Office': { grants: [['sidebar.batchdeals', ['VIEW', 'PROCESS']], ['sidebar.auxilliaryservice', V], ['sidebar.utility', V], ['sidebar.report', VD]] },
-  'Middle Office': { grants: [['sidebar.deal', ['VIEW', 'APPROVE']], ['sidebar.marketrisk', V], ['sidebar.report', VD], ['sidebar.analytic', V]], functions: ['approveDeal'] },
-  'Risk Manager': { grants: [['sidebar.dashboard', V], ['sidebar.marketrisk', ['VIEW', 'MODIFY', 'APPROVE']], ['sidebar.report', VD], ['sidebar.analytic', V]] },
-  Auditor: { grants: [['sidebar.dashboard', V], ['sidebar.audits', VD], ['sidebar.report', VD]] },
+  'Treasury Head': { grants: [['sidebar.dashboard', V], ['sidebar.deal', ['VIEW', 'APPROVE']], ...mr([...MR_EDIT, 'APPROVE']), ['sidebar.report', VD], ['sidebar.analytic', V], ['staticdata.tradingbooks', ['VIEW', 'APPROVE']]], functions: ['approveDeal'] },
+  Trader: { grants: [['sidebar.dashboard', V], ['sidebar.deal', [...RW, 'PROCESS']], ['generalservice.rate.exchangerate', V]], functions: ['createDeal', 'amendDeal'] },
+  'Treasury Dealer': { grants: [['sidebar.dashboard', V], ['sidebar.deal', RW], ...mr(MR_EDIT), ['sidebar.report', VD]], functions: ['createDeal'] },
+  'Sales-Person': { grants: [['sidebar.dashboard', V], ['sidebar.deal', ['VIEW', 'CREATE']]], functions: ['createDeal'] },
+  'Back Office': { grants: [['sidebar.deal', ['VIEW', 'PROCESS']], ['sidebar.auxilliaryservice', V], ['sidebar.utility', V], ['sidebar.report', VD]] },
+  'Middle Office': { grants: [['sidebar.deal', ['VIEW', 'APPROVE']], ...mr(MR_EDIT), ['sidebar.report', VD], ['sidebar.analytic', V]], functions: ['approveDeal'] },
+  'Risk Manager': { grants: [['sidebar.dashboard', V], ...mr([...MR_EDIT, 'APPROVE']), ['sidebar.report', VD], ['sidebar.analytic', V]] },
+  Auditor: { grants: [['sidebar.audits', V]] },
   'Compliance Officer': { grants: [['sidebar.report', VD], ['sidebar.audits', V], ['sidebar.analytic', V]] },
-  Operations: { grants: [['sidebar.batchoperations', ['VIEW', 'PROCESS', 'START']], ['sidebar.utility', V], ['sidebar.auxilliaryservice', V]] },
-  Settlements: { grants: [['sidebar.batchdeals', ['VIEW', 'PROCESS']], ['staticdata.accounts', V]] },
+  Operations: { grants: [['sidebar.processingcycle', ['VIEW', 'PROCESS', 'START']], ['sidebar.utility', V], ['sidebar.auxilliaryservice', V]] },
+  Settlements: { grants: [['sidebar.settlement', ['VIEW', 'PROCESS']], ['staticdata.accounts', V]] },
   Finance: { grants: [['sidebar.report', VD], ['staticdata.accounts', V], ['sidebar.analytic', V]] },
   'Static Data Maintainer': { grants: STATIC.map((c) => [c, RW]) },
   'Report Viewer': { grants: [['sidebar.report', VD]] },
@@ -40,7 +46,7 @@ const GRANTS = {
   'Product Controller': { grants: [['sidebar.products', RW], ['generalservice.reference.reference', ['VIEW', 'MODIFY']], ['generalservice.rate.marginrate', ['VIEW', 'MODIFY']], ['generalservice.rate.indexrate', ['VIEW', 'MODIFY']]] },
   'Relationship Manager': { grants: [['staticdata.legalentity', V], ['staticdata.contact', RW], ['sidebar.report', V]] },
   Approver: { grants: [['sidebar.deal', ['VIEW', 'APPROVE']], ...STATIC.slice(0, 8).map((c) => [c, ['VIEW', 'APPROVE']])], functions: ['approveDeal'] },
-  'Market Risk Analyst': { grants: [['sidebar.marketrisk', ['VIEW', 'MODIFY']], ['sidebar.analytic', V]] },
+  'Market Risk Analyst': { grants: [...mr(V), ['sidebar.analytic', V]] },
   'Read Only': { grants: [['sidebar.dashboard', V], ['sidebar.report', V], ['sidebar.analytic', V]], wildcards: [{ key: '_ANY_', privileges: V }] },
 };
 

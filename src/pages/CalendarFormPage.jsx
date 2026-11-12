@@ -13,6 +13,7 @@ import SelectField from '../components/SelectField.jsx';
 import Checkbox from '../components/Checkbox.jsx';
 import Callout from '../components/Callout.jsx';
 import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import IconButton from '../components/IconButton.jsx';
 import Menu from '../components/Menu.jsx';
 import Modal from '../components/Modal.jsx';
@@ -103,6 +104,7 @@ export function CalendarForm({ id, onCancel }) {
   const [confirmNone, setConfirmNone] = useState(false);
   // trial: lets you compare the original layout against the balanced two-column one below — defaults to the original
   const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const saveDraft = useFormDraft(values, setValues);
 
   if ((isEdit && !existing) || !CAN_EDIT_CALENDARS) {
     return (
@@ -121,6 +123,7 @@ export function CalendarForm({ id, onCancel }) {
 
   const awaiting = existing?.status === 'Pending approval';
   const errors = validate(values, existing);
+  const ready = Object.keys(errors).length === 0;
   const errorFor = (f) => ((touched[f] || submitted) && errors[f]) || undefined;
   const set = (field, value) => setValues((v) => ({ ...v, [field]: value }));
   const change = (field) => (e) => set(field, e.target.value);
@@ -281,14 +284,16 @@ export function CalendarForm({ id, onCancel }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => (onCancel ? onCancel() : navigate(backTo))}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={awaiting}>
-              Submit for approval
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            disabled={awaiting}
+            onCancel={() => (onCancel ? onCancel() : navigate(backTo))}
+            onDraft={() => {
+              saveDraft();
+              if (onCancel) onCancel();
+              else navigate(backTo);
+            }}
+          />
         }
       >
         {wide ? (

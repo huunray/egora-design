@@ -1,33 +1,28 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Ban, CopyPlus, Eye, KeyRound, ListChecks, Pencil, Recycle, UserPlus, Users } from 'lucide-react';
+import { Ban, BookLock, CopyPlus, Eye, KeyRound, Pencil, Recycle } from 'lucide-react';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Modal from '../components/Modal.jsx';
 import Button from '../components/Button.jsx';
 import TextField from '../components/TextField.jsx';
-import Drawer from '../components/Drawer.jsx';
-import DataTable from '../components/DataTable.jsx';
-import EmptyState from '../components/EmptyState.jsx';
-import StatusPill from '../components/StatusPill.jsx';
-import LookupField from '../components/LookupField.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { CAN_MODIFY_AUTHORITIES, NO_MODIFY, ROLES_BASE, USERS_BASE, WAITING_APPROVAL } from '../data/adminAccess.js';
-import { findUserView, roleRecycleBlock, stage, stagedChanges, stagedFor, userStatus, usersView } from '../data/adminStaging.js';
+import { roleRecycleBlock, stage, stagedChanges, stagedFor } from '../data/adminStaging.js';
 import { roleNameError } from '../data/systemRoles.js';
-import { approvedAuthorityRows, authorityRecordFor } from '../data/roleAuthorities.js';
-import { fullName, isMe, usersWithRole } from '../data/users.js';
-import { formatDateTime } from '../utils/format.js';
-import { changeBlock } from './useUserActions.jsx';
+import { authorityRecordFor } from '../data/roleAuthorities.js';
+import { bookAuthorityFor } from '../data/bookAuthorities.js';
+import { fullName, usersWithRole } from '../data/users.js';
 import { ddmmyyyy } from '../data/holidayCalendars.js';
 
 // dd/mm/yyyy for a record's ISO timestamp
 export const roleDay = (iso) => (iso ? ddmmyyyy(iso.slice(0, 10)) : '—');
 
 export const STAGED_RECYCLE = 'Staged for recycle — undo it in the staged changes bar first.';
-export const NOT_SAVED_CONFIGURE = 'Save this role first — authorities can be configured once it’s saved.';
+export const NOT_SAVED_CONFIGURE = 'Save the role first, then configure it.';
 export const NOT_SAVED_RECYCLE = 'Not saved yet — use Undo in the staged changes bar instead.';
 export const NOT_SAVED_COPY = 'Save this role first, then copy it.';
 export const ADMIN_RECYCLE = 'The built-in Admin role can’t be recycled.';
+export const BOOKS_WAITING = 'A book change for this role is waiting for approval.';
 
 // names of roles staged but not saved yet (creates and renames), optionally leaving one staged change out
 export const stagedRoleNames = (exceptChangeId) =>
@@ -46,10 +41,20 @@ export function editBlock(role) {
   return null;
 }
 
+// Configure › Authority
 export function configureBlock(role) {
   if (!CAN_MODIFY_AUTHORITIES) return NO_MODIFY;
   if (role.staged) return NOT_SAVED_CONFIGURE;
   if (awaitingApproval(role) || authorityRecordFor(role.id)?.pending) return WAITING_APPROVAL;
+  if (isStagedForRecycle(role)) return STAGED_RECYCLE;
+  return null;
+}
+
+// Configure › Books (sent straight for approval, not staged)
+export function booksBlock(role) {
+  if (!CAN_MODIFY_AUTHORITIES) return NO_MODIFY;
+  if (role.staged) return NOT_SAVED_CONFIGURE;
+  if (bookAuthorityFor(role.id)?.pending) return BOOKS_WAITING;
   if (isStagedForRecycle(role)) return STAGED_RECYCLE;
   return null;
 }
@@ -59,19 +64,6 @@ export function copyBlock(role) {
   if (role.staged) return NOT_SAVED_COPY;
   return null;
 }
-
-// Assign adds this role to users; only roles marked Assign = Yes can be given out
-export function assignBlock(role) {
-  if (!CAN_MODIFY_AUTHORITIES) return NO_MODIFY;
-  if (!role.assign) return 'This role can’t be assigned (Assign is No).';
-  if (role.staged) return 'Save this role first, then assign users to it.';
-  if (awaitingApproval(role)) return WAITING_APPROVAL;
-  if (isStagedForRecycle(role)) return STAGED_RECYCLE;
-  return null;
-}
-
-// users holding the role, staged changes included
-const holdersOf = (role) => usersView().filter((u) => u.roleIds.includes(role.id));
 
 // blocks that disable the Recycle action outright; users holding the role are explained in the dialog instead
 export function recycleBlock(role) {
@@ -86,37 +78,22 @@ export function recycleBlock(role) {
 const copyOf = (list) => (list ?? []).map((x) => (typeof x === 'object' && x !== null ? { ...x, privileges: x.privileges ? [...x.privileges] : x.privileges } : x));
 
 /**
- * Row/page actions for system roles: View Details, Edit, Configure Authorities, Save as New, Recycle.
- * Every action only stages a change. `onEdit` / `onConfigure` replace navigation (the view page edits in place).
- * Render `dialogs` once.
+ * Row/page actions for system roles: View Details, Edit, Configure Authority, Configure Books, Save as New, Recycle.
+ * Edit / Configure Authority / Save as New / Recycle only stage a change; Configure Books is sent for approval.
+ * `onEdit` / `onConfigure` / `onBooks` replace navigation (the view page works in place). Render `dialogs` once.
  */
-export default function useSystemRoleActions({ includeView = true, onEdit, onConfigure } = {}) {
+export default function useSystemRoleActions({ includeView = true, onEdit, onConfigure, onBooks } = {}) {
   const navigate = useNavigate();
   const toast = useToast();
   const [recycling, setRecycling] = useState(null);
   const [copying, setCopying] = useState(null);
   const [copyName, setCopyName] = useState('');
   const [copyTouched, setCopyTouched] = useState(false);
-  const [viewingUsers, setViewingUsers] = useState(null);
-  const [showingAuth, setShowingAuth] = useState(null);
-  const [assigning, setAssigning] = useState(null);
-  const [assignIds, setAssignIds] = useState([]);
-  const [assignTried, setAssignTried] = useState(false);
 
   const closeRecycle = useCallback(() => setRecycling(null), []);
   const closeCopy = useCallback(() => setCopying(null), []);
-  const closeUsers = useCallback(() => setViewingUsers(null), []);
-  const closeAuth = useCallback(() => setShowingAuth(null), []);
-  const closeAssign = useCallback(() => setAssigning(null), []);
 
   const askRecycle = (role) => setRecycling(role);
-  const askUsers = (role) => setViewingUsers(role);
-  const askAuthorities = (role) => setShowingAuth(role);
-  const askAssign = (role) => {
-    setAssignIds([]);
-    setAssignTried(false);
-    setAssigning(role);
-  };
   const askCopy = (role) => {
     setCopyName('');
     setCopyTouched(false);
@@ -126,55 +103,29 @@ export default function useSystemRoleActions({ includeView = true, onEdit, onCon
   const itemsFor = (role) => {
     const edit = editBlock(role);
     const configure = configureBlock(role);
+    const books = booksBlock(role);
     const copy = copyBlock(role);
     const recycle = recycleBlock(role);
-    const assign = assignBlock(role);
     return [
       includeView && { label: 'View Details', icon: Eye, onClick: () => navigate(`${ROLES_BASE}/${role.id}`) },
-      { label: 'View Users', icon: Users, onClick: () => askUsers(role) },
-      { label: 'Assign Users', icon: UserPlus, disabled: Boolean(assign), disabledReason: assign, onClick: () => askAssign(role) },
-      { label: 'Show Authorities', icon: ListChecks, onClick: () => askAuthorities(role) },
       { label: 'Edit', icon: Pencil, disabled: Boolean(edit), disabledReason: edit, onClick: () => (onEdit ? onEdit(role) : navigate(`${ROLES_BASE}/${role.id}/edit`)) },
       {
-        label: 'Configure Authorities',
+        label: 'Configure Authority',
         icon: KeyRound,
         disabled: Boolean(configure),
         disabledReason: configure,
         onClick: () => (onConfigure ? onConfigure(role) : navigate(`${ROLES_BASE}/${role.id}/configure`)),
       },
+      {
+        label: 'Configure Books',
+        icon: BookLock,
+        disabled: Boolean(books),
+        disabledReason: books,
+        onClick: () => (onBooks ? onBooks(role) : navigate(`${ROLES_BASE}/${role.id}/books`)),
+      },
       { label: 'Save as New', icon: CopyPlus, disabled: Boolean(copy), disabledReason: copy, onClick: () => askCopy(role) },
       { label: 'Recycle', icon: Recycle, danger: true, disabled: Boolean(recycle), disabledReason: recycle, onClick: () => askRecycle(role) },
     ].filter(Boolean);
-  };
-
-  /* ---------- View Users / Show Authorities ---------- */
-  const viewedHolders = viewingUsers ? holdersOf(viewingUsers) : [];
-  const shownAuthorities = showingAuth ? approvedAuthorityRows(showingAuth.id) : [];
-  const openUser = (u) => {
-    closeUsers();
-    navigate(`${USERS_BASE}/${u.id}`);
-  };
-  const configureFromDrawer = () => {
-    const role = showingAuth;
-    closeAuth();
-    onConfigure ? onConfigure(role) : navigate(`${ROLES_BASE}/${role.id}/configure`);
-  };
-
-  /* ---------- Assign Users ---------- */
-  // users who can take the role now: not holding it, not your own account, nothing waiting on them
-  const canAssignTo = (u) => {
-    const view = findUserView(u.id) ?? u;
-    return Boolean(assigning) && !view.roleIds.includes(assigning.id) && !isMe(u) && !changeBlock(view);
-  };
-  const confirmAssign = () => {
-    setAssignTried(true);
-    if (!assignIds.length) return;
-    for (const id of assignIds) {
-      const u = findUserView(id);
-      if (u) stage({ kind: 'user', action: 'edit', targetId: id, data: { roleIds: [...u.roleIds, assigning.id] } });
-    }
-    toast(`“${assigning.name}” assigned to ${assignIds.length} user${assignIds.length === 1 ? '' : 's'} — staged`);
-    setAssigning(null);
   };
 
   /* ---------- Recycle ---------- */
@@ -288,111 +239,8 @@ export default function useSystemRoleActions({ includeView = true, onEdit, onCon
           />
         </form>
       </Modal>
-
-      <Drawer
-        open={Boolean(viewingUsers)}
-        onClose={closeUsers}
-        title={viewingUsers ? `Users · ${viewingUsers.name}` : ''}
-        subtitle={viewingUsers ? `${viewedHolders.length} user${viewedHolders.length === 1 ? '' : 's'} hold this role` : ''}
-      >
-        {viewingUsers && (
-          <div className="role-drawer">
-            <DataTable
-              columns={[
-                {
-                  key: 'name',
-                  header: 'User',
-                  sortable: true,
-                  sortValue: (u) => fullName(u).toLowerCase(),
-                  render: (u) => (
-                    <span className="role-drawer__user">
-                      <Link to={`${USERS_BASE}/${u.id}`} className="cell-link" onClick={(e) => (e.stopPropagation(), closeUsers())}>
-                        {fullName(u) || u.username}
-                      </Link>
-                      <small>{u.username}</small>
-                    </span>
-                  ),
-                },
-                { key: 'status', header: 'Status', sortable: true, sortValue: userStatus, render: (u) => <StatusPill status={userStatus(u)} /> },
-                { key: 'lastLoginAt', header: 'Last Login', sortable: true, sortValue: (u) => u.lastLoginAt ?? '', render: (u) => (u.lastLoginAt ? formatDateTime(u.lastLoginAt) : <span className="muted">Never</span>) },
-              ]}
-              rows={viewedHolders}
-              pageSize={10}
-              compact
-              onRowClick={openUser}
-              empty={<EmptyState icon={Users} title="No users hold this role" description={assignBlock(viewingUsers) ? undefined : 'Use Assign Users to give it to someone.'} />}
-            />
-          </div>
-        )}
-      </Drawer>
-
-      <Drawer
-        open={Boolean(showingAuth)}
-        onClose={closeAuth}
-        title={showingAuth ? `Authorities · ${showingAuth.name}` : ''}
-        subtitle={showingAuth ? `${shownAuthorities.length} approved ${shownAuthorities.length === 1 ? 'authority' : 'authorities'}` : ''}
-        footer={
-          showingAuth && (
-            <div className="role-drawer__foot">
-              <span>Only approved authorities are listed.</span>
-              <Button block={false} variant="neutral" className="btn--sm" disabled={Boolean(configureBlock(showingAuth))} title={configureBlock(showingAuth) ?? undefined} onClick={configureFromDrawer}>
-                <KeyRound size={14} />
-                Configure Authorities
-              </Button>
-            </div>
-          )
-        }
-      >
-        {showingAuth && (
-          <div className="role-drawer">
-            <DataTable
-              columns={[
-                { key: 'code', header: 'Authority', sortable: true, render: (a) => <span className="role-drawer__user"><b className="ref">{a.code}</b><small>{a.name}</small></span> },
-                { key: 'privileges', header: 'Privileges', wrap: true, sortValue: (a) => a.privileges.length, render: (a) => a.privileges.join(', ') },
-              ]}
-              rows={shownAuthorities}
-              rowKey="code"
-              pageSize={12}
-              compact
-              empty={<EmptyState icon={KeyRound} title="No authorities configured" description="Use Configure Authorities to give this role access." />}
-            />
-          </div>
-        )}
-      </Drawer>
-
-      <Modal
-        open={Boolean(assigning)}
-        onClose={closeAssign}
-        icon={UserPlus}
-        title={assigning ? `Assign “${assigning.name}”` : ''}
-        description="The role is added to each user you pick, on top of the roles they already hold. Each change is staged — Save all submits it for approval."
-        actions={
-          <>
-            <Button variant="neutral" block={false} onClick={closeAssign}>
-              Cancel
-            </Button>
-            <Button block={false} onClick={confirmAssign}>
-              Assign
-            </Button>
-          </>
-        }
-      >
-        {assigning && (
-          <LookupField
-            label="Users"
-            required
-            multiple
-            lookup="user"
-            value={assignIds}
-            filter={canAssignTo}
-            onChange={setAssignIds}
-            placeholder="Select users"
-            error={assignTried && !assignIds.length ? 'Pick at least one user.' : undefined}
-          />
-        )}
-      </Modal>
     </>
   );
 
-  return { itemsFor, dialogs, askRecycle, askCopy, askUsers, askAuthorities, askAssign };
+  return { itemsFor, dialogs, askRecycle, askCopy };
 }

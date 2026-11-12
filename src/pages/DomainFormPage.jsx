@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { SearchX, Send } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -10,7 +10,7 @@ import FormSection from '../components/FormSection.jsx';
 import TextField from '../components/TextField.jsx';
 import TextAreaField from '../components/TextAreaField.jsx';
 import ToggleField from '../components/ToggleField.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import { domainById, domainNameError, domainStore } from '../data/domains.js';
@@ -38,6 +38,13 @@ function DomainForm({ id }) {
   const [submitted, setSubmitted] = useState(false);
   const [touchedName, setTouchedName] = useState(false);
   const { wide, toggle } = useWideLayout();
+  const restoreDraft = useCallback((d) => {
+    setName(d.name);
+    setDescription(d.description);
+    setControlled(d.controlled);
+    setInitial(d.initial);
+  }, []);
+  const saveDraft = useFormDraft({ name, description, controlled, initial }, restoreDraft);
 
   if (isEdit && (!existing || existing.type === 'System')) {
     return (
@@ -57,6 +64,7 @@ function DomainForm({ id }) {
   const values = initial.split('\n').map((v) => v.trim()).filter(Boolean);
   const dupInitial = values.find((v, i) => values.findIndex((x) => x.toLowerCase() === v.toLowerCase()) !== i);
   if (dupInitial) errors.initial = `${dupInitial} is listed twice.`;
+  const ready = Object.keys(errors).length === 0;
   const show = (f) => ((submitted || (f === 'name' && touchedName)) && errors[f]) || undefined;
 
   const onSubmit = (e) => {
@@ -89,15 +97,14 @@ function DomainForm({ id }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => navigate(BACK)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false}>
-              {controlled && !isEdit ? <Send size={15} /> : null}
-              {isEdit ? 'Save changes' : controlled ? 'Submit for approval' : 'Register domain'}
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            onCancel={() => navigate(BACK)}
+            onDraft={() => {
+              saveDraft();
+              navigate(BACK);
+            }}
+          />
         }
       >
         <FormSection row={1} col={1} title="Domain" description="camelCase, or ProductType.subtype. Letters, digits and one dot only.">

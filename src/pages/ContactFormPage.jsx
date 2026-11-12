@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Copy, Mail, Phone, Save, SearchX } from 'lucide-react';
+import { Copy, Mail, Phone, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -12,7 +12,7 @@ import TextAreaField from '../components/TextAreaField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import LookupField from '../components/LookupField.jsx';
 import Callout from '../components/Callout.jsx';
-import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { blankContact, contactTypes, findContact, nextContactId, saveContact, validateContact } from '../data/contacts.js';
 import { findEntity } from '../data/legalEntities.js';
@@ -71,6 +71,8 @@ function ContactForm({ id }) {
     navigate(backTo, { replace: true });
   };
 
+  const saveDraft = useFormDraft(values, setValues);
+  const ready = Object.keys(errors).length === 0;
   const { leave, dialog } = useUnsavedChanges(dirty, { onSave: save, saveLabel: 'Save Contact', description: 'You have unsaved changes on this page. Save them, or discard them and leave.' });
 
   if (isEdit && !existing) {
@@ -110,15 +112,14 @@ function ContactForm({ id }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => leave(backTo)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false}>
-              <Save size={15} />
-              {isEdit ? 'Save Changes' : 'Save Contact'}
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            onCancel={() => leave(backTo)}
+            onDraft={() => {
+              saveDraft();
+              navigate(backTo);
+            }}
+          />
         }
       >
         <FormSection row={1} col={1} title="Contact Association" description="Specify the legal entity and business context associated with this contact.">

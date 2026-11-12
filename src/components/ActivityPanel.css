@@ -23,6 +23,29 @@ body:has(.act-panel) .app__main {
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
+.act-btn {
+  position: relative;
+}
+
+/* new activity waiting: a small red count on the icon */
+.act-btn__badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--bg, #fafafb);
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .act-btn:hover {
   border-color: var(--purple-200);
   background: var(--purple-50);
@@ -184,6 +207,27 @@ body:has(.act-panel) .app__main {
 .act-item--email::before {
   background: var(--purple-500);
   opacity: 1;
+}
+
+/* a fresh entry, the first time the feed is opened */
+.act-item.is-new {
+  margin: 4px 0;
+  padding-right: 10px;
+  padding-left: 22px;
+  border-radius: 10px;
+  background: var(--purple-50);
+}
+
+.act-item.is-new::before {
+  left: 9px;
+  width: 6px;
+  height: 6px;
+  background: var(--purple-600);
+  opacity: 1;
+}
+
+.act-item.is-new .act-item__who {
+  color: var(--purple-700);
 }
 
 .act-item__line {

@@ -11,7 +11,7 @@ import EmptyState from './EmptyState.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { useToast } from './Toast.jsx';
 import { AccStatus } from './AccShared.jsx';
-import { BOOK_NEW, BOOK_STATUSES, CLASSIFICATION_INFO, bookEditPath, bookHasPostings, bookPath, canConfigure, classifications, deleteBook, gaaps, linkedTradingBooks, msg, orgName, useAccounting } from '../data/accounting.js';
+import { BOOK_NEW, BOOK_STATUSES, CLASSIFICATION_INFO, bookEditPath, bookHasPostings, bookPath, canConfigure, classifications, deleteBook, gaaps, linkedTradingBooks, msg, useAccounting } from '../data/accounting.js';
 import { downloadExcel } from '../utils/csv.js';
 import '../pages/AccSetup.css';
 
@@ -20,15 +20,14 @@ const EXPORT = [
   { header: 'Name', value: (b) => b.name },
   { header: 'Description', value: (b) => b.description },
   { header: 'Classification', value: (b) => b.classification },
-  { header: 'GAAP', value: (b) => b.gaap },
+  { header: 'Financial Standard', value: (b) => b.gaap },
   { header: 'Functional Currency', value: (b) => b.currency },
-  { header: 'Processing Organisation', value: (b) => orgName(b.processingOrg) },
   { header: 'Linked trading books', value: (b) => linkedTradingBooks(b.id).length },
   { header: 'Status', value: (b) => b.status },
   { header: 'Approval', value: (b) => b.approval },
 ];
 
-// SCR-01: the books that collect postings, one GAAP and classification each
+// SCR-01: the books that collect postings, one financial standard and classification each
 export default function AccBooksTab() {
   const { books, role } = useAccounting();
   const navigate = useNavigate();
@@ -43,7 +42,7 @@ export default function AccBooksTab() {
   const needle = q.trim().toLowerCase();
   const rows = books.filter(
     (b) =>
-      (!needle || [b.id, b.name, b.description, orgName(b.processingOrg)].some((t) => t?.toLowerCase().includes(needle))) &&
+      (!needle || [b.id, b.name, b.description].some((t) => t?.toLowerCase().includes(needle))) &&
       (cls === ALL || b.classification === cls) &&
       (gaap === ALL || b.gaap === gaap) &&
       (status === ALL || b.status === status)
@@ -74,7 +73,7 @@ export default function AccBooksTab() {
     { key: 'name', header: 'Name', sortable: true, sortValue: (b) => b.name.toLowerCase(), render: (b) => <b>{b.name}</b> },
     { key: 'description', header: 'Description', render: (b) => <span className="acc-bk-desc" title={b.description}>{b.description || '—'}</span> },
     { key: 'classification', header: 'Classification', sortable: true, render: (b) => <span title={CLASSIFICATION_INFO[b.classification]?.aka}>{b.classification}</span> },
-    { key: 'gaap', header: 'GAAP', sortable: true },
+    { key: 'gaap', header: 'Financial Standard', sortable: true },
     { key: 'currency', header: 'Ccy', sortable: true },
     { key: 'status', header: 'Status', sortable: true, render: (b) => <AccStatus status={b.status} approval={b.approval} /> },
     {
@@ -106,10 +105,10 @@ export default function AccBooksTab() {
         <TableToolbar
           search={q}
           onSearch={setQ}
-          searchPlaceholder="Search book ID, name, description or organisation…"
+          searchPlaceholder="Search book ID, name or description…"
           filters={[
             { key: 'cls', label: 'Classification', value: cls, options: classifications(), onChange: setCls },
-            { key: 'gaap', label: 'GAAP', value: gaap, options: gaaps(), onChange: setGaap },
+            { key: 'gaap', label: 'Financial Standard', value: gaap, options: gaaps(), onChange: setGaap },
             { key: 'status', label: 'Status', value: status, options: BOOK_STATUSES, onChange: setStatus },
           ]}
           actions={

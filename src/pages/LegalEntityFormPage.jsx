@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Plus, SearchX, Send, X } from 'lucide-react';
+import { Plus, SearchX, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -16,6 +16,7 @@ import KeyValueEditor from '../components/KeyValueEditor.jsx';
 import { attributesError, cleanAttributes } from '../components/AttributesPanel.jsx';
 import Callout from '../components/Callout.jsx';
 import Button from '../components/Button.jsx';
+import FormButtons, { useFormDraft } from '../components/FormButtons.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import { ME_USER, entitiesStore, entityDiff, isLastActiveProcessingOrg, roleInUse, wouldCycle } from '../data/legalEntities.js';
@@ -181,7 +182,9 @@ export function EntityForm({ id, onCancel }) {
   const [ctDraftErrors, setCtDraftErrors] = useState({});
   const [ctDraftSubmitted, setCtDraftSubmitted] = useState(false);
 
+  const saveDraft = useFormDraft(values, setValues);
   const errors = validate(values, existing);
+  const ready = Object.keys(errors).length === 0;
   const errorFor = (f) => ((touched[f] || submitted) && errors[f]) || undefined;
   const set = (field, value) => setValues((v) => ({ ...v, [field]: value }));
   const change = (field) => (e) => set(field, e.target.value);
@@ -260,6 +263,13 @@ export function EntityForm({ id, onCancel }) {
 
   // the main screen: identity, place in the hierarchy, classification, status and roles. Contact details are
   // added as Contacts and identifiers (Swift BIC, Tax ID, RC No., BVN…) as Additional Information.
+  // in the two-column layout Status and Comment sit on the right, under the audit fields, so both columns end level
+  const statusField = <TextField label="Status" value={existing ? existing.lifecycle : 'Pending'} readOnly />;
+  const commentField = (
+    <div className="form-section__full">
+      <TextAreaField label="Comment" rows={3} maxLength={255} value={values.comment} onChange={change('comment')} onBlur={blur('comment')} error={errorFor('comment')} placeholder="Anything other users should know" />
+    </div>
+  );
   const basicFields = (
     <>
       <TextField label="Short Name" required value={values.shortName} onChange={change('shortName')} onBlur={blur('shortName')} error={errorFor('shortName')} maxLength={SHORT_MAX} placeholder="e.g. GLOBEX" />
@@ -275,13 +285,11 @@ export function EntityForm({ id, onCancel }) {
       <LookupField label="Country / Nationality" lookup="country" value={values.countryOfResidence} onChange={(v) => set('countryOfResidence', v)} placeholder="Select a country" />
       <LookupField label="Holiday" lookup="holidays" value={values.calendar} onChange={(v) => set('calendar', v)} placeholder="Select a holiday calendar" />
       <LookupField label="Classification" required lookup="entityType" value={values.typeCode} onChange={(v) => (set('typeCode', v), setTouched((t) => ({ ...t, typeCode: true })))} error={errorFor('typeCode')} placeholder="Select a classification" />
-      <TextField label="Status" value={existing ? existing.lifecycle : 'Pending'} readOnly hint={existing ? 'Change it with Enable / Disable.' : 'New entities stay Pending until approved.'} />
+      {!wide && statusField}
       <div className="form-section__full">
         <LookupField label="Role(s)" required multiple lookup="role" addLabel="Add roles" value={values.roles} onChange={(v) => set('roles', v)} error={errorFor('roles')} canRemove={canRemoveRole} placeholder="Select roles" />
       </div>
-      <div className="form-section__full">
-        <TextAreaField label="Comment" rows={3} maxLength={255} value={values.comment} onChange={change('comment')} onBlur={blur('comment')} error={errorFor('comment')} placeholder="Anything other users should know" />
-      </div>
+      {!wide && commentField}
     </>
   );
   const basicInfoSection = (
@@ -295,6 +303,8 @@ export function EntityForm({ id, onCancel }) {
       <TextField label="Unique ID" value={existing?.leId ?? 'Generated on first save'} readOnly />
       <TextField label="Entered Date/Time" value={formatDateTime(existing?.enteredAt ?? enteredAt)} readOnly />
       <TextField label="User" value={existing?.enteredBy ?? ME_USER} readOnly />
+      {wide && statusField}
+      {wide && commentField}
     </FormSection>
   );
 
@@ -320,15 +330,16 @@ export function EntityForm({ id, onCancel }) {
           </>
         }
         actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => (onCancel ? onCancel() : leave(backTo))}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false} disabled={awaiting}>
-              <Send size={15} />
-              Submit for approval
-            </Button>
-          </>
+          <FormButtons
+            ready={ready}
+            disabled={awaiting}
+            onCancel={() => (onCancel ? onCancel() : leave(backTo))}
+            onDraft={() => {
+              saveDraft();
+              if (onCancel) onCancel();
+              else navigate(backTo);
+            }}
+          />
         }
       >
         {!isEdit && (
