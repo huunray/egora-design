@@ -17,6 +17,9 @@ import DetailSection from '../components/DetailSection.jsx';
 import DataTable from '../components/DataTable.jsx';
 import { toTimelineItems } from '../components/ActivityTimeline.jsx';
 import RecordActivity from '../components/ActivityPanel.jsx';
+import PersonLink from '../components/PersonLink.jsx';
+import { PersonAvatar } from '../components/PersonPanel.jsx';
+import { personActivity } from '../data/people.js';
 import { useToast } from '../components/Toast.jsx';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
 import useUserActions, { blockBlock, changeBlock, copyBlock, recycleBlock, stagedUserIdentities, toggleBlock } from '../hooks/useUserActions.jsx';
@@ -321,9 +324,9 @@ export default function UserDetailsPage({ mode }) {
           ) : (
             <>
               <RecordHero
-                visual={<UserRound size={26} strokeWidth={1.7} />}
+                visual={user.photo ? <PersonAvatar name={fullName(user)} photo={user.photo} size={52} /> : <UserRound size={26} strokeWidth={1.7} />}
                 tag={user.username}
-                title={fullName(user) || user.username}
+                title={fullName(user) ? <PersonLink name={fullName(user)} /> : user.username}
                 subtitle={roleNames.length ? roleNames.join(', ') : 'No system roles'}
                 status={status}
               />
@@ -400,7 +403,18 @@ export default function UserDetailsPage({ mode }) {
                 ]}
               />
 
-              <RecordActivity items={toTimelineItems(user.activity ?? [], formatDateTime)} />
+              {/* what this person did across the system (with the changes to their own record), 50 at a time */}
+              <RecordActivity
+                seeded={false}
+                step={50}
+                items={toTimelineItems(
+                  [
+                    ...(user.activity ?? []),
+                    ...personActivity(fullName(user) || user.username).map((a) => ({ id: a.id, action: a.what ? `${a.action} ${a.what}` : a.action, by: fullName(user) || user.username, at: a.at, note: a.module })),
+                  ].sort((a, b) => new Date(b.at) - new Date(a.at)),
+                  formatDateTime
+                )}
+              />
 
               {!user.retired && (
                 <section className="country-danger">

@@ -1,7 +1,7 @@
 import './FactCard.css';
 
 // Row of key facts under a details-page hero. facts: [{ label, value, icon?, tone? }]
-// An icon (lucide component) adds a tinted tile beside the text; tone: purple | blue | green | amber.
+// An icon (lucide component) adds a tinted tile beside the text; tone: purple | blue | green | amber | red.
 export default function FactCards({ facts }) {
   return (
     <div className="fact-cards">

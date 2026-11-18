@@ -1,21 +1,21 @@
 import { useState } from 'react';
-import { AlertTriangle, ArrowRight, Building2, CalendarClock, Check, Clock, FileCog, Gauge, Hash, Landmark, Layers, Lock, Mail, Route, ShieldCheck, Split, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Building2, CalendarClock, Check, Clock, FileCog, Flag, Gauge, Hash, Landmark, Layers, Mail, Plus, Route, ShieldCheck, Split, Users } from 'lucide-react';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import Checkbox from '../components/Checkbox.jsx';
 import LookupField from '../components/LookupField.jsx';
 import Modal from '../components/Modal.jsx';
 import Button from '../components/Button.jsx';
-import Tabs from '../components/Tabs.jsx';
+import SegmentedControl from '../components/SegmentedControl.jsx';
 import { LOOKUPS } from '../data/lookups.jsx';
-import { formatDateTime, todayIso } from '../utils/format.js';
+import { todayIso } from '../utils/format.js';
 import {
-  ALL, ANY, AGENT_TYPES, APPLIES_TO, APPROVER_ROLES, CALENDARS, CASH_SEC, CONTACTS, COUNTRIES, CURRENCIES, GATEWAYS, GROUP_BY, GROUP_FIXED, IBAN_COUNTRIES,
-  LIMIT_PERIODS, LIMIT_TYPES, MESSAGE_STANDARDS, MESSAGE_TYPES, METHOD_STANDARDS, NETTING_AGREEMENTS, NETTING_TYPES, PARTIES, PAY_REC, PROCESSING_ORGS, PRODUCTS,
+  ALL, ANY, APPROVER_ROLES, CALENDARS, CASH_SEC, CONTACTS, CURRENCIES, GATEWAYS, GROUP_BY, GROUP_FIXED,
+  LIMIT_PERIODS, LIMIT_TYPES, MESSAGE_STANDARDS, MESSAGE_TYPES, NETTING_AGREEMENTS, NETTING_TYPES, PARTIES, PAY_REC, PROCESSING_ORGS, PRODUCTS,
   RELEASE_MODES, SETTLE_ACCOUNTS, SETTLEMENT_BASE, SSI_ROLES, STATIC_FILTERS, TEMPLATES, TIME_ZONES, TRIGGERS,
-  agentName, agentOptions, agentUsage, agentsStore, appliesText, clearingCodeError, cutoffsStore, ddmmyyyy, findAgent, findMethod, fourEyeStore, isBic, isIban, isLei,
-  limitsStore, messageCode, messageConfigsStore, methodUsage, methodsStore, money, nettingRulesStore, partiesFor, partyName, productsText, settleAccount,
-  ssiDescription, ssiOverlaps, ssiRouteSteps, ssiStatus, ssiUsage, ssisStore, useAgents, useCutoffs, useFourEye, useLimits, useMessageConfigs, useMethods,
+  agentName, agentsStore, cutoffsStore, ddmmyyyy, findAgent, fourEyeStore,
+  limitsStore, messageCode, messageConfigsStore, methodCodes, money, nettingRulesStore, partiesFor, partyName, productsText, settleAccount,
+  ssiDescription, ssiOverlaps, ssiRouteSteps, ssiStatus, ssiUsage, ssisStore, useCutoffs, useFourEye, useLimits, useMessageConfigs, useMethods,
   useNettingRules, useSsis, validateCutoff, validateFourEye, validateLimit, validateMessageConfig, validateNettingRule, validateSsi,
 } from '../data/settlement.js';
 
@@ -69,253 +69,7 @@ const ref = (v) => <b className="ref">{v}</b>;
 const yes = (v) => (v ? 'Yes' : 'No');
 const ccyOptions = (wild) => opts(CURRENCIES, wild);
 
-/* ======================= Settlement Methods (Section 7) ======================= */
-
-const methodForm = ({ form, set, err, existing }) => [
-  {
-    title: 'Method Details',
-    col: 1,
-    body: (
-      <>
-        <TextField label="Method Code" required maxLength={20} value={form.code} readOnly={Boolean(existing)} onChange={(e) => set({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') })} error={err('code')} placeholder="e.g. SWIFT" />
-        <TextField label="Description" required maxLength={100} value={form.description} onChange={(e) => set({ description: e.target.value })} error={err('description')} placeholder="e.g. SWIFT network instruction" />
-        <SelectField label="Applies To" required value={form.appliesTo} options={APPLIES_TO} onChange={(e) => set({ appliesTo: e.target.value })} error={err('appliesTo')} />
-        <SelectField label="Message Standard" value={form.standard} options={METHOD_STANDARDS} onChange={(e) => set({ standard: e.target.value })} />
-      </>
-    ),
-  },
-  {
-    title: 'Checks',
-    col: 2,
-    body: (
-      <>
-        {full(
-          <div className="set-checks">
-            <Checkbox label="Requires BIC" checked={form.requiresBic} onChange={(e) => set({ requiresBic: e.target.checked })} />
-            <Checkbox label="Requires Account" checked={form.requiresAccount} onChange={(e) => set({ requiresAccount: e.target.checked })} />
-            {!existing && <Checkbox label="Active" checked={form.active} onChange={(e) => set({ active: e.target.checked })} />}
-          </div>
-        )}
-      </>
-    ),
-  },
-];
-const validateMethod = (v, existing) => {
-  const e = {};
-  if (!v.code) e.code = 'Method Code is required.';
-  else if (methodsStore.getAll().some((m) => m.id !== existing?.id && m.code === v.code)) e.code = 'This code is already used (MTH-01).';
-  if (!v.description.trim()) e.description = 'Description is required.';
-  if (!v.appliesTo) e.appliesTo = 'Applies To is required.';
-  if (existing && v.appliesTo !== 'BOTH' && ssisStore.getAll().some((s) => s.method === existing.code && s.cashSec !== v.appliesTo)) e.appliesTo = 'SSIs of another type use this method (MTH-02).';
-  return e;
-};
-
-export const METHODS = {
-  tab: 'methods',
-  seg: 'methods',
-  title: 'Settlement Methods',
-  singular: 'settlement method',
-  Singular: 'Settlement Method',
-  plural: 'settlement methods',
-  file: 'settlement-methods',
-  icon: Route,
-  store: methodsStore,
-  use: useMethods,
-  usedFor: 'SSIs',
-  name: (r) => r.code,
-  subtitle: (r) => r.description,
-  mini: (r) => `${appliesText(r.appliesTo)} · ${r.standard}`,
-  searchText: (r) => `${r.code} ${r.description} ${r.standard}`,
-  searchPlaceholder: 'Search code or description…',
-  columns: [
-    { key: 'code', header: 'Code', sortable: true, render: (r) => ref(r.code) },
-    { key: 'description', header: 'Description', sortable: true, wrap: true },
-    { key: 'appliesTo', header: 'Applies To', sortable: true, render: (r) => appliesText(r.appliesTo) },
-    { key: 'standard', header: 'Message Standard', sortable: true },
-    { key: 'requiresBic', header: 'BIC', render: (r) => yes(r.requiresBic) },
-    { key: 'requiresAccount', header: 'Account', render: (r) => yes(r.requiresAccount) },
-  ],
-  filters: [
-    { key: 'appliesTo', label: 'Applies To', get: (r) => appliesText(r.appliesTo) },
-    { key: 'standard', label: 'Message Standard', get: (r) => r.standard },
-  ],
-  exportCols: [
-    { header: 'Code', value: (r) => r.code },
-    { header: 'Description', value: (r) => r.description },
-    { header: 'Applies To', value: (r) => appliesText(r.appliesTo) },
-    { header: 'Message Standard', value: (r) => r.standard },
-    { header: 'Requires BIC', value: (r) => yes(r.requiresBic) },
-    { header: 'Requires Account', value: (r) => yes(r.requiresAccount) },
-  ],
-  blank: () => ({ code: '', description: '', appliesTo: 'BOTH', standard: 'None', requiresBic: false, requiresAccount: true, active: true }),
-  formOf: (r) => ({ code: r.code, description: r.description, appliesTo: r.appliesTo, standard: r.standard, requiresBic: r.requiresBic, requiresAccount: r.requiresAccount, active: r.active }),
-  validate: validateMethod,
-  form: methodForm,
-  usage: (r) => methodUsage(r.code),
-  facts: (r) => [
-    { label: 'Applies To', value: appliesText(r.appliesTo), icon: Layers, tone: 'purple' },
-    { label: 'Message Standard', value: r.standard, icon: Mail, tone: 'blue' },
-    { label: 'Used by SSIs', value: methodUsage(r.code), icon: Hash, tone: 'green' },
-  ],
-  details: (r) => [
-    {
-      title: 'Method Details',
-      fields: [
-        ['Method Code', r.code],
-        ['Description', r.description],
-        ['Applies To', appliesText(r.appliesTo)],
-        ['Message Standard', r.standard],
-        ['Requires BIC', yes(r.requiresBic)],
-        ['Requires Account', yes(r.requiresAccount)],
-        ['Created', `${formatDateTime(r.createdAt)} · ${r.activity.at(-1)?.by ?? ''}`],
-      ],
-    },
-  ],
-};
-
-/* ======================= Agents (Section 6) ======================= */
-
-const agentForm = ({ form, set, err, existing }) => [
-  {
-    title: 'Agent Details',
-    col: 1,
-    body: (
-      <>
-        <TextField label="Agent Short Name" required maxLength={20} value={form.code} readOnly={Boolean(existing)} onChange={(e) => set({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} error={err('code')} placeholder="e.g. JPMCNY" />
-        <TextField label="Agent Full Name" required maxLength={100} value={form.name} onChange={(e) => set({ name: e.target.value })} error={err('name')} placeholder="e.g. JPMorgan Chase Bank NA" />
-        <SelectField label="Agent Type" required value={form.type} placeholder="Select agent type" options={AGENT_TYPES} onChange={(e) => set({ type: e.target.value })} error={err('type')} />
-        <SelectField label="Country" required value={form.country} placeholder="Select country" options={COUNTRIES} onChange={(e) => set({ country: e.target.value })} error={err('country')} />
-        <TextField label="Role" value="AGENT" readOnly />
-        <SelectField label="Status" required value={form.active ? 'Active' : 'Inactive'} options={['Active', 'Inactive']} onChange={(e) => set({ active: e.target.value === 'Active' })} />
-        {full(<Checkbox label="Msg Generation" checked={form.msgGeneration} onChange={(e) => set({ msgGeneration: e.target.checked })} />)}
-      </>
-    ),
-  },
-  {
-    title: 'Identifiers & Accounts',
-    col: 2,
-    body: (
-      <>
-        <TextField label="SWIFT BIC" maxLength={11} value={form.bic} onChange={(e) => set({ bic: e.target.value.toUpperCase().replace(/\s/g, '') })} error={err('bic')} placeholder="e.g. CHASUS33" />
-        <TextField label="LEI" maxLength={20} value={form.lei} onChange={(e) => set({ lei: e.target.value.toUpperCase().replace(/\s/g, '') })} error={err('lei')} placeholder="20 characters" />
-        <TextField label="Local Clearing Code" value={form.clearingCode} onChange={(e) => set({ clearingCode: e.target.value })} error={err('clearingCode')} placeholder="e.g. 021000021" />
-        <TextField label="IBAN" required={IBAN_COUNTRIES.includes(form.country.slice(0, 2))} maxLength={34} value={form.iban} onChange={(e) => set({ iban: e.target.value.toUpperCase().replace(/\s/g, '') })} error={err('iban')} placeholder={IBAN_COUNTRIES.includes(form.country.slice(0, 2)) ? 'e.g. GB82WEST12345698765432' : 'Not used in this country'} />
-        <SelectField label="Default Settlement Account" value={form.account} placeholder="Select a Settle account" options={SETTLE_ACCOUNTS.map((a) => ({ value: a.id, label: `${a.id} · ${a.currency}` }))} onChange={(e) => set({ account: e.target.value })} />
-        <SelectField label="Contact" value={form.contact} placeholder="Select contact" options={CONTACTS} onChange={(e) => set({ contact: e.target.value })} />
-      </>
-    ),
-  },
-];
-const validateAgent = (v, existing) => {
-  const e = {};
-  if (!v.code) e.code = 'Agent Short Name is required.';
-  else if (agentsStore.getAll().some((a) => a.id !== existing?.id && a.code === v.code)) e.code = 'This short name is already used (AGT-01).';
-  if (!v.name.trim()) e.name = 'Agent Full Name is required.';
-  if (!v.type) e.type = 'Agent Type is required.';
-  if (!v.country) e.country = 'Country is required.';
-  const bicNeeded = existing && ssisStore.getAll().some((s) => [s.agent.agent, s.intermediary.agent, s.intermediary2.agent].includes(existing.code) && findMethod(s.method)?.requiresBic);
-  if (v.bic && !isBic(v.bic)) e.bic = 'A BIC has 8 or 11 characters, e.g. CHASUS33 (AGT-02).';
-  else if (!v.bic && bicNeeded) e.bic = 'An SSI method used with this agent requires a BIC.';
-  if (v.lei && !isLei(v.lei)) e.lei = 'The LEI is not valid: 20 characters with ISO 17442 check digits (AGT-04).';
-  const ibanCountry = IBAN_COUNTRIES.includes(v.country.slice(0, 2));
-  if (ibanCountry && !v.iban) e.iban = 'IBAN is required in this country (AGT-03).';
-  else if (v.iban && !isIban(v.iban)) e.iban = 'The IBAN fails its format or mod-97 check.';
-  const cc = clearingCodeError(v.country, v.clearingCode);
-  if (cc) e.clearingCode = cc;
-  return e;
-};
-
-export const AGENTS = {
-  tab: 'agents',
-  seg: 'agents',
-  title: 'Agents',
-  singular: 'agent',
-  Singular: 'Agent',
-  plural: 'agents',
-  file: 'settlement-agents',
-  icon: Landmark,
-  store: agentsStore,
-  use: useAgents,
-  usedFor: 'SSIs',
-  name: (r) => r.code,
-  heroTitle: (r) => r.name,
-  tag: (r) => r.code,
-  subtitle: (r) => `${r.type} · ${r.country}`,
-  mini: (r) => r.name,
-  searchText: (r) => `${r.code} ${r.name} ${r.bic} ${r.type}`,
-  searchPlaceholder: 'Search code, name or BIC…',
-  columns: [
-    { key: 'code', header: 'Code', sortable: true, render: (r) => ref(r.code) },
-    { key: 'name', header: 'Agent Name', sortable: true, wrap: true },
-    { key: 'type', header: 'Agent Type', sortable: true },
-    { key: 'bic', header: 'BIC', sortable: true, render: (r) => r.bic || '—' },
-    { key: 'country', header: 'Country', sortable: true, render: (r) => r.country.slice(0, 2) },
-  ],
-  filters: [
-    { key: 'type', label: 'Agent Type', options: AGENT_TYPES, get: (r) => r.type },
-    { key: 'country', label: 'Country', get: (r) => r.country.slice(0, 2) },
-  ],
-  exportCols: [
-    { header: 'Code', value: (r) => r.code },
-    { header: 'Agent Name', value: (r) => r.name },
-    { header: 'Agent Type', value: (r) => r.type },
-    { header: 'BIC', value: (r) => r.bic },
-    { header: 'LEI', value: (r) => r.lei },
-    { header: 'Country', value: (r) => r.country },
-    { header: 'Local Clearing Code', value: (r) => r.clearingCode },
-    { header: 'IBAN', value: (r) => r.iban },
-    { header: 'Default Settlement Account', value: (r) => r.account },
-    { header: 'Msg Generation', value: (r) => yes(r.msgGeneration) },
-  ],
-  blank: () => ({ code: '', name: '', type: '', bic: '', lei: '', country: '', clearingCode: '', iban: '', account: '', contact: '', msgGeneration: true, active: true }),
-  formOf: (r) => ({ code: r.code, name: r.name, type: r.type, bic: r.bic, lei: r.lei, country: r.country, clearingCode: r.clearingCode, iban: r.iban, account: r.account, contact: r.contact, msgGeneration: r.msgGeneration, active: r.active }),
-  validate: validateAgent,
-  form: agentForm,
-  // AGT-08: screened against OFAC, EU, UN and HMT before it can be Active
-  persist: ({ values, existing }) => {
-    const screened = { ...values, screening: 'CLEAR', screenedAt: new Date().toISOString() };
-    if (existing) {
-      agentsStore.submitEdit(existing.id, values);
-      return existing;
-    }
-    return agentsStore.submitCreate(screened);
-  },
-  usage: (r) => agentUsage(r.code),
-  facts: (r) => [
-    { label: 'SWIFT BIC', value: r.bic || '—', icon: Building2, tone: 'purple' },
-    { label: 'Sanctions screening', value: r.screening ? `${r.screening} · ${formatDateTime(r.screenedAt)}` : 'Not screened', icon: ShieldCheck, tone: 'green' },
-    { label: 'Msg Generation', value: r.msgGeneration ? 'On' : 'Off', icon: Mail, tone: 'blue' },
-    { label: 'Used by SSIs', value: agentUsage(r.code), icon: Hash, tone: 'amber' },
-  ],
-  details: (r) => [
-    {
-      title: 'Agent Details',
-      fields: [
-        ['Agent Short Name', r.code],
-        ['Agent Full Name', r.name],
-        ['Agent Type', r.type],
-        ['Role', 'AGENT'],
-        ['SWIFT BIC', r.bic || '—'],
-        ['LEI', r.lei || '—'],
-        ['Country', r.country],
-        ['Local Clearing Code', r.clearingCode || '—'],
-        ['IBAN', r.iban || '—'],
-        ['Default Settlement Account', r.account || '—'],
-        ['Contact', r.contact || '—'],
-        ['Msg Generation', yes(r.msgGeneration)],
-      ],
-    },
-  ],
-};
-
 /* ======================= SSI (Section 5) ======================= */
-
-const ROUTE_TABS = [
-  { value: 'agent', label: 'Agent' },
-  { value: 'intermediary', label: 'Intermediary' },
-  { value: 'intermediary2', label: 'Intermediary 2' },
-  { value: 'direct', label: 'Direct' },
-];
 
 // Once an agent is picked its profile shows (BIC, country, clearing code, IBAN); only the account is entered
 function AgentProfile({ code }) {
@@ -350,66 +104,151 @@ export function RoutePreview({ values }) {
   );
 }
 
-function SsiRouteFields({ form, set, err }) {
-  const [tab, setTab] = useState(form.direct ? 'direct' : 'agent');
-  const shown = form.direct ? 'direct' : tab === 'direct' ? 'agent' : tab;
-  const orgBeneficiary = form.role === 'ProcessingOrg';
-  const panel = form[shown];
-  const setPanel = (patch) => set((f) => ({ [shown]: { ...f[shown], ...patch } }));
-  const acc = settleAccount(form.dda);
+// one stop on the route (start, end or a hop), drawn on a vertical line
+function RouteStop({ mark, label, value, end = false }) {
   return (
-    <div className="form-section__full set-routebox">
-      <Tabs
-        label="Route"
-        value={shown}
-        onChange={(v) => (v === 'direct' || form.direct ? null : setTab(v))}
-        tabs={ROUTE_TABS.map((t) => ({ ...t, icon: (form.direct ? t.value !== 'direct' : t.value === 'direct') ? Lock : undefined }))}
-      />
-      {shown === 'direct' ? (
-        <div className="set-grid">
-          <SelectField label="DDA" required value={form.dda} placeholder="Select the direct account" options={SETTLE_ACCOUNTS.filter((a) => a.type === 'Settle - Customer').map((a) => ({ value: a.id, label: a.id }))} onChange={(e) => set({ dda: e.target.value })} error={err('dda')} />
-          <TextField label="Account Type" value={acc?.type ?? ''} readOnly />
-          <TextField label="Account Currency" value={acc?.currency ?? ''} readOnly />
+    <li className={`set-hop set-hop--stop${end ? ' is-end' : ''}`}>
+      <span className="set-hop__dot">{mark}</span>
+      <div className="set-hop__stop">
+        <small>{label}</small>
+        <b>{value}</b>
+      </div>
+    </li>
+  );
+}
+
+// an agent or intermediary on the route: who it is, the beneficiary's account there, and its details once picked
+function RouteHop({ n, title, k, form, set, err, required = false, onRemove }) {
+  const panel = form[k];
+  const orgBeneficiary = form.role === 'ProcessingOrg';
+  const setPanel = (patch) => set((f) => ({ [k]: { ...f[k], ...patch } }));
+  const picked = panel.agent && panel.agent !== 'NONE';
+  return (
+    <li className="set-hop">
+      <span className="set-hop__dot is-hop">{n}</span>
+      <div className="set-hop__card">
+        <div className="set-hop__head">
+          <b>{title}</b>
+          {picked && <span>{agentName(panel.agent)}</span>}
+          {onRemove && (
+            <button type="button" className="mw-link set-clear" onClick={onRemove}>
+              Remove
+            </button>
+          )}
         </div>
-      ) : (
         <div className="set-grid">
           <LookupField
             label="Legal Entity"
-            required={shown === 'agent'}
+            required={required}
             lookup="setAgent"
             value={panel.agent === 'NONE' ? '' : panel.agent}
-            placeholder={shown === 'agent' ? 'Select agent, or NONE' : 'None'}
-            onChange={(v) => setPanel({ agent: v || (shown === 'agent' ? 'NONE' : '') })}
-            error={err(shown)}
+            placeholder={required ? 'Select agent, or NONE' : 'Select intermediary'}
+            onChange={(v) => setPanel({ agent: v || (required ? 'NONE' : '') })}
+            error={err(k)}
           />
-          <TextField label="Account" maxLength={34} value={panel.account} onChange={(e) => setPanel({ account: e.target.value })} error={shown === 'agent' ? err('agentAccount') : undefined} placeholder="Beneficiary’s account at this agent" />
+          <TextField label="Account" maxLength={34} value={panel.account} onChange={(e) => setPanel({ account: e.target.value })} error={k === 'agent' ? err('agentAccount') : undefined} placeholder="Beneficiary’s account here" />
+          <TextField label="Name" value={partyName(form.beneficiary)} readOnly />
           <SelectField label="Contact" value={panel.contact} placeholder="Select contact" options={CONTACTS} onChange={(e) => setPanel({ contact: e.target.value })} />
           <SelectField
             label="GL Account"
             disabled={!orgBeneficiary}
             value={panel.glAccount}
-            placeholder={orgBeneficiary ? 'Select a Settle account' : 'Only if the beneficiary is a processing org'}
-            options={SETTLE_ACCOUNTS.map((a) => ({ value: a.id, label: a.id }))}
+            placeholder={orgBeneficiary ? 'Select a Settle account' : ''}
+            options={SETTLE_ACCOUNTS.map((x) => ({ value: x.id, label: x.id }))}
             onChange={(e) => setPanel({ glAccount: e.target.value })}
           />
-          <TextField label="Name" value={partyName(form.beneficiary)} readOnly />
           <div className="set-grid__check">
             <Checkbox label="Msg" checked={panel.msg} disabled={form.payRec === 'RECEIVE'} onChange={(e) => setPanel({ msg: e.target.checked })} />
           </div>
-          {shown === 'agent' && panel.agent === '' ? null : <div className="form-section__full"><AgentProfile code={panel.agent} /></div>}
-          {shown !== 'agent' && panel.agent && (
+          {picked && (
             <div className="form-section__full">
-              <button type="button" className="mw-link set-clear" onClick={() => setPanel({ agent: '', account: '', contact: '', glAccount: '', msg: false })}>
-                Remove {shown === 'intermediary' ? 'Intermediary' : 'Intermediary 2'}
-              </button>
+              <AgentProfile code={panel.agent} />
             </div>
           )}
         </div>
-      )}
-      <div className="set-route-wrap">
-        <span className="set-route-label">Settlement route (preview)</span>
-        <RoutePreview values={form} />
       </div>
+    </li>
+  );
+}
+
+const CLEAR_HOP = { agent: '', account: '', contact: '', glAccount: '', msg: false };
+
+// The route, read top to bottom: Processing Org → Agent → (intermediaries, added when needed) → Beneficiary,
+// or Processing Org → the beneficiary's direct account
+function SsiRouteFields({ form, set, err }) {
+  const [extra, setExtra] = useState(form.intermediary2?.agent ? 2 : form.intermediary?.agent ? 1 : 0);
+  const orgBeneficiary = form.role === 'ProcessingOrg';
+  const directLocked = orgBeneficiary || form.processingOrg === ALL;
+  const org = ssiRouteSteps(form)[0].v;
+  const acc = settleAccount(form.dda);
+  const setDirect = (on) => {
+    if (on) setExtra(0);
+    set((f) =>
+      on
+        ? { direct: true, agent: { ...f.agent, ...CLEAR_HOP }, intermediary: { ...f.intermediary, ...CLEAR_HOP }, intermediary2: { ...f.intermediary2, ...CLEAR_HOP } }
+        : { direct: false, dda: '', agent: { ...f.agent, agent: 'NONE', msg: true } }
+    );
+  };
+  const removeLast = () => {
+    const k = extra === 2 ? 'intermediary2' : 'intermediary';
+    set((f) => ({ [k]: { ...f[k], ...CLEAR_HOP } }));
+    setExtra(extra - 1);
+  };
+  return (
+    <div className="form-section__full set-routebox">
+      <div className="set-route-mode">
+        <span className="field__label">Settles</span>
+        <SegmentedControl
+          label="How it settles"
+          size="sm"
+          options={[
+            { value: 'agent', label: 'Through agents' },
+            { value: 'direct', label: 'Direct to an account' },
+          ]}
+          value={form.direct ? 'direct' : 'agent'}
+          disabled={directLocked && !form.direct}
+          onChange={(v) => setDirect(v === 'direct')}
+        />
+      </div>
+      {err('direct') && <p className="field__error">{err('direct')}</p>}
+      <ol className="set-hops" aria-label="Settlement route">
+        <RouteStop mark={<Building2 size={13} />} label="Processing Org" value={org || '—'} />
+        {form.direct ? (
+          <li className="set-hop">
+            <span className="set-hop__dot is-hop">
+              <Landmark size={13} />
+            </span>
+            <div className="set-hop__card">
+              <div className="set-hop__head">
+                <b>Direct account</b>
+                {form.dda && <span>{form.dda}</span>}
+              </div>
+              <div className="set-grid">
+                <SelectField label="DDA" required value={form.dda} placeholder="Select the direct account" options={SETTLE_ACCOUNTS.filter((x) => x.type === 'Settle - Customer').map((x) => ({ value: x.id, label: x.id }))} onChange={(e) => set({ dda: e.target.value })} error={err('dda')} />
+                <TextField label="Account Type" value={acc?.type ?? ''} readOnly />
+                <TextField label="Account Currency" value={acc?.currency ?? ''} readOnly />
+              </div>
+            </div>
+          </li>
+        ) : (
+          <>
+            <RouteHop n={1} title="Agent" k="agent" required form={form} set={set} err={err} />
+            {extra >= 1 && <RouteHop n={2} title="Intermediary" k="intermediary" form={form} set={set} err={err} onRemove={extra === 1 ? removeLast : undefined} />}
+            {extra >= 2 && <RouteHop n={3} title="Intermediary 2" k="intermediary2" form={form} set={set} err={err} onRemove={removeLast} />}
+            {extra < 2 && (
+              <li className="set-hop set-hop--add">
+                <span className="set-hop__dot is-add">
+                  <Plus size={13} />
+                </span>
+                <button type="button" className="set-hop__add" onClick={() => setExtra(extra + 1)}>
+                  {extra ? 'Add a second intermediary' : 'Add an intermediary'}
+                </button>
+              </li>
+            )}
+          </>
+        )}
+        <RouteStop mark={<Flag size={13} />} label="Beneficiary" value={partyName(form.beneficiary) || 'Pick the beneficiary above'} end />
+      </ol>
     </div>
   );
 }
@@ -441,61 +280,19 @@ function ProductPicker({ value, onChange, error }) {
   );
 }
 
+// Method: the Active settlement methods of Domain Data (settlementMethod)
 function MethodField({ form, set, err }) {
-  const [adding, setAdding] = useState(false);
   const methods = useMethods();
   return (
-    <div className="set-method">
-      <SelectField
-        label="Method"
-        required
-        value={form.method}
-        placeholder="Select method"
-        options={methods.filter((m) => m.status !== 'Rejected').map((m) => ({ value: m.code, label: m.status === 'Active' ? m.code : `${m.code} (${m.status.toLowerCase()})`, disabled: m.status === 'Pending approval' && m.pending?.type === 'create' }))}
-        onChange={(e) => set({ method: e.target.value })}
-        error={err('method')}
-      />
-      <Button type="button" variant="neutral" block={false} className="btn--sm set-method__add" onClick={() => setAdding(true)}>
-        Add
-      </Button>
-      {adding && <QuickMethod onClose={() => setAdding(false)} />}
-    </div>
-  );
-}
-
-// "Add" on the SSI's Method: the Settlement Method form in a pop-up (MTH-05); the new method needs approval
-function QuickMethod({ onClose }) {
-  const [form, setForm] = useState({ ...METHODS.blank(), attributes: [] });
-  const [tried, setTried] = useState(false);
-  const errors = validateMethod(form, null);
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const save = () => {
-    setTried(true);
-    if (Object.keys(errors).length) return;
-    methodsStore.submitCreate(form);
-    onClose();
-  };
-  return (
-    <Modal
-      open
-      size="md"
-      onClose={onClose}
-      icon={Route}
-      title="New settlement method"
-      description="It can be used on SSIs once a second user approves it."
-      actions={
-        <>
-          <Button variant="neutral" block={false} onClick={onClose}>
-            Cancel
-          </Button>
-          <Button block={false} onClick={save}>
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className="country-edit set-edit">{methodForm({ form, set, err: (k) => (tried ? errors[k] : undefined), existing: null })[0].body}</div>
-    </Modal>
+    <SelectField
+      label="Method"
+      required
+      value={form.method}
+      placeholder="Select method"
+      options={methods.filter((m) => m.status === 'Active' || m.code === form.method).map((m) => m.code)}
+      onChange={(e) => set({ method: e.target.value })}
+      error={err('method')}
+    />
   );
 }
 
@@ -509,7 +306,7 @@ const ssiForm = ({ form, set, err, existing }) => {
       body: (
         <>
           <TextField label="SSI Id" value={existing?.id ?? 'Assigned on first save'} readOnly />
-          <SelectField label="Role" required value={form.role} placeholder="Select role" options={SSI_ROLES} onChange={(e) => set({ role: e.target.value, beneficiary: '', ...(e.target.value === 'ProcessingOrg' ? { direct: false } : {}) })} error={err('role')} />
+          <SelectField label="Role" required value={form.role} placeholder="Select role" options={SSI_ROLES} onChange={(e) => set((f) => ({ role: e.target.value, beneficiary: '', ...(e.target.value === 'ProcessingOrg' ? { direct: false } : { agent: { ...f.agent, glAccount: '' }, intermediary: { ...f.intermediary, glAccount: '' }, intermediary2: { ...f.intermediary2, glAccount: '' } }) }))} error={err('role')} />
           <LookupField
             label="Beneficiary"
             required
@@ -551,16 +348,9 @@ const ssiForm = ({ form, set, err, existing }) => {
                     </label>
                   )}
                 </span>
-                <Checkbox
-                  label="Direct"
-                  checked={form.direct}
-                  disabled={orgBeneficiary || form.processingOrg === ALL}
-                  onChange={(e) => set((f) => ({ direct: e.target.checked, ...(e.target.checked ? { agent: { ...f.agent, agent: '', account: '', contact: '', glAccount: '', msg: false }, intermediary: { ...f.intermediary, agent: '', account: '' }, intermediary2: { ...f.intermediary2, agent: '', account: '' } } : { dda: '', agent: { ...f.agent, agent: 'NONE' } }) }))}
-                />
                 <Checkbox label="By Trade Date" checked={form.byTradeDate} onChange={(e) => set({ byTradeDate: e.target.checked })} />
               </div>
               {err('priority') && <p className="field__error">{err('priority')}</p>}
-              {err('direct') && <p className="field__error">{err('direct')}</p>}
             </>
           )}
           <TextField label="Effective From" type="date" value={form.effectiveFrom} onChange={(e) => set({ effectiveFrom: e.target.value })} />
@@ -699,12 +489,14 @@ function SsiGuardDialog({ guard, existing, onCancel, onConfirm }) {
   );
 }
 
-const agentCell = (r) => (r.direct ? 'Direct' : r.agent.agent === 'NONE' ? 'NONE' : agentName(r.agent.agent));
+// Direct settles straight to the beneficiary's account: no agent, so the table's Method reads Direct
+const methodCell = (r) => (r.direct ? 'Direct' : r.method);
+const agentCell = (r) => (r.direct ? '' : r.agent.agent === 'NONE' ? 'NONE' : agentName(r.agent.agent));
 const panelFields = (r, k, title) => {
   const p = r[k];
   if (!p?.agent || p.agent === 'NONE') return null;
   const a = findAgent(p.agent);
-  return { title, fields: [['Legal Entity', a?.name ?? p.agent], ['Account', p.account || '—'], ['Msg', yes(p.msg)], ['Contact', p.contact || '—'], ['BIC', a?.bic || '—'], ['GL Account', p.glAccount || '—']] };
+  return { title, fields: [['Legal Entity', a?.name ?? p.agent], ['Name', partyName(r.beneficiary) || '—'], ['Account', p.account || '—'], ['Msg', yes(p.msg)], ['Contact', p.contact || '—'], ['BIC', a?.bic || '—'], ...(r.role === 'ProcessingOrg' ? [['GL Account', p.glAccount || '—']] : [])] };
 };
 
 export const SSIS = {
@@ -731,8 +523,7 @@ export const SSIS = {
     { key: 'beneficiary', header: 'Beneficiary', sortable: true },
     { key: 'currency', header: 'Ccy', sortable: true },
     { key: 'payRec', header: 'Pay/Rec', sortable: true },
-    { key: 'method', header: 'Method', sortable: true },
-    { key: 'agent', header: 'Agent', sortable: true, sortValue: agentCell, render: agentCell },
+    { key: 'method', header: 'Method', sortable: true, sortValue: methodCell, render: methodCell },
     { key: 'products', header: 'Product', render: (r) => productsText(r.products) },
     { key: 'preferred', header: 'Pref', sortable: true, render: (r) => yes(r.preferred) },
     { key: 'priority', header: 'Pri', sortable: true, render: (r) => (r.preferred ? r.priority : '—') },
@@ -743,7 +534,7 @@ export const SSIS = {
     { key: 'role', label: 'Role', options: SSI_ROLES, get: (r) => r.role },
     { key: 'currency', label: 'Currency', get: (r) => r.currency },
     { key: 'payRec', label: 'Pay/Rec', options: PAY_REC, get: (r) => r.payRec },
-    { key: 'method', label: 'Method', get: (r) => r.method },
+    { key: 'method', label: 'Method', get: methodCell },
     { key: 'status', label: 'Status', options: ['Active', 'Expired', 'Inactive', 'Pending approval', 'Rejected'], get: ssiStatus },
   ],
   exportCols: [
@@ -755,7 +546,7 @@ export const SSIS = {
     { header: 'Cash/Security', value: (r) => r.cashSec },
     { header: 'Processing Org', value: (r) => r.processingOrg },
     { header: 'Products', value: (r) => productsText(r.products) },
-    { header: 'Method', value: (r) => r.method },
+    { header: 'Method', value: methodCell },
     { header: 'Agent', value: agentCell },
     { header: 'Preferred', value: (r) => yes(r.preferred) },
     { header: 'Priority', value: (r) => r.priority },
@@ -840,7 +631,7 @@ const messageForm = ({ form, set, err }) => [
         <SelectField label="Role" required value={form.role} options={opts(SSI_ROLES, ALL)} onChange={(e) => set({ role: e.target.value })} error={err('role')} />
         <SelectField label="Transfer Type" required value={form.transferType} options={['CASH', 'SECURITY', ALL]} onChange={(e) => set({ transferType: e.target.value })} error={err('transferType')} />
         <SelectField label="Pay/Rec" required value={form.payRec} options={PAY_REC} onChange={(e) => set({ payRec: e.target.value })} error={err('payRec')} />
-        <SelectField label="Settlement Method" required value={form.method} placeholder="Select method" options={methodsStore.getAll().filter((m) => m.status === 'Active').map((m) => m.code)} onChange={(e) => set({ method: e.target.value })} error={err('method')} />
+        <SelectField label="Settlement Method" required value={form.method} placeholder="Select method" options={methodCodes()} onChange={(e) => set({ method: e.target.value })} error={err('method')} />
         <SelectField label="Currency" value={form.currency} options={ccyOptions(ANY)} onChange={(e) => set({ currency: e.target.value })} />
       </>
     ),
@@ -1172,7 +963,7 @@ export const CUTOFFS = {
       body: (
         <>
           <SelectField label="Currency" required value={form.currency} placeholder="Select currency" options={CURRENCIES} onChange={(e) => set({ currency: e.target.value })} error={err('currency')} />
-          <SelectField label="Settlement Method" required value={form.method} placeholder="Select method" options={methodsStore.getAll().filter((m) => m.status === 'Active').map((m) => m.code)} onChange={(e) => set({ method: e.target.value })} error={err('method')} />
+          <SelectField label="Settlement Method" required value={form.method} placeholder="Select method" options={methodCodes()} onChange={(e) => set({ method: e.target.value })} error={err('method')} />
           <TextField label="Cut-off Time" required type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} error={err('time')} />
         </>
       ),
@@ -1332,5 +1123,6 @@ export const FOUR_EYE = {
 };
 
 export const CONTROL_VIEWS = [CUTOFFS, LIMITS, FOUR_EYE];
-export const SETTLEMENT_ENTITIES = [SSIS, AGENTS, METHODS, MESSAGES, NETTING, ...CONTROL_VIEWS];
+// MESSAGES (Message Configuration) has no menu or route since 16 Nov 2026: it is kept for the SWIFT message module.
+export const SETTLEMENT_ENTITIES = [SSIS, NETTING, ...CONTROL_VIEWS];
 

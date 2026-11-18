@@ -171,11 +171,11 @@ const EXPLICIT = {
 const OTHER = [
   'assetClass', 'bankType', 'brokerType', 'businessLine', 'calendarType', 'collateralType', 'couponFrequency', 'counterpartyRating', 'countryRegion', 'customerSegment',
   'dayCountBasis', 'dealStatus', 'dealType', 'depositType', 'documentType', 'exchangeCode', 'fixingMethod', 'fxDealType', 'holidayType', 'instrumentGroup',
-  'interestBasis', 'limitType', 'marginType', 'messageFormat', 'paymentMethod', 'portfolioType', 'priceSource', 'productType', 'quoteType', 'rateType',
-  'ratingScale', 'repoType', 'riskCategory', 'settlementMethod', 'settlementStatus', 'sourceSystem', 'swiftMessageType', 'taxCategory', 'tradeSide', 'workflowStage',
+  'interestBasis', 'marginType', 'messageFormat', 'paymentMethod', 'portfolioType', 'priceSource', 'productType', 'quoteType', 'rateType',
+  'ratingScale', 'repoType', 'riskCategory', 'settlementStatus', 'sourceSystem', 'swiftMessageType', 'taxCategory', 'tradeSide', 'workflowStage',
 ];
 const FILL = ['STANDARD', 'SPECIAL', 'MANUAL', 'AUTO', 'INTERNAL', 'EXTERNAL', 'DEFAULT', 'OTHER'];
-const CONTROLLED_OTHER = new Set(['settlementMethod', 'settlementStatus', 'marginType', 'taxCategory']);
+const CONTROLLED_OTHER = new Set(['settlementStatus', 'marginType', 'taxCategory']);
 
 const abbreviation = (name) => name.replace(/[a-z.]/g, '') || name.slice(0, 3).toUpperCase();
 
@@ -241,18 +241,27 @@ const rec = (fields, status = 'Active') => ({
   usage: 0,
 });
 
-function buildStructuredDomain({ id, description, recordLabel, usageLabel = 'records', columns, rows }) {
+// extra options: usedIn, `lockWhenUsed` (columns that can't change once a record is in use, which also can't be
+// deactivated then, unless `deactivateWhenUsed`) and `validate(fields, { id })` → { key: message } for rules across
+// columns; `controlled` sends every save to a second user; `sample()` fills the New record form; `inUse` holds the
+// in-use messages ({ deactivate, recycle })
+function buildStructuredDomain({ id, description, recordLabel, usageLabel = 'records', columns, rows, usedIn = [], lockWhenUsed, deactivateWhenUsed = false, validate, controlled = false, sample, inUse }) {
   return {
     id,
     name: id,
     description,
     recordLabel,
-    controlled: false,
+    lockWhenUsed,
+    deactivateWhenUsed,
+    validate,
+    sample,
+    inUse,
+    controlled,
     type: 'Standard',
     status: 'Active',
     constraint: null,
     constraintPending: false,
-    usedIn: [],
+    usedIn,
     usageLabel,
     totalCount: null,
     columns,
@@ -265,7 +274,188 @@ function buildStructuredDomain({ id, description, recordLabel, usageLabel = 'rec
 
 const CCY_OPTIONS = ['NGN', 'USD', 'GBP', 'EUR'];
 
+/* ---------- limitType: the limit types of Configuration › Limits (BRD LIM-002 §6.2, SCR-01) ----------
+ * Fourteen shipped types (four of them group types) the bank can rename, re-default or add to. Code, category, object and measure lock once a
+ * limit uses the type (LMT-010), and a type in use can't be deactivated (LMT-011). `usage` = limits using it. */
+export const LIMIT_CATEGORIES = ['Credit', 'Settlement', 'Market', 'Regulatory', 'Operational'];
+export const LIMIT_OBJECTS = ['Counterparty', 'Counterparty group', 'Country', 'Issuer', 'Dealer', 'Dealer group', 'Trader group', 'Desk', 'Desk and Product Type', 'Trading book', 'Trading book group', 'Legal entity'];
+export const LIMIT_MEASURES = ['Exposure amount', 'Payments per value date', 'Face or market value held', 'Deal size', 'Outstanding notional', 'Market value of positions', 'Tenor (days)', 'NOP amount', 'P&L loss'];
+const limitTypeRow = (code, name, category, object, measure, control, excess, review, usage, status) => ({
+  ...rec({ code, name, isGroup: object.endsWith(' group') ? 'Yes' : 'No', category, object, measure, control, warning: '80.00', level: '100.00', excess, review }, status),
+  usage,
+});
+const num = (v) => Number(String(v ?? '').replace(/,/g, ''));
+const validateLimitType = (f, { id } = {}) => {
+  const e = {};
+  if (f.code && !/^[A-Z0-9_]+$/.test(f.code)) e.code = 'Use capitals, digits and underscore only (LMT-002).';
+  else if (f.code && domainById('limitType')?.values.some((v) => v.id !== id && v.fields.code === f.code)) e.code = 'Limit type code already exists or is in use (LMT-002).';
+  const w = num(f.warning);
+  const l = num(f.level);
+  if (f.warning !== '' && (Number.isNaN(w) || w < 1 || w > 99.99)) e.warning = 'Enter 1.00 to 99.99.';
+  else if (f.level !== '' && !Number.isNaN(l) && w >= l) e.warning = 'Warning % must be lower than limit level % (LMT-006).';
+  if (f.level !== '' && (Number.isNaN(l) || l <= 0)) e.level = 'Enter a percentage above zero.';
+  if (f.review !== '' && f.review != null && !/^\d+$/.test(String(f.review))) e.review = 'Enter whole months.';
+  if (f.category === 'Regulatory' && f.control && f.control !== 'Hard limit') e.control = 'A Regulatory type is always a hard limit.';
+  if (f.category === 'Regulatory' && f.excess === 'Allowed') e.excess = 'A Regulatory type can’t allow temporary excess.';
+  return e;
+};
+
+/* ---------- tenorCode: the tenor codes dealers pick instead of a maturity date (EGORA-BRD-SD-TNR-001, 18 Nov 2026) ----------
+ * Shared by Money Market, FX, Repo and Debt Instruments. Maturity = the Counted From date + units of the unit; Business
+ * day type skips non-business days; each product then applies its own business day convention and calendars. Every
+ * save goes to a second user (TNR-005). A code in use never changes and can't be recycled, only deactivated (TNR-004). */
+export const TENOR_UNITS = ['Day', 'Week', 'Month', 'Year'];
+export const TENOR_DAY_TYPES = ['Calendar', 'Business'];
+export const TENOR_FROM = ['Trade date', 'Trade date + 1', 'Spot or start date'];
+export const TENOR_MODULES = ['Money Market', 'FX', 'Repo', 'Debt Instruments'];
+const tenorRow = (code, description, unit, units, dayType, countedFrom, order, usage, usedBy = '') => ({
+  ...rec({ code, description, unit, units: String(units), dayType, countedFrom, eom: unit === 'Month' || unit === 'Year' ? 'Yes' : 'No', usedBy, order: String(order) }),
+  usage,
+});
+const validateTenor = (f, { id } = {}) => {
+  const e = {};
+  const code = String(f.code ?? '');
+  if (code && !/^[A-Z0-9]{1,10}$/.test(code)) e.code = 'Use up to 10 capitals and digits, e.g. 3M.';
+  else if (code && domainById('tenorCode')?.values.some((v) => v.id !== id && v.fields?.code === code)) e.code = 'Tenor code already exists. (TNR-001)';
+  if (String(f.description ?? '').length > 50) e.description = 'Use 50 characters or fewer.';
+  if (f.units !== '' && f.units != null && !(/^\d+$/.test(String(f.units)) && Number(f.units) > 0)) e.units = 'Number of units must be a whole number above 0. (TNR-002)';
+  if (f.dayType === 'Business' && f.unit && f.unit !== 'Day') e.dayType = 'Business day type is allowed for day units only. (TNR-003)';
+  if (f.eom === 'Yes' && f.unit && !['Month', 'Year'].includes(f.unit)) e.eom = 'The end-of-month rule is for month and year units only.';
+  if (f.order && !/^\d+$/.test(String(f.order))) e.order = 'Enter a whole number.';
+  return e;
+};
+
+/* ---------- settlementMethod: how an SSI settles (moved here from Configuration › Settlement, 16 Nov 2026) ----------
+ * One record per method. The SSI's Method dropdown lists the Active ones; code and Applies To lock once an SSI uses it
+ * (MTH-02). `usage` = SSIs using the method. */
+export const METHOD_APPLIES = ['CASH', 'SECURITY', 'BOTH'];
+export const METHOD_STANDARD_OPTIONS = ['ISO 20022', 'SWIFT MT', 'ISO 20022 / SWIFT MT', 'ISO 20022 / Domestic', 'Domestic', 'None'];
+const methodRow = (code, description, appliesTo, standard, requiresBic, requiresAccount, usage) => ({ ...rec({ code, description, appliesTo, standard, requiresBic, requiresAccount }), usage });
+const validateMethod = (f, { id } = {}) => {
+  const e = {};
+  if (f.code && !/^[A-Za-z0-9_]+$/.test(f.code)) e.code = 'Use letters, digits and underscore only.';
+  else if (f.code && domainById('settlementMethod')?.values.some((v) => v.id !== id && v.fields.code.toLowerCase() === f.code.toLowerCase())) e.code = 'This code is already used (MTH-01).';
+  return e;
+};
+
 const STRUCTURED_DOMAINS = [
+  buildStructuredDomain({
+    id: 'settlementMethod',
+    description: 'Settlement methods an SSI can use: what they apply to, the message standard and the details they need.',
+    recordLabel: 'Settlement Method',
+    usageLabel: 'SSIs',
+    usedIn: ['Configuration › Settlement › SSI › Method'],
+    lockWhenUsed: ['code', 'appliesTo'],
+    validate: validateMethod,
+    columns: [
+      { key: 'code', label: 'Method Code', type: 'text', placeholder: 'e.g. SWIFT' },
+      { key: 'description', label: 'Description', type: 'text', placeholder: 'e.g. SWIFT network instruction' },
+      { key: 'appliesTo', label: 'Applies To', type: 'select', options: METHOD_APPLIES },
+      { key: 'standard', label: 'Message Standard', type: 'select', options: METHOD_STANDARD_OPTIONS },
+      { key: 'requiresBic', label: 'Requires BIC', type: 'select', options: ['Yes', 'No'], table: false },
+      { key: 'requiresAccount', label: 'Requires Account', type: 'select', options: ['Yes', 'No'], table: false },
+    ],
+    rows: [
+      methodRow('SWIFT', 'SWIFT network instruction', 'BOTH', 'ISO 20022 / SWIFT MT', 'Yes', 'Yes', 4),
+      methodRow('RTGS', 'Real-time gross settlement (central bank)', 'CASH', 'ISO 20022 / Domestic', 'Yes', 'Yes', 2),
+      methodRow('ACH', 'Automated clearing house (batch)', 'CASH', 'Domestic', 'No', 'Yes', 0),
+      methodRow('FED', 'Fedwire funds transfer', 'CASH', 'Domestic', 'No', 'Yes', 0),
+      methodRow('CSD', 'Central securities depository instruction', 'SECURITY', 'ISO 20022 / SWIFT MT', 'Yes', 'Yes', 1),
+      methodRow('DDA', 'Debit or credit of a demand deposit account', 'CASH', 'None', 'No', 'Yes', 0),
+      methodRow('Internal', 'Book transfer inside the processing org', 'BOTH', 'None', 'No', 'Yes', 1),
+      methodRow('Letter', 'Paper (letter) instruction', 'BOTH', 'None', 'No', 'No', 0),
+    ],
+  }),
+  buildStructuredDomain({
+    id: 'tenorCode',
+    description: 'Tenor codes (ON, 1W, 3M…) dealers pick instead of typing a maturity date, shared by Money Market, FX, Repo and Debt Instruments.',
+    recordLabel: 'Tenor Code',
+    usageLabel: 'deals',
+    usedIn: ['Money Market › Tenor', 'FX › Tenor', 'Repo › Tenor', 'Debt Instruments › Tenor'],
+    controlled: true,
+    lockWhenUsed: ['code'],
+    deactivateWhenUsed: true,
+    inUse: { recycle: 'Code is in use. Deactivate it instead of deleting. (TNR-004)' },
+    validate: validateTenor,
+    sample: () => ({ code: '4M', description: 'Four months', unit: 'Month', units: '4', dayType: 'Calendar', countedFrom: 'Spot or start date', eom: 'Yes', usedBy: 'Money Market, FX', order: '115' }),
+    columns: [
+      { key: 'code', label: 'Tenor Code', type: 'text', placeholder: 'e.g. 3M' },
+      { key: 'description', label: 'Description', type: 'text', placeholder: 'e.g. Three months' },
+      { key: 'unit', label: 'Tenor Unit', type: 'select', options: TENOR_UNITS },
+      { key: 'units', label: 'Number of Units', type: 'number', placeholder: 'e.g. 3' },
+      { key: 'dayType', label: 'Day Type', type: 'select', options: TENOR_DAY_TYPES },
+      { key: 'countedFrom', label: 'Counted From', type: 'select', options: TENOR_FROM },
+      { key: 'eom', label: 'End-of-month Rule', type: 'switch', table: false },
+      { key: 'usedBy', label: 'Used By', type: 'multi', options: TENOR_MODULES, optional: true, empty: 'All modules', table: false },
+      { key: 'order', label: 'Display Order', type: 'number', placeholder: 'e.g. 40', optional: true, table: false },
+    ],
+    rows: [
+      // short dates
+      tenorRow('ON', 'Overnight', 'Day', 1, 'Business', 'Trade date', 10, 214, 'Money Market, Repo'),
+      tenorRow('TN', 'Tomorrow-next', 'Day', 1, 'Business', 'Trade date + 1', 20, 86, 'Money Market, FX, Repo'),
+      tenorRow('SN', 'Spot-next', 'Day', 1, 'Business', 'Spot or start date', 30, 41, 'FX'),
+      tenorRow('TOD', 'Today', 'Day', 1, 'Business', 'Trade date', 40, 12, 'FX'),
+      tenorRow('TOM', 'Tomorrow', 'Day', 1, 'Business', 'Trade date', 50, 18, 'FX'),
+      tenorRow('SPOT', 'Spot', 'Day', 2, 'Business', 'Trade date', 60, 302, 'FX'),
+      // weeks
+      tenorRow('1W', 'One week', 'Week', 1, 'Calendar', 'Spot or start date', 70, 95),
+      tenorRow('2W', 'Two weeks', 'Week', 2, 'Calendar', 'Spot or start date', 80, 37),
+      tenorRow('3W', 'Three weeks', 'Week', 3, 'Calendar', 'Spot or start date', 90, 9),
+      // months
+      tenorRow('1M', 'One month', 'Month', 1, 'Calendar', 'Spot or start date', 100, 188),
+      tenorRow('2M', 'Two months', 'Month', 2, 'Calendar', 'Spot or start date', 110, 44),
+      tenorRow('3M', 'Three months', 'Month', 3, 'Calendar', 'Spot or start date', 120, 156),
+      tenorRow('6M', 'Six months', 'Month', 6, 'Calendar', 'Spot or start date', 130, 73),
+      tenorRow('9M', 'Nine months', 'Month', 9, 'Calendar', 'Spot or start date', 140, 15),
+      tenorRow('12M', 'Twelve months', 'Month', 12, 'Calendar', 'Spot or start date', 150, 22),
+      // years
+      tenorRow('1Y', 'One year', 'Year', 1, 'Calendar', 'Spot or start date', 160, 31, 'Debt Instruments, Repo'),
+      tenorRow('2Y', 'Two years', 'Year', 2, 'Calendar', 'Spot or start date', 170, 6, 'Debt Instruments'),
+      tenorRow('3Y', 'Three years', 'Year', 3, 'Calendar', 'Spot or start date', 180, 4, 'Debt Instruments'),
+      tenorRow('5Y', 'Five years', 'Year', 5, 'Calendar', 'Spot or start date', 190, 3, 'Debt Instruments'),
+      tenorRow('7Y', 'Seven years', 'Year', 7, 'Calendar', 'Spot or start date', 200, 0, 'Debt Instruments'),
+      tenorRow('10Y', 'Ten years', 'Year', 10, 'Calendar', 'Spot or start date', 210, 0, 'Debt Instruments'),
+    ],
+  }),
+  buildStructuredDomain({
+    id: 'limitType',
+    description: 'Limit types for Configuration › Limits: what a limit attaches to, how its usage is measured and the defaults a new limit copies.',
+    recordLabel: 'Limit Type',
+    usageLabel: 'limits',
+    usedIn: ['Configuration › Limits › Limit Definitions › Limit Type'],
+    lockWhenUsed: ['code', 'isGroup', 'category', 'object', 'measure'],
+    validate: validateLimitType,
+    columns: [
+      { key: 'code', label: 'Code', type: 'text', placeholder: 'e.g. PRODUCT' },
+      { key: 'name', label: 'Name', type: 'text', placeholder: 'e.g. Product limit' },
+      // a group type's limits list their members (Group Members on the limit)
+      { key: 'isGroup', label: 'Group', type: 'switch' },
+      { key: 'category', label: 'Category', type: 'select', options: LIMIT_CATEGORIES, table: false },
+      { key: 'object', label: 'Limit Object', type: 'select', options: LIMIT_OBJECTS },
+      { key: 'measure', label: 'Measure', type: 'select', options: LIMIT_MEASURES },
+      { key: 'control', label: 'Default Control', type: 'select', options: ['Soft limit', 'Hard limit'], table: false },
+      { key: 'warning', label: 'Default Warning %', type: 'number', placeholder: 'e.g. 80.00', table: false },
+      { key: 'level', label: 'Default Limit Level %', type: 'number', placeholder: 'e.g. 100.00', table: false },
+      { key: 'excess', label: 'Temporary Excess', type: 'select', options: ['Allowed', 'Not allowed'], table: false },
+      { key: 'review', label: 'Review Cycle (months)', type: 'number', placeholder: 'e.g. 12', optional: true, table: false },
+    ],
+    rows: [
+      limitTypeRow('CPTY', 'Counterparty limit', 'Credit', 'Counterparty', 'Exposure amount', 'Hard limit', 'Allowed', '12', 3),
+      limitTypeRow('CPTY_GROUP', 'Counterparty group limit', 'Credit', 'Counterparty group', 'Exposure amount', 'Hard limit', 'Allowed', '12', 2),
+      limitTypeRow('TRADER_GROUP', 'Trader group limit', 'Market', 'Trader group', 'Outstanding notional', 'Hard limit', 'Allowed', '12', 1),
+      limitTypeRow('DEALER_GROUP', 'Dealer group limit', 'Operational', 'Dealer group', 'Deal size', 'Hard limit', 'Not allowed', '12', 0),
+      limitTypeRow('BOOK_GROUP', 'Trading book group limit', 'Market', 'Trading book group', 'Market value of positions', 'Hard limit', 'Allowed', '12', 0),
+      limitTypeRow('SETTLE', 'Settlement limit', 'Settlement', 'Counterparty', 'Payments per value date', 'Hard limit', 'Allowed', '12', 1),
+      limitTypeRow('COUNTRY', 'Country limit', 'Credit', 'Country', 'Exposure amount', 'Hard limit', 'Allowed', '12', 1),
+      limitTypeRow('ISSUER', 'Issuer limit', 'Credit', 'Issuer', 'Face or market value held', 'Hard limit', 'Allowed', '12', 1),
+      limitTypeRow('DEALER', 'Dealer limit', 'Operational', 'Dealer', 'Deal size', 'Hard limit', 'Not allowed', '12', 1),
+      limitTypeRow('PRODUCT', 'Product limit', 'Market', 'Desk and Product Type', 'Outstanding notional', 'Soft limit', 'Allowed', '12', 1),
+      limitTypeRow('TRADING_BOOK', 'Trading book limit', 'Market', 'Trading book', 'Market value of positions', 'Hard limit', 'Allowed', '12', 1),
+      limitTypeRow('TENOR', 'Tenor limit', 'Credit', 'Counterparty', 'Tenor (days)', 'Hard limit', 'Not allowed', '12', 1),
+      limitTypeRow('NOP', 'Net open position', 'Regulatory', 'Legal entity', 'NOP amount', 'Hard limit', 'Not allowed', '12', 1),
+      limitTypeRow('STOPLOSS', 'Stop-loss limit', 'Market', 'Desk', 'P&L loss', 'Soft limit', 'Not allowed', '1', 1),
+    ],
+  }),
   buildStructuredDomain({
     id: 'currencyBasis',
     description: 'Day-count basis per currency, product and sub-product — drives interest and revaluation on a deal.',
@@ -463,7 +653,7 @@ const applyPending = (v) => {
   const { op, after } = v.pending;
   if (op === 'add') return { ...v, status: 'Active', pending: null };
   if (op === 'edit') return { ...v, ...after, status: 'Active', pending: null, updatedAt: now() };
-  if (op === 'deprecate') return { ...v, status: 'Deprecated', pending: null, updatedAt: now() };
+  if (op === 'deprecate') return { ...v, status: v.pending.label ?? 'Deprecated', pending: null, updatedAt: now() };
   return v;
 };
 
@@ -507,7 +697,7 @@ export const domainStore = {
     const d = find(domainId);
     const v = d.values.find((x) => x.id === valueId);
     const ctrl = d.controlled;
-    patchDomain(domainId, (x) => ({ ...x, values: x.values.map((y) => (y.id !== valueId ? y : ctrl ? { ...y, status: 'Pending approval', pending: { op: 'deprecate' } } : { ...y, status: label, updatedAt: now() })) }));
+    patchDomain(domainId, (x) => ({ ...x, values: x.values.map((y) => (y.id !== valueId ? y : ctrl ? { ...y, status: 'Pending approval', pending: { op: 'deprecate', label } } : { ...y, status: label, updatedAt: now() })) }));
     push({ domain: d.name, value: v.value, action: label, before: 'Active', after: label, status: ctrl ? 'Pending approval' : 'Applied', payload: ctrl ? { kind: 'value', domainId, valueIds: [valueId] } : undefined });
     return { pending: ctrl };
   },

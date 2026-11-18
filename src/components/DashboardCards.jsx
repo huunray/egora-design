@@ -11,12 +11,21 @@ import { DEALS, TRANSACTION_VOLUME, UNSETTLED_DEALS } from '../data/mockData.js'
 import { isInWorkflow, useBatches } from '../data/batchDeals.js';
 import { STATE_LABEL, useTransfers } from '../data/settlement.js';
 import {
+  BALANCE_SHEET,
+  DESK_PNL,
+  DV01_LADDER,
+  LCR,
+  REPRICING_GAP,
+  SECURITIES,
+  VAR,
+  lcrFigures,
+  varTotal,
   CCY_NAME,
   COUNTERPARTY_TYPES,
   FX_POSITIONS,
   HEATMAP,
   HOURS,
-  LIMITS,
+  limitRows,
   LIQUIDITY_GAP,
   MATURING,
   MATURITY,
@@ -37,8 +46,8 @@ import {
   yieldPoints,
 } from '../data/dashboardData.js';
 import { formatCompactMoney, initials, timeAgo } from '../utils/format.js';
-import { ruleStatus, useRules } from '../data/rulesEngine.js';
-import { useAllLimits } from '../data/limits.js';
+import { liveVersion, pendingVersions, useBrRules } from '../data/businessRules.js';
+import { useAlerts, useLimits } from '../data/limits.js';
 import { useRuns } from '../data/bpRuns.js';
 import './DashboardCards.css';
 
@@ -124,7 +133,7 @@ function Trend({ value, good }) {
 }
 
 // a key figure: the value and its trend, then a visual — `kind` spark | bars | ring
-function Figure({ value, trend, good = true, note = 'vs last week', seed, kind = 'spark', ring, tint = 'pastel-0' }) {
+function Figure({ value, trend, good = true, note = 'vs last week', seed, values, kind = 'spark', ring, tint = 'pastel-0' }) {
   return (
     <div className={`dc-figure dc-figure--${kind}`}>
       <div className="dc-figure__main">
@@ -134,7 +143,7 @@ function Figure({ value, trend, good = true, note = 'vs last week', seed, kind =
           <span>{note}</span>
         </span>
       </div>
-      {kind === 'spark' && <Spark values={series(seed, 12, 50, 12)} tint={tint} />}
+      {kind === 'spark' && <Spark values={values ?? series(seed, 12, 50, 12)} tint={tint} />}
       {kind === 'bars' && <MiniBars values={series(seed, 12, 50, 14).map((v) => Math.max(8, v))} tint={tint} />}
       {kind === 'ring' && <Ring {...ring} tint={tint} />}
     </div>
@@ -713,6 +722,105 @@ function TrendArea({ data, format = (v) => v.toLocaleString('en-US', { minimumFr
   );
 }
 
+/* ---------- treasury analytics ---------- */
+
+// two stacked bars, assets and what funds them, each split into its parts; the key underneath
+function BalanceSheet() {
+  const rows = [
+    { label: 'Assets', parts: BALANCE_SHEET.assets, from: 0 },
+    { label: 'Liabilities & equity', parts: BALANCE_SHEET.liabilities, from: 1 },
+  ];
+  return (
+    <div className="dc-bs">
+      {rows.map((r) => {
+        const total = r.parts.reduce((t, p) => t + p.value, 0);
+        return (
+          <div key={r.label} className="dc-bs__row">
+            <div className="dc-bs__head">
+              <span>{r.label}</span>
+              <b>{formatCompactMoney(total, 'NGN')}</b>
+            </div>
+            <div className="dc-bs__bar">
+              {r.parts.map((p, i) => (
+                <i key={p.label} className={`pastel-${(r.from + i) % 6}`} style={{ flexGrow: p.value }} title={`${p.label}: ${formatCompactMoney(p.value, 'NGN')} · ${pct(p.value, total)}`} />
+              ))}
+            </div>
+            <ul className="dc-bs__keys">
+              {r.parts.map((p, i) => (
+                <li key={p.label} className={`pastel-${(r.from + i) % 6}`}>
+                  <span className="dc-sq" />
+                  <span className="dc-keys__label">{p.label}</span>
+                  <b>{formatCompactMoney(p.value, 'NGN')}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// columns above (mint) or below (rose) a zero line, the figure under each bucket
+function GapBars({ data, cumulative = false }) {
+  // one scale for both sides; each side only as tall as its largest bar, so an all-negative ladder has no empty half
+  const up = Math.max(0, ...data.map((d) => d.value));
+  const down = Math.max(0, ...data.map((d) => -d.value));
+  const scale = 140 / (up + down || 1);
+  const amount = (v) => `${v >= 0 ? '+' : '−'}${formatCompactMoney(Math.abs(v), 'NGN')}`;
+  let run = 0;
+  return (
+    <div className="dc-gap" style={{ '--up': `${Math.round(up * scale)}px`, '--down': `${Math.round(down * scale)}px` }}>
+      {data.map((d) => {
+        run += d.value;
+        const h = Math.max(2, Math.abs(d.value) * scale);
+        return (
+          <div key={d.label} className="dc-gap__col" title={`${d.label}: ${amount(d.value)}${cumulative ? ` · cumulative ${amount(run)}` : ''}`}>
+            <span className="dc-gap__up">{d.value >= 0 && <i className="pastel-2" style={{ height: h }} />}</span>
+            <span className="dc-gap__down">{d.value < 0 && <i className="pastel-4" style={{ height: h }} />}</span>
+            <small>{d.label}</small>
+            <b className={d.value >= 0 ? 'dc-pos' : 'dc-neg'}>{amount(d.value)}</b>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// one row per desk: today's P&L as a bar either side of zero, month and year to date beside it
+function DeskPnl() {
+  const max = Math.max(...DESK_PNL.map((d) => Math.abs(d.today)), 1);
+  const total = DESK_PNL.reduce((t, d) => t + d.today, 0);
+  return (
+    <div className="dc-desk">
+      <div className="dc-area__head">
+        <b className={total >= 0 ? 'dc-pos' : 'dc-neg'}>{signedMoney(total)}</b>
+        <span>today, all desks</span>
+      </div>
+      <ul className="dc-desk__rows">
+        <li className="dc-desk__cap">
+          <span />
+          <span />
+          <small>Today</small>
+          <small>MTD</small>
+          <small>YTD</small>
+        </li>
+        {DESK_PNL.map((d) => (
+          <li key={d.label}>
+            <span className="dc-desk__label">{d.label}</span>
+            <span className="dc-desk__track">
+              <i className={d.today >= 0 ? 'pastel-2 is-up' : 'pastel-4 is-down'} style={{ width: `${(Math.abs(d.today) / max) * 50}%` }} />
+            </span>
+            <b className={d.today >= 0 ? 'dc-pos' : 'dc-neg'}>{signedMoney(d.today)}</b>
+            <small className={d.mtd >= 0 ? 'dc-pos' : 'dc-neg'}>{signedMoney(d.mtd)}</small>
+            <small className={d.ytd >= 0 ? 'dc-pos' : 'dc-neg'}>{signedMoney(d.ytd)}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const daysTo = (iso) => Math.round((new Date(`${iso}T00:00:00`) - new Date(new Date().toDateString())) / 864e5);
 
 function MaturingList() {
@@ -745,14 +853,14 @@ function MaturingList() {
 }
 
 function LimitList() {
-  const rows = [...LIMITS].sort((a, b) => b.used / b.limit - a.used / a.limit).slice(0, 5);
+  const rows = [...limitRows(useLimits())].sort((a, b) => b.used / b.limit - a.used / a.limit).slice(0, 5);
   return (
     <ul className="dc-limits">
       {rows.map((l) => {
         const share = l.used / l.limit;
         const tint = share >= 0.9 ? 'pastel-4' : share >= 0.75 ? 'pastel-3' : 'pastel-2';
         return (
-          <li key={l.name} className={tint}>
+          <li key={l.id} className={tint}>
             <span className="dc-limits__line">
               <b>{l.name}</b>
               <span className="dc-limits__pct">{pct(l.used, l.limit)}</span>
@@ -814,9 +922,39 @@ function TransferExceptions() {
   return <Figure value={held.length} note={`${transfers.filter((t) => t.state === 'PENDING_SETTLEMENT').length} transfers pending settlement`} seed={11} kind="bars" tint="pastel-4" />;
 }
 
-// Configuration › Limits: every limit of the ten sub-modules
+// Configuration › Limits: every limit, by status
 function LimitStates() {
-  return <StatusRings data={countBy(useAllLimits().flat(), 'status')} />;
+  return <StatusRings data={countBy(useLimits(), 'status')} />;
+}
+
+// Configuration › Limits › Breach & Alerts: the alerts still open, worst first
+function LimitAlertList() {
+  const rows = useAlerts()
+    .filter((a) => a.status !== 'Resolved')
+    .sort((a, b) => b.usage - a.usage)
+    .slice(0, 5);
+  if (!rows.length) return <p className="dc-empty">No open limit alerts</p>;
+  return (
+    <ul className="dc-limits">
+      {rows.map((a) => {
+        const tint = a.usage > 100 ? 'pastel-4' : a.usage >= 80 ? 'pastel-3' : 'pastel-2';
+        return (
+          <li key={a.id} className={tint}>
+            <span className="dc-limits__line">
+              <b>{a.type}</b>
+              <span className="dc-limits__pct">{a.usage.toFixed(2)}%</span>
+            </span>
+            <span className="dc-limits__track">
+              <span style={{ width: `${Math.min(100, a.usage)}%` }} />
+            </span>
+            <small>
+              {a.id} · {a.limitId} · {a.status}
+            </small>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 // Business Process › Workflow History: every run
@@ -824,8 +962,10 @@ function RunStates() {
   return <StatusRings data={countBy(useRuns(), 'status')} />;
 }
 
+// Configuration › Business Rules: each rule by where it stands (waiting for approval, live, or not live yet)
+const brRuleStatus = (r) => (pendingVersions(r).length ? 'Pending approval' : liveVersion(r) ? 'Live' : 'Draft');
 function RuleStates() {
-  return <StatusRings data={countBy(useRules().rules.map((r) => ({ status: ruleStatus(r) })), 'status')} />;
+  return <StatusRings data={countBy(useBrRules().map((r) => ({ status: brRuleStatus(r) })), 'status')} />;
 }
 
 function TransferStates() {
@@ -917,8 +1057,29 @@ export function CardBody({ type }) {
       return <RuleStates />;
     case 'chart-limit-status':
       return <LimitStates />;
+    case 'list-limit-alerts':
+      return <LimitAlertList />;
     case 'chart-run-status':
       return <RunStates />;
+    case 'chart-balance-sheet':
+      return <BalanceSheet />;
+    case 'kpi-lcr': {
+      const { ratio } = lcrFigures();
+      const prev = LCR.history[LCR.history.length - 2];
+      return <Figure value={`${ratio.toFixed(0)}%`} trend={`${ratio >= prev ? '+' : '-'}${Math.abs(ratio - prev).toFixed(0)} pts`} good={ratio >= prev} note={`minimum ${LCR.minimum}%`} values={LCR.history} tint="pastel-2" />;
+    }
+    case 'chart-repricing':
+      return <GapBars data={REPRICING_GAP.map((r) => ({ label: r.label, value: r.rsa - r.rsl }))} cumulative />;
+    case 'kpi-var': {
+      const total = varTotal();
+      return <Figure value={formatCompactMoney(total, 'NGN')} note={`${VAR.horizon}, ${VAR.confidence}`} kind="ring" tint="pastel-4" ring={{ value: total, total: VAR.limit, caption: 'of limit' }} />;
+    }
+    case 'chart-desk-pnl':
+      return <DeskPnl />;
+    case 'chart-securities':
+      return <HalfDonut data={SECURITIES} format={(v) => formatCompactMoney(v, 'NGN')} caption={`market value · ${SECURITIES.length} instruments`} />;
+    case 'chart-dv01':
+      return <GapBars data={DV01_LADDER} />;
     default:
       return null;
   }
@@ -1026,6 +1187,37 @@ export function CardPreview({ kind, hue = 'violet' }) {
             <rect x="116" y={y + 2} width="28" height="8" rx="4" className="dc-p-mid" />
           </g>
         ))}
+      {kind === 'stack' &&
+        [
+          [16, [30, 22, 34, 46]],
+          [44, [62, 24, 16, 26]],
+        ].map(([y, widths], r) => {
+          let x = 14;
+          return (
+            <g key={y}>
+              <rect x="14" y={y - 9} width="38" height="4" rx="2" className="dc-p-mid" />
+              {widths.map((w, i) => {
+                const el = <rect key={i} x={x} y={y} width={w} height="12" rx="3" className={i === r ? 'dc-p-accent' : i % 2 ? 'dc-p-mid' : 'dc-p-soft'} />;
+                x += w + 2;
+                return el;
+              })}
+            </g>
+          );
+        })}
+      {kind === 'hdiverge' && (
+        <>
+          <line x1="80" y1="8" x2="80" y2="64" className="dc-p-line" />
+          {[
+            [34, 1],
+            [18, -1],
+            [24, 1],
+            [12, -1],
+            [28, 1],
+          ].map(([w, dir], i) => (
+            <rect key={i} x={dir > 0 ? 80 : 80 - w} y={11 + i * 11} width={w} height="7" rx="3" className={dir > 0 ? (i ? 'dc-p-mid' : 'dc-p-accent') : 'dc-p-soft'} />
+          ))}
+        </>
+      )}
       {kind === 'tiles' &&
         [0, 1, 2].map((i) => (
           <g key={i}>

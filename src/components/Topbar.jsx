@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, ChartCandlestick, ChevronDown, LogOut, ShieldCheck, Menu as MenuIcon, Moon, Settings, Sun, User } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, CalendarDays, Mail, ChartCandlestick, ChevronDown, LogOut, ShieldCheck, Menu as MenuIcon, Moon, Settings, Sun, User } from 'lucide-react';
 import IconButton from './IconButton.jsx';
 import Menu from './Menu.jsx';
 import Breadcrumbs from './Breadcrumbs.jsx';
@@ -11,10 +11,13 @@ import { setTheme, useTheme } from '../state/theme.js';
 import { setCurrentRole, useCurrentRole } from '../state/currentRole.js';
 import { liveRoles, roleName, useSystemRoles } from '../data/systemRoles.js';
 import { formatBusinessDate, initials } from '../utils/format.js';
+import { useInboxUnread } from '../state/inbox.js';
 import './Topbar.css';
 
 export default function Topbar({ onOpenMobileNav }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const unread = useInboxUnread();
   const [marketsOpen, setMarketsOpen] = useState(false);
   const theme = useTheme();
   const role = useCurrentRole();
@@ -42,6 +45,12 @@ export default function Topbar({ onOpenMobileNav }) {
             onClick={() => setMarketsOpen(true)}
           >
             <ChartCandlestick {...ICON} />
+          </IconButton>
+
+          {/* the Inbox: mentions, tasks, approvals and messages for you (count = unread) */}
+          <IconButton label={unread ? `Inbox, ${unread} unread` : 'Inbox'} className={`topbar__inbox${pathname === '/inbox' ? ' is-active' : ''}`} onClick={() => navigate('/inbox')}>
+            <Mail {...ICON} />
+            {unread > 0 && <span className="topbar__count">{unread > 99 ? '99+' : unread}</span>}
           </IconButton>
 
           <IconButton label="Notifications" dot>

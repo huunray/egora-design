@@ -6,9 +6,9 @@ import './RecordHero.css';
  * status on the right, and a row of highlight chips for at-a-glance facts that aren't shown
  * elsewhere on the page (e.g. "In effect for 6 years", "Local time 14:32").
  * highlights: [{ icon, text }] · tag: short code shown before the title when it must stay
- * visible (e.g. a currency's ISO code). `watermark` is accepted but no longer rendered.
+ * visible (e.g. a currency's ISO code). `badge` replaces the status pill when a page needs a stronger signal. `watermark` is accepted but no longer rendered.
  */
-export default function RecordHero({ visual, title, tag, subtitle, status, highlights = [] }) {
+export default function RecordHero({ visual, title, tag, subtitle, status, badge, highlights = [] }) {
   return (
     <section className="record-hero">
       <div className="record-hero__main">
@@ -20,7 +20,7 @@ export default function RecordHero({ visual, title, tag, subtitle, status, highl
           </h2>
           {subtitle && <div className="record-hero__subtitle">{subtitle}</div>}
         </div>
-        {status && <StatusPill status={status} />}
+        {badge || (status && <StatusPill status={status} />)}
       </div>
 
       {highlights.length > 0 && (

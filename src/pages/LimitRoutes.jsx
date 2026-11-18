@@ -1,28 +1,35 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { LIMIT_BASE } from '../config/marketRisk.js';
-import { limitModuleOf } from '../data/limits.js';
-import { LimitNewPage, LimitPage, LimitViewPage } from './LimitPages.jsx';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { LIMIT_BASE } from '../config/limits.js';
+import { LimitDefinitionsPage, LimitNewPage, LimitViewPage } from './LimitPages.jsx';
+import { LimitHierarchyPage, LimitMonitoringPage } from './LimitOpsPages.jsx';
 
-// a sub-module's page, or back to the Limit page for an unknown <slug>
-function BySlug({ page }) {
-  const { slug, id } = useParams();
-  const mod = limitModuleOf(slug);
-  if (!mod) return <Navigate to={LIMIT_BASE} replace />;
-  if (page === 'list') return <Navigate to={mod.listPath} replace />;
-  if (page === 'edit') return <Navigate to={`${mod.recordPath(id)}?edit=1`} replace />;
-  return page === 'new' ? <LimitNewPage key={slug} mod={mod} /> : <LimitViewPage key={slug} mod={mod} />;
-}
-
-// Every address under /configuration/limits/* : the Limit page (tabs) and each sub-module's create / view pages
+// Every address under /configuration/limits/* : the sub-menu pages, and a limit's New and view pages
 export default function LimitRoutes() {
   return (
     <Routes>
-      <Route index element={<LimitPage />} />
-      <Route path=":slug" element={<BySlug page="list" />} />
-      <Route path=":slug/new" element={<BySlug page="new" />} />
-      <Route path=":slug/:id" element={<BySlug page="view" />} />
-      <Route path=":slug/:id/edit" element={<BySlug page="edit" />} />
+      <Route index element={<LimitDefinitionsPage />} />
+      <Route path="new" element={<LimitNewPage />} />
+      <Route path="hierarchy" element={<LimitHierarchyPage />} />
+      <Route path="monitoring" element={<LimitMonitoringPage />} />
+      {/* Breach & Alerts now lives inside Limit Monitoring; old links (?alert=ALT-…) open the alert there */}
+      <Route path="alerts" element={<AlertsAddress />} />
+      {/* the Approval Queue was removed: requests reach the approver through Home › My Work */}
+      <Route path="approvals" element={<Navigate to="/home" replace />} />
+      <Route path=":id" element={<LimitViewPage />} />
+      <Route path=":id/edit" element={<EditAddress />} />
       <Route path="*" element={<Navigate to={LIMIT_BASE} replace />} />
     </Routes>
   );
+}
+
+// an edit address opens the view with Edit already on
+function EditAddress() {
+  const { id } = useParams();
+  return <Navigate to={`${LIMIT_BASE}/${encodeURIComponent(id)}?edit=1`} replace />;
+}
+
+// an old Breach & Alerts address opens Limit Monitoring, keeping ?alert=
+function AlertsAddress() {
+  const { search } = useLocation();
+  return <Navigate to={`${LIMIT_BASE}/monitoring${search}`} replace />;
 }

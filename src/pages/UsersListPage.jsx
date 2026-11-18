@@ -11,6 +11,7 @@ import StatusPill from '../components/StatusPill.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Button from '../components/Button.jsx';
 import Menu from '../components/Menu.jsx';
+import PersonLink from '../components/PersonLink.jsx';
 import { LOOKUPS } from '../data/lookups.jsx';
 import { fullName, roleSummary, useUsers } from '../data/users.js';
 import { roleName, liveRoles, useSystemRoles } from '../data/systemRoles.js';
@@ -67,7 +68,7 @@ export default function UsersListPage() {
         </Link>
       ),
     },
-    { key: 'name', header: 'Full Name', sortable: true, sortValue: fullName, render: fullName },
+    { key: 'name', header: 'Full Name', sortable: true, sortValue: fullName, render: (u) => <PersonLink name={fullName(u)} /> },
     { key: 'email', header: 'Email Address', sortable: true },
     {
       key: 'role',

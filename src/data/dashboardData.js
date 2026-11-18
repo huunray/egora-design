@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { DEALS, INSTRUMENT_RATES, MARKET_RATES, WORKFLOW_TASKS } from './mockData.js';
 import { dealWorkflowTasks, useDeals } from './deals.js';
 import { batchWorkflowTasks, useBatches } from './batchDeals.js';
+import { limitWatch, limitWorkflowTasks, useLimitRequests } from './limits.js';
 
 /*
  * The numbers behind the Configuration › Dashboards cards, shared by each card and its expanded view.
@@ -36,11 +37,15 @@ const isoIn = (offset) => {
 
 /* ---------- deals ---------- */
 
-// every item in an approval queue: live deals and batches, plus the sample settlement / limit tasks
+// every item in an approval queue: live deals, batches and limit requests (Configuration › Limits), plus the sample settlement tasks
 export function useWorkflowTasks() {
   const deals = useDeals();
   const batches = useBatches();
-  return useMemo(() => [...dealWorkflowTasks(deals), ...batchWorkflowTasks(batches), ...WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type }))], [deals, batches]);
+  const limitRequests = useLimitRequests();
+  return useMemo(
+    () => [...dealWorkflowTasks(deals), ...batchWorkflowTasks(batches), ...limitWorkflowTasks(limitRequests), ...WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type }))],
+    [deals, batches, limitRequests]
+  );
 }
 export const isWaiting = (t) => ['Submitted', 'Pending'].includes(t.status);
 
@@ -124,19 +129,12 @@ export const MATURING = [
   { ref: 'MMD2026/0000088', counterparty: 'GTBank', product: 'Term Deposit', amount: 500e6, currency: 'NGN', date: isoIn(28) },
 ];
 
-// counterparty limits: approved and used (NGN)
-export const LIMITS = [
-  { name: 'Access Bank Plc', limit: 5e9, used: 3.91e9 },
-  { name: 'Zenith Bank Plc', limit: 4.5e9, used: 4.1e9 },
-  { name: 'GTBank', limit: 4e9, used: 3.1e9 },
-  { name: 'Fidelity Bank', limit: 2.2e9, used: 2e9 },
-  { name: 'First Bank of Nigeria', limit: 3e9, used: 1.79e9 },
-  { name: 'Central Bank of Nigeria', limit: 10e9, used: 2.5e9 },
-];
-export const limitUse = () => {
-  const used = LIMITS.reduce((t, l) => t + l.used, 0);
-  const limit = LIMITS.reduce((t, l) => t + l.limit, 0);
-  return { used, limit, share: used / limit };
+// credit limits (counterparty, group, country) from Configuration › Limits: approved and used, in NGN
+export const limitRows = (limits) => limitWatch(limits);
+export const limitUse = (rows = limitRows()) => {
+  const used = rows.reduce((t, l) => t + l.used, 0);
+  const limit = rows.reduce((t, l) => t + l.limit, 0);
+  return { used, limit, share: used / (limit || 1) };
 };
 
 export const SETTLEMENTS_TODAY = [
@@ -191,3 +189,105 @@ export const yieldPoints = () =>
     .filter((r) => r.maturity && /Bills|Bonds/.test(r.group))
     .map((r) => ({ label: tenor(r.maturity), name: r.label, rate: parseFloat(r.rate), change: r.change, at: new Date(r.maturity).getTime() }))
     .sort((a, b) => a.at - b.at);
+
+/* ---------- treasury analytics (16 Nov 2026 review: the first cards a dashboard offers) ---------- */
+
+// Balance sheet snapshot, NGN, as at the last end of day
+export const BALANCE_SHEET = {
+  assets: [
+    { label: 'Cash & CBN balances', value: 412e9 },
+    { label: 'Due from banks', value: 268e9 },
+    { label: 'Treasury bills', value: 534e9 },
+    { label: 'FGN bonds', value: 618e9 },
+    { label: 'Loans & placements', value: 1168e9 },
+  ],
+  liabilities: [
+    { label: 'Customer deposits', value: 1846e9 },
+    { label: 'Interbank borrowings', value: 342e9 },
+    { label: 'Other liabilities', value: 212e9 },
+    { label: 'Equity', value: 600e9 },
+  ],
+};
+
+// Liquidity Coverage Ratio = high-quality liquid assets ÷ net cash outflows over the next 30 days (minimum 100%)
+export const LCR = {
+  hqla: [
+    { label: 'Level 1: cash and CBN reserves', value: 412e9, haircut: 0 },
+    { label: 'Level 1: Treasury bills and FGN bonds', value: 726e9, haircut: 0 },
+    { label: 'Level 2A: state and AAA corporate bonds', value: 96e9, haircut: 0.15 },
+  ],
+  outflows: [
+    { label: 'Retail deposits run-off', value: 286e9 },
+    { label: 'Wholesale funding run-off', value: 668e9 },
+    { label: 'Committed facilities drawn', value: 118e9 },
+    { label: 'Derivatives and other', value: 61e9 },
+  ],
+  inflows: [
+    { label: 'Maturing placements and loans', value: 212e9 },
+    { label: 'Securities maturing', value: 74e9 },
+  ],
+  minimum: 100,
+  history: [128, 131, 129, 134, 138, 136, 141, 139, 143, 140, 142, 144],
+};
+export function lcrFigures() {
+  const hqla = LCR.hqla.reduce((t, r) => t + r.value * (1 - r.haircut), 0);
+  const out = LCR.outflows.reduce((t, r) => t + r.value, 0);
+  const inn = Math.min(LCR.inflows.reduce((t, r) => t + r.value, 0), out * 0.75); // inflows capped at 75% of outflows
+  const net = out - inn;
+  return { hqla, out, inn, net, ratio: (hqla / net) * 100 };
+}
+
+// Repricing gap: rate-sensitive assets less rate-sensitive liabilities, by when they reprice (NGN)
+export const REPRICING_GAP = [
+  { label: '0–1m', rsa: 486e9, rsl: 702e9 },
+  { label: '1–3m', rsa: 538e9, rsl: 451e9 },
+  { label: '3–6m', rsa: 312e9, rsl: 386e9 },
+  { label: '6–12m', rsa: 274e9, rsl: 198e9 },
+  { label: '1–5y', rsa: 402e9, rsl: 164e9 },
+  { label: '5y+', rsa: 188e9, rsl: 42e9 },
+];
+
+// Value at Risk: 1-day, 99% historical simulation, by desk (NGN)
+export const VAR = {
+  limit: 2.4e9,
+  confidence: '99%',
+  horizon: '1 day',
+  desks: [
+    { label: 'Fixed Income', value: 1.08e9 },
+    { label: 'FX', value: 0.62e9 },
+    { label: 'Money Market', value: 0.31e9 },
+    { label: 'Equities', value: 0.18e9 },
+  ],
+  diversification: -0.41e9,
+  history: [1.52, 1.61, 1.58, 1.66, 1.71, 1.64, 1.69, 1.74, 1.80, 1.76, 1.79, 1.78].map((v) => v * 1e9),
+};
+export const varTotal = () => VAR.desks.reduce((t, d) => t + d.value, 0) + VAR.diversification;
+
+// Trading P&L by desk: today, month to date and year to date (NGN)
+export const DESK_PNL = [
+  { label: 'FX', today: 84e6, mtd: 612e6, ytd: 5.42e9 },
+  { label: 'Fixed Income', today: -38e6, mtd: 418e6, ytd: 3.96e9 },
+  { label: 'Money Market', today: 22e6, mtd: 196e6, ytd: 1.84e9 },
+  { label: 'Equities', today: -12e6, mtd: -64e6, ytd: 0.38e9 },
+  { label: 'Derivatives', today: 9e6, mtd: 71e6, ytd: 0.52e9 },
+];
+
+// Securities portfolio by instrument (NGN market value), with the accounting book each sits in
+export const SECURITIES = [
+  { label: 'Treasury bills', book: 'Amortised cost', face: 560e9, value: 534e9, yield: 18.4, duration: 0.4 },
+  { label: 'FGN bonds', book: 'FVOCI', face: 640e9, value: 618e9, yield: 16.9, duration: 5.8 },
+  { label: 'State bonds', book: 'Amortised cost', face: 58e9, value: 56e9, yield: 17.6, duration: 3.9 },
+  { label: 'Corporate bonds', book: 'FVOCI', face: 42e9, value: 40e9, yield: 19.2, duration: 3.1 },
+  { label: 'Eurobonds', book: 'FVTPL', face: 46e9, value: 41e9, yield: 9.8, duration: 6.4 },
+];
+
+// DV01: the change in value for a one basis point rise in rates, by tenor bucket (NGN; negative = loses value)
+export const DV01_LADDER = [
+  { label: '3m', value: -4.2e6 },
+  { label: '6m', value: -9.8e6 },
+  { label: '1y', value: -16.4e6 },
+  { label: '2y', value: -22.1e6 },
+  { label: '5y', value: -48.6e6 },
+  { label: '10y', value: -61.3e6 },
+  { label: '20y+', value: 12.4e6 },
+];

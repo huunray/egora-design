@@ -7,16 +7,25 @@ import { BATCH_QUEUES } from '../config/dealProducts.js';
 import { DEALS, TRANSACTION_VOLUME, UNSETTLED_DEALS } from '../data/mockData.js';
 import { isInWorkflow, useBatches } from '../data/batchDeals.js';
 import { STATE_LABEL, partyName, useTransfers } from '../data/settlement.js';
-import { attachmentsOf, getRules, ruleStatus, shownVersion } from '../data/rulesEngine.js';
-import { LIMIT_MODULES, fmtAmount } from '../data/limits.js';
+import { decisionCount, getBrRules, inProgressVersion, liveVersion, pendingVersions } from '../data/businessRules.js';
+import { alertsSnapshot, amountText, fmtPct, limitStore, objectOf, typeName, usagePct } from '../data/limits.js';
 import { fmtAmount as runAmount, runEvent, runSubject, runsSnapshot, whereNow } from '../data/bpRuns.js';
 import {
+  BALANCE_SHEET,
+  DESK_PNL,
+  DV01_LADDER,
+  LCR,
+  REPRICING_GAP,
+  SECURITIES,
+  VAR,
+  lcrFigures,
+  varTotal,
   CCY_NAME,
   COUNTERPARTY_TYPES,
   FX_POSITIONS,
   HEATMAP,
   HOURS,
-  LIMITS,
+  limitRows,
   LIQUIDITY_GAP,
   MATURING,
   MATURITY,
@@ -110,11 +119,12 @@ function details(type, { tasks, batches, transfers }) {
       };
     case 'kpi-limit':
     case 'list-limits': {
-      const use = limitUse();
+      const rows = limitRows();
+      const use = limitUse(rows);
       return {
-        stats: [['Utilisation', pct(use.used, use.limit)], ['Used', compact(use.used)], ['Approved', compact(use.limit)], ['Over 90%', LIMITS.filter((l) => l.used / l.limit >= 0.9).length]],
-        columns: [col('Counterparty'), col('Approved limit', true), col('Used', true), col('Available', true), col('Utilisation', true)],
-        rows: [...LIMITS].sort((a, b) => b.used / b.limit - a.used / a.limit).map((l) => [l.name, money(l.limit), money(l.used), money(l.limit - l.used), pct(l.used, l.limit)]),
+        stats: [['Utilisation', pct(use.used, use.limit)], ['Used', compact(use.used)], ['Approved', compact(use.limit)], ['Over 90%', rows.filter((l) => l.used / l.limit >= 0.9).length]],
+        columns: [col('Limit ID'), col('Object'), col('Type'), col('Approved limit', true), col('Used', true), col('Available', true), col('Utilisation', true)],
+        rows: [...rows].sort((a, b) => b.used / b.limit - a.used / a.limit).map((l) => [l.id, l.name, l.type, money(l.limit), money(l.used), money(l.limit - l.used), pct(l.used, l.limit)]),
       };
     }
     case 'kpi-fxpos':
@@ -136,20 +146,30 @@ function details(type, { tasks, batches, transfers }) {
       };
     }
     case 'chart-limit-status': {
-      const rows = LIMIT_MODULES.flatMap((m) => m.store.getAll().map((r) => ({ m, r })));
+      const rows = limitStore.getAll();
       return {
-        stats: [['Limits', rows.length], ...countBy(rows.map(({ r }) => r), 'status').map((s) => [s.label, s.value])],
-        columns: [col('Limit ID'), col('Sub-module'), col('Name'), col('Limit', true), col('Utilised', true), col('Status')],
-        rows: rows.map(({ m, r }) => [r.id, m.label, m.nameOf(r), m.monetary ? fmtAmount(r.currency, r.amount) : '—', m.monetary ? `${m.pct(r)}%` : '—', <StatusPill status={r.status} />]),
+        stats: [['Limits', rows.length], ...countBy(rows, 'status').map((s) => [s.label, s.value])],
+        columns: [col('Limit ID'), col('Type'), col('Name'), col('Limit', true), col('Usage', true), col('Status')],
+        rows: rows.map((r) => [r.id, typeName(r.typeCode), r.name, amountText(r), fmtPct(usagePct(r)), <StatusPill status={r.status} />]),
+      };
+    }
+    case 'list-limit-alerts': {
+      const rows = alertsSnapshot();
+      const open = rows.filter((a) => a.status !== 'Resolved');
+      return {
+        stats: [['Open', open.length], ['Escalated', open.filter((a) => a.escalatedTo).length], ...countBy(open, 'type').map((t) => [t.label, t.value])],
+        columns: [col('Alert ID'), col('Time'), col('Limit'), col('Object'), col('Alert type'), col('Usage', true), col('Escalated to'), col('Status')],
+        rows: rows.map((a) => [a.id, formatDateTime(a.at), a.limitId, objectOf(limitStore.get(a.limitId) ?? {}) || '—', a.type, fmtPct(a.usage), a.escalatedTo || '—', <StatusPill status={a.status} />]),
       };
     }
     case 'chart-rule-status': {
-      const rules = getRules().rules;
-      const states = countBy(rules.map((r) => ({ status: ruleStatus(r) })), 'status');
+      const rules = getBrRules();
+      const statusOf = (r) => (pendingVersions(r).length ? 'Pending approval' : liveVersion(r) ? 'Live' : 'Draft');
+      const states = countBy(rules.map((r) => ({ status: statusOf(r) })), 'status');
       return {
-        stats: [['Rules', rules.length], ...states.map((s) => [s.label, s.value]), ['Attached', getRules().attachments.length]],
-        columns: [col('Code'), col('Description'), col('Category'), col('Status'), col('Used by', true)],
-        rows: rules.map((r) => [r.code, shownVersion(r).data.description, shownVersion(r).data.category, <StatusPill status={ruleStatus(r)} />, attachmentsOf(r.code).length]),
+        stats: [['Rules', rules.length], ...states.map((s) => [s.label, s.value]), ['AI-eligible', rules.filter((r) => r.tier > 1).length]],
+        columns: [col('Key'), col('Rule'), col('Domain'), col('Status'), col('Decisions', true)],
+        rows: rules.map((r) => [r.key, r.name, r.domain, <StatusPill status={statusOf(r)} />, decisionCount(inProgressVersion(r) ?? liveVersion(r))]),
       };
     }
     case 'chart-transfer-states': {
@@ -284,6 +304,78 @@ function details(type, { tasks, batches, transfers }) {
         stats: [['Shortest', `${pts[0].label} · ${pts[0].rate.toFixed(2)}%`], ['Longest', `${pts[pts.length - 1].label} · ${pts[pts.length - 1].rate.toFixed(2)}%`]],
         columns: [col('Instrument'), col('Tenor'), col('Yield', true), col('Change', true)],
         rows: pts.map((p) => [p.name, p.label, `${p.rate.toFixed(2)}%`, `${p.change > 0 ? '+' : ''}${p.change} bps`]),
+      };
+    }
+    case 'chart-balance-sheet': {
+      const assets = sum(BALANCE_SHEET.assets, (r) => r.value);
+      const funding = sum(BALANCE_SHEET.liabilities, (r) => r.value);
+      const equity = BALANCE_SHEET.liabilities.find((r) => r.label === 'Equity')?.value ?? 0;
+      const deposits = BALANCE_SHEET.liabilities.find((r) => r.label === 'Customer deposits')?.value ?? 0;
+      const loans = BALANCE_SHEET.assets.find((r) => r.label === 'Loans & placements')?.value ?? 0;
+      return {
+        stats: [['Total assets', compact(assets)], ['Liabilities', compact(funding - equity)], ['Equity', compact(equity)], ['Loans to deposits', pct(loans, deposits)]],
+        columns: [col('Side'), col('Line'), col('Amount', true), col('Share of side', true)],
+        rows: [
+          ...BALANCE_SHEET.assets.map((r) => ['Assets', r.label, money(r.value), pct(r.value, assets)]),
+          ...BALANCE_SHEET.liabilities.map((r) => [r.label === 'Equity' ? 'Equity' : 'Liabilities', r.label, money(r.value), pct(r.value, funding)]),
+        ],
+      };
+    }
+    case 'kpi-lcr': {
+      const l = lcrFigures();
+      return {
+        stats: [['LCR', `${l.ratio.toFixed(1)}%`], ['Minimum', `${LCR.minimum}%`], ['HQLA', compact(l.hqla)], ['Net outflows (30 days)', compact(l.net)]],
+        columns: [col('Component'), col('Line'), col('Amount', true), col('Haircut', true), col('Counted', true)],
+        rows: [
+          ...LCR.hqla.map((r) => ['HQLA', r.label, money(r.value), `${Math.round(r.haircut * 100)}%`, money(r.value * (1 - r.haircut))]),
+          ...LCR.outflows.map((r) => ['Outflow', r.label, money(r.value), '—', money(r.value)]),
+          ...LCR.inflows.map((r) => ['Inflow', r.label, money(r.value), '—', money(r.value)]),
+        ],
+      };
+    }
+    case 'chart-repricing': {
+      const rsa = sum(REPRICING_GAP, (r) => r.rsa);
+      const rsl = sum(REPRICING_GAP, (r) => r.rsl);
+      const oneYear = sum(REPRICING_GAP.slice(0, 4), (r) => r.rsa - r.rsl);
+      return {
+        stats: [['Rate-sensitive assets', compact(rsa)], ['Rate-sensitive liabilities', compact(rsl)], ['Gap within 1 year', signed(oneYear)], ['Total gap', signed(rsa - rsl)]],
+        columns: [col('Bucket'), col('Assets', true), col('Liabilities', true), col('Gap', true), col('Cumulative', true)],
+        rows: REPRICING_GAP.map((r, i) => [r.label, money(r.rsa), money(r.rsl), signed(r.rsa - r.rsl), signed(sum(REPRICING_GAP.slice(0, i + 1), (x) => x.rsa - x.rsl))]),
+      };
+    }
+    case 'kpi-var': {
+      const total = varTotal();
+      return {
+        stats: [['VaR', compact(total)], ['Limit', compact(VAR.limit)], ['Used', pct(total, VAR.limit)], ['Basis', `${VAR.horizon}, ${VAR.confidence}`]],
+        columns: [col('Desk'), col('VaR', true), col('Share of limit', true)],
+        rows: [...VAR.desks.map((d) => [d.label, money(d.value), pct(d.value, VAR.limit)]), ['Diversification', signed(VAR.diversification), '—'], ['Total', money(total), pct(total, VAR.limit)]],
+      };
+    }
+    case 'chart-desk-pnl': {
+      const today = sum(DESK_PNL, (d) => d.today);
+      return {
+        stats: [['Today', signed(today)], ['Month to date', signed(sum(DESK_PNL, (d) => d.mtd))], ['Year to date', signed(sum(DESK_PNL, (d) => d.ytd))], ['Best desk today', DESK_PNL.reduce((a, b) => (b.today > a.today ? b : a)).label]],
+        columns: [col('Desk'), col('Today', true), col('Month to date', true), col('Year to date', true)],
+        rows: DESK_PNL.map((d) => [d.label, signed(d.today), signed(d.mtd), signed(d.ytd)]),
+      };
+    }
+    case 'chart-securities': {
+      const total = sum(SECURITIES, (r) => r.value);
+      const wy = sum(SECURITIES, (r) => r.yield * r.value) / total;
+      const wd = sum(SECURITIES, (r) => r.duration * r.value) / total;
+      return {
+        stats: [['Market value', compact(total)], ['Face value', compact(sum(SECURITIES, (r) => r.face))], ['Weighted yield', `${wy.toFixed(2)}%`], ['Weighted duration', `${wd.toFixed(1)} years`]],
+        columns: [col('Instrument'), col('Book'), col('Face value', true), col('Market value', true), col('Yield', true), col('Duration (years)', true), col('Share', true)],
+        rows: SECURITIES.map((r) => [r.label, r.book, money(r.face), money(r.value), `${r.yield.toFixed(2)}%`, r.duration.toFixed(1), pct(r.value, total)]),
+      };
+    }
+    case 'chart-dv01': {
+      const total = sum(DV01_LADDER, (r) => r.value);
+      const worst = DV01_LADDER.reduce((a, b) => (b.value < a.value ? b : a));
+      return {
+        stats: [['Total DV01', `${signed(total)} per bp`], ['Largest bucket', worst.label], ['+100 bp shift', signed(total * 100)]],
+        columns: [col('Tenor'), col('DV01 (per bp)', true), col('+100 bp', true), col('Share', true)],
+        rows: DV01_LADDER.map((r) => [r.label, signed(r.value), signed(r.value * 100), pct(Math.abs(r.value), sum(DV01_LADDER, (x) => Math.abs(x.value)))]),
       };
     }
     default:

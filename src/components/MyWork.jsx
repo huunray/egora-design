@@ -24,7 +24,8 @@ import { formatCompactMoney } from '../utils/format.js';
 import './DashboardCards.css';
 import './MyWork.css';
 
-const reviewPath = (t) => (t?.category === 'deal' ? dealReviewPath(t.ref) : t?.category === 'batch' ? batchReviewPath(t.ref) : null);
+// a limit request is approved from the limit's own page (or the hierarchy)
+const reviewPath = (t) => t?.path ?? (t?.category === 'deal' ? dealReviewPath(t.ref) : t?.category === 'batch' ? batchReviewPath(t.ref) : null);
 
 const KINDS = {
   approval: { label: 'Waiting for approval', icon: Stamp, hue: 0 },

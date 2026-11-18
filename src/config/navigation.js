@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   UserCog,
   Users,
+  UsersRound,
   Workflow,
   Inbox,
   GitBranch,
@@ -35,9 +36,15 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { BP_SECTIONS } from './businessProcess.js';
-import { LIMIT_BASE, LIMIT_SECTIONS, MARKET_RISK_SECTIONS, limitSectionAt } from './marketRisk.js';
+import { MARKET_RISK_SECTIONS } from './marketRisk.js';
+import { LIMIT_BASE, LIMIT_SECTIONS, limitSectionAt } from './limits.js';
 import { STATIC_DATA_GROUPS } from './staticData.js';
 import { ACCOUNTING_ENABLED } from './features.js';
+import { BR_BASE, BR_SECTIONS, brSectionAt } from './businessRules.js';
+import { useBrApprovals, waitingCount } from '../data/businessRules.js';
+
+// the Approvals sub-menu item's badge: how many changes are waiting
+const useBrWaiting = () => waitingCount(useBrApprovals());
 
 // Configuration › Accounting's sections: each is a `?tab=` of the Accounting page, listed under Accounting in the sub-menu.
 // `seg` is the path segment its records open under (/configuration/accounting/<seg>/:id), so the section stays highlighted there.
@@ -57,14 +64,12 @@ export const accountingSectionAt = (pathname, search) => {
   return ACCOUNTING_SECTIONS.find((s) => s.seg && pathname.startsWith(`${ACCOUNTING_BASE}/${s.seg}/`)) ?? null;
 };
 
-// Configuration › Settlement's sections (EGR-BRD-SET-001), the same way: a `?tab=` each, records under /configuration/settlement/<seg>/:id
+// Configuration › Settlement's sections (EGR-BRD-SET-001), the same way: a `?tab=` each, records under /configuration/settlement/<seg>/:id.
+// Agents (Legal Entity framework), Settlement Methods (Domain Data) and Message Config (SWIFT message module, later) were taken off on 16 Nov 2026.
 export const SETTLEMENT_BASE = '/configuration/settlement';
 export const SETTLEMENT_SECTIONS = [
   { tab: 'ssi', label: 'SSI', seg: 'ssi' },
-  { tab: 'agents', label: 'Agents', seg: 'agents' },
-  { tab: 'methods', label: 'Settlement Methods', seg: 'methods' },
   { tab: 'transfers', label: 'Transfer Workbench', seg: 'transfers' },
-  { tab: 'messages', label: 'Message Config', seg: 'messages' },
   { tab: 'netting', label: 'Netting Rules', seg: 'netting' },
   { tab: 'controls', label: 'Settlement Controls', seg: 'controls' },
 ];
@@ -80,8 +85,8 @@ export const settlementSectionAt = (pathname, search) => {
 export const PRODUCTS_BASE = '/configuration/products';
 export const PRODUCTS_SECTIONS = [
   { seg: 'fx', label: 'FX Products' },
-  { seg: 'repo', label: 'Repo and Reverse Repo', short: 'Repo' },
-  { seg: 'cashflow-engine', label: 'Cashflow Engine' },
+  { seg: 'repo', label: 'Repo and Reverse Repo', short: 'Repurchase' },
+  { seg: 'cashflow-engine', label: 'Cashflow' },
   { seg: 'charges', label: 'Charges' },
   { seg: 'collateral-management', label: 'Collateral Management', short: 'Collateral MGT' },
   { seg: 'debt-instruments', label: 'Debts Instruments' },
@@ -123,6 +128,7 @@ export const NAVIGATION = [
       { label: 'Authority', to: '/administration/authorities', icon: KeyRound },
       { label: 'Roles', to: '/administration/system-roles', icon: ShieldCheck },
       { label: 'Users', to: '/administration/users', icon: Users },
+      { label: 'Teams', to: '/administration/teams', icon: UsersRound },
       { label: 'Security Policy', to: '/administration/policies', icon: ScrollText },
       { label: 'Audits', to: '/administration/manage-audit-trail', icon: History },
     ],
@@ -133,7 +139,14 @@ export const NAVIGATION = [
     label: 'Configuration',
     icon: Settings,
     children: [
-      { label: 'Rules Engine', to: '/configuration/rules', icon: ListChecks },
+      // Business Rules folds out into its six pages (Rules catalog, Use cases, Approvals, Explain, Vocabulary, AI governance)
+      {
+        label: 'Business Rules',
+        to: BR_BASE,
+        icon: ListChecks,
+        sectionAt: brSectionAt,
+        children: BR_SECTIONS.map((s) => ({ label: s.navLabel ?? s.label, to: s.to, tab: s.tab, ...(s.tab === 'approvals' ? { useBadge: useBrWaiting } : {}) })),
+      },
       {
         label: 'Products',
         to: PRODUCTS_BASE,
@@ -141,9 +154,15 @@ export const NAVIGATION = [
         sectionAt: productsSectionAt,
         children: PRODUCTS_SECTIONS.map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab })),
       },
-      { label: 'Processes', to: '/configuration/processes', icon: Workflow },
-      // Limits folds out into its ten sub-modules (each a `?tab=` of the Limits page)
-      { label: 'Limits', to: LIMIT_BASE, icon: Gauge, sectionAt: limitSectionAt, children: LIMIT_SECTIONS.map((l) => ({ label: l.label, to: l.to, tab: l.tab })) },
+      // Processes is off the menu (18 Nov 2026); its page and route are kept at /configuration/processes
+      // Limits folds out into its five pages; Limit Types are kept in Static Data › Domain Data
+      {
+        label: 'Limits',
+        to: LIMIT_BASE,
+        icon: Gauge,
+        sectionAt: limitSectionAt,
+        children: LIMIT_SECTIONS.filter((s) => !s.hidden).map((s) => ({ label: s.label, to: s.to, tab: s.tab })),
+      },
       // hidden for now (config/features.js); its pages are kept
       ...(ACCOUNTING_ENABLED
         ? [

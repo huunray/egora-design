@@ -39,7 +39,7 @@
 16. [Static Data → Legal Entity (Legal Entity, Additional Information, Contact)](#16-static-data--legal-entity)
 17. [Static Data → Trading Book](#17-static-data--trading-book)
 18. [Static Data → Domain Data](#18-static-data--domain-data)
-18R. [Configuration → Rules Engine](#18r-configuration--rules-engine)
+18R. [Configuration → Business Rules](#18r-configuration--business-rules)
 18A. [Configuration → Accounting](#18a-configuration--accounting)
 18A2. [Configuration → Settlement](#18a2-configuration--settlement)
 18B. [Configuration → Processing Cycle Setup](#18b-configuration--processing-cycle-setup)
@@ -62,6 +62,14 @@
 ## 0. Recent updates (2026-11-05)
 
 Everything below is described in full in the section given in brackets.
+
+**18 Nov 2026 — Person profile, user pictures.** `PersonLink` (a span with role=button, so it can sit inside rows and buttons) opens `PersonPanel` (mounted once in AppLayout, state in `data/people.js`): a 400 px panel from the right that pushes `.app__main` like the Activity panel (opening one closes the other; Esc closes). Head: 52 px picture or initials, name, roles, email, team alias chips (open the team), *Open user record*. Tabs **Activity** (180 sample actions per person, newest first, 50 then *Load 50 more*; each opens its record) · **Tasks** (count of open ones; a **Next up** card, then rows with Overdue red / Due today amber / Due in N days / Done struck through) · **Comments** (bubbles with the record they are on) · **Calendar** (Connect Google Calendar / Microsoft Outlook; once connected, the next working days' meetings with time, title and place; Disconnect). Names are links in: Users list Full Name, the user view hero, team member names and Created By, Activity panel authors, Inbox senders. The user view's Activity is what the person did (their record's own history plus their actions), `RecordActivity step={50}` with *Load 50 more*. **Picture** on New / Edit user (`PhotoField` at the top of Personal Info: upload PNG/JPG/WebP up to 2 MB as a data URL, change, remove; staged with the other changes; field `photo`, shown as "New picture" in change lists). The team view's Overview became a compact strip (Alias, Members, Created, Created By); Edit still swaps in the Overview form.
+
+**18 Nov 2026 — Administration › Teams.** A new Administration entry **Teams** (`UsersRound`, `/administration/teams`, `TeamsPage`, store `data/teams.js`, members are system users). Table: S/N · **Team** (name, description in grey) · **Members** (`TeamMembers`: three 26 px initials circles overlapping slightly, a grey **+N** with the rest in its tooltip, then a dashed **user-plus** button; it drops a searchable list of active users not on the team, and clicking one adds them at once with a toast; hovering a circle shows a red × that removes that person) · **Alias** (`@` + the name in lower case with hyphens, mono, purple; follows the name) · **Created** · row menu View, Edit, Recycle. **New Team** (md pop-up, filled in): Team Name (required, unique, 60), the alias it will get, Description (200), Members (multi-select with search). Clicking a row opens the team's **view page** `/administration/teams/:id` (`TeamViewPage`; was a pop-up until later on 18 Nov): the teams on the left (name, alias · N members, search), the team on the right: hero (alias tag, name, description), **Overview** (Alias, Members, Created, Created By, Description; header **Edit** swaps it for the form in place, `?edit=1` from the row menu), **Members (N)** table (Name with initials, Email Address, Role, × to remove; *Add member* with the user-plus picker in the section head), Activity (created, edited with the changes, members added and removed) and **Recycle** at the bottom. The **+** beside the page title opens New Team (`/administration/teams?new=1`). Teams are kept for the page load only.
+
+**18 Nov 2026 — Inbox and compact breadcrumbs.** The top bar has an **Inbox** icon (`Mail`, an envelope) between Markets and Notifications, with a purple unread count; it opens `/inbox` (`InboxPage`, store `state/inbox.js`). The page (made more compact the same day: 100 sample items, 25 a page with the standard pager, 25 / 50 / 100; rows 32 px at 12 px with a 20 px avatar and no kind badge; module and time as plain grey text; day labels without a band; the row tools show on hover over the time): header actions Mark all read · Clear page; tabs **Primary** (not cleared) · **Unread** · **Cleared**; one compact row per item (about 42 px): unread dot, avatar with a small kind badge (mention @, assigned, approved ✓, sent back ✕, message), "<b>Who</b> mentioned you in <b>Record</b>" then the message in grey on the same line, a module tag, the date and time; hover tools Mark read/unread and Clear (Cleared: Move back). Rows are grouped Today · Yesterday · weekday date. Clicking marks it read and opens the record; a mention also sits in that record's Activity (the panel opens with it). A comment that @mentions the signed-in user adds an Inbox item. Breadcrumbs: 12.5 px, 3 px gaps, 12 px chevrons.
+
+**13 Nov 2026 — Business Rules.** Configuration › Rules Engine is rebuilt as **Business Rules** from its own spec: a fold-out with Rules catalog, Use cases, Approvals, Explain a result, Vocabulary and AI governance; rules hold decisions written on a grey When / If / Then configuration canvas, versioned and approved maker–checker (§18R).
 
 **12 Nov 2026 — four module specs merged in.** The colleague's Administration, Business Process, Market Risk and Operation (Deals) specs are now built into this project and documented here: **Business Process** is a new sidebar module between Configuration and Operation (§18G); **Market Risk** is a new sidebar module after Operation (placeholders), and its Limit module now lives in **Configuration › Limits** (§18H); **Operation** holds **Deals** and **Processing Cycle** only (§18C); **Administration** runs Authority · Roles · Users · Security Policy · Audits (§19). The specs' **Manual Entry | Prefilled Fields** tab on create pages was removed on request (12 Nov 2026). Instead **every create page opens already filled** with sample values (FormLayout runs the quick fill once the page opens, empty fields only), so it can be reviewed and submitted straight away; pages whose editors or off-screen areas the fill can't reach complete themselves on the `egora:quickfill` event (the deal form's other areas, the Business Process decision table, mappings and template steps). Dashboards gained *Market Risk Limits by Status* and *Workflow Runs by Status*.
 
@@ -462,13 +470,13 @@ Effective collapsed state passed to the Sidebar: `(collapsed || Boolean(panelId)
 | Home | `Home` | `/home` |
 | **Administration** | `UserCog` | group: **Roles** (`ShieldCheck`) → `/administration/system-roles`; **Users** (`Users`) → `/administration/users`; **Applications** (`AppWindow`) → `/administration/applications` (placeholder); **Authorities** (`KeyRound`) → `/administration/authorities`; **Book Authority** (`BookLock`) → `/administration/book-authority`; **Workflow Authority** (`GitPullRequestArrow`) → `/administration/workflow-authority`; **Policies** (`ScrollText`) → `/administration/policies`; **Audits** (`History`) → `/administration/manage-audit-trail` |
 | **Static Data** | `Database` | declared as a link `to: '/static-data'`, but `navigationFor()` turns it into a group whose children are the seven categories (below) |
-| **Configuration** | `Settings` | group: **Rules Engine** (`ListChecks`) → `/configuration/rules` (first); Products (`Package`), Processes (`Workflow`), Limits (`Gauge`) → `/configuration/products\|processes\|limits` (placeholders); **Accounting** (`BookOpen`) — a fold-out entry in the sub-panel with its own four pages (below); **Settlement** (`ArrowLeftRight`) — a second fold-out with seven pages (§18A2); **Processing Cycle Setup** (`CalendarClock`) → `/configuration/eod-setup`; **Dashboards** (`LayoutDashboard`) → `/configuration/dashboards` |
+| **Configuration** | `Settings` | group: **Business Rules** (`ListChecks`) — a fold-out with six pages under `/configuration/business-rules` (first, §18R); Products (`Package`) → `/configuration/products` (placeholder); Processes is off the menu since 18 Nov 2026 (its placeholder page still opens at `/configuration/processes`); **Limits** (`Gauge`) — a fold-out with five pages under `/configuration/limits`, Approval Queue with a waiting count (§18H); **Accounting** (`BookOpen`) — a fold-out entry in the sub-panel with its own four pages (below); **Settlement** (`ArrowLeftRight`) — a second fold-out with seven pages (§18A2); **Processing Cycle Setup** (`CalendarClock`) → `/configuration/eod-setup`; **Dashboards** (`LayoutDashboard`) → `/configuration/dashboards` |
 | **Operation** | `Briefcase` | group: **All Deals** (`Briefcase`) → `/operation/my-deals`; **Batch Deals** (`Layers`) → `/operation/batch-deals`; Market Risks (`ShieldAlert`), Auxiliary Services (`LifeBuoy`), Utilities (`Calculator`) → `/operation/<slug>` (placeholders); **Processing Cycle** (`Activity`) → `/operation/eod-operations`. There is no Deal Capture entry. |
 | Insights | `ChartPie` | group: Reports (`FileText`), Analysis (`ChartLine`) → `/insights/reports\|analysis` (placeholders) |
 
 `navigationFor()` replaces Static Data with a group of the seven categories, **alphabetically**: **Account, Country, Currency, Domain Data, Holiday Calendar, Legal Entity, Trading Book**. Each child's `to` is the category's first table route, and its `match` prefix is `/static-data/<group-slug>/`, so the child stays highlighted anywhere inside that category.
 
-**Accounting fold-out** (`SubGroup` in `Sidebar.jsx`). In the Configuration sub-panel, **Accounting** is a button with a `ChevronDown` (14px) that folds out an indented sub-list (`.subpanel__sublist`, links `.subpanel__link--sub`): **Accounting Books**, **Accounting Events**, **Accounting Rules**, **Audit Trail** — each `/configuration/accounting?tab=books|events|rules|audit` (`ACCOUNTING_SECTIONS` in `config/navigation.js`). **Settlement** folds out the same way (`SETTLEMENT_SECTIONS`, `settlementSectionAt`): SSI, Agents, Settlement Methods, Transfer Workbench, Message Config, Netting Rules, Settlement Controls → `/configuration/settlement?tab=ssi|agents|methods|transfers|messages|netting|controls`. Each fold-out names its own `sectionAt`. It starts open whenever an Accounting page is showing; the current section is highlighted, including on a record's page (`/configuration/accounting/<books|events|rules>/…`, matched by `accountingSectionAt`). Folded while an Accounting page is showing, the Accounting button itself reads as active.
+**Accounting fold-out** (`SubGroup` in `Sidebar.jsx`). In the Configuration sub-panel, **Accounting** is a button with a `ChevronDown` (14px) that folds out an indented sub-list (`.subpanel__sublist`, links `.subpanel__link--sub`): **Accounting Books**, **Accounting Events**, **Accounting Rules**, **Audit Trail** — each `/configuration/accounting?tab=books|events|rules|audit` (`ACCOUNTING_SECTIONS` in `config/navigation.js`). **Settlement** folds out the same way (`SETTLEMENT_SECTIONS`, `settlementSectionAt`): SSI, Transfer Workbench, Netting Rules, Settlement Controls → `/configuration/settlement?tab=ssi|transfers|netting|controls` (Agents, Settlement Methods and Message Config were taken off on 16 Nov 2026, see §18A2). Each fold-out names its own `sectionAt`. It starts open whenever an Accounting page is showing; the current section is highlighted, including on a record's page (`/configuration/accounting/<books|events|rules>/…`, matched by `accountingSectionAt`). Folded while an Accounting page is showing, the Accounting button itself reads as active. **Only one fold-out is open at a time** (17 Nov 2026): `SubPanel` keeps which one (`openTo`); opening another closes it, clicking the open one closes it, and moving to a page of another fold-out opens that one.
 
 `NAV_ROUTES` is the flat list of routable links used by placeholders and breadcrumbs: every group child (tagged with its group label), "Static Data" → `/static-data`, and every Static Data table (tagged `Static Data · <category>`). Any nav route without a real page renders `PlaceholderPage` (§20), not a 404. "Built" means `/home`, `/static-data`, anything under `/administration/` or under the seven Static Data category prefixes, Configuration › Accounting, Processing Cycle Setup and Dashboards, and Operation › All Deals, Batch Deals and Processing Cycle.
 
@@ -478,7 +486,7 @@ Clicking a parent item **never expands inline**. Instead:
 
 1. The main sidebar folds to the 76px icon rail.
 2. A **sub-panel** (`SubPanel`, `<aside class="subpanel">`, aria-label "<group> menu") slides in to its right: `left: var(--sidebar-w)`, 200px wide, `z-index 39`, bg `#f7f3fd`, right border `#e9e1f6`, animation `subpanel-in .22s` (fade + translateX(−10px)), width transition `.2s`. Header: 64px, padding `0 10px 0 18px`. It holds the group name (11.5px / 600 / uppercase / letter-spacing .09em / purple-700, ellipsised) and a collapse icon button (`PanelLeftClose`, "Collapse menu").
-3. Links: padding `6px 12px`, radius 8, 13px/500, gap 2px, list padding `4px 10px 16px`. Hover bg `rgba(117,71,173,.08)`. **Active child:** white pill with `0 1px 3px rgba(80,40,130,.12)` shadow, text purple-700 / 600, plus a **3px purple-600 left tab** (`::before`, top/bottom 8px, radius `0 3px 3px 0`). Active links get `aria-current="page"`; focus-visible ring `0 0 0 3px --purple-100`.
+3. Links: padding `6px 12px`, radius 8, 13px/500, gap 2px, list padding `4px 10px 16px`. Hover bg `rgba(117,71,173,.08)`. **Active child:** white pill with `0 1px 3px rgba(80,40,130,.12)` shadow, text purple-700 / 600, plus a **3px purple-600 left tab** (`::before`, top/bottom 8px, radius `0 3px 3px 0`). Active links get `aria-current="page"`; focus-visible ring `0 0 0 3px --purple-100`. **Where you are** (17 Nov 2026): each entry (`li.subpanel__item`) has a faint 1px line under it (`rgba(117,71,173,.09)`; none under the last, nor right above the current one). The entry holding the page on screen (`.is-current`: a plain link, or a fold-out such as Limits with its pages) is tinted lilac as one block (`rgba(117,71,173,.09)`, radius 10, padding 4); a fold-out's name turns purple-700 / 600. The current page keeps its white pill inside the tint. Purple and gray looks have their own line and tint.
 4. Collapsing the panel (its own button, or clicking the already-open group's rail icon again) **folds it to a 44px slim strip** that stays on screen. The header becomes a column (padding `18px 0`, gap 14) with a `PanelLeftOpen` icon button ("Open <group> menu") above a vertical (`writing-mode: vertical-rl`) uppercase 11.5px/600 label. Click either to unfold; the label underlines on hover.
 5. Clicking a *different* group swaps the panel's contents.
 6. The panel follows the chosen sidebar look (`subpanel--purple`: bg `#2f1a4a`, white-ish text, active `rgba(255,255,255,.14)` with purple-200 tab; `subpanel--gray`: bg `#f6f5f8`).
@@ -997,7 +1005,7 @@ Unauthenticated: `/login`, `/login/verify`. `/` redirects to `/login`. Authentic
 | `/configuration/settlement` (`?tab=ssi\|agents\|methods\|transfers\|messages\|netting\|controls`; controls add `&view=cutoffs\|limits\|four-eye`) | Settlement (one section per tab) |
 | `/configuration/settlement/<ssi\|agents\|methods\|messages\|netting\|controls/cutoffs\|controls/limits\|controls/four-eye>/new` · `/:id` (`?edit=1`) | Settlement record create / view (edit in place) |
 | `/configuration/settlement/transfers/:id` | Transfer view (no create: transfers come from approved trades) |
-| `/configuration/rules` · `/new` (`?mode=advanced`) · `/:code` (`?edit=1`) | Rules Engine list / New rule (Basic or Advanced) / rule view |
+| `/configuration/business-rules` · `/rules/:key` (`/summary`, `/decisions/:id`) · `/templates` · `/approvals` (`/:id`) · `/explain` · `/vocabulary` · `/ai-governance` | Business Rules (§18R); the old `/configuration/rules/*` addresses open the catalog |
 | `/configuration/eod-setup` (`?tab=pipeline\|processors\|schedules\|checks\|history`) | Processing Cycle Setup |
 | `/configuration/eod-setup/processors/python/new` · `/:id` | Python processor editor |
 | `/configuration/eod-setup/schedules/new` · `/:id/edit` | Schedule form |
@@ -1539,21 +1547,49 @@ Both are ordinary domains: `legalEntityType` (10 values incl. `OPT`, comments "D
 
 ---
 
-## 18R. Configuration → Rules Engine
+## 18R. Configuration → Business Rules
 
-`/configuration/rules` — the Business Rules Composer. Data `data/rulesEngine.js` (reference lists, seed, versions, approval, attachments, skills) and `data/ruleAssistant.js` (the assistant); pages `RulesListPage`, `RuleNewPage`, `RuleDetailsPage` (`RulesPages.css`); shared pieces `RuleComposer.jsx` (form fields, conditions grid, Reads box, Compose New), `RuleAssistant.jsx`, `RuleAttachModal.jsx`; book links in `data/bookRules.js`.
+*Replaces the earlier Rules Engine (13 Nov 2026). Built from the spec* EGORA_BUSINESS_RULES_SPEC.md *in our design.*
 
-* **Concept.** A rule is a named, reusable set of conditions (Code + Description + IF / AND / OR conditions). It only answers "does this record match?"; the screen that attaches it decides the outcome. AND binds tighter than OR; a condition on a missing field is false (`evaluate`). Category decides where it attaches (`ATTACH_POINT`: Account Rule → Accounting Books, Charges → Charges set-up, Validation → deal validation, Settlement → SSI set-up, …).
-* **Versions and approval.** Draft → Pending approval → Active (the previous one becomes Superseded), or Rejected; Active can be Suspended (reason, immediate) and Reactivated, or run past Expires (Expired). One open version per rule (RUL-004); editing an Active rule starts a new draft version while the live one keeps working. The maker can't approve their own change (RUL-010). Prototype shortcut: approve → Active at once (production: Scheduled until Effective From). Code is locked once any version was approved.
-* **List** (`Panel` "Rules Engine"): search (code or description), filter **Category** ("All categories"); **New rule** in the panel head. Columns: **Code** (mono, link), **Description** with the conditions in grey mono under it, **Category**, **Product Class · Service** (sub-category under), **Legal Entity · Version**, **Status** (one pill; "Expires dd/mm/yyyy" under), **Used by** ("ACB-009 Bond_OCI (2)"), ⋯ (View, Edit → view `?edit=1`, Approve / Reject on pending rows, Suspend / Reactivate, Recycle — blocked when used, offering Suspend instead).
-* **New** (`/new`): a **Basic | Advanced** `SegmentedControl` in the header.
-  * **Basic** — `FormLayout` laid out like New accounting book: **Basic Information** (left column) and **Control** (right column), **Conditions** full width below. **Basic Information** (Product Class\*, Service\*, Class SubCategory, SubProduct — "[---SELECT---]" — Category\*, Data Object\*, Code\* (A–Z 0–9 _, ≤ 30, upper-cased), Description\* (≤ 100)), **Control** (Legal Entity\* — Processing Orgs, Effective From\* (after today, RUL-003), Relaxes a control, Expires (required when ticked, RUL-007), Reason / authority (optional, ≤ 200)), **Conditions** (**+ Add Item** link, disabled until a Data Object is chosen; grid Type · Join · Expression · ×; empty "No Data"; the **Reads** box). Cascades: Product Class clears SubCategory / SubProduct / Data Object; Service picks the matching Data Object (`<PREFIX><ACTION>`, e.g. BONDCREATE); a new Data Object drops conditions on fields it lacks. Footer: Cancel · Save draft · **Save and submit for approval**.
-  * **Compose New** (`Modal` md): Join (fixed IF first, then AND/OR), Field Type, Primary Data Field (fields of the Data Object and type), Compare Against (VALUE / SAME_DATA_FIELD), Operator (lists and currencies: =, ≠, in list; others all eight), Value (typed: list select, chips for "in list", two inputs for "between", date picker) or Secondary Data Field; live **Preview**. RUL-005 when a value doesn't fit.
-  * **Advanced** — the **Rule agent**, a guided chat (left, ~450px, transparent with a hairline border, full height and sticky) beside the **Proposed rule** preview (right). Head: rose Bot tile, "Rule agent", a green "Draft only" badge (tooltip: it never approves or attaches); **Can do** pills on a row that scrolls sideways (arrows, mouse wheel, faded edges). Background a very subtle grey (#f1f1f4); agent bubbles white, yours light grey (#e3e3e9). The chat asks one thing at a time and offers the choices as buttons (the current pick ticked; long lists scroll sideways); you can also type: (1) explain the rule — three example prompts — which is read for everything it mentions; then (2) product, (3) sub-category (skipped when the product has none), (4) service, (5) data object, (6) category, (7) conditions ("So far it checks … Add another condition, or carry on?"), (8) legal entity, (9) start date (after today), (10) does it relax a control, (11) expiry (only when it does), (12) name ("Keep it" or type a code / description), (13) anything else (more conditions, a reason for the approver, another date), then "All set" with a Submit button. Typing at any step is also read for anything else ("only for EGORA"); conditions from the explanation are re-read once the product is known. Skill notes show as amber lines. At the bottom: the **Skills** row (+ to attach, ✓ when attached, dashed **Create skill**, scrolls sideways), and the typing box. Submit with gaps: the agent names the first one and asks that question again, and the preview marks them "Needed"; otherwise a "Submitting for approval" pop-up then the standard success card. Preview: the same height as the agent and sticky; the rule scrolls inside it and its footer, pinned bottom right, holds **Start over** · **Submit for approval**. It shows: eyebrow (PROPOSED RULE, code, Draft · v1), description as the title, progress "n of 9 required filled", the Reads sentence, **Rule** and **Control** facts, **Conditions** (count) and **Your explanation**. Built-in skills: Accounting postings, Charges and waivers, Deal validation, Settlement, Control checks; your own add a category, desk terms (`phrase => Field operator value`) and instructions. It is rule-based (no language model yet).
-* **View** (`/:code`, master/detail): hero (`ListChecks`, tag = code, version), fact cards (Category, Product Class, Service, Used by), the pending banner (Approve / Reject, or "You can't approve your own change (RUL-010)", with the changes against the live version), draft banner (Discard draft / Submit for approval), **Business Rule Details**, **Control**, **Conditions** (+ Reads), **Used by** (record, accounting event, attached by), **Versions**, Activity, Recycle box. Edit happens in place (Basic Information, Control, Conditions) with Cancel · Save draft · Submit for approval in the header.
-* **Attach rule** (`RuleAttachModal`, from an Accounting Book's view or its New page): Accounting event\*, Rule\* (Active Account Rules whose Product Class fits the book's trading books — any when none is linked), the Reads preview, and "Not offered until approved: CODE (status)". Duplicate event + rule refused. Attach / detach are written to the rule's and the book's activity.
-* **Messages** RUL-001…RUL-014 as in the spec (`RUL` in `rulesEngine.js`).
-* **Seed**: BNDBANKAFSBUY, BNDBANKAFSSELL (v2), BNDBANKAFSSELLLOSS, BNDBANKHTMBUY, BNDBANKHFTBUY (pending, maker = the signed-in user), BNDCSHFLWBUY, FXCOMMCORPB (relaxes a control, expires 31/12/2026), FXFWDLONGTENOR (pending, by Sarah Ojomo — approvable). BNDBANKAFSBUY (Nominal) and BNDBANKAFSSELL (Realised_PnL) are attached to ACB-009 Bond_OCI.
+Screens ask a named **rule** a question (e.g. "Is this FX deal valid?") and get an answer plus a record of why. A **rule** holds **decisions** (When / If / Then, written with **vocabulary** terms), optionally one **decision table** (hit policy First / Unique / Priority / Collect, with a default row), **templates**, **tests** and **versions**. Every version change goes through maker–checker; approval makes it live.
+
+* **Sidebar:** Configuration › **Business Rules** folds out into **Rules catalog · Use cases · Approvals** (waiting-count badge) **· Explain a result · Vocabulary · AI governance**. Base `/configuration/business-rules`; old `/configuration/rules/*` addresses open the catalog.
+* **Demo users:** a small pill (initials, first name, role) at the top right of every Business Rules page switches between Pamela Ogochukwu (Rule author), Femi Adeyemi (Approver), Ngozi Bello (Compliance), a Viewer and Engineering. Maker ≠ checker and role checks use the spec's messages.
+* **Feedback:** only *Sent for approval* uses the success pop-up (Not now / Review as approver). Every other success is a dismissible green bar at the top of the page; errors inside a pop-up show in a red box at the top of that pop-up.
+* **Rules catalog** (`/`): count chip, **+ New rule** (pop-up, every field prefilled; **Rule key** is greyed out and follows the Rule name and Calling module: `<module's first word>.<name-in-dashes>`, made unique with -2…), four KPI tiles, search + Domain + Tier filters, a rules-only table grouped by domain (Rule + key, Module, Tier, Decisions, Live version, Evaluations 30d, Health chips, Owner, ⋯ View rule / Add decision / Rule summary).
+* **Rule workspace** (`/rules/:key`, `?v=` version, `?tab=`, `?add=1`, `?d=` decision): a clean header (back, name, tier and version pills, meta line, the **Activity** icon and the demo-user pill; no action buttons), then a banner when one applies, the **version strip** (In progress / Pending approval → Live or Approved → Earlier versions), the tabs with a small "Viewing v4 · Draft" cue, and a **sticky action bar** at the bottom that stays in view while scrolling:
+  * **Draft:** Remove · Discard changes · Save as template · Save decision · Run tests · **Submit for approval** (on other tabs: Run tests · Submit).
+  * **Live, nothing open:** "Live v9 · a change goes into this version or a new one" + **Add decision** (asks where the change goes). **Live with a draft / a version with the approver:** Open draft / Open vN.
+  * **Pending, author:** "Locked while with the approver" + Withdraw. **Pending, approver:** no bar; **Retired:** no bar.
+  * **Banners:** the approver sees "v{n} is waiting for your approval" with **Review changes · Reject · Approve** (no Add decision); Review changes opens a **drawer** with the diff against live (Added / Changed / Removed in plain language with Was / Now, the decision table, tests and evidence) and its own Reject / Approve. The author of a pending version sees a quiet "Submitted for approval · locked" banner; a rejected draft shows a red "Rejected by … on … — reason" banner until it is resubmitted.
+  * **Tests and tables for every rule** (13 Nov 2026): every rule can run tests, add tests, simulate and create a decision table, except while a version is with the approver (locked) or retired. On a live version, Run tests runs on live; Add test, Create decision table and Add row start the next version first (with the new-version alert) and open their pop-up there. Rules other than FX deal validation start with one passing test per decision or table row; tests compare Valid + reasons, or the rule's own outputs (e.g. Eligible / Haircut % / Debit and Credit account) + reasons; simulation replays 30 recent deals built from the terms the rule reads (FX deal validation keeps its recorded history).
+  * **Layout** (13 Nov 2026): the tabs row stays fixed under the top bar while scrolling, and the decision list (left) and the right column stay fixed beside the editor (their own hidden scroll when long). The list has a **Decisions · n** group with a compact **+ Add ▾** in its header and a separate **Decision table** group; each row has a small kind icon (decision, template, AI referral, table) with quiet tags (coloured dots for new, edited, unsaved, no test). The right column is compact: a smaller assistant box, "Where it's used" showing three books then **Show all**, and the vocabulary showing five terms then **Show all n**.
+  * **Run tests** opens Tests & simulation and runs each test in turn: Queued → Running (spinner and thin bar) → Passed ✓ or Failed ✕ (red outline on the row), with an overall progress bar; the KPIs update at the end.
+  * **View a test** (18 Nov 2026): every test row's menu has **View** (then Edit and Remove in a draft); a Failed pill opens it too. A panel slides in from the right: Inputs; **Expected and actual** (a tick or a red cross per check: Valid, each output, Reasons); **What to change**, one numbered line per difference naming the decision and the condition that didn't hold with the deal's actual value (e.g. *"Tenor maximum · FX Forward" didn't add TENOR_ABOVE_MAX: tenor (days) is more than 540, but it is 400*), each with **Open decision**; **Why the rule answered this** (the decisions and rows that fired, with why). Footer Close · **Run again** · **Fix this** (draft only, 18 Nov 2026: opens the same test pop-up titled *Fix test*, with a red *Where the issue is* note on top, the expectations that differ marked *The rule answers …* and the inputs the failing conditions look at marked; its button reads **Save and run tests**). Tests can no longer be removed: the menu is View, and Edit in a draft. Superseded: *Fix test and run again* set the expectation automatically. `testReview()` in data/businessRules.js.
+  * **Activity:** every rule keeps a log (created, versions, decisions added / edited / removed, table and test changes, submitted, opened for review, approved, rejected with the reason, withdrawn, rolled back, new live version) shown in the shared Activity side panel with who and when.
+  Tabs:
+  * **Decisions:** list with tags and **+ Add decision ▾** (New decision / From template / Decision-table row) · the **decision editor** · right column Rule assistant (Draft it → Understood / Not understood → Put it in the editor; never saves), Where it's used, Vocabulary for this rule. Footer: Remove · Discard · Save as template · Save decision · Submit for approval.
+  * **The editor's If / Then** (17 Nov 2026) sits on a soft grey **configuration canvas** (faint dot grid, inset border). The decision's fields are Decision name, Effective from, Priority and Description; there is no Owner (the activity shows who made and changed it). There is no WHEN All / Any tab and no Any-of group (older decisions keep and show their groups). IF condition cards: the first starts with IF; every later one starts with an **AND / OR dropdown** (`cond.join`; AND is checked before OR, so A AND B OR C is (A and B) or C; a condition without a join follows the decision's old mode). THEN action cards each start with a **DO / ELSE dropdown** (`action.branch`): DO actions run when the conditions hold, ELSE actions when they don't; at least one DO is required. The actions are Set an output · Add a reason · Refer to an AI agent · Raise an exception. A live IN PLAIN LANGUAGE sentence reads the joins as written and the ELSE actions as "otherwise …"; the expression shows `ELSE →`. Every change fills in a valid value, so Save works without typing. A decision with an OR or an ELSE is not converted into decision-table rows.
+  * **Decision table** (hit policy, Check table: gaps, contradictions, overlaps, never-fires; row pop-up; Create decision table), **Tests & simulation** (every rule; optional, never blocks submit), **Versions** (View, Roll back for the approver), **Monitoring** (KPIs, firing bars, version per service).
+* **Locked while with the approver** (Nov 2026 update, replaces the spec's stacked drafts): once a version is submitted, nobody can add or edit decisions until it is approved, rejected or withdrawn; rejected or withdrawn versions return to Draft (a rejection keeps who rejected it and why). Otherwise + Add decision opens the draft or creates v{n+1} from live. Approval makes the version live from its effective date (shown as **Approved** until then).
+* **This version or a new one** (13 Nov 2026): adding or changing anything on a **live** rule (+ Add decision, Edit, the catalog's ⋯ Add decision, a template, a use case, an AI suggestion, a table row or a test) first asks **"Where should this change go?"**. It offers two option cards: **This version: live v9** (selected; "v9 keeps running. Your change waits for approval and goes live in v9 once it's approved.") or **A new version** ("Start v10 from live v9…"; it reads **Draft v10** when a draft is already open). Viewing a draft asks nothing. Cancel changes nothing.
+  * **This version** stages the change on the live version (`version.pending`: a working copy of its decisions, table and tests, plus who and when). Live v9 keeps answering with its **approved** decisions; evaluate, Explain and monitoring never read the waiting change. The workspace shows v9 as **"Live v9 · changes pending"**; the staged decisions carry an amber **awaiting approval** tag. The bar reads "Live v9 · {n} changes waiting for approval" with the editor's buttons, **Discard all changes**, Run tests and **Submit for approval**.
+  * **Submit** creates an approval of kind **Live version change** ("{Rule} · v9 change (n decision changes)") and locks the rule. The approver's banner reads "The change to live v9 is waiting for your approval"; Review changes shows the diff against live v9 ("Live v9 → Changed v9 · Applies to live v9 once approved").
+  * **Approve** merges the change into v9 **in place**: v9 stays Live, its `revision` goes up (the Versions tab shows "v9 · rev 2" and the note "Changed on … : n decisions, approved by …"), and no new version is made. **Reject** keeps the change waiting on v9, editable, with the red rejection banner and its reason. **Withdraw** returns it to staged.
+  * The version strip's **Live** box shows an amber pill (**Changes pending**, **Awaiting approval** or **Change rejected**). The catalog shows **Live · awaiting approval** (a green-to-amber pill, also in the Status filter) while it is submitted, and **In progress** while it is staged.
+  * **A new version** works as before: draft v{n+1} from live, with the new-version alert.
+* **Catalog Status column** (+ Status filter): **Draft** (never live) · **In progress** (live + a draft) · **Submitted for approval** (no approver has opened it yet) · **Pending approval** (an approver has opened it) · **Approved** (not live yet) · **Rejected** (reason on hover and via a "Reason" link) · **Live**.
+* **Rule summary** (`/rules/:key/summary`) and **Decision view** (`/rules/:key/decisions/:id`): full read-only pages; the decision view reuses the grey canvas read-only, with IN PLAIN LANGUAGE and DECISION EXPRESSION.
+* **Use cases** (`/use-cases`, was Templates): two tabs.
+  * **Use case library** (default): **70 ready-made business scenarios in 15 categories** (Deal Management, Accounting & Posting Rules, Transaction Processing, General Ledger, Approvals & Workflows, Settlement, Limits & Exposure, Compliance & Regulatory, Sanctions & AML, Confirmations & Matching, Pricing & Charges, Money Market & Fixed Income, EOD & Exceptions, Collateral & Repo, Alerts). Data: `src/data/brUseCases.js`. A category list on the left (pastel icon + count), search ("What do you want to do?") and filters **Complexity** (Simple / Standard / Advanced) and **Works on** (adds to an existing rule / creates a new rule); cards grouped by category show the title, one-line summary, product tags, complexity, how many decisions / table rows, and "Adds to · {rule}" or "New rule · {name}".
+  * **Preview** (side drawer): what it does, *When to use it*, where it goes (the rule with its status and which draft it lands in, or the new rule's settings), each decision in plain language on the grey canvas look, the table preset, the terms it reads. Footer **Use this use case**.
+  * **Using it:** an existing rule → its decisions (and table rows, or the table) are copied into the open draft, or a new draft from live (new-version alert), with unique names and a **use case** tag; the workspace opens on the first one with "{n} decisions from "…" were added to draft v{n}. Check and change them, then Submit for approval." A use case that creates a rule → the **New rule** pop-up opens prefilled (name and key made unique) → Create → v1 Draft with the decisions. A locked rule (with the approver) → **Create as a new rule** instead. Nothing is submitted automatically; activity records "Decisions added from use case". Store: `applyUseCase(id, { asNewRule, form })`, `useCaseTarget`, `useCaseRulePrefill`.
+  * **Saved templates**: the templates table as before, **+ New template** in the header. The old `/templates` address opens this tab.
+  * **Ways in:** the catalog's **Start from a use case** button (beside + New rule) and the workspace's **+ Add decision ▾ › From a use case…** (the library narrowed to that rule, with a removable "Use cases for {rule}" chip). 22 vocabulary terms were added for the library (transaction type, settlement method and currency, minutes to cut-off, approval amount, counterparty country, sanctions match score, days to maturity, collateral type, instrument rating, account class, payment channel, netting eligible, confirmation status, limit utilisation, hours since trade, entries balanced, accounting period, checker is the maker, price deviation, collateral coverage, PEP).
+* **Approvals** (list + **Review** page with What changed, Evidence, Approve / Reject), **Explain a result** (18 Nov 2026: list left, explanation right like the other view screens. The left list shows each result's deal reference, rule and an outcome dot, with a search box (deal reference or result ID; Enter opens an exact match); the right side shows the picked result: inputs, a numbered "what happened" trace, the agent run with guardrail and autonomy. Prefilled FXS-2026-0412. The results table under the explanation is gone), **Vocabulary** (read-only, Impact pop-up, Request a new term), **AI governance** (Drop all agents to Advise, kill-switch banner with Lift; tabs Autonomy table · Guardrails · Agents & kill switch · Suggested decisions).
+* **Seeds:** 13 rules. FX deal validation (v1–v2 retired, v3 live, v4 draft with the Deal checks table, Tenor maximum template instances, 12 tests where "Forward 400 days" fails) and Posting rules (v9 live, nine posting decisions with Attached on) are complete; the other eleven are lighter.
+* **Not yet joined up:** the Trading Book's "Attach posting rule" still reads the older rules data (`rulesEngine.js`); moving it onto `acct.posting-rules` is the next step.
+* **Code:** `src/config/businessRules.js`, `src/data/businessRules.js` + `businessRulesSeeds.js`, `src/utils/brLogic.js` (operators, plain language, validation, prefills), `src/utils/brAssistant.js`, `src/components/BrDecisionEditor.jsx`, `BrWs*.jsx`, `BrUserSwitch.jsx`, `BrAlert.jsx`, pages `BrCatalogPages.jsx`, `BrWorkspacePage.jsx`, `BrInsightPages.jsx`, `src/hooks/useBrCrumbs.js`.
 
 ## 18A. Configuration → Accounting
 
@@ -1594,15 +1630,17 @@ From EGR-BRD-SET-001 (Settlement Module BRD v1.0). Only what operations needs to
 * **New** — `FormLayout` (two-column layout by default, like the other create pages: each section has a left block (col 1) and a right block (col 2) without titles; the SSI Route block and Additional information run full width underneath with their titles; the layout toggle switches to the stacked layout), then **Additional information** (optional; `KeyValueEditor` "Add information", Attribute / Value) on every create screen. Footer "Fields marked * are required · Save sends it for approval"; Cancel asks "Unsaved changes will be lost. Continue?". Save → toast **"Sent for approval. ID: <id>"** (M02) and the record's view.
 * **View** — list on the left (search), record on the right: `RecordHero`, the `ApprovalBanner` (a different user approves; "You can’t approve your own change"), `FactCards`, details, Additional information (`AttributeGrid`), the Activity panel, and **Recycle** at the bottom. **Edit** turns the page into the same form blocks in place (Save / Cancel in the header). A record used elsewhere is never deleted: Recycle shows **"Cannot delete"** "… is used by N record(s). Set it Inactive instead." (SSIs: "End it with an Effective To date instead." → **End it today**).
 
-**SSI** (`?tab=ssi`, `Split`) — columns SSI Id, Beneficiary, Ccy, Pay/Rec, Method, Agent ("Direct" / NONE), Product, Pref, Pri, From, To; filters Role, Currency, Pay/Rec, Method, Status (Active / Expired / Inactive / Pending approval / Rejected; **Expired** once Effective To has passed). New SSI, balanced in two columns: left SSI Id · Role, Beneficiary · Name of Beneficiary, Currency · Pay/Rec, Cash/Security · Contact, Processing Org · Trade Counterparty; right Products, Static Data Filter · Method, the Preferred / Direct / By Trade Date ticks, Effective From · To, Comment. Fields: **SSI Details** (SSI Id "Assigned on first save", Role, Beneficiary lookup filtered by role, Name of Beneficiary, Currency incl. ANY, Pay/Rec, Cash/Security, Contact, Processing Org incl. ALL — locked when the beneficiary is a processing org, Static Data Filter, **Products** chips incl. ALL, Trade Counterparty incl. ALL, **Method** + **Add** (the method form in a pop-up), **Preferred** → a small Priority box (0–99, tooltip "0 = highest") right beside the tick, **Direct**, By Trade Date, Effective From / To, Comment — left empty it is written for you, e.g. "Barclays Bank PLC - USD PAY via SWIFT, agent JPMorgan"). Block **Route**: tabs **Agent | Intermediary | Intermediary 2 | Direct** (the unused ones show a lock): Legal Entity lookup, Account, Contact, GL Account (only when the beneficiary is a processing org), Name, **Msg** (off for RECEIVE); once an agent is picked its profile shows underneath (BIC, Type, Country, Clearing code, IBAN, Msg Generation) so only the account is typed. Direct: DDA, Account Type, Account Currency. Under it, **Settlement route (preview)**: Processing Org → Agent → Intermediary → Intermediary 2 → Beneficiary (or → Direct account). Save prompts: **Possible SSI Overlap** (another preferred SSI could match; the table SSI Id · Overlap · Ccy · Product · Pri · Effective; **Back to Edit** / **Confirm and Save**; same priority is an error, M09) and, when transfers use it, **SSI In Use** (Apply from an effective date — the old SSI ends that day, a new SSI starts the next; backdated asks to regenerate transfers now or list the trades — or Update the existing SSI, SSI-OVERRIDE).
+**SSI** (`?tab=ssi`, `Split`) — columns SSI Id, Beneficiary, Ccy, Pay/Rec, Method (**Direct** for a direct SSI: no agent is involved, so there is no Agent column), Product, Pref, Pri, From, To; filters Role, Currency, Pay/Rec, Method, Status (Active / Expired / Inactive / Pending approval / Rejected; **Expired** once Effective To has passed). New SSI, balanced in two columns: left SSI Id · Role, Beneficiary · Name of Beneficiary, Currency · Pay/Rec, Cash/Security · Contact, Processing Org · Trade Counterparty; right Products, Static Data Filter · Method, the Preferred / Direct / By Trade Date ticks, Effective From · To, Comment. Fields: **SSI Details** (SSI Id "Assigned on first save", Role, Beneficiary lookup filtered by role, Name of Beneficiary, Currency incl. ANY, Pay/Rec, Cash/Security, Contact, Processing Org incl. ALL — locked when the beneficiary is a processing org, Static Data Filter, **Products** chips incl. ALL, Trade Counterparty incl. ALL, **Method** (the Active records of the Domain Data domain `settlementMethod`; no Add button), **Preferred** → a small Priority box (0–99, tooltip "0 = highest") right beside the tick, **Direct**, By Trade Date, Effective From / To, Comment — left empty it is written for you, e.g. "Barclays Bank PLC - USD PAY via SWIFT, agent JPMorgan"). Block **Route** (16 Nov 2026: no tabs), read top to bottom on a vertical line: **Settles** *Through agents / Direct to an account* (Direct is locked when the beneficiary is a processing org or Processing Org is ALL; the Direct tick left Products & Method), then **Processing Org** → **1 Agent** (a card: Legal Entity lookup, Account, Name = the beneficiary’s name, Contact, GL Account greyed out unless the role is Processing Org, **Msg** off for RECEIVE; once an agent is picked its profile shows underneath: BIC, Type, Country, Clearing code, IBAN, Msg Generation) → **+ Add an intermediary** (adds an **Intermediary** card with the same fields; then *Add a second intermediary*; the last one has Remove) → **Beneficiary**. Direct swaps the agent cards for one **Direct account** card (DDA, Account Type, Account Currency). The view keeps **Settlement route** as a one-line chain. Save prompts: **Possible SSI Overlap** (another preferred SSI could match; the table SSI Id · Overlap · Ccy · Product · Pri · Effective; **Back to Edit** / **Confirm and Save**; same priority is an error, M09) and, when transfers use it, **SSI In Use** (Apply from an effective date — the old SSI ends that day, a new SSI starts the next; backdated asks to regenerate transfers now or list the trades — or Update the existing SSI, SSI-OVERRIDE).
 
-**Agents** (`Landmark`) — Code, Agent Name, Agent Type, BIC, Country. Form: Agent Short Name, Agent Full Name, Agent Type (six), Country, SWIFT BIC (8/11), LEI (ISO 17442 check digits), Local Clearing Code (US 9 digits, UK 6), IBAN (required and mod-97 checked where the country uses IBAN), Default Settlement Account, Contact, Role AGENT (fixed), Status, Msg Generation. View facts: BIC, Sanctions screening (CLEAR + time), Msg Generation, Used by SSIs.
+**Agents** — no longer a Settlement section (16 Nov 2026): agents are legal entities with the role Agent, kept in the Legal Entity framework. The SSI’s Legal Entity picker still lists the agent records in `data/settlement.js` (`agentsStore`); old `/configuration/settlement/agents/…` addresses open Static Data › Legal Entity.
 
-**Settlement Methods** (`Route`) — Code, Description, Applies To, Message Standard, BIC, Account. Form: Method Code (uppercase), Description, Applies To (Cash / Security / Cash and Security), Message Standard, Requires BIC, Requires Account.
+**Tenor Codes** (18 Nov 2026, EGORA-BRD-SD-TNR-001) — the structured Domain Data domain **`tenorCode`**, *controlled*: every save and deactivation goes to a second user (TNR-005). Table Tenor Code, Description, Tenor Unit, Number of Units, Day Type, Counted From, Status; the record pop-up adds End-of-month Rule (switch), Used By (multi-select of Money Market, FX, Repo, Debt Instruments; blank = all modules) and Display Order, and opens filled with a sample (4M). Checks: code unique capitals and digits up to 10 (TNR-001); units a whole number above 0 (TNR-002); Business day type for Day units only (TNR-003); end-of-month only for Month and Year. A code in use keeps its code and can't be recycled; Recycle says *Code is in use. Deactivate it instead of deleting. (TNR-004)* and offers Deactivate instead. Ships the 21 BRD codes ON, TN, SN, TOD, TOM, SPOT, 1W–3W, 1M–12M, 1Y–10Y. Holiday adjustment stays with each product. Domain Data now also supports a `multi` column type, a `sample()` for New, `deactivateWhenUsed` and per-domain in-use messages.
+
+**Settlement Methods** — moved to **Static Data › Domain Data** as the structured domain **`settlementMethod`** (Method Code, Description, Applies To CASH / SECURITY / BOTH, Message Standard in the table; Requires BIC and Requires Account in the record pop-up). Code and Applies To lock once an SSI uses the method. `findMethod` / `useMethods` / `methodCodes` in `data/settlement.js` read the domain. Old `/configuration/settlement/methods/…` addresses open the domain.
 
 **Transfer Workbench** (`?tab=transfers`) — no New. Columns Transfer Id, Type ("Cash PAY"), Counterparty, Ccy, Amount, Value Date, **State** pill, SSI Id, Message, **Exception** (red; the row gets a red left edge). Filters State, Currency, Counterparty, Type and a **Value date** range; "N with an open exception" top right. Row menu and the transfer view's header buttons: **Verify** (runs the 12 checks → Verified, or raises the exception), **Release** (above the currency's four-eye threshold: **Four-eye approval needed** with a Second approver), **Retry**, **Cancel** (reason code; entries reversed), **Message** (message, state, Resend / Generate), **Validate SSI** — each only in the states the BRD allows. Transfer view: hero (state as the status), **Open exception** with Assign to / **Assign** / **Resolve**, facts (SSI, Message, Value date, Checks), Transfer Details, Settlement route, **Verification checks** (12 rows, Passed or the reason and the action), **State history** (Time, From, To, By, Reason).
 
-**Message Config** (`Mail`) — Config Name, Role, Type, Pay/Rec, Method, Ccy, Standard, Message, Release. Form: Config Name, Processing Org, Role, Transfer Type, Pay/Rec, Settlement Method, Currency, Message Standard → Message Type (list follows the standard), Gateway, Trigger, Release Mode, Template, Cover message.
+**Message Config** — taken off the menu (16 Nov 2026); it belongs to the coming SWIFT message module. The code is kept unchanged for that module: `MESSAGES` in `config/settlementEntities.jsx` (table, form, view) and `messageConfigsStore` in `data/settlement.js` (six seeds; the Transfer Workbench still reads it to pick a transfer’s message). Fields: Config Name, Processing Org, Role, Transfer Type, Pay/Rec, Settlement Method, Currency, Message Standard → Message Type (list follows the standard), Gateway, Trigger, Release Mode, Template, Cover message. To bring it back, add `MESSAGES` to `SETTLEMENT_ENTITIES` and `LISTS` in `pages/SettlementPage.jsx`, and a section to the new module’s menu.
 
 **Netting Rules** (`Layers`) — Rule Name, Netting Type, Counterparty, Product, Ccy, Transfer Type, Run Time, Agreement. Form: the 10.2 fields; **Group transfers by** checkboxes with Currency and Value Date fixed on; Run Time must be before that currency's cut-off. View adds **Netting preview (example)**: four gross transfers → one net transfer, with the saving.
 
@@ -1650,6 +1688,7 @@ Hover lifts the tile 2px with a soft shadow and a lavender border. **Start from 
 
 | Template (after Start from scratch) | Icon · hue | Cards |
 |---|---|---|
+| **Treasury Analytics** — balance sheet, liquidity, interest rate and market risk (first in the list) | `Scale` · rose | Balance Sheet Snapshot, Liquidity Coverage Ratio, Value at Risk (VaR), Liquidity Gap Ladder, Repricing Gap, Trading P&L by Desk, FX Net Open Position (NOP), Securities Portfolio, Maturity Profile, DV01 Ladder |
 | **Treasury Desk** — dealing activity, volumes and live rates | `Coins` · violet | Transaction Volume, Activated Deals, Settlements Due Today, Pending Approvals, Volume Trend, Deals by Product, Booking Activity, Daily P&L, Recent Deals, FX Rates |
 | **Liquidity & Funding** — maturities, currency balances and funding rates | `Landmark` · sky | Transaction Volume, Settlements Due Today, Net FX Position, Unsettled Deals, Liquidity Gap, Maturity Profile, Exposure by Currency, Upcoming Maturities, Money Market Rates, Yield Curve |
 | **Risk & Limits** — exposures, concentrations and maturity risk | `ShieldAlert` · rose | Limit Utilisation, Net FX Position, Unsettled Deals, Matured Deals, Limit Watch, Exposure by Counterparty Type, Exposure by Currency, Maturity Profile, Top Counterparties, Deals by Status |
@@ -1677,12 +1716,19 @@ Picking one opens the builder at `/configuration/dashboards/new/<template id | s
 
 Title "Add Card". Body: a soft box (min(540px, 64vh) high, hairline border, radius 16) split into:
 
-* **Left (188px, soft tint):** categories, each with a small tinted icon square and a count — **All cards** (32), **Key Figures** (violet `Gauge`, 10), **Charts** (sky `ChartPie`, 11), **Lists** (teal `Table2`, 7), **Markets** (amber `ArrowLeftRight`, 4). The current one is a white raised pill.
+* **Left (188px, soft tint):** categories, each with a small tinted icon square and a count — **All cards** (45), **Treasury Analytics** (rose `Scale`, 10; first, and first in All cards: Balance Sheet Snapshot, Liquidity Coverage Ratio, Liquidity Gap Ladder, Repricing Gap, Value at Risk (VaR), Trading P&L by Desk, FX Net Open Position (NOP), Securities Portfolio, Maturity Profile, DV01 Ladder), **Key Figures** (violet `Gauge`, 10), **Charts** (sky `ChartPie`, 13), **Lists** (teal `Table2`, 8), **Markets** (amber `ArrowLeftRight`, 4). The current one is a white raised pill.
 * **Right:** a sticky row with the category name and "Search cards…" (while searching the heading reads "Search results" and every category is searched), **three tiles per row** (two ≤1000px), gap 12; the area scrolls **without a visible scrollbar**. A tile is a soft grey rounded square (radius 14, padding 6) holding a **white 84px preview** (radius 10) — **soft shapes in the card's own hue** (figure + sparkline, area line, donut, stacked bar, columns, pipeline dots, list rows, ranked bars, rate tiles) — then the name (13px/600) and a one-line description. Hover turns the tile white with a soft shadow; a picked tile turns lavender. **A card already on the dashboard can’t be added again**: its tile is faded (50%), shows a grey "Added" tag and the tooltip "Already on this dashboard", and can’t be picked.
 * **Picking:** clicking toggles a tile (purple border + ring, purple ✓ disc). Footer: "N selected", **Cancel**, **Add card** / **Add N cards** (disabled until something is picked). Added cards go to the end.
 
 | Card | Category · hue | Width | Shows |
 |---|---|---|---|
+| Balance Sheet Snapshot | Treasury Analytics · violet ("NGN · EOD") | 2 | two stacked bars, Assets and Liabilities & equity (₦3T each), split into their lines in pastels, with a key of each line and amount; expanded: every line, its amount and share of its side, loans to deposits |
+| Liquidity Coverage Ratio | Treasury Analytics · teal | 1 | "144%", ▲2 pts, "minimum 100%", a mint curve of the last twelve days; expanded: HQLA (with haircuts), outflows and inflows (capped at 75% of outflows) |
+| Repricing Gap | Treasury Analytics · amber ("NGN") | 2 | per repricing bucket (0–1m … 5y+) a column above zero (mint, assets reprice first) or below (rose); expanded: assets, liabilities, gap and cumulative gap |
+| Value at Risk (VaR) | Treasury Analytics · rose | 1 | "₦1.78B", "1 day, 99%", a rose ring "74% of limit"; expanded: VaR by desk, diversification, total against the ₦2.4B limit |
+| Trading P&L by Desk | Treasury Analytics · teal ("Today") | 2 | today’s total, then a row per desk: a bar either side of zero, Today, MTD and YTD in green / red |
+| Securities Portfolio | Treasury Analytics · violet ("NGN") | 2 | half-donut of market value by instrument (₦1.29T, 5 instruments); expanded: book, face and market value, yield, duration, weighted yield and duration |
+| DV01 Ladder | Treasury Analytics · amber ("NGN per bp") | 2 | the value change for +1 bp per tenor (3m … 20y+) as columns below (loses value) or above zero; expanded: DV01, the +100 bp effect and share per bucket |
 | Transaction Volume | Key Figures · violet | 1 | ₦9.48B, a ▲12% trend pill, "vs last week", a full-width smooth area curve in pastel lavender |
 | Pending Approvals | Key Figures · amber | 1 | live count of Submitted/Pending deals, batches and sample tasks; ▲14% (red pill); mini daily columns in pastel peach (today's deeper) |
 | Unsettled Deals | Key Figures · rose | 1 | 12, ▼8% (green pill); a smooth area curve in pastel rose |
@@ -1690,7 +1736,7 @@ Title "Add Card". Body: a soft box (min(540px, 64vh) high, hairline border, radi
 | Volume Trend | Charts · violet ("Last 14 days") | 2 | today's figure + change pill "since <date>"; 14 pastel-lavender daily columns (scaled from a floor; the peak with a "Peak ₦759M" tag, today deeper) under a flowing 3-day trend line in the lavender ink; dates under the first, middle and "Today" |
 | Deals by Product | Charts · sky | 2 | **a pastel half-donut**: an arc split by product (lavender, sky, mint, peach, rose, butter, small gaps) with "16 / deals · 6 products" in the middle, and a 3-column key underneath (swatch, product, count); hovering a key fades the other segments |
 | Deals by Status | Charts · teal | 2 | **concentric rings** (up to four, outermost = largest), each a soft track filled to its share in a pastel per status (Activated mint, Pending peach, Matured sky, Submitted lavender, Rejected rose, Liquidated butter); a key with dot, status, % and count |
-| Maturity Profile | Charts · sky ("NGN") | 2 | **a bubble timeline**: one circle per bucket on a dashed line, sized by balance, each in its own pastel; the largest filled with a soft radial gradient and its value in that pastel's ink |
+| Maturity Profile | Treasury Analytics · sky ("NGN") | 2 | **a bubble timeline**: one circle per bucket on a dashed line, sized by balance, each in its own pastel; the largest filled with a soft radial gradient and its value in that pastel's ink |
 | Workflow by Queue | Charts · violet ("Live") | 2 | **pastel steps**: FO Input › BO Authorizer › Internal Control › Management Sign-off as four soft tiles (lavender, sky, mint, peach) joined by small grey chevrons — each with its count (22px, in the tile's ink), the queue name, a fine share bar and "45% of waiting"; the busiest tile has a pastel border, a slightly deeper gradient and a white "Busiest" tag. Footer: "11 waiting across the queues" + chips for other queues |
 | Exposure by Currency | Lists · amber | 2 | **a split**: one slim bar divided by currency (pastel lavender / sky), then a column per currency: swatch + "NGN · Nigerian Naira", the share large (30px, e.g. 63%), and "₦9.56B · 19 deals" |
 | Recent Deals | Lists · slate | 2 | **a list**: counterparty initials in a pastel circle (the pastel follows the name), name, "ref · product", amount and status pill on the right |
@@ -1701,7 +1747,7 @@ Title "Add Card". Body: a soft box (min(540px, 64vh) high, hairline border, radi
 | Matured Deals | Key Figures · slate | 1 | matured Home deals, ▲3%, a butter-pastel area curve |
 | Settlements Due Today | Key Figures · sky | 1 | 7 deals, "₦… to settle today", sky mini columns |
 | Limit Utilisation | Key Figures · rose | 1 | share of approved counterparty limits in use (e.g. 61%), ▲5% (red), a rose ring "of approved limits" |
-| Net FX Position | Key Figures · teal | 1 | "$3.1M", ▲$0.4M, "net long · USD equivalent", a mint curve |
+| FX Net Open Position (NOP) | Treasury Analytics · teal | 1 | "$3.1M", ▲$0.4M, "net long · USD equivalent", a mint curve |
 | Batches in Workflow | Key Figures · amber | 1 | live: batches in a queue, "N deals awaiting approval", peach mini columns |
 | Portfolio Yield | Key Figures · violet | 1 | weighted yield across the book (17.8%), ▲0.3 pts "weighted, vs last month", a lavender curve |
 | Deals by Tenor | Charts · sky | 2 | horizontal pastel bars per tenor (Overnight … > 1 year) with count and share |
@@ -1709,13 +1755,14 @@ Title "Add Card". Body: a soft box (min(540px, 64vh) high, hairline border, radi
 | Daily P&L | Charts · teal ("Last 14 days") | 2 | kept simple: the **14-day P&L** large ("+₦249.3M over 14 days"), one smooth **mint area** of how it built up day by day (rose when the total is negative; a dashed zero line only when it dips below zero) ending in a haloed dot, the first date and "Today" under it, and a hairline row of three quiet figures — **Today**, **Best · <date>**, **Worst · <date>** — in green / red |
 | Booking Activity | Charts · violet ("This week") | 2 | a heatmap: weekdays × hours 9–16, each cell a lavender shade by deals booked; "Busiest <day> <hour> · N deals" and a Fewer → More scale |
 | Batch Deals by Status | Charts · amber ("Live") | 2 | the concentric rings for live batch statuses |
-| Liquidity Gap | Charts · sky ("NGN") | 2 | per time bucket a mint inflow and a rose outflow column, the net gap under each (+/−, green/red); an Inflows / Outflows key |
+| Liquidity Gap Ladder | Treasury Analytics · sky ("NGN") | 2 | per time bucket a mint inflow and a rose outflow column, the net gap under each (+/−, green/red); an Inflows / Outflows key |
 | Upcoming Maturities | Lists · amber ("Next 30 days") | 2 | a list with a pastel date chip (day over month), counterparty, "ref · product", amount and "in N days" |
-| Limit Watch | Lists · rose | 2 | the five most-used limits: name, a % pill and bar (mint under 75%, peach 75–90%, rose 90% and over), "₦3.91B of ₦5B" |
+| Limit Watch | Lists · rose | 2 | the five most-used credit limits (counterparty, group, country) from Configuration › Limits: object, a % pill and bar (mint under 75%, peach 75–90%, rose 90% and over), "₦36.5B of ₦40B" in NGN |
 | Recent Batches | Lists · sky ("Live") | 2 | live batches: icon, reference, "product · sub-type · N deals", status pill, "n days ago" |
 | Money Market Rates | Markets · teal ("Indicative") | 2 | rate tiles: MPR, NIBOR O/N, 1M, 3M, SDF, SLF with the change in bps ("Unchanged" when 0) |
-| Business Rules by Status | Charts · violet ("Live") | 2 | status rings of the Rules Engine rules (Active, Pending approval, Draft, Suspended…); expanded: every rule with its category, status and how many records use it |
-| Limits by Status | Charts · rose ("Live") | 2 | status rings of every limit in the ten Configuration › Limits sub-modules (Active, Suspended, Pending approval, Rejected); expanded: each limit with its sub-module, amount, utilisation and status |
+| Business Rules by Status | Charts · violet ("Live") | 2 | status rings of the Business Rules (Live, Pending approval, Draft); expanded: every rule with its key, domain, status and decisions |
+| Limits by Status | Charts · rose ("Live") | 2 | status rings of every limit in Configuration › Limits (Active, Suspended, Pending approval, Rejected); expanded: each limit with its type, amount, usage and status |
+| Limit Alerts | Lists · rose ("Live") | 2 | the open alerts from Breach & Alerts, highest usage first: alert type, % and bar, "ALT-000071 · LIM-000330 · Open"; expanded: every alert with time, limit, object, usage, escalation and status |
 | Workflow Runs by Status | Charts · violet ("Live") | 2 | status rings of the Business Process runs (Running, Waiting, Completed, Stopped); expanded: each run with its workflow, event, customer or item, amount and where it is now |
 | USD/NGN Trend | Markets · sky ("Last 30 days") | 2 | a 30-day sky area with the high and low marked by ringed dots and tags; today's rate and the 30-day change in the head |
 
@@ -2651,363 +2698,63 @@ New AI skill → fill the form → add tests (sample deal + what a correct resul
 | Breadcrumbs | `businessProcessCrumbs` in `src/hooks/useBreadcrumbs.js` |
 | Status pill labels | `src/components/StatusPill.jsx` |
 
-## 18H. Market Risk
+## 18H. Market Risk and Configuration › Limits
 
-> **Limits moved to Configuration (12 Nov 2026).** Everything below that describes Limit now lives under **Configuration › Limits** (`/configuration/limits`, sub-modules at `/configuration/limits/<slug>/(new | :id)`); the sidebar's Configuration › Limits entry folds out into the ten sub-modules, and breadcrumbs read *Home › Configuration › Limits › Country › Nigeria*. The page has **no tab bar**: the sidebar sub-menu picks the sub-module (`?tab=<slug>`), and the page shows that sub-module's table under the *Limits* header. The Market Risk menu keeps Valuation, Market Quotes, Market Data Governance, Yield Curves and Pricing and Revaluation (placeholders). Old `/market-risk/limit…` addresses redirect. The Market Risk sample roles also hold the Limits page. The dashboard card is *Limits by Status*.
+> **Rebuilt 16 Nov 2026 from EGORA-BRD-LIM-002 v1.1 (Limit Configuration).** The earlier ten sub-modules (Country, Global Position, Desk Limit…) were removed. The Market Risk menu keeps Valuation, Market Quotes, Market Data Governance, Yield Curves and Pricing and Revaluation as placeholders; old `/market-risk/limit…` addresses open Configuration › Limits.
 
-> **As built in this project (12 Nov 2026).** Configuration › Accounting is hidden here (§18A), so Limit does not reuse Accounting's pages: it has its own config-driven list, create and view pages (`data/limits.js`, `pages/LimitPages.jsx`, `LimitRoutes.jsx`, `LimitPages.css`, `hooks/useLimitCrumbs.js`; sections in `config/marketRisk.js`). Create pages show Cancel · Save as draft · **Submit for approval**. The page has no subtitle (no helper subtext). The form's Status is stored as `limitStatus` and becomes Active or Suspended on approval. Each sub-module seeds 1–2 changes from Sarah Ojomo so a second user's approval can be shown. `/configuration/limits/<slug>` opens that tab. Audit objects are literally "Limit {Sub-module}" (e.g. "Limit Limit Review"), and amounts there show without a currency. Delete is allowed while a change is pending.
+### 18H.1 What is in, and where
 
-### 18H.1 Overview and menu
-
-**Market Risk** has its own entry in the sidebar (after Operation, before Insights). It is about how much exposure the bank accepts and how market data and valuations are governed. Only **Limit** is built so far.
-
-#### Sidebar → Market Risk
-
-| Menu label | Route | Status |
-|---|---|---|
-| **Valuation** | `/market-risk/valuation` | Placeholder ("Valuation is on the way") |
-| **Limit** | `/configuration/limits` | **Built.** In the side panel Limit **folds out** into its ten sub-modules (like Configuration › Accounting). |
-| **Market Quotes** | `/market-risk/market-quotes` | Placeholder |
-| **Market Data Governance** | `/market-risk/market-data-governance` | Placeholder |
-| **Yield Curves and Pricing** | `/market-risk/yield-curves-and-pricing` | Placeholder |
-| **Revaluation** | `/market-risk/revaluation` | Placeholder |
-
-- Visiting `/market-risk` redirects to **Valuation** (the first section).
-- Placeholder pages show the standard *"{Name} is on the way — This module hasn't been built yet. It will appear here once it's ready."* screen.
-- The sidebar's Limit entry shows an indented list of the ten sub-modules; each opens the Limit page on that tab (`?tab=…`). The entry stays highlighted for the sub-module you are in, including on its create and view pages.
-- Breadcrumbs: `Home › Configuration › Limits › Country › Nigeria` (and `… › Country › New` for a create page).
-- **Configuration › Limits** (`/configuration/limits`) also exists in the Configuration menu. It is a **placeholder** page; the working Limit screens are under Market Risk.
-
+| BRD screen | Where it lives |
+|---|---|
+| SCR-01 Limit Type Configuration | **Static Data › Domain Data**, the structured domain **`limitType`** (fourteen shipped types: CPTY, CPTY_GROUP *Counterparty group limit*, TRADER_GROUP *Trader group limit*, DEALER_GROUP *Dealer group limit*, BOOK_GROUP *Trading book group limit*, SETTLE, COUNTRY, ISSUER, DEALER, PRODUCT, TRADING_BOOK, TENOR, NOP, STOPLOSS; the four group types have Group = Yes). The table shows Code, Name, **Group** (Yes / No), Limit Object and Measure; the edit pop-up has a **Group** switch (a group type's limits get the Group panel and Group Members; the Limit Type pop-up shows it as Type *Group / Single*) and adds Category, Default Control, Default Warning %, Default Limit Level %, Temporary Excess and Review Cycle (optional). Code, group, category, object and measure lock once a limit uses the type (LMT-010); a type in use can't be deactivated or recycled (LMT-011); a Regulatory type must be Hard and can't allow excess; warning % must be below level % (LMT-006). |
+| SCR-02 Limit Definition + panels SCR-02A to 02K | **Configuration › Limits › Limit Definitions**: table, New, and a view with Edit in place. One form: General · Controls · Dates · **Limit Details: {type}** (the panel follows the Limit Type). |
+| SCR-12 Limit Configuration Summary | The **Summary** view of Limit Definitions (header switch *Limits / Summary*): bank policy, capital base, active limits and reviews due; Limits by Type and Status; a Readiness checklist. |
+| SCR-03 Limit Hierarchy | **Limit Hierarchy**: off the menu since 17 Nov 2026 (`hidden: true` in config/limits.js); the page still opens at its address. Group membership is now kept on the group limit (Group Members). |
+| SCR-04 Limit Monitoring | **Limit Monitoring** |
+| SCR-07 Breach and Alert Management | Inside **Limit Monitoring** (17 Nov 2026): the picked limit shows its alerts and their resolution. |
+| SCR-08 Limit Approval Queue | No page (removed 16 Nov 2026). Limit and hierarchy requests show on **Home › My Work › Needs your attention**; Review opens the limit (approve or reject in its approval banner) or the hierarchy (the pending-change callout). The old `/configuration/limits/approvals` address opens Home. |
+| Not built here | SCR-05 Deal Workflow Limit Rules (goes to Business Rules), SCR-06 Pre-Deal Limit Check and SCR-09 Deal Override (deal capture), SCR-10 Limit Change Request (changes go through Edit), SCR-11 Limit Reports (Insights › Reports). |
 
 ### 18H.2 Routes
 
-| Route | What it shows |
+| Route | Page |
 |---|---|
-| `/market-risk` | Redirects to `/market-risk/valuation` |
-| `/market-risk/valuation`, `…/market-quotes`, `…/market-data-governance`, `…/yield-curves-and-pricing`, `…/revaluation` | Placeholder pages |
-| `/configuration/limits` | The Limit page — first tab (Country) |
-| `/configuration/limits?tab=<slug>` | The Limit page on a tab: `country`, `global-position`, `desk-limit`, `counterparty`, `currency`, `business-role`, `product-category`, `trading-book`, `limit-review`, `traders-limit` |
-| `/configuration/limits/<slug>/new` | Create page for that sub-module |
-| `/configuration/limits/<slug>/:id` | View page for one limit (`?edit=1` opens it in edit mode) |
+| `/configuration/limits` (`?view=summary`) | Limit Definitions (table or summary) |
+| `/configuration/limits/new` | New limit (opens filled with a sample counterparty limit, Submit ready) |
+| `/configuration/limits/:id` (`?edit=1`) | A limit's view; Edit in place |
+| `/configuration/limits/hierarchy` (`?h=`, `?node=`) | Limit Hierarchy |
+| `/configuration/limits/monitoring` (`?limit=`) | Limit Monitoring, with the deals of the picked limit |
+| `/configuration/limits/alerts` (`?alert=`) | Opens Limit Monitoring with that alert's limit and the alert picked |
 
-An unknown `<slug>` redirects back to the Limit page.
+Breadcrumbs: *Home › Configuration › Limits › Limit Definitions › LIM-000311*, *… › Limits › Limit Monitoring*.
 
+### 18H.3 Limit Definitions
 
-### 18H.3 Rules that apply to every limit
+* **Table:** Limit ID · Limit Name · Type · Entity · Limit · Usage (hairline bar, amber from the warning level, red over the limit level) · Expiry · Status · row menu (View, Edit, Recycle). Filters Type / Entity / Status, search, CSV export.
+* **Form (New and Edit):** the standard **two-column layout** (layout toggle in the header), four fields a side, two rows each (18 Nov 2026): left Limit Name | Limit Type, Warning % | **Allow temporary excess, max %** (the tick is the label of the Max Excess % box); right Effective Date | Next Review Date, Expiry Date | On Expiry. **Legal Entity and Limit Owner are not asked for**: a new limit keeps the defaults (LE_001, RISK_01) and the view still shows them. Superseded (17 Nov): five a side with Legal Entity under Limit Type and Limit Owner last. With the toggle off it is one General block in the same order. Control Type, Limit Level % and Approval Reference are not asked for: control and level come from the limit type. Then **Limit Details: {type}**, and for a group type **Group Members**, each full width. Lookups show names, not codes. Superseded (16 Nov): left Limit Name, Legal Entity, Limit Type, Limit Owner, Approval Reference, Effective Date, Expiry Date; right **Control Type** (two radio buttons), On Expiry, Limit Level %, Warning %, **Allow temporary excess** (under Limit Level %) with **Max Excess %** beside it (greyed until ticked), Next Review Date. Then **Limit Details: {type}** full width. The in-place Edit groups the same fields as *General and Dates* and *Controls and Review*. BRD fields 1–17. Limit Name (follows the object until typed over), Legal Entity, Limit Type (lookup to Domain Data; read-only after first save, LMT-038), Limit Owner, Approval Reference; Control Type (Soft / Hard; always Hard for Regulatory), Warning %, Limit Level %, Allow temporary excess (only when the type allows it), Max Excess %; Effective, Expiry, Next Review, On Expiry. Picking a type copies its defaults and shows its panel, with sample values filled so Submit stays ready.
+* **Panels:** Counterparty (counterparty, parent group limit: fills itself with the counterparty's own live group limit for the same entity, offers only that one, and is greyed out when there is none, LMT-003; currency, amount, max tenor, product scope) · Group (group, parent, currency, amount, scope; then **Group Members**: a tree of counterparties, each with an optional allocation, *+ Child* to add one under it, a bin to remove it with its children, *+ Add member* for a top-level one; picking the group fills it with the group's counterparties; a counterparty can be a member once) · **Trader group** and **Dealer group** (team, currency, amount, scope; a dealer group also max per deal and per day; the members are **people of the picked team**, each with an optional Allocation in a trader group (18 Nov 2026: the Location column is gone, and dealer, book and counterparty groups list members without an allocation); the pickers offer only that team's people, with Team, Location and Desk columns) · **Trading book group** (book group, measured on, currency, amount; the members are the book group's trading books). What a group type's members are follows its Limit Object: Trader group, Dealer group (or Dealer), Trading book group (or Trading book), anything else counterparties (17 Nov 2026) · Settlement (counterparty, currency, daily payment amount, payment currencies, counted on, released when) · Country (country, kinds covered, currency, amount, counterparties covered) · Issuer · Dealer (max per deal, per day, tenor) · Product (desk, product type, sub-products, measured on, book scope) · Trading book · Tenor (applies to a counterparty or a product type) · NOP (method, capital base, long/short %, computed long/short amounts) · Stop-loss (desk, dealer or trading book; period). Read-only fields are filled by Egora.
+* **Save checks** list every failure with its code: LMT-001 required, LMT-003 the parent must be the counterparty's group limit, LMT-004 one active limit per entity + type + object, LMT-005 amount above zero, LMT-006, LMT-007 dates, LMT-040 NOP percentages.
+* **View:** list on the left; hero; approval banner (maker ≠ checker); fact cards Limit · Usage · Available · Next review (a tenor limit shows Max tenor · Expiry · Effective · Next review); General, Controls, Dates and Status, Limit Details (with *Monitor usage*), Group Members (a group limit: the tree with each allocation; people show their location as a small tag); Activity; **Recycle** at the bottom, refused while deals use the limit (LMT-023). An approved edit makes a new version.
 
-#### 3.1 Approval (maker–checker)
+### 18H.4 Hierarchy, Monitoring, Alerts, Approvals
 
-Every limit sub-module is an **approval module**, built like Configuration › Accounting and using the same shared store (`createApprovalStore`):
+* **Limit Hierarchy:** a hierarchy picker (HIER-LE_001-CREDIT / -MARKET) and the tree on the left. On the right: a pending-change callout (Approve / Reject), Node Details (node limit, parent, Sharing Mode, Max Over-allocation %, parent amount, sum of children with LMT-008), Child Limits with a parent row, and **Room for a New Deal** (the smallest availability up the path is binding). Add Child, Move Node (never under itself or its child, LMT-009) and Save all go for approval.
+* **Limit Monitoring, with Breach & Alerts inside** (17 Nov 2026, tidied the same day): no fact cards above the list. Each list row is just the name, the limit type and the usage bar (*All / Warning+ / Breached / Alerts* filter on top). On the right: hero (a breached limit shows a larger red **Breached** badge whose alert icon blinks; still for reduced motion), the **Usage** strip (one compact line: % used and the amounts, a small Warning / Limit legend, the bar under it; no Open limit link), eight compact fact cards (the limit: Limit · Used · Available · Usage; all limits: Active · In warning · Breached · Reviews due), then for a limit with alerts **Breach & Alerts** (alert pills when there are several; details; Acknowledge, Escalate and **Resolution** in its header — Resolution slides in from the right with Root Cause, Action Taken, Resolve By and Comment, and Cancel · Save · Resolve), then Limit and Deals. No alert history on the page: who raised, acknowledged, escalated, saved and resolved each alert is in the **Activity** panel (the icon in the header), with the limit's own history. Earlier layout, for reference: as-of time with Refresh (amber after 10 minutes, LMT-027) and Export in the header; fact cards Active · In warning · Breached · Reviews due in 30 days. Under them, **the limits on the left** (search, *All / Warning+ / Breached*, each row the object, "LIM-… · type" and its usage bar; highest usage first) and **the picked limit on the right** (`?limit=`, else the top one): hero with the usage status, fact cards Limit · Used · Available · Usage, a **Usage** meter (filled to the usage, the warning and limit levels marked; *Open limit*), the **Limit** details (name, type, entity, owner, control, warning, level, temporary excess, next review, open alerts), then **Deals Using This Limit** with a total that equals Used.
+* **Breach & Alerts** (its own page until 17 Nov 2026, now inside Limit Monitoring): Export in the header; **the alerts on the left** (search, *Not resolved / All*, each row the object, "ALT-… · type", the usage and status), **the picked alert on the right** (`?alert=`): hero, fact cards Usage at alert · Usage now · Limit · Escalated to, **Alert** details (raised, limit, type, owner, object; *Monitor usage*), **Resolution** with Acknowledge, Escalate (to Head of Risk), Save and Resolve in its header (Resolve needs root cause, action, resolve-by date and comment; a breach still over its limit can only be closed as *Accepted by Risk Officer*, LMT-017), and the **History**.
+* **Approvals:** no Approval Queue page. Requests (new limits, limit changes, hierarchy changes) reach the Risk Officer as items in **Home › My Work**; the decision is made on the record (maker ≠ checker, LMT-020).
 
-- **Create:** the new limit is submitted with status **Pending approval**. A success pop-up says *"{name} was submitted for approval. A second user must approve it before it takes effect."* with a link to the new record.
-- **Edit:** editing a live limit submits the change as **Pending approval**; the live values keep applying until a different user approves.
-- **Approve / Reject:** from the approval banner on the limit's view page (**Approve**, or **Reject** with a reason). The maker cannot approve their own change.
-- **Rejected:** a rejected *new* limit shows **Rejected** and can be edited and resubmitted; a rejected *edit* returns the limit to its previous status.
-- **Conflicts and locking:** while a change is pending, **Edit** is disabled ("A change is waiting for approval").
-- Every approved create/edit is written to **Administration › Audits** (object *Limit Country*, *Limit Counterparty*, … one row per changed field).
+### 18H.5 Where things live in the code
 
-#### 3.2 Delete is direct
-
-Limits are **deleted**, not recycled (the button reads **Delete** and the dialog says *"Delete {thing}? "{name}" will be removed. This can't be undone."*). Removal takes effect at once and does **not** go through approval. See §11 for why this differs from the rest of the app.
-
-#### 3.3 Statuses
-
-| Status | Meaning |
+| What | File |
 |---|---|
-| **Active** | The limit applies. |
-| **Suspended** | Set on the form's *Status* field: the limit is held but kept. |
-| **Pending approval** | A create or edit is waiting for a second user. |
-| **Rejected** | A new limit was turned down. |
-
-A pending or rejected change shows that status in the table; otherwise the limit's own status (Active / Suspended) is shown.
-
-#### 3.4 The amount block every monetary limit shares
-
-Nine of the ten sub-modules (all but **Limit Review**) end with the same five fields:
-
-| Field | Rule |
-|---|---|
-| **Limit Currency*** | NGN, USD, EUR or GBP (default NGN) |
-| **{Limit Amount}*** | A whole number greater than zero (digits only). The label is *Limit Amount*, except *Daily Limit* for Business Role and Traders Limit. |
-| **Warning Level (%)*** | 1 to 100 (default 80). The level at which a warning is meant to be raised. |
-| **Effective Date*** | A date |
-| **Status*** | Active (default) or Suspended |
-
-**Utilised** is held on the record (an amount used so far) and shown as a percentage of the limit. The prototype displays it but has no live exposure calculation behind it.
-
-#### 3.5 Unique values
-
-Where the *subject* identifies a limit, it must be unique (case-insensitive): Country, Limit Name (Global Position), Desk, Counterparty, Business Role, Product Category and Trading Book. A duplicate shows *"{value}" already exists.* Currency, Traders Limit and Limit Review allow repeated subjects (e.g. USD can have a Net Open Position limit and an Intraday Exposure limit).
-
-
-### 18H.4 The Limit page
-
-`/configuration/limits` — one page with **one tab per sub-module**, built like Configuration › Accounting.
-
-- **Header:** "Limits" — *Configure risk limits and monitoring parameters.*
-- **Tabs** (in this order, 10): Country · Global Position · Desk Limit · Counterparty · Currency · Business Role · Product Category · Trading Book · Limit Review · Traders Limit. The selected tab is kept in the address (`?tab=`), so a sub-module can be linked and the browser's Back button works.
-- Each tab is a self-contained table with its own **search**, **filters**, **CSV export** and **New {thing}** button.
-
-#### 4.1 Table layout (the same on every tab)
-
-- **Toolbar:** search (placeholder is specific to the tab, e.g. *Search country, rating or limit ID…*) · one subject filter (e.g. **Rating**, **Position type**, **Desk**, **Limit type**, **Role**, **Measure**, **Outcome**) · **Status** filter · **Clear** · CSV export (columns: ID, Name, Status) · **New {thing}** button (e.g. *New country limit*).
-- **Columns:** *Limit ID* (or *Review ID*, link in brand colour) · the sub-module's own columns · **Limit** (currency and amount, right aligned) · **Utilised** (% of the limit) · **Status** · ⋮ Actions. Limit Review has no Limit/Utilised columns.
-- **Paging:** 10 rows per page; sortable columns where marked in §5.
-- **Row click** opens the limit's view page.
-- **Row ⋮ menu:** **View** · **Edit** (opens the view page already in edit mode; disabled while a change is pending) · **Delete** (danger, with a confirmation dialog).
-- **Empty states:** *No {things} yet — Set up the first {thing}.* / *No matching {things} — Try a different search term, or clear the filters.*
-
-
-### 18H.5 The ten limit sub-modules
-
-Each sub-module is described by the data it holds. The **ID prefix** gives each limit a readable id (`CLM-001`). Seeds are sample data.
-
-| # | Tab (menu) | What it sets | ID prefix | New button |
-|---|---|---|---|---|
-| 1 | **Country** | Country risk exposure limits | `CLM-` | New country limit |
-| 2 | **Global Position** | Global transaction limits | `GPL-` | New global position limit |
-| 3 | **Desk Limit** | Traders under a particular desk's limit | `DSK-` | New desk limit |
-| 4 | **Counterparty** | Counterparty credit limits | `CPL-` | New counterparty limit |
-| 5 | **Currency** | Currency exposure limits | `CCL-` | New currency limit |
-| 6 | **Business Role** | Trading limits by business role | `BRL-` | New business role limit |
-| 7 | **Product Category** | Product-specific risk limits | `PCL-` | New product category limit |
-| 8 | **Trading Book** | Trading-book position limits | `TBL-` | New trading book limit |
-| 9 | **Limit Review** | Reviews of the other limits on a schedule | `LRV-` | New limit review |
-| 10 | **Traders Limit** | Limits for individual traders | `TRL-` | New trader limit |
-
-#### 5.1 Country
-
-| Field | Type / rule |
-|---|---|
-| **Country*** | Nigeria, Ghana, South Africa, Kenya, United Kingdom, United States, Germany — unique |
-| **Risk Rating*** | AAA, AA, A, BBB, BB, B |
-| + amount block (§3.4) | |
-
-Table columns: Limit ID · **Country** (bold, sortable) · **Risk Rating** (sortable) · Limit · Utilised · Status. Filter: **Rating**. Subtitle on the hero: *"NGN 50,000,000,000 · 62% used"*. Seeds: Nigeria, Ghana, South Africa, United Kingdom, United States.
-
-#### 5.2 Global Position
-
-| Field | Type / rule |
-|---|---|
-| **Limit Name*** | Text up to 100 characters, unique (e.g. *Overnight Net Open Position*) |
-| **Position Type*** | Net Open Position · Gross Position · Intraday Position · Overnight Position |
-| + amount block | |
-
-Columns: Limit ID · **Limit** · **Position Type** · Limit · Utilised · Status. Filter: **Position type**. Seeds include *Overnight Net Open Position*, *Intraday Gross Position*, *Total Daily Transactions*, *Net Open Position*.
-
-#### 5.3 Desk Limit
-
-| Field | Type / rule |
-|---|---|
-| **Desk*** | FX Desk · Fixed Income Desk · Money Market Desk · Derivatives Desk · Equity Desk — unique |
-| **Desk Head*** | One of the sample staff |
-| **Traders Under Desk*** | A number |
-| + amount block | |
-
-Columns: Limit ID · **Desk** · **Desk Head** · **Traders** (right aligned) · Limit · Utilised · Status. Filter: **Desk**. One seed (Equity Desk) is **Suspended**.
-
-#### 5.4 Counterparty
-
-| Field | Type / rule |
-|---|---|
-| **Counterparty*** | Access Bank Plc, Zenith Bank Plc, Stanbic IBTC, First Bank of Nigeria, Guaranty Trust Bank, Standard Chartered, Citibank Nigeria — unique |
-| **Credit Rating*** | AAA … B |
-| **Maximum Tenor (days)*** | A number (e.g. 364) |
-| + amount block | |
-
-Columns: Limit ID · **Counterparty** · **Credit Rating** · **Max Tenor (days)** · Limit · Utilised · Status. Filter: **Rating**.
-
-#### 5.5 Currency
-
-| Field | Type / rule |
-|---|---|
-| **Currency*** | NGN, USD, EUR, GBP (not unique — one per limit type) |
-| **Limit Type*** | Net Open Position · Gross Exposure · Intraday Exposure |
-| + amount block | |
-
-Columns: Limit ID · **Currency** · **Limit Type** · Limit · Utilised · Status. Filter: **Limit type**.
-
-#### 5.6 Business Role
-
-| Field | Type / rule |
-|---|---|
-| **Business Role*** | Treasury Head · Treasury Dealer · Middle Office · Risk Manager · Market Risk Analyst — unique |
-| **Per-Deal Limit*** | A number (largest single deal) |
-| + amount block, labelled **Daily Limit** | |
-
-Columns: Limit ID · **Business Role** · **Per-Deal Limit** (with currency) · Limit · Utilised · Status. Filter: **Role**.
-
-#### 5.7 Product Category
-
-| Field | Type / rule |
-|---|---|
-| **Product Category*** | Foreign Exchange · Fixed Income · Money Market · Derivatives · Funds & Fees · Equity — unique (the same six categories as Deals) |
-| **Limit Measure*** | Notional · Face Value · Market Value |
-| + amount block | |
-
-Columns: Limit ID · **Product Category** · **Measure** · Limit · Utilised · Status. Filter: **Measure**.
-
-#### 5.8 Trading Book
-
-| Field | Type / rule |
-|---|---|
-| **Trading Book*** | One of the trading books (shown as *code · name*, e.g. `TBK000124 · FX Spot Trading Book`) — unique |
-| **Position Type*** | Long · Short · Net |
-| + amount block | |
-
-Columns: Limit ID · **Trading Book** (may wrap) · **Position Type** · Limit · Utilised · Status. Filter: **Position type**.
-
-#### 5.9 Limit Review
-
-The only sub-module **without** the amount block. It records that another limit is checked on a schedule.
-
-| Field | Type / rule |
-|---|---|
-| **Limit Reviewed*** | Text up to 100 characters (e.g. *Country · Nigeria*) |
-| **Review Period*** | Monthly · Quarterly · Semi-Annual · Annual |
-| **Reviewer*** | One of the sample staff |
-| **Next Review Date*** | A date |
-| **Last Outcome*** | Pending · Maintained · Increased · Reduced |
-| **Comment** | Up to 255 characters, full width |
-
-Columns: **Review ID** · **Limit** · **Period** · **Reviewer** · **Next Review** (date) · **Last Outcome** · Status. Filter: **Outcome**. The hero subtitle shows the review period. The view-page fact cards show the first four fields instead of limit figures.
-
-#### 5.10 Traders Limit
-
-| Field | Type / rule |
-|---|---|
-| **Trader*** | One of the sample staff |
-| **Desk*** | The five desks |
-| **Per-Deal Limit*** | A number |
-| + amount block, labelled **Daily Limit** | |
-
-Columns: Limit ID · **Trader** · **Desk** · **Per-Deal Limit** (with currency) · Limit · Utilised · Status. Filter: **Desk**.
-
-
-### 18H.6 Create, view and edit pages
-
-Limits use the **generic Accounting form and view pages**, so they look and behave the same as Configuration › Accounting.
-
-#### 6.1 Create page (`/configuration/limits/<slug>/new`)
-
-- **Header:** back arrow to the tab, title **New {thing}** (e.g. *New country limit*).
-- **Layout:** the Egora create-page pattern. One titled section named after the sub-module, holding the fields in §5. The layout toggle in the page header is not offered on these pages.
-- **Footer:** *Fields marked * are required* · **Cancel** (asks *Discard this record?* if anything was entered) · **Submit for approval**.
-- **Validation (on Submit):** required fields ("Enter …" / "Choose …"), uniqueness, Limit Amount greater than zero, Warning Level 1–100. A toast says *Complete the highlighted fields*.
-- **Success:** the pop-up in §3.1.
-
-#### 6.2 View page (`/configuration/limits/<slug>/:id`)
-
-Standard master/detail view:
-
-- **Left:** a searchable list of every limit of the sub-module (title, and the limit id), the current one highlighted. A dashed **+** beside the title opens the create page.
-- **Header:** back arrow to the tab · title (e.g. *Country*) · **Edit** (disabled with a tooltip while a change is pending).
-- **Approval banner** for a pending, rejected or approved-for-later change (Approve / Reject with reason).
-- **Hero card:** icon of the sub-module, limit id tag, the limit's name, a subtitle (*"NGN 50,000,000,000 · 62% used"*, or the review period for Limit Review) and the status pill.
-- **Fact cards:** for monetary limits — **{Subject}** · **Limit** · **Utilised** (%) · **Warning at** (%); for Limit Review — Limit Reviewed, Review Period, Reviewer, Next Review Date.
-- **{Sub-module} Details** card: *Limit ID* (or *Review ID*), every form field, and *Utilised* ("NGN 31,200,000,000 (62%)").
-- **Activity** in the Activity side panel (created, edited, approved, rejected).
-- **Delete this {thing}** strip at the bottom (see §3.2).
-
-#### 6.3 Editing in place
-
-**Edit** swaps the details card for the form on the same page (`?edit=1`); the header shows **Cancel | Save**. **Save** validates, then submits the change for approval (*"Changes to "{name}" submitted for approval"*). If nothing changed: *No changes to submit*. Cancel just returns to the record.
-
-
-### 18H.7 Access, authorities and audit
-
-- **Authorities:** Market Risk is registered as the Sidebar authority `sidebar.marketrisk` (name *Market Risk*) in Administration › Authority, and every Market Risk page is also a page a role can be given (so roles can be configured for it).
-- **Roles that hold Market Risk in the sample data:** Treasury Head, Treasury Dealer, Middle Office, Risk Manager (all with edit access) and Market Risk Analyst (view only — also has Insights › Analysis).
-- **Sidebar filtering by role** is behind the `ENFORCE_SIDEBAR_AUTHORITIES` switch, which is currently **off**, so every signed-in user sees the menu.
-- **Audit:** approved limit changes appear in Administration › Audits under objects named *Limit {Sub-module}* (e.g. *Limit Country*), one row per changed field, with the limit id and its name.
-- **Activity sample text:** limit records show the Activity panel with sample history (set up the limit, changed the limit amount, checked utilisation).
-- **Home page:** the Workflow card has a **Limit** tab alongside Deal, Batch Deal and Settlement. Its rows are placeholder mock tasks; they do not read these limit records.
-
-
-### 18H.8 Design conventions
-
-- **Visual language:** the existing Egora design (purple brand, same typography, tables, search, filters, buttons, pagination, status pills). Nothing new was invented.
-- **One page, tabs per sub-module** (like Accounting): the Tabs component with the selected tab in the address.
-- **Fold-out menu:** the sidebar side panel lists Limit as a group with its ten sub-modules indented underneath.
-- **Tables:** the standard data table style (see the Deals document, §5.1). Amounts are right aligned with the currency code; Utilised is a percentage.
-- **Forms:** sections with headings and no description lines; required fields marked `*`; Cancel left, **Submit for approval** right.
-- **Wording:** *Submit for approval* (a second user approves); destructive confirmations end *This can't be undone.*; **Delete** is used for limits (see §11).
-
-
-### 18H.9 End-to-end flows
-
-#### Flow A — Set up a limit
-1. Configuration › Limits → choose the tab (or open it from the sidebar's fold-out) → **New {thing}**.
-2. Fill the fields → **Submit for approval**.
-3. The limit shows **Pending approval**. A **second user** opens it → approval banner → **Approve** (or **Reject** with a reason).
-4. Approved: status **Active** (or **Suspended** if chosen), and the change is written to Audits. Rejected: **Rejected** with the reason; edit and resubmit.
-
-#### Flow B — Change a limit
-Open the limit (row click or ⋮ › View) → **Edit** → change the amount, warning level, status etc. → **Save**. The change is **Pending approval**; the live values keep applying until approved. Edit is disabled while a change is pending.
-
-#### Flow C — Suspend or reinstate a limit
-Edit the limit and change **Status** to *Suspended* (or back to *Active*) → Save → approval. A suspended limit stays on file.
-
-#### Flow D — Delete a limit
-Row ⋮ › **Delete** (or the *Delete this {thing}* strip on the view page) → confirm → removed at once. Not subject to approval.
-
-#### Flow E — Find a limit
-Pick the tab → search by id or any field → use the subject filter and **Status** → open a row. On the view page use the left list to switch between limits without going back. **Export** downloads the current list as a CSV (ID, Name, Status).
-
-#### Flow F — Schedule a review
-Limit Review tab → **New limit review** → say which limit is reviewed, the period, reviewer, next review date and last outcome → Submit for approval. Update *Last Outcome* and *Next Review Date* by editing it after each review.
-
-#### Flow G — Move around
-Sidebar › Configuration › Limits › *Country* … the fold-out opens the page on that tab; the breadcrumbs and the Back arrow return to the same tab.
-
-
-### 18H.10 What is not built and what the backend must provide
-
-**Not built (UI):** Valuation, Market Quotes, Market Data Governance, Yield Curves and Pricing, Revaluation (placeholders only). Configuration › Limits (placeholder).
-
-**Backend needed:**
-
-| Area | Needed |
-|---|---|
-| **Persistence** | Storage of all ten limit kinds, their versions and activity (a refresh currently resets everything) |
-| **Approvals** | Server-side maker–checker, conflict detection, role checks |
-| **Exposure** | Real **utilisation** — exposure calculated from deals, positions and market data against each limit |
-| **Monitoring** | Raising the **Warning Level** alert and enforcing the limit **when a deal is captured or approved** (nothing in Deals checks these limits today) |
-| **Limit Review** | A scheduler that raises reviews when *Next Review Date* arrives and records the outcome |
-| **Reference data** | Countries, counterparties, desks, desk heads, traders, roles and trading books come from fixed sample lists; they should come from Static Data and Administration |
-| **Audit** | Real audit endpoints (the in-memory audit log is used today) |
-| **Authorization** | Gating by role privileges (the helpers exist; nothing enforces them in this module) |
-
-
-### 18H.11 Decisions and open points
-
-- **Built like Accounting.** The Limit page, form and view are Accounting's generic pages, driven by configuration in `data/limits.js`. A new kind of limit is a new `limitModule({...})` entry plus a `LIMIT_SECTIONS` item.
-- **Sidebar fold-out.** The Limit menu folds out into its sub-modules, like Configuration › Accounting.
-- **Delete vs Recycle (to confirm).** The rest of the app says *Recycle* and routes retirement through approval. Limits say *Delete* and remove at once, because the generic pages were reused with `verb: 'Delete'`. Decide whether limits should follow the Recycle-with-approval rule.
-- **Two Limit entries in the menus.** *Configuration › Limits* is a placeholder next to the working *Configuration › Limits*. Decide whether to remove or repurpose the Configuration entry.
-- **Utilisation is sample data.** The percentage is stored on each record, not calculated.
-- **No enforcement.** Limits are recorded and approved but not yet checked against deals.
-- **Hand-typed subject lists.** Countries, counterparties, desks and people are fixed lists inside `data/limits.js`.
-- **Number fields accept digits only,** so amounts cannot have decimals and Warning Level cannot be fractional.
-
-
-### 18H.12 Where things live in the code
-
-| Concern | File |
-|---|---|
-| Market Risk sections, the ten Limit sections, base paths | `src/config/marketRisk.js` |
-| Menu (Market Risk group and the Limit fold-out flag) | `src/config/navigation.js` |
-| Sidebar fold-out rendering (`FOLD_OUTS.limit`) | `src/components/Sidebar.jsx` |
-| Limit data, fields, columns, validation, seeds (`LIMIT_MODULES`) | `src/data/limits.js` |
-| The Limit page (tabs) and the create/view routes | `src/pages/LimitPages.jsx` |
-| Generic list, create and view pages shared with Accounting | `src/pages/AccountingPages.jsx` (`ModuleList`, `AccountingFormPage`, `AccountingViewPage`) |
-| Approval store (maker–checker, activity, audit hook) | `src/data/approvalStore.js`, `src/components/ApprovalBanner.jsx` |
-| Status helper | `accStatus` in `src/data/accounting.js` |
-| Routes | `src/App.jsx` |
-| Breadcrumbs | `src/hooks/useBreadcrumbs.js` |
-| Authorities and role page lists | `src/data/authorityRegistry.js`, `src/data/roleAuthorities.js` (`MR_PAGES`) |
-| Sample activity text for limits | `src/data/sampleActivity.js` |
-| Master/detail view frame | `src/components/MasterDetail.jsx` |
+| Routes, sections, paths | `src/config/limits.js`, `src/pages/LimitRoutes.jsx` |
+| Data: reference lists, panels, validation, seeds, usage, deals, hierarchy, alerts, requests, summary | `src/data/limits.js` |
+| Limit types | `src/data/domains.js` (`limitType`), `src/pages/DomainsValuesPage.jsx` |
+| Form fields | `src/components/LimitFields.jsx`; usage bar `src/components/LimitBits.jsx` |
+| Pages | `src/pages/LimitPages.jsx` (definitions, summary, new, view), `src/pages/LimitOpsPages.jsx` (hierarchy, monitoring, alerts, approvals), `src/pages/LimitPages.css` |
+| Lookups | `limitType`, `limitCounterparty`, `limitGroup`, `limitCountry`, `limitIssuer`, `limitDealer`, `limitBook`, `limitParent` in `src/data/lookups.jsx` |
+| Breadcrumbs | `src/hooks/useLimitCrumbs.js` |
+| Home and dashboards | `useWorkflowTasks` in `src/data/dashboardData.js`; cards Limit Utilisation, Limit Watch, Limit Alerts, Limits by Status |
 
 ## 19. Administration
 

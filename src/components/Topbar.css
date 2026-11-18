@@ -138,3 +138,21 @@
     display: none;
   }
 }
+
+/* the Inbox icon's unread count (18 Nov 2026) */
+.topbar__count {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--purple-600, #6d4fd8);
+  box-shadow: 0 0 0 2px var(--surface, #fff);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}

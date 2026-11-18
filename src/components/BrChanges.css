@@ -1,0 +1,333 @@
+/* Business Rules: what changed in a submitted version (Review changes drawer + Approvals › Review).
+   Hues come from the .brs-tone-N classes in BrScreens.css (--t-bg, --t-ink). */
+
+/* ---------- summary: live vN → submitted vM ---------- */
+.brc-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--ink-4, #a7a3b5) 22%, transparent) 1px, transparent 1.2px) 0 0 / 14px 14px,
+    var(--surface-2, #f7f6fa);
+}
+.brc-summary__flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.brc-ver {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 74px;
+  padding: 6px 12px 7px;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.brc-ver small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3, #5e5a6e);
+}
+.brc-ver small::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.brc-ver--live small::before {
+  background: var(--green-ink, #2f855a);
+}
+.brc-ver--next {
+  border-color: var(--purple-200, #d8c9ef);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple-100, #efe8fa) 70%, transparent);
+}
+.brc-ver--next small::before {
+  background: var(--amber-ink, #b7791f);
+}
+.brc-summary__arrow {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 50%;
+  background: var(--surface, #fff);
+  color: var(--ink-4, #a7a3b5);
+}
+.brc-summary__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2, #3d3950);
+}
+.brc-summary__date svg {
+  color: var(--green-ink, #2f855a);
+}
+.brc-summary__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.brc-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--t-bg);
+  color: var(--t-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+.brc-count b {
+  font-weight: 700;
+}
+
+/* ---------- section titles ---------- */
+.brc-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3, #5e5a6e);
+}
+.brc-title span {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--slate-bg, #f1f0f5);
+  font-size: 10.5px;
+  letter-spacing: 0;
+  line-height: 16px;
+}
+
+/* ---------- change cards ---------- */
+.brc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brc-list--padded {
+  padding: 4px 20px 18px;
+}
+.brc-card {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px 12px 16px;
+  overflow: hidden;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+/* a slim rail in the change's own hue */
+.brc-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--t-ink);
+  opacity: 0.55;
+}
+.brc-card__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--t-bg);
+  color: var(--t-ink);
+}
+.brc-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.brc-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+  padding-top: 3px;
+}
+.brc-card__head b {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink, #1c1830);
+}
+.brc-card__kind {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--t-ink);
+}
+.brc-card__text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2, #3d3950);
+}
+/* the decision's logic, on a small slice of the grey configuration canvas */
+.brc-logic {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 9px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--ink-4, #a7a3b5) 20%, transparent) 1px, transparent 1.2px) 0 0 / 12px 12px,
+    var(--surface-2, #f7f6fa);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2, #3d3950);
+}
+.brc-logic--gone {
+  color: var(--ink-3, #5e5a6e);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--red-ink, #a12828) 45%, transparent);
+}
+.brc-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.brc-diff p {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2, #3d3950);
+}
+.brc-diff span {
+  flex-shrink: 0;
+  width: 30px;
+  padding-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.brc-diff__was {
+  background: color-mix(in srgb, var(--red-bg, #fdf1f1) 70%, var(--surface, #fff));
+}
+.brc-diff__was span {
+  color: var(--red-ink, #a12828);
+}
+.brc-diff__now {
+  background: color-mix(in srgb, var(--green-bg, #eef8f2) 80%, var(--surface, #fff));
+}
+.brc-diff__now span {
+  color: var(--green-ink, #2f855a);
+}
+
+/* ---------- decision table line ---------- */
+.brc-table-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+.brc-table-line b {
+  margin-right: 4px;
+  font-weight: 600;
+}
+.brc-table-line span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--slate-bg, #f1f0f5);
+  color: var(--ink-3, #5e5a6e);
+  font-size: 11.5px;
+}
+
+/* ---------- evidence tiles ---------- */
+.brc-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.brc-tile {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.brc-tile--wide {
+  grid-column: 1 / -1;
+}
+.brc-tile__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--t-bg);
+  color: var(--t-ink);
+}
+.brc-tile__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink, #1c1830);
+}
+.brc-tile__text small {
+  font-size: 11px;
+  color: var(--ink-3, #5e5a6e);
+}
+.brc-tile.is-empty {
+  border-style: dashed;
+  background: transparent;
+}
+.brc-tile.is-empty .brc-tile__text span {
+  color: var(--ink-4, #a7a3b5);
+}
+.brc-tile.is-empty .brc-tile__icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}

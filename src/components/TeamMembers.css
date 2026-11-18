@@ -1,0 +1,157 @@
+/* Team members (18 Nov 2026): overlapping initials, +N, and a user-plus button with a searchable drop-down */
+.team-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.team-members__stack {
+  display: inline-flex;
+  align-items: center;
+}
+.team-members__stack > .team-av + .team-av {
+  margin-left: -3px;
+}
+.team-av {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--av-bg);
+  box-shadow: 0 0 0 2px var(--surface, #fff);
+  color: var(--av-ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.team-av--md {
+  width: 26px;
+  height: 26px;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+.team-av--sm {
+  width: 22px;
+  height: 22px;
+  box-shadow: none;
+  font-size: 8.5px;
+}
+.team-av--lg {
+  width: 30px;
+  height: 30px;
+  box-shadow: none;
+  font-size: 10.5px;
+}
+.team-av--t1 { --av-bg: #e3eefa; --av-ink: #3d74ad; }
+.team-av--t2 { --av-bg: #e2f4ea; --av-ink: #2f7d55; }
+.team-av--t3 { --av-bg: #fbf0dc; --av-ink: #9a6512; }
+.team-av--t4 { --av-bg: #fbe5e8; --av-ink: #b0434f; }
+.team-av--t5 { --av-bg: #ece6fb; --av-ink: #6d4fd8; }
+.team-av--t6 { --av-bg: #e0f3f4; --av-ink: #2b7a80; }
+.team-av--more {
+  --av-bg: var(--slate-bg, #f1f3f7);
+  --av-ink: var(--ink-3, #6b6680);
+  font-size: 9.5px;
+}
+/* the × that takes someone off the team, on hover */
+.team-av__x {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--red-ink, #b42318);
+  box-shadow: 0 0 0 2px var(--surface, #fff);
+  color: #fff;
+  cursor: pointer;
+}
+.team-av:hover {
+  z-index: 1;
+}
+.team-av:hover .team-av__x,
+.team-av__x:focus-visible {
+  display: inline-grid;
+}
+.team-add {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px dashed var(--purple-300, #c9b8f2);
+  border-radius: 50%;
+  background: none;
+  color: var(--purple-600, #6d4fd8);
+  cursor: pointer;
+}
+.team-add:hover,
+.team-add.is-open {
+  border-style: solid;
+  background: var(--purple-50, #f4f1fd);
+}
+.team-pick {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--line, #e6e3ee);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: 0 12px 32px rgba(40, 24, 80, 0.16);
+}
+.team-pick__search {
+  padding: 8px;
+  border-bottom: 1px solid var(--line, #e6e3ee);
+}
+.team-pick__search .search-field {
+  width: 100%;
+  height: 30px;
+  font-size: 12.5px;
+}
+.team-pick__list {
+  flex: 1;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+.team-pick__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-2, #3f3b4f);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.team-pick__item:hover {
+  background: var(--purple-50, #f4f1fd);
+}
+.team-pick__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.team-pick__user {
+  color: var(--ink-3, #8a8699);
+  font-size: 11px;
+}
+.team-pick__none {
+  padding: 12px;
+  color: var(--ink-3, #8a8699);
+  font-size: 12.5px;
+}

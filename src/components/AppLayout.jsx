@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
+import PersonPanel from './PersonPanel.jsx';
 import CategoryTabs from './CategoryTabs.jsx';
 import { useAppVersion } from '../state/appVersion.js';
 import { hasActivity, setActivityOpen, useActivityOpen } from '../state/activityPanel.js';
@@ -86,6 +87,7 @@ export default function AppLayout() {
         <main className="app__content">
           <CategoryTabs />
           <Outlet />
+          <PersonPanel />
         </main>
       </div>
     </div>

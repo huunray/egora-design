@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { Camera, ChevronDown } from 'lucide-react';
+import { PersonAvatar } from '../components/PersonPanel.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import AdminStagedBar from '../components/AdminStagedBar.jsx';
 import FormLayout, { WideColumns } from '../components/FormLayout.jsx';
@@ -58,6 +59,7 @@ export const newUserValues = () => {
 
 // a saved (or staged) user → form values; the password is never loaded
 export const toFormValues = (u) => ({
+  photo: u.photo ?? '',
   firstName: u.firstName ?? '',
   lastName: u.lastName ?? '',
   email: u.email ?? '',
@@ -138,6 +140,44 @@ function PageSection({ title, children }) {
  * layout: 'page' (FormSections inside a FormLayout) | 'inline' (section cards on the view page);
  * `wide` (page only): Personal and System Info on the left, Login Info on the right
  */
+// the user's picture: upload (PNG or JPG up to 2 MB), change or remove; shown in the profile panel and the user view
+function PhotoField({ name, value, onChange }) {
+  const input = useRef(null);
+  const [error, setError] = useState('');
+  const pick = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return setError('Use a PNG, JPG or WebP image.');
+    if (file.size > 2 * 1024 * 1024) return setError('Use an image of 2 MB or less.');
+    setError('');
+    const reader = new FileReader();
+    reader.onload = () => onChange(String(reader.result));
+    reader.readAsDataURL(file);
+  };
+  return (
+    <div className="user-photo">
+      <PersonAvatar name={name} photo={value} size={56} />
+      <div className="user-photo__text">
+        <span className="field__label">Picture</span>
+        <div className="user-photo__actions">
+          <button type="button" className="user-photo__btn" onClick={() => input.current?.click()}>
+            <Camera size={14} />
+            {value ? 'Change picture' : 'Upload picture'}
+          </button>
+          {value && (
+            <button type="button" className="user-photo__btn user-photo__btn--remove" onClick={() => onChange('')}>
+              Remove
+            </button>
+          )}
+        </div>
+        {error && <p className="field__error">{error}</p>}
+      </div>
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
+    </div>
+  );
+}
+
 export function UserFields({ values, set, touch, errorFor, isNew, isSelf = false, layout = 'page', wide = false }) {
   useSystemRoles(); // the role lookup and chips follow role changes
   const Section = layout === 'inline' ? InlineSection : PageSection;
@@ -147,6 +187,9 @@ export function UserFields({ values, set, touch, errorFor, isNew, isSelf = false
 
   const personal = (
       <Section title="Personal Info">
+        <div className="form-section__full">
+          <PhotoField name={[values.firstName, values.lastName].filter(Boolean).join(' ') || values.username || 'New user'} value={values.photo} onChange={(v) => set('photo', v)} />
+        </div>
         <TextField label="First Name" required maxLength={50} autoComplete="off" {...field('firstName')} />
         <TextField label="Last Name" required maxLength={50} autoComplete="off" {...field('lastName')} />
         <TextField label="Email" required type="email" autoComplete="off" {...field('email')} />

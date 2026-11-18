@@ -27,6 +27,7 @@ import { findRole, useSystemRoles } from '../data/systemRoles.js';
 import { BOOK_AUTHORITY_BASE } from '../data/bookAuthorities.js';
 import { WORKFLOW_AUTHORITY_BASE } from '../data/workflowAuthorities.js';
 import { findUser, useUsers } from '../data/users.js';
+import { TEAMS_BASE, findTeam, useTeams } from '../data/teams.js';
 import { findAuthority } from '../data/authorityRegistry.js';
 import { findAuditRow } from '../data/auditTrail.js';
 import { EOD_BASE, PYTHON_NEW, useEod } from '../data/eodSetup.js';
@@ -34,9 +35,10 @@ import { ACC_BASE, eventLabel, useAccounting } from '../data/accounting.js';
 import { BATCHES_BASE, DEALS_BASE, slugToRef } from '../config/dealProducts.js';
 import { DASHBOARDS_BASE, useDashboards } from '../data/dashboards.js';
 import { findTemplate } from '../config/dashboardCards.js';
-import { RULES_BASE, useRules } from '../data/rulesEngine.js';
+import { useRules } from '../data/rulesEngine.js';
 import useBpCrumbs from './useBpCrumbs.js';
 import useLimitCrumbs from './useLimitCrumbs.js';
+import useBrCrumbs from './useBrCrumbs.js';
 
 const HOME = { label: 'Home', to: '/home' };
 const STATIC_DATA = { label: 'Static Data', to: '/static-data' };
@@ -77,6 +79,7 @@ export default function useBreadcrumbs() {
 
   useSystemRoles();
   useUsers();
+  useTeams();
   useStaged();
   const eod = useEod();
   const acc = useAccounting();
@@ -84,12 +87,15 @@ export default function useBreadcrumbs() {
   useRules();
   useTransfers();
   SETTLEMENT_ENTITIES.forEach((e) => e.use()); // eslint-disable-line react-hooks/rules-of-hooks
-  // Business Process and Configuration › Limits build their own trails below the menu entry
+  // Business Process, Configuration › Limits and Configuration › Business Rules build their own trails below the menu entry
   const bpTrail = useBpCrumbs();
   const limitTrail = useLimitCrumbs();
+  const brTrail = useBrCrumbs();
   if (bpTrail) return bpTrail;
   if (limitTrail) return limitTrail;
+  if (brTrail) return brTrail;
 
+  if (at('/inbox')) return [HOME, { label: 'Inbox' }];
   if (at('/home')) return new URLSearchParams(search).get('tab') === 'dashboard' ? [HOME, { label: 'Dashboard' }] : [{ label: 'Home' }];
 
   // Operation › Deals (› New / New batch / reference › Edit / Amend), and the approver's Home › Workflow › reference
@@ -104,12 +110,6 @@ export default function useBreadcrumbs() {
   if (at(`${BATCHES_BASE}/new`)) return [HOME, OPERATION, DEALS, { label: 'New batch' }];
   const review = at('/workflow/deals/:ref') ?? at('/workflow/batch-deals/:ref');
   if (review) return [HOME, { label: 'Workflow', to: '/home' }, { label: slugToRef(review.params.ref) }];
-
-  // Configuration › Rules Engine › New / <rule>
-  const RULES_ENGINE = [HOME, { label: 'Configuration' }, { label: 'Rules Engine', to: RULES_BASE }];
-  if (at(`${RULES_BASE}/new`)) return [...RULES_ENGINE, { label: 'New' }];
-  const ruleView = at(`${RULES_BASE}/:code`);
-  if (ruleView) return [...RULES_ENGINE, { label: decodeURIComponent(ruleView.params.code) }];
 
   // Configuration › Dashboards › New (› template) / <dashboard>
   const DASHBOARDS = [HOME, { label: 'Configuration' }, { label: 'Dashboards', to: DASHBOARDS_BASE }];
@@ -199,7 +199,8 @@ export default function useBreadcrumbs() {
     adminTrail(BOOK_AUTHORITY_BASE, 'Book Authority', (id) => findRole(id)?.name, [['configure', 'Configure Books']]) ??
     adminTrail(WORKFLOW_AUTHORITY_BASE, 'Workflow Authority', (id) => findRole(id)?.name, [['configure', 'Configure Workflows']]) ??
     adminTrail(AUDIT_BASE, 'Audits', (id) => findAuditRow(id)?.id) ??
-    (at('/administration/policies') ? [HOME, ADMIN, { label: 'Security Policy' }] : null);
+    (at('/administration/policies') ? [HOME, ADMIN, { label: 'Security Policy' }] : null) ??
+    adminTrail(TEAMS_BASE, 'Teams', (id) => findTeam(id)?.name);
   if (adminCrumbs) return adminCrumbs;
 
   if (at('/static-data')) {

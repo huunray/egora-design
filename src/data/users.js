@@ -17,6 +17,7 @@ import { findEntity, withRole } from './legalEntities.js';
 export const DIAL_CODES = ['+234', '+1', '+44', '+27', '+233', '+254', '+971', '+65', '+49', '+33'];
 
 export const USER_FIELDS = {
+  photo: 'Picture',
   firstName: 'First Name',
   lastName: 'Last Name',
   email: 'Email',
@@ -49,6 +50,7 @@ export const proxyText = (p) => (p ? `${usersStore.get(p.userId)?.username ?? p.
 
 const display = (key, value) => {
   if (key === 'roleIds') return value.map(roleName).join(', ');
+  if (key === 'photo') return value ? 'New picture' : 'No picture';
   if (key === 'passwordHash') return value ? '********' : '';
   if (key === 'mustChangePassword' || key === 'retired' || key === 'passwordResetRequired') return value ? 'Yes' : 'No';
   if (key === 'organisations') return (value ?? []).map(orgName).join(', ');
@@ -330,6 +332,7 @@ export function proxyProblem({ userId, from, to }, ownerId) {
 export function toUserValues(v, existing) {
   const p = approvedPolicies();
   const base = {
+    photo: v.photo ?? '',
     firstName: v.firstName.trim(),
     lastName: v.lastName.trim(),
     email: v.email.trim(),

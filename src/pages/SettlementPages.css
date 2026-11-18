@@ -384,3 +384,139 @@
     overflow-x: auto;
   }
 }
+
+/* ---------- SSI route: read top to bottom, one stop per line ---------- */
+.set-route-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.set-route-mode .field__label {
+  margin: 0;
+}
+
+.set-hops {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the line joining the stops */
+.set-hops::before {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 13px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--purple-50, #f4f0ff);
+  content: '';
+}
+
+.set-hop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.set-hop__dot {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--surface, #fff);
+  border-radius: 50%;
+  background: var(--slate-bg, #f1f0f5);
+  color: var(--ink-2, #4b4858);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.set-hop__dot.is-hop {
+  background: var(--purple-50, #f4f0ff);
+  color: var(--purple-600, #6b4fd8);
+}
+
+.set-hop__dot.is-add {
+  border: 1.5px dashed var(--purple-600, #6b4fd8);
+  background: var(--surface, #fff);
+  color: var(--purple-600, #6b4fd8);
+}
+
+.set-hop.is-end .set-hop__dot {
+  background: var(--green-bg, #e6f6ee);
+  color: var(--green-ink, #1f7a50);
+}
+
+.set-hop__stop {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 28px;
+  padding-top: 4px;
+}
+
+.set-hop__stop small {
+  min-width: 96px;
+  color: var(--ink-3, #8a8797);
+  font-size: 12px;
+}
+
+.set-hop__stop b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.set-hop__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line, #ecebf1);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+
+.set-hop__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.set-hop__head > span {
+  overflow: hidden;
+  color: var(--ink-3, #8a8797);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-hop__head .set-clear {
+  margin-left: auto;
+}
+
+.set-hop__add {
+  align-self: center;
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--purple-600, #6b4fd8);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.set-hop__add:hover {
+  text-decoration: underline;
+}

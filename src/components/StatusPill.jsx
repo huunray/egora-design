@@ -63,6 +63,15 @@ const TONES = {
   // Business Process library items
   Deactivated: 'slate',
   'Not tested': 'slate',
+  // Configuration › Limits: usage and alerts
+  Normal: 'green',
+  Warning: 'amber',
+  Breached: 'red',
+  Open: 'red',
+  Acknowledged: 'amber',
+  'Covered by override': 'blue',
+  Resolved: 'green',
+  Closed: 'slate',
 };
 
 export default function StatusPill({ status }) {

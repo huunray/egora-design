@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, LogOut, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Logo from './Logo.jsx';
@@ -89,38 +89,53 @@ function NavItem({ item, collapsed, panelOpen, onPanel }) {
   );
 }
 
-// A sub-menu entry with its own pages (Accounting, Settlement): a fold-out list, open while one of its pages is showing
-function SubGroup({ child }) {
-  const { pathname, search } = useLocation();
-  const section = child.sectionAt(pathname, search);
-  const [open, setOpen] = useState(Boolean(section));
+function SubLink({ c, active, badge }) {
   return (
     <li>
-      <button type="button" className={`subpanel__link subpanel__group${section && !open ? ' is-active' : ''}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <NavLink to={c.to} className={`subpanel__link subpanel__link--sub${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+        {c.label}
+        {badge > 0 && <span className="subpanel__badge">{badge}</span>}
+      </NavLink>
+    </li>
+  );
+}
+// a sub-menu link with a live count (e.g. Business Rules › Approvals waiting)
+function SubLinkBadge({ c, active }) {
+  return <SubLink c={c} active={active} badge={c.useBadge()} />;
+}
+
+// A sub-menu entry with its own pages (Accounting, Settlement, Limits): a fold-out list. Only one is open at a time —
+// the panel keeps which (see SubPanel), so opening another closes it
+function SubGroup({ child, open, onToggle }) {
+  const { pathname, search } = useLocation();
+  const section = child.sectionAt(pathname, search);
+  // the entry holding the page on screen is tinted as a whole (its name and its pages), so it reads as where you are
+  return (
+    <li className={`subpanel__item${section ? ' is-current' : ''}`}>
+      <button type="button" className={`subpanel__link subpanel__group${section && !open ? ' is-active' : ''}`} aria-expanded={open} onClick={onToggle}>
         {child.label}
         <ChevronDown size={14} className="subpanel__chevron" />
       </button>
       {open && (
         <ul className="subpanel__sublist">
-          {child.children.map((c) => {
-            const active = section?.tab === c.tab;
-            return (
-              <li key={c.to}>
-                <NavLink to={c.to} className={`subpanel__link subpanel__link--sub${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
-                  {c.label}
-                </NavLink>
-              </li>
-            );
-          })}
+          {child.children.map((c) => (c.useBadge ? <SubLinkBadge key={c.to} c={c} active={section?.tab === c.tab} /> : <SubLink key={c.to} c={c} active={section?.tab === c.tab} />))}
         </ul>
       )}
     </li>
   );
 }
 
-// The second sidebar: the open group's pages, compact, with a soft purple highlight on the current one
+// The second sidebar: the open group's pages, compact, a faint line under each entry, the entry you are in tinted
+// lilac and the current page highlighted inside it
 function SubPanel({ item, theme, minimized, onMin }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // the one fold-out open: it starts as the one holding the page on screen, follows the page when it moves into another,
+  // and opening a fold-out closes the one that was open (an accordion)
+  const here = item.children.find((c) => c.children && c.sectionAt(pathname, search))?.to ?? null;
+  const [openTo, setOpenTo] = useState(here);
+  useEffect(() => {
+    if (here) setOpenTo(here);
+  }, [here]);
   return (
     <aside className={`subpanel subpanel--${theme}${minimized ? ' subpanel--min' : ''}`} aria-label={`${item.label} menu`}>
       <div className="subpanel__head">
@@ -145,10 +160,10 @@ function SubPanel({ item, theme, minimized, onMin }) {
       {!minimized && (
       <ul className="subpanel__list">
         {item.children.map((child) => {
-          if (child.children) return <SubGroup key={child.to} child={child} />;
+          if (child.children) return <SubGroup key={child.to} child={child} open={openTo === child.to} onToggle={() => setOpenTo((o) => (o === child.to ? null : child.to))} />;
           const active = pathname.startsWith(child.match ?? child.to);
           return (
-            <li key={child.to}>
+            <li key={child.to} className={`subpanel__item${active ? ' is-current' : ''}`}>
               <NavLink to={child.to} className={`subpanel__link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
                 {child.label}
               </NavLink>

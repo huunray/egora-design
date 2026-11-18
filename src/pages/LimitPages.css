@@ -1,4 +1,4 @@
-/* Configuration › Limits: the list, New and the view pages */
+/* Configuration › Limits: Limit Definitions (list, summary, New, view), Hierarchy, Monitoring, Alerts, Approvals */
 
 .limit-id {
   font-weight: 700;
@@ -8,40 +8,751 @@
   text-decoration: none;
   white-space: nowrap;
 }
-
-.limit-id:hover {
+a.limit-id:hover {
   text-decoration: underline;
 }
 
-.limit-amount {
+.limit-num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.limit-used {
-  display: inline-block;
-  min-width: 40px;
-  padding: 1px 7px;
+.limit-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--purple-700, #6b3fa8);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.limit-link:hover {
+  text-decoration: underline;
+}
+
+/* usage: a hairline bar and the figure, in a soft hue that follows the status */
+.limit-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.limit-usage__track {
+  position: relative;
+  width: 56px;
+  height: 5px;
+  overflow: hidden;
   border-radius: 999px;
+  background: var(--slate-bg, #f1f0f5);
+}
+.limit-usage__track span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+}
+.limit-usage b {
+  min-width: 52px;
   font-size: 12px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: var(--green-ink, #1f7a50);
-  background: var(--green-bg, #eaf7f0);
+}
+.limit-usage--ok .limit-usage__track span {
+  background: var(--green-ink, #1f7a50);
+  opacity: 0.55;
+}
+.limit-usage--warn .limit-usage__track span {
+  background: var(--amber-ink, #9a6408);
+  opacity: 0.6;
+}
+.limit-usage--warn b {
+  color: var(--amber-ink, #9a6408);
+}
+.limit-usage--over .limit-usage__track span {
+  background: var(--red-ink, #c62828);
+  opacity: 0.65;
+}
+.limit-usage--over b {
+  color: var(--red-ink, #c62828);
 }
 
-.limit-used.is-warn {
+.limit-neg {
+  color: var(--red-ink, #c62828);
+  font-weight: 600;
+}
+
+/* ---------- the form (New and in-place Edit) ---------- */
+
+/* lets the fields sit straight in the section's grid while marking them as already filled */
+.limit-contents {
+  display: contents;
+}
+
+.limit-choice .segmented {
+  align-self: flex-start;
+}
+
+.limit-check {
+  justify-content: flex-end;
+  min-height: 38px;
+}
+
+.limit-edit .form-section__full,
+.limit-edit .limit-check {
+  grid-column: auto;
+}
+
+.limit-failures {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* ---------- summary (view-only) ---------- */
+
+.limit-summary-bar {
+  max-width: 340px;
+}
+
+.limit-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 16px 14px;
+  list-style: none;
+}
+.limit-checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+  color: var(--ink-2, #3f3b4f);
+}
+.limit-checks li.is-ok svg {
+  color: var(--green-ink, #1f7a50);
+}
+.limit-checks li.is-open {
+  color: var(--ink, #1c1830);
+}
+.limit-checks li.is-open svg {
   color: var(--amber-ink, #9a6408);
+}
+
+/* ---------- a picked row, and the binding level ---------- */
+
+.table tr.row-selected td {
+  background: var(--purple-50, #f7f3fd);
+}
+.table tr.row-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--purple-500, #8b5cc4);
+}
+.table tr.row-binding td {
   background: var(--amber-bg, #fdf4e3);
 }
-
-.limit-used.is-over {
-  color: var(--red-ink, #b4232c);
-  background: var(--red-bg, #fdecec);
+.limit-binding {
+  font-weight: 700;
+  color: var(--amber-ink, #9a6408);
 }
 
-/* full-width fields (Comment) inside the view's in-place edit grid */
-.limit-edit .form-section__full {
+/* ---------- hierarchy ---------- */
+
+.limit-hier {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.limit-hier__tree {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 100px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--line, #ebe8f1);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+.limit-hier__main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.limit-tree {
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+  border-left: 1px solid var(--line, #ebe8f1);
+}
+.limit-tree--root {
+  padding-left: 0;
+  border-left: 0;
+}
+.limit-tree li {
+  margin: 1px 0;
+}
+.limit-tree__node {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--ink-2, #3f3b4f);
+  cursor: pointer;
+}
+.limit-tree__node:hover {
+  background: var(--purple-50, #f7f3fd);
+}
+.limit-tree__node.is-current {
+  background: var(--purple-100, #efe7fa);
+  color: var(--purple-700, #6b3fa8);
+}
+.limit-tree__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.limit-tree__amount {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3, #5e5a6e);
+}
+
+.limit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  padding: 4px 16px 16px;
+}
+.limit-grid__full {
   grid-column: 1 / -1;
+}
+
+.limit-room {
+  margin: 0;
+  padding: 10px 16px 14px;
+  font-size: 12.5px;
+  color: var(--ink-2, #3f3b4f);
+}
+
+/* ---------- monitoring ---------- */
+
+.limit-asof {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-3, #5e5a6e);
+  white-space: nowrap;
+}
+.limit-asof.is-stale {
+  color: var(--amber-ink, #9a6408);
+  font-weight: 600;
+}
+
+.limit-eod {
+  margin: 0;
+  padding: 10px 16px 12px;
+  font-size: 12px;
+  color: var(--ink-3, #5e5a6e);
+}
+
+/* ---------- alerts ---------- */
+
+.limit-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.limit-alert__detail {
+  margin: 0;
+  padding: 2px 16px 6px;
+  font-size: 13px;
+  color: var(--ink, #1c1830);
+}
+.limit-alert__detail a {
+  color: var(--purple-700, #6b3fa8);
+  font-weight: 600;
+}
+
+.limit-history {
+  margin: 0 16px 14px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line, #ebe8f1);
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2, #3f3b4f);
+}
+.limit-history li {
+  display: flex;
+  gap: 10px;
+  padding: 3px 0;
+}
+.limit-history li span {
+  flex-shrink: 0;
+  width: 170px;
+  color: var(--ink-3, #5e5a6e);
+  font-variant-numeric: tabular-nums;
+}
+.limit-history li b {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .limit-hier {
+    grid-template-columns: 1fr;
+  }
+  .limit-hier__tree {
+    position: static;
+    max-height: none;
+  }
+  .limit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Monitoring and Breach & Alerts: the list on the left ---------- */
+.limit-side__top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.limit-side__top .segmented {
+  align-self: flex-start;
+}
+.limit-side__item {
+  gap: 3px;
+}
+.limit-side__item .limit-usage {
+  margin-top: 3px;
+}
+.limit-side__item .limit-usage__track {
+  width: 120px;
+}
+.limit-side__item.is-muted {
+  opacity: 0.6;
+}
+.limit-side__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the usage meter on a monitored limit ---------- */
+.limit-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+.limit-meter__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.limit-meter__head b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.limit-meter--over .limit-meter__head b {
+  color: var(--red-ink, #b4232c);
+}
+.limit-meter__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.limit-meter__legend i {
+  width: 2px;
+  height: 10px;
+  margin-left: 6px;
+  border-radius: 1px;
+  background: var(--amber-ink, #a8641a);
+}
+.limit-meter__legend i.is-level {
+  background: var(--red-ink, #b4232c);
+}
+.limit-meter__track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--slate-bg, #f1f0f5);
+}
+.limit-meter__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--green-ink, #1f7a50);
+  opacity: 0.5;
+}
+.limit-meter--warn .limit-meter__fill {
+  background: var(--amber-ink, #a8641a);
+}
+.limit-meter--over .limit-meter__fill {
+  background: var(--red-ink, #b4232c);
+}
+.limit-meter__mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--amber-ink, #a8641a);
+}
+.limit-meter__mark.is-level {
+  background: var(--red-ink, #b4232c);
+}
+
+/* ---------- Control Type and other either/or choices: plain radio buttons ---------- */
+.limit-radios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  min-height: 38px;
+}
+.limit-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.limit-radio input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--purple-600, #6b4fd8);
+  cursor: pointer;
+}
+.limit-radio.is-disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+/* ---------- New / Edit limit: the excess tick sits in the label of its own box ---------- */
+
+.limit-excess__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.limit-excess__label .check {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* ---------- Group Members: a small tree of counterparties, each with an optional allocation ---------- */
+
+.limit-members {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.limit-members__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line, #e6e3ee);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.limit-members__head,
+.limit-member {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 7px 10px;
+}
+/* groups without allocations (all but trader groups): Member · actions */
+.limit-members--plain .limit-members__head,
+.limit-members--plain .limit-member {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.limit-members__where {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--slate-bg, #f1f3f7);
+  color: var(--ink-3, #6b6680);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.limit-members__head {
+  padding: 6px 10px;
+  background: var(--purple-50, #f4f1fd);
+  color: var(--ink-3, #6b6680);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.limit-member + .limit-member {
+  border-top: 1px solid var(--line, #e6e3ee);
+}
+.limit-member .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.limit-member__who {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding-left: calc(var(--depth, 0) * 22px);
+}
+.limit-member__who > .field {
+  flex: 1;
+  min-width: 0;
+}
+.limit-member__branch {
+  flex: none;
+  margin-top: 10px;
+  color: var(--purple-600, #6d4fd8);
+}
+.limit-member__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+}
+.limit-member__child,
+.limit-members__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--purple-600, #6d4fd8);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.limit-member__child:hover,
+.limit-members__add:hover {
+  background: var(--purple-50, #f4f1fd);
+}
+.limit-members__add {
+  align-self: flex-start;
+  border-color: var(--purple-100, #e4dcfb);
+  background: var(--purple-50, #f4f1fd);
+}
+.limit-member__remove:hover {
+  color: var(--red-ink, #b42318);
+}
+.limit-members__empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line, #e6e3ee);
+  border-radius: 8px;
+  color: var(--ink-3, #6b6680);
+  font-size: 13px;
+}
+.limit-members__tree {
+  margin: 0;
+  padding: 2px 16px 12px;
+  list-style: none;
+}
+.limit-members__tree li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0 7px calc(var(--depth, 0) * 22px);
+  font-size: 13px;
+}
+.limit-members__tree li + li {
+  border-top: 1px solid var(--line, #e6e3ee);
+}
+.limit-members__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.limit-members__name svg {
+  color: var(--purple-600, #6d4fd8);
+}
+.limit-members__tree .limit-num {
+  color: var(--ink-2, #3f3b4f);
+}
+@media (max-width: 640px) {
+  .limit-members__head {
+    display: none;
+  }
+  .limit-member,
+  .limit-members--plain .limit-member {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Limit Monitoring: breached limits flagged in the list, alerts picked on the right ---------- */
+
+.limit-side__item .country-mini__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.limit-side__item .country-mini__name .pill,
+.limit-side__item .country-mini__name .status-pill {
+  flex: none;
+  margin-left: auto;
+}
+.limit-side__alerts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  color: var(--red-ink, #b42318);
+  font-weight: 600;
+}
+.limit-alert-pick {
+  display: inline-flex;
+  gap: 4px;
+}
+.limit-alert-pick__item {
+  padding: 3px 8px;
+  border: 1px solid var(--line, #e6e3ee);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #3f3b4f);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.limit-alert-pick__item.is-on {
+  border-color: var(--purple-600, #6d4fd8);
+  background: var(--purple-50, #f4f1fd);
+  color: var(--purple-600, #6d4fd8);
+}
+.limit-alert-pick__item.is-muted:not(.is-on) {
+  color: var(--ink-3, #6b6680);
+}
+.limit-alert-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a breached limit: a bigger red badge whose alert icon blinks like a warning light */
+.limit-breached {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 6px 13px 6px 10px;
+  border: 1px solid var(--red-ink, #b42318);
+  border-radius: 999px;
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #b42318);
+  font-size: 13px;
+  font-weight: 700;
+  animation: limit-breach-glow 1.4s ease-in-out infinite;
+}
+.limit-breached svg {
+  animation: limit-breach-blink 1.4s steps(1, end) infinite;
+}
+@keyframes limit-breach-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes limit-breach-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(180, 35, 24, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(180, 35, 24, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .limit-breached,
+  .limit-breached svg {
+    animation: none;
+  }
+}
+
+/* compact figures under the usage bar */
+.limit-stats .fact-cards {
+  gap: 8px;
+}
+.limit-stats .fact-card--icon {
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.limit-stats .fact-card__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.limit-stats .fact-card__icon svg {
+  width: 14px;
+  height: 14px;
+}
+.limit-stats .fact-card__label {
+  font-size: 10px;
+}
+.limit-stats .fact-card__value {
+  font-size: 13px;
+}
+
+/* the Resolution slide-in */
+.limit-resolve {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 24px 20px;
+}
+.limit-resolve__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.limit-stats .fact-card--icon .fact-card__value {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
 }

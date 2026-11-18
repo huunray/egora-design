@@ -1,7 +1,7 @@
 import { activeCountries, findCountry } from './countries.js';
 import { activeCalendars, findCalendar } from './holidayCalendars.js';
 import { activeTypes, findType } from './legalEntityTypes.js';
-import { ROLES, activeEntities, ancestorsOf, findEntity, hasRole, inheritedSsis, withRole } from './legalEntities.js';
+import { ROLES, activeEntities, findEntity, hasRole, inheritedSsis, withRole } from './legalEntities.js';
 import { ISO_CURRENCIES } from './currencies.js';
 import { ALL, attributeTypes, findAttributeType, formatById } from './additionalInfo.js';
 import { PRODUCTS, STATIC_FILTERS } from './contacts.js';
@@ -11,6 +11,28 @@ import { ACCOUNTING_BOOKS, LEDGER_BOOKS, activeBooks, findAccountingBook, findBo
 import { findRole, liveRoles } from './systemRoles.js';
 import { findUser, fullName, proxyCandidates, roleSummary } from './users.js';
 import { isCounterparty } from '../config/dealProducts.js';
+import {
+  LIMIT_BOOK_GROUPS,
+  LIMIT_BOOKS,
+  LIMIT_COUNTERPARTIES,
+  LIMIT_COUNTRIES,
+  LIMIT_DEALERS,
+  LIMIT_GROUPS,
+  LIMIT_ISSUERS,
+  LIMIT_TEAMS,
+  LIMIT_TRADERS,
+  MEMBER_KINDS,
+  activeLimitTypes,
+  amountText,
+  findLimitType,
+  groupMembers,
+  isLiveLimit,
+  kindMembers,
+  limitStore,
+  objectOf,
+  refName,
+  typeName,
+} from './limits.js';
 
 /*
  * Lookup definitions for reference fields. Each one says which records can be picked, how a picked
@@ -35,7 +57,7 @@ const entity = (title, items) => ({
   items,
   get: findEntity,
   id: (e) => e.id,
-  label: (e) => (e ? e.shortName : ''),
+  label: (e) => (e ? e.fullName || e.shortName : ''),
   searchText: (e) => `${e.shortName} ${e.fullName}`,
   columns: entityColumns,
   filters: entityFilters,
@@ -48,7 +70,7 @@ export const LOOKUPS = {
     items: activeTypes,
     get: findType,
     id: (t) => t.code,
-    label: (t) => (t ? `${t.code} — ${t.description}` : ''),
+    label: (t) => (t ? t.description || t.code : ''),
     searchText: (t) => `${t.code} ${t.description}`,
     columns: [
       { key: 'code', header: 'Code', render: (t) => <b>{t.code}</b> },
@@ -65,8 +87,6 @@ export const LOOKUPS = {
   // anyone saved can be a parent; the form itself rejects loops
   parent: {
     ...entity('Select Parent', activeEntities),
-    // shows where it sits: "GLOBEX GROUP › GLOBEX-UK"
-    label: (e) => (e ? [...ancestorsOf(e.id)].reverse().concat(e).map((x) => x.shortName).join(' › ') : ''),
   },
   entity: entity('Select Legal Entity', activeEntities),
   processingOrg: entity('Select Processing Organization', () => withRole('Processing Org')),
@@ -79,7 +99,7 @@ export const LOOKUPS = {
     items: activeCountries,
     get: (iso2) => findCountry(iso2),
     id: (c) => c.iso2,
-    label: (c) => (c ? `${c.iso2} – ${c.name}` : ''),
+    label: (c) => (c ? c.name : ''),
     searchText: (c) => `${c.iso2} ${c.name}`,
     columns: [
       { key: 'iso2', header: 'ISO', render: (c) => <b>{c.iso2}</b> },
@@ -95,7 +115,7 @@ export const LOOKUPS = {
     items: activeCalendars,
     get: findCalendar,
     id: (c) => c.code,
-    label: (c) => (c ? `${c.code} – ${c.name}` : ''),
+    label: (c) => (c ? c.name : ''),
     searchText: (c) => `${c.code} ${c.name}`,
     columns: [
       { key: 'code', header: 'Code', render: (c) => <b>{c.code}</b> },
@@ -173,7 +193,7 @@ export const LOOKUPS = {
     items: () => ISO_CURRENCIES,
     get: (code) => ISO_CURRENCIES.find((c) => c.code === code),
     id: (c) => c.code,
-    label: (c) => (c ? `${c.code} – ${c.name}` : ''),
+    label: (c) => (c ? c.name : ''),
     searchText: (c) => `${c.code} ${c.name}`,
     columns: [
       { key: 'code', header: 'Code', render: (c) => <b>{c.code}</b> },
@@ -187,7 +207,7 @@ export const LOOKUPS = {
     items: activeCalendars,
     get: findCalendar,
     id: (c) => c.code,
-    label: (c) => (c ? `${c.code} – ${c.name}` : ''),
+    label: (c) => (c ? c.name : ''),
     describe: (c) => `${c.currency || 'No currency'} · version ${c.version}`,
     searchText: (c) => `${c.code} ${c.name}`,
   },
@@ -197,7 +217,7 @@ export const LOOKUPS = {
     items: () => activeBooks(),
     get: findBook,
     id: (b) => b.id,
-    label: (b) => (b ? `${b.id} – ${b.name}` : ''),
+    label: (b) => (b ? b.name : ''),
     searchText: (b) => `${b.id} ${b.name}`,
     columns: [
       { key: 'id', header: 'Book ID', render: (b) => <b>{b.id}</b> },
@@ -213,7 +233,7 @@ export const LOOKUPS = {
     items: () => activeBooks(),
     get: findBook,
     id: (b) => b.id,
-    label: (b) => (b ? `${b.id} — ${b.name}` : ''),
+    label: (b) => (b ? b.name : ''),
     searchText: (b) => `${b.id} ${b.name}`,
     columns: [
       { key: 'id', header: 'Book ID', render: (b) => <b>{b.id}</b> },
@@ -270,7 +290,7 @@ Object.assign(LOOKUPS, {
     items: () => accountsStore.getAll().filter((a) => a.status !== 'Rejected'),
     get: (id) => accountsStore.get(id),
     id: (a) => a.id,
-    label: (a) => (a ? `${a.accountId} — ${a.name}` : ''),
+    label: (a) => (a ? a.name : ''),
     searchText: (a) => `${a.accountId} ${a.number} ${a.name}`,
     columns: [
       { key: 'accountId', header: 'Account ID', render: (a) => <b>{a.accountId}</b> },
@@ -301,7 +321,7 @@ Object.assign(LOOKUPS, {
     items: () => [ALL_ORG, ...withRole('Processing Org')],
     get: (id) => (id === ALL ? ALL_ORG : findEntity(id)),
     id: (e) => e.id,
-    label: (e) => (e ? e.shortName : ''),
+    label: (e) => (e ? (e.id === ALL ? ALL : e.fullName) : ''),
     searchText: (e) => `${e.shortName} ${e.fullName}`,
     columns: [
       { key: 'shortName', header: 'Short name', render: (e) => <b>{e.shortName}</b> },
@@ -325,7 +345,7 @@ Object.assign(LOOKUPS, {
     items: () => attributeTypes(),
     get: findAttributeType,
     id: (t) => t.code,
-    label: (t) => (t ? t.code : ''),
+    label: (t) => (t ? t.description || t.code : ''),
     searchText: (t) => `${t.code} ${t.description}`,
     columns: [
       { key: 'code', header: 'Type', render: (t) => <b>{t.code}</b> },
@@ -383,7 +403,7 @@ Object.assign(LOOKUPS, {
     items: () => proxyCandidates(),
     get: findUser,
     id: (u) => u.id,
-    label: (u) => (u ? u.username : ''),
+    label: (u) => (u ? fullName(u) || u.username : ''),
     describe: (u) => fullName(u),
     searchText: (u) => `${u.username} ${fullName(u)} ${u.email}`,
     columns: [
@@ -411,7 +431,7 @@ Object.assign(LOOKUPS, {
     items: () => accountsStore.getAll(),
     get: (id) => accountsStore.get(id),
     id: (a) => a.id,
-    label: (a) => (a ? `${a.number} — ${a.name}` : ''),
+    label: (a) => (a ? a.name : ''),
     searchText: (a) => `${a.number} ${a.name} ${a.accountId}`,
     columns: [
       { key: 'number', header: 'Account No.', render: (a) => <b>{a.number}</b> },
@@ -419,5 +439,97 @@ Object.assign(LOOKUPS, {
       { key: 'currency', header: 'Currency' },
       { key: 'accountType', header: 'Type' },
     ],
+  },
+});
+
+/* ---------- Configuration › Limits: the reference fields of a limit (data/limits.js) ---------- */
+
+// a code + name list ("CPTY_BANK_A · Bank A Plc")
+const limitRef = (title, items, extra = {}) => ({
+  title,
+  searchPlaceholder: 'Search code or name…',
+  items,
+  get: (id) => items().find((x) => x.id === id),
+  id: (x) => x.id,
+  label: (x) => (x ? x.name : ''),
+  searchText: (x) => `${x.id} ${x.name}`,
+  columns: [
+    { key: 'id', header: 'Code', render: (x) => <b>{x.id}</b> },
+    { key: 'name', header: 'Name' },
+    ...(extra.columns ?? []),
+  ],
+  filters: extra.filters ?? [],
+});
+
+// people (traders, dealers): their team, desk and where they sit
+const PERSON_COLUMNS = [
+  { key: 'team', header: 'Team', render: (p) => refName(p.team) || '—' },
+  { key: 'location', header: 'Location' },
+  { key: 'desk', header: 'Desk', render: (p) => refName(p.desk) || p.desk },
+];
+const PERSON_FILTERS = [
+  { key: 'location', label: 'Location', get: (p) => p.location },
+  { key: 'desk', label: 'Desk', get: (p) => p.desk },
+];
+const teamColumns = (kind) => [
+  { key: 'desk', header: 'Desk', render: (t) => refName(t.desk) || t.desk },
+  { key: 'members', header: 'Members', render: (t) => kindMembers(MEMBER_KINDS[kind], t.id).length },
+];
+
+Object.assign(LOOKUPS, {
+  limitCounterparty: limitRef('Select Counterparty', () => LIMIT_COUNTERPARTIES, {
+    columns: [
+      { key: 'group', header: 'Group', render: (c) => c.group ?? '—' },
+      { key: 'country', header: 'Country of risk' },
+      { key: 'kind', header: 'Kind' },
+    ],
+    filters: [
+      { key: 'country', label: 'Country', get: (c) => c.country },
+      { key: 'kind', label: 'Kind', get: (c) => c.kind },
+    ],
+  }),
+  limitGroup: limitRef('Select Counterparty Group', () => LIMIT_GROUPS, { columns: [{ key: 'members', header: 'Members', render: (g) => groupMembers(g.id).length }] }),
+  limitCountry: limitRef('Select Country', () => LIMIT_COUNTRIES),
+  limitIssuer: limitRef('Select Issuer', () => LIMIT_ISSUERS),
+  limitDealer: limitRef('Select Dealer', () => LIMIT_DEALERS, { columns: PERSON_COLUMNS, filters: PERSON_FILTERS }),
+  limitTrader: limitRef('Select Trader', () => LIMIT_TRADERS, { columns: PERSON_COLUMNS, filters: PERSON_FILTERS }),
+  limitTraderTeam: limitRef('Select Trading Team', () => LIMIT_TEAMS.filter((t) => t.kind === 'trader'), { columns: teamColumns('trader') }),
+  limitDealerTeam: limitRef('Select Dealing Team', () => LIMIT_TEAMS.filter((t) => t.kind === 'dealer'), { columns: teamColumns('dealer') }),
+  limitBook: limitRef('Select Trading Book', () => LIMIT_BOOKS, { columns: [{ key: 'desk', header: 'Desk' }, { key: 'group', header: 'Book Group', render: (b) => refName(b.group) || '—' }] }),
+  limitBookGroup: limitRef('Select Book Group', () => LIMIT_BOOK_GROUPS, { columns: [{ key: 'members', header: 'Books', render: (g) => kindMembers(MEMBER_KINDS.book, g.id).length }] }),
+  // the limit types kept in Domain Data (domain "limitType")
+  limitType: {
+    title: 'Select Limit Type',
+    searchPlaceholder: 'Search code or name…',
+    items: activeLimitTypes,
+    get: findLimitType,
+    id: (t) => t.code,
+    label: (t) => (t ? t.name : ''),
+    searchText: (t) => `${t.code} ${t.name} ${t.object} ${t.measure}`,
+    columns: [
+      { key: 'code', header: 'Code', render: (t) => <b>{t.code}</b> },
+      { key: 'name', header: 'Name' },
+      { key: 'category', header: 'Category' },
+      { key: 'group', header: 'Type', render: (t) => (t.isGroup === 'Yes' ? 'Group' : 'Single') },
+      { key: 'object', header: 'Limit object' },
+    ],
+    filters: [{ key: 'category', label: 'Category', get: (t) => t.category }],
+  },
+  // a limit above this one in the hierarchy (the form narrows it to the right kind of limit)
+  limitParent: {
+    title: 'Select Parent Limit',
+    searchPlaceholder: 'Search limit ID or object…',
+    items: () => limitStore.getAll().filter(isLiveLimit),
+    get: (id) => limitStore.get(id),
+    id: (l) => l.id,
+    label: (l) => (l ? l.name : ''),
+    searchText: (l) => `${l.id} ${objectOf(l)} ${l.name}`,
+    columns: [
+      { key: 'id', header: 'Limit ID', render: (l) => <b>{l.id}</b> },
+      { key: 'object', header: 'Object', render: objectOf },
+      { key: 'type', header: 'Type', render: (l) => typeName(l.typeCode) },
+      { key: 'amount', header: 'Limit', render: amountText },
+    ],
+    filters: [],
   },
 });

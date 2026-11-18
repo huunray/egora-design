@@ -137,7 +137,7 @@ function sampleText(el, form) {
 
   if (el.type === 'password') return generateTempPassword(approvedPolicies());
   // a rule must start after today
-  if (el.type === 'date' && /effective from/i.test(label) && page.includes('/configuration/rules')) return plusDays(1);
+  if (el.type === 'date' && /effective from/i.test(label) && (page.includes('/configuration/rules') || page.includes('/configuration/business-rules'))) return plusDays(1);
   if (el.type === 'date') return sampleDate(el, form, label);
   // rates and percentages (e.g. a deal's Discount Rate (%)) need a number in range
   if (/\brate\b|\(%\)|percent|yield/i.test(label) && !/date|type|source|basis/i.test(label)) return '12.5';

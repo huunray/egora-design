@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronLeft } from 'lucide-react';
 import './Menu.css';
 
 const MENU_ESTIMATED_HEIGHT = 200;
 
-// Dropdown rendered with fixed positioning so it isn't clipped by scrolling tables.
+// Dropdown rendered with fixed positioning, in a portal on <body>, so no scrolling table, sticky column or
+// neighbouring panel can clip it or paint over it.
 export default function Menu({ trigger, items, label, align = 'end', triggerClassName = '' }) {
   const [position, setPosition] = useState(null);
   const [openGroup, setOpenGroup] = useState(null); // the sub-menu shown (opened by click, not hover)
@@ -58,64 +60,66 @@ export default function Menu({ trigger, items, label, align = 'end', triggerClas
       >
         {trigger}
       </button>
-      {open && (
+      {open &&
+        createPortal(
         <div ref={listRef} className="menu__list" role="menu" style={position}>
-          {items.map((item) => {
-            const Icon = item.icon;
-            if (item.children) {
-              return (
-                <div key={item.label} className={`menu__group${openGroup === item.label ? ' is-open' : ''}`}>
-                  <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={openGroup === item.label} className="menu__item menu__item--parent" onClick={() => setOpenGroup((g) => (g === item.label ? null : item.label))}>
-                    <ChevronLeft size={14} className="menu__chev" />
-                    {Icon && <Icon size={15} />}
-                    {item.label}
-                  </button>
-                  <div className="menu__flyout">
-                    <div className="menu__flyout-card" role="menu" aria-label={item.label}>
-                      {item.children.map((child) => (
-                        <button
-                          key={child.label}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={Boolean(child.checked)}
-                          className={`menu__item${child.checked ? ' is-checked' : ''}`}
-                          onClick={() => {
-                            close();
-                            child.onClick?.();
-                          }}
-                        >
-                          {child.label}
-                          {child.checked && <Check size={14} className="menu__check" />}
-                        </button>
-                      ))}
+            {items.map((item) => {
+              const Icon = item.icon;
+              if (item.children) {
+                return (
+                  <div key={item.label} className={`menu__group${openGroup === item.label ? ' is-open' : ''}`}>
+                    <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={openGroup === item.label} className="menu__item menu__item--parent" onClick={() => setOpenGroup((g) => (g === item.label ? null : item.label))}>
+                      <ChevronLeft size={14} className="menu__chev" />
+                      {Icon && <Icon size={15} />}
+                      {item.label}
+                    </button>
+                    <div className="menu__flyout">
+                      <div className="menu__flyout-card" role="menu" aria-label={item.label}>
+                        {item.children.map((child) => (
+                          <button
+                            key={child.label}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={Boolean(child.checked)}
+                            className={`menu__item${child.checked ? ' is-checked' : ''}`}
+                            onClick={() => {
+                              close();
+                              child.onClick?.();
+                            }}
+                          >
+                            {child.label}
+                            {child.checked && <Check size={14} className="menu__check" />}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
+                );
+              }
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  role="menuitem"
+                  className={`menu__item${item.danger ? ' menu__item--danger' : ''}${item.muted ? ' menu__item--muted' : ''}${item.divider ? ' menu__item--divider' : ''}`}
+                  disabled={item.disabled}
+                  title={item.disabled ? item.disabledReason : undefined}
+                  onClick={() => {
+                    close();
+                    item.onClick?.();
+                  }}
+                >
+                  {Icon && <Icon size={15} />}
+                  <span>
+                    {item.label}
+                    {item.hint && <small className="menu__item-hint">{item.hint}</small>}
+                  </span>
+                </button>
               );
-            }
-            return (
-              <button
-                key={item.label}
-                type="button"
-                role="menuitem"
-                className={`menu__item${item.danger ? ' menu__item--danger' : ''}${item.muted ? ' menu__item--muted' : ''}${item.divider ? ' menu__item--divider' : ''}`}
-                disabled={item.disabled}
-                title={item.disabled ? item.disabledReason : undefined}
-                onClick={() => {
-                  close();
-                  item.onClick?.();
-                }}
-              >
-                {Icon && <Icon size={15} />}
-                <span>
-                  {item.label}
-                  {item.hint && <small className="menu__item-hint">{item.hint}</small>}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+            })}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

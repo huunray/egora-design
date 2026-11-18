@@ -9,7 +9,7 @@
 
 .menu__list {
   position: fixed;
-  z-index: 100;
+  z-index: 300;
   min-width: 180px;
   padding: 6px;
   background: var(--surface);

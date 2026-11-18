@@ -884,3 +884,68 @@
     box-shadow: 0 0 40px rgba(27, 27, 31, 0.2);
   }
 }
+
+/* a live count on a sub-menu link (Business Rules › Approvals) */
+.subpanel__badge {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--amber-bg, #fdf3e2);
+  color: var(--amber-ink, #9a5b00);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* where you are: a faint line under each entry, and the entry holding the current page tinted lilac */
+.subpanel__list {
+  gap: 0;
+}
+.subpanel__item {
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(117, 71, 173, 0.09);
+}
+.subpanel__item:last-child {
+  border-bottom: 0;
+}
+.subpanel__item.is-current {
+  padding: 4px;
+  margin: 2px 0;
+  border-bottom-color: transparent;
+  border-radius: 10px;
+  background: rgba(117, 71, 173, 0.09);
+}
+/* no line right above the tinted entry either */
+.subpanel__item:has(+ .is-current) {
+  border-bottom-color: transparent;
+}
+.subpanel__item.is-current > .subpanel__group {
+  color: var(--purple-700);
+  font-weight: 600;
+}
+.subpanel__item.is-current > .subpanel__group:hover {
+  background: rgba(117, 71, 173, 0.08);
+}
+.subpanel__item.is-current .subpanel__sublist {
+  margin-bottom: 2px;
+}
+
+.subpanel--purple .subpanel__item {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+.subpanel--purple .subpanel__item.is-current {
+  background: rgba(255, 255, 255, 0.08);
+}
+.subpanel--purple .subpanel__item.is-current > .subpanel__group {
+  color: #fff;
+}
+
+.subpanel--gray .subpanel__item {
+  border-bottom-color: var(--line, #ebe9f0);
+}
+.subpanel--gray .subpanel__item.is-current {
+  background: rgba(117, 71, 173, 0.07);
+}

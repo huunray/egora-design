@@ -22,7 +22,7 @@ export default function Breadcrumbs() {
                   {c.label}
                 </span>
               )}
-              {!last && <ChevronRight size={14} className="crumbs__sep" aria-hidden="true" />}
+              {!last && <ChevronRight size={12} className="crumbs__sep" aria-hidden="true" />}
             </li>
           );
         })}

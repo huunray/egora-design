@@ -1,8 +1,10 @@
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import AppLayout from './components/AppLayout.jsx';
 import SignInPage from './pages/SignInPage.jsx';
 import TwoFactorPage from './pages/TwoFactorPage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import InboxPage from './pages/InboxPage.jsx';
+import TeamsPage, { TeamViewPage } from './pages/TeamsPage.jsx';
 import StaticDataPage from './pages/StaticDataPage.jsx';
 import AccountsListPage from './pages/AccountsListPage.jsx';
 import AccountFormPage from './pages/AccountFormPage.jsx';
@@ -84,15 +86,18 @@ import { SuccessProvider } from './components/SuccessDialog.jsx';
 import { NAV_ROUTES, PRODUCTS_BASE, PRODUCTS_SECTIONS } from './config/navigation.js';
 import { ACCOUNTING_ENABLED } from './config/features.js';
 import { DashboardNewPage, DashboardTemplatesPage, DashboardViewPage, DashboardsListPage } from './pages/DashboardPages.jsx';
-import RulesListPage from './pages/RulesListPage.jsx';
-import RuleNewPage from './pages/RuleNewPage.jsx';
-import RuleDetailsPage from './pages/RuleDetailsPage.jsx';
+import { BR_BASE } from './config/businessRules.js';
+import { BrApprovalsPage, BrCatalogPage, BrDecisionViewPage, BrReviewPage, BrRuleSummaryPage } from './pages/BrCatalogPages.jsx';
+import BrUseCasesPage from './pages/BrUseCasesPage.jsx';
+import { BrWorkspacePage } from './pages/BrWorkspacePage.jsx';
+import { BrAiGovernancePage, BrExplainPage, BrVocabularyPage } from './pages/BrInsightPages.jsx';
 import BusinessProcessRoutes from './pages/BusinessProcessRoutes.jsx';
 import LimitRoutes from './pages/LimitRoutes.jsx';
-import { LIMIT_BASE, MARKET_RISK_SECTIONS, OLD_LIMIT_BASE } from './config/marketRisk.js';
+import { MARKET_RISK_SECTIONS } from './config/marketRisk.js';
+import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
 
 // Routes with a real page; every other nav route falls back to the placeholder.
-const BUILT_ROUTES = new Set(['/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/rules']);
+const BUILT_ROUTES = new Set(['/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
 const isBuilt = (path) =>
   BUILT_ROUTES.has(path) ||
   path.startsWith('/administration/') || path.startsWith('/business-process/') || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/'].some((p) => path.startsWith(p));
@@ -108,10 +113,9 @@ function OldDealService() {
   const { ref } = useParams();
   return <Navigate to={`/operation/my-deals/${ref}`} replace />;
 }
-// an old Market Risk › Limit address opens the same page under Configuration › Limits
+// an old Market Risk › Limit address opens Configuration › Limits (its old sub-module pages are gone)
 function OldLimitAddress() {
-  const { pathname, search } = useLocation();
-  return <Navigate to={`${LIMIT_BASE}${pathname.slice(OLD_LIMIT_BASE.length)}${search}`} replace />;
+  return <Navigate to={LIMIT_BASE} replace />;
 }
 function OldBatchView() {
   const { ref } = useParams();
@@ -128,6 +132,7 @@ export default function App() {
 
         <Route element={<AppLayout />}>
           <Route path="/home" element={<HomePage />} />
+          <Route path="/inbox" element={<InboxPage />} />
           <Route path="/static-data" element={<StaticDataPage />} />
           <Route path="/static-data/account/accounts" element={<AccountsListPage />} />
           <Route path="/static-data/account/accounts/new" element={<AccountFormPage />} />
@@ -168,7 +173,7 @@ export default function App() {
           <Route path="/business-process/*" element={<BusinessProcessRoutes />} />
           {/* Market Risk: its sections are placeholders (from the menu). Limit moved to Configuration › Limits */}
           <Route path="/market-risk" element={<Navigate to={MARKET_RISK_SECTIONS[0].to} replace />} />
-          <Route path="/market-risk/limit/*" element={<OldLimitAddress />} />
+          <Route path={`${OLD_LIMIT_BASE}/*`} element={<OldLimitAddress />} />
           <Route path="/configuration/limits/*" element={<LimitRoutes />} />
           <Route path="/workflow/batch-deals/:ref" element={<BatchDealDetailsPage mode="review" />} />
           {/* Configuration › Accounting: hidden for now (config/features.js) */}
@@ -187,8 +192,12 @@ export default function App() {
               <Route path="/configuration/accounting/rules/book-mapping/:id" element={<BookMappingViewPage />} />
             </>
           )}
-          {/* Configuration › Settlement: SSI, Agents, Methods, Transfer Workbench, Message Configuration, Netting Rules, Settlement Controls */}
+          {/* Configuration › Settlement: SSI, Transfer Workbench, Netting Rules, Settlement Controls. Agents moved to Legal Entity,
+              Settlement Methods to Domain Data; Message Configuration waits for the SWIFT message module. */}
           <Route path="/configuration/settlement" element={<SettlementPage />} />
+          <Route path="/configuration/settlement/agents/*" element={<Navigate to="/static-data/legal-entity/legal-entity" replace />} />
+          <Route path="/configuration/settlement/methods/*" element={<Navigate to="/static-data/domain-manager/domains-values?domain=settlementMethod" replace />} />
+          <Route path="/configuration/settlement/messages/*" element={<Navigate to="/configuration/settlement" replace />} />
           <Route path="/configuration/settlement/transfers/:id" element={<TransferDetailsPage />} />
           {SETTLEMENT_ENTITIES.flatMap((e) => [
             <Route key={`${e.seg}-new`} path={`/configuration/settlement/${e.seg}/new`} element={<SetNewPage key={e.seg} entity={e} />} />,
@@ -196,9 +205,20 @@ export default function App() {
           ])}
           <Route path="/configuration/eod-setup" element={<EodSetupPage />} />
           {/* Configuration › Dashboards; Home › Dashboard shows the ones assigned to the current role */}
-          <Route path="/configuration/rules" element={<RulesListPage />} />
-          <Route path="/configuration/rules/new" element={<RuleNewPage />} />
-          <Route path="/configuration/rules/:code" element={<RuleDetailsPage />} />
+          {/* Configuration › Business Rules (replaces the Rules Engine; its old addresses open the catalog) */}
+          <Route path="/configuration/rules/*" element={<Navigate to={BR_BASE} replace />} />
+          <Route path={BR_BASE} element={<BrCatalogPage />} />
+          <Route path={`${BR_BASE}/rules/:key`} element={<BrWorkspacePage />} />
+          <Route path={`${BR_BASE}/rules/:key/summary`} element={<BrRuleSummaryPage />} />
+          <Route path={`${BR_BASE}/rules/:key/decisions/:id`} element={<BrDecisionViewPage />} />
+          <Route path={`${BR_BASE}/use-cases`} element={<BrUseCasesPage />} />
+          {/* Templates moved into Use cases › Saved templates */}
+          <Route path={`${BR_BASE}/templates`} element={<Navigate to={`${BR_BASE}/use-cases?tab=templates`} replace />} />
+          <Route path={`${BR_BASE}/approvals`} element={<BrApprovalsPage />} />
+          <Route path={`${BR_BASE}/approvals/:id`} element={<BrReviewPage />} />
+          <Route path={`${BR_BASE}/explain`} element={<BrExplainPage />} />
+          <Route path={`${BR_BASE}/vocabulary`} element={<BrVocabularyPage />} />
+          <Route path={`${BR_BASE}/ai-governance`} element={<BrAiGovernancePage />} />
           <Route path="/configuration/dashboards" element={<DashboardsListPage />} />
           <Route path="/configuration/dashboards/new" element={<DashboardTemplatesPage />} />
           <Route path="/configuration/dashboards/new/:template" element={<DashboardNewPage />} />
@@ -262,6 +282,8 @@ export default function App() {
             <Route path="users/new" element={<UserFormPage />} />
             <Route path="users/:id" element={<UserDetailsPage />} />
             <Route path="users/:id/edit" element={<UserDetailsPage mode="edit" />} />
+            <Route path="teams" element={<TeamsPage />} />
+            <Route path="teams/:id" element={<TeamViewPage />} />
             <Route path="authorities" element={<AuthoritiesListPage />} />
             <Route path="authorities/:code" element={<AuthorityDetailsPage />} />
             <Route path="book-authority" element={<BookAuthorityListPage />} />

@@ -33,6 +33,13 @@ import {
   Table2,
   Wallet,
   Workflow,
+  Scale,
+  ArrowUpDown,
+  TrendingDown,
+  ChartBar,
+  ChartCandlestick,
+  Ruler,
+  ShieldCheck,
 } from 'lucide-react';
 
 /*
@@ -44,6 +51,7 @@ import {
 
 export const CARD_CATEGORIES = [
   { id: 'all', label: 'All cards', icon: LayoutGrid },
+  { id: 'analytics', label: 'Treasury Analytics', icon: Scale, hue: 'rose' },
   { id: 'figures', label: 'Key Figures', icon: Gauge, hue: 'violet' },
   { id: 'charts', label: 'Charts', icon: ChartPie, hue: 'sky' },
   { id: 'lists', label: 'Lists', icon: Table2, hue: 'teal' },
@@ -51,6 +59,17 @@ export const CARD_CATEGORIES = [
 ];
 
 export const CARD_TYPES = [
+  // Treasury Analytics (16 Nov 2026 review): listed first, so a new dashboard sees them before anything else
+  { type: 'chart-balance-sheet', name: 'Balance Sheet Snapshot', description: 'Assets against liabilities and equity at the last end of day', category: 'analytics', span: 2, preview: 'stack', icon: Scale, hue: 'violet', meta: 'NGN · EOD' },
+  { type: 'kpi-lcr', name: 'Liquidity Coverage Ratio', description: 'High-quality liquid assets over 30-day net cash outflows', category: 'analytics', span: 1, preview: 'figure', icon: ShieldCheck, hue: 'teal' },
+  { type: 'chart-liquidity', name: 'Liquidity Gap Ladder', description: 'Expected inflows against outflows by time bucket, and the gap', category: 'analytics', span: 2, preview: 'paired', icon: Droplets, hue: 'sky', meta: 'NGN' },
+  { type: 'chart-repricing', name: 'Repricing Gap', description: 'Rate-sensitive assets less liabilities, by when they reprice', category: 'analytics', span: 2, preview: 'diverging', icon: ArrowUpDown, hue: 'amber', meta: 'NGN' },
+  { type: 'kpi-var', name: 'Value at Risk (VaR)', description: '1-day 99% VaR across the trading desks, against its limit', category: 'analytics', span: 1, preview: 'figure', icon: TrendingDown, hue: 'rose' },
+  { type: 'chart-desk-pnl', name: 'Trading P&L by Desk', description: 'Today, month-to-date and year-to-date P&L for each desk', category: 'analytics', span: 2, preview: 'hdiverge', icon: ChartBar, hue: 'teal', meta: 'Today' },
+  { type: 'kpi-fxpos', name: 'FX Net Open Position (NOP)', description: 'Open foreign currency position against NGN', category: 'analytics', span: 1, preview: 'figure', icon: ArrowLeftRight, hue: 'teal' },
+  { type: 'chart-securities', name: 'Securities Portfolio', description: 'Market value held, by instrument', category: 'analytics', span: 2, preview: 'half', icon: ChartCandlestick, hue: 'violet', meta: 'NGN' },
+  { type: 'chart-maturity', name: 'Maturity Profile', description: 'Balances falling due, by time bucket', category: 'analytics', span: 2, preview: 'bubbles', icon: CalendarRange, hue: 'sky', meta: 'NGN' },
+  { type: 'chart-dv01', name: 'DV01 Ladder', description: 'Value change for a one basis point rise in rates, by tenor', category: 'analytics', span: 2, preview: 'diverging', icon: Ruler, hue: 'amber', meta: 'NGN per bp' },
   { type: 'kpi-volume', name: 'Transaction Volume', description: 'Value of deals booked this week', category: 'figures', span: 1, preview: 'figure', icon: Wallet, hue: 'violet' },
   { type: 'kpi-pending', name: 'Pending Approvals', description: 'Deals and batches waiting in a queue', category: 'figures', span: 1, preview: 'figure', icon: Hourglass, hue: 'amber' },
   { type: 'kpi-unsettled', name: 'Unsettled Deals', description: 'Deals past trade date, not yet settled', category: 'figures', span: 1, preview: 'figure', icon: Clock, hue: 'rose' },
@@ -58,7 +77,6 @@ export const CARD_TYPES = [
   { type: 'chart-volume', name: 'Volume Trend', description: 'Daily transaction volume over two weeks', category: 'charts', span: 2, preview: 'line', icon: ChartLine, hue: 'violet', meta: 'Last 14 days' },
   { type: 'chart-product', name: 'Deals by Product', description: 'Share of deals per product', category: 'charts', span: 2, preview: 'half', icon: ChartPie, hue: 'sky' },
   { type: 'chart-status', name: 'Deals by Status', description: 'How many deals sit in each status', category: 'charts', span: 2, preview: 'rings', icon: ListChecks, hue: 'teal' },
-  { type: 'chart-maturity', name: 'Maturity Profile', description: 'Balances falling due, by time bucket', category: 'charts', span: 2, preview: 'bubbles', icon: CalendarRange, hue: 'sky', meta: 'NGN' },
   { type: 'chart-queue', name: 'Workflow by Queue', description: 'Items waiting at each approval queue', category: 'charts', span: 2, preview: 'steps', icon: Workflow, hue: 'violet', meta: 'Live' },
   { type: 'chart-currency', name: 'Exposure by Currency', description: 'Outstanding balance per currency', category: 'lists', span: 2, preview: 'split', icon: Coins, hue: 'amber' },
   { type: 'table-recent', name: 'Recent Deals', description: 'The latest deals booked', category: 'lists', span: 2, preview: 'list', icon: Briefcase, hue: 'slate' },
@@ -67,8 +85,7 @@ export const CARD_TYPES = [
   { type: 'market-fx', name: 'FX Rates', description: 'Latest foreign exchange rates', category: 'markets', span: 2, preview: 'tiles', icon: ArrowLeftRight, hue: 'sky', meta: 'Indicative' },
   { type: 'kpi-matured', name: 'Matured Deals', description: 'Deals that reached maturity this month', category: 'figures', span: 1, preview: 'figure', icon: BadgeCheck, hue: 'slate' },
   { type: 'kpi-settlements', name: 'Settlements Due Today', description: 'Deals settling today and their value', category: 'figures', span: 1, preview: 'figure', icon: CalendarCheck, hue: 'sky' },
-  { type: 'kpi-limit', name: 'Limit Utilisation', description: 'Share of approved counterparty limits in use', category: 'figures', span: 1, preview: 'figure', icon: Gauge, hue: 'rose' },
-  { type: 'kpi-fxpos', name: 'Net FX Position', description: 'Open foreign currency position against NGN', category: 'figures', span: 1, preview: 'figure', icon: ArrowLeftRight, hue: 'teal' },
+  { type: 'kpi-limit', name: 'Limit Utilisation', description: 'Share of approved counterparty, group and country limits in use', category: 'figures', span: 1, preview: 'figure', icon: Gauge, hue: 'rose' },
   { type: 'kpi-batches', name: 'Batches in Workflow', description: 'Batch uploads waiting for approval', category: 'figures', span: 1, preview: 'figure', icon: Layers, hue: 'amber' },
   { type: 'kpi-yield', name: 'Portfolio Yield', description: 'Weighted yield across the investment book', category: 'figures', span: 1, preview: 'figure', icon: Percent, hue: 'violet' },
   { type: 'chart-tenor', name: 'Deals by Tenor', description: 'How long the book’s deals run', category: 'charts', span: 2, preview: 'bars', icon: BarChart3, hue: 'sky' },
@@ -76,16 +93,16 @@ export const CARD_TYPES = [
   { type: 'chart-pnl', name: 'Daily P&L', description: 'Profit and loss for each of the last two weeks', category: 'charts', span: 2, preview: 'diverging', icon: TrendingUp, hue: 'teal', meta: 'Last 14 days' },
   { type: 'chart-heatmap', name: 'Booking Activity', description: 'When deals are booked, by weekday and hour', category: 'charts', span: 2, preview: 'heat', icon: Grid3x3, hue: 'violet', meta: 'This week' },
   { type: 'chart-batch-status', name: 'Batch Deals by Status', description: 'Uploaded batches in each status', category: 'charts', span: 2, preview: 'rings', icon: Layers, hue: 'amber', meta: 'Live' },
-  { type: 'chart-liquidity', name: 'Liquidity Gap', description: 'Expected inflows against outflows, by time bucket', category: 'charts', span: 2, preview: 'paired', icon: Droplets, hue: 'sky', meta: 'NGN' },
   { type: 'list-maturing', name: 'Upcoming Maturities', description: 'Deals falling due in the next 30 days', category: 'lists', span: 2, preview: 'list', icon: CalendarClock, hue: 'amber', meta: 'Next 30 days' },
-  { type: 'list-limits', name: 'Limit Watch', description: 'Counterparties closest to their limits', category: 'lists', span: 2, preview: 'limits', icon: ShieldAlert, hue: 'rose' },
+  { type: 'list-limits', name: 'Limit Watch', description: 'Credit limits closest to full', category: 'lists', span: 2, preview: 'limits', icon: ShieldAlert, hue: 'rose' },
   { type: 'list-batches', name: 'Recent Batches', description: 'The latest batch uploads and their status', category: 'lists', span: 2, preview: 'list', icon: Layers, hue: 'sky', meta: 'Live' },
   { type: 'market-money', name: 'Money Market Rates', description: 'Policy rate, NIBOR and the CBN standing facilities', category: 'markets', span: 2, preview: 'tiles', icon: Banknote, hue: 'teal', meta: 'Indicative' },
   { type: 'market-usdngn', name: 'USD/NGN Trend', description: 'The naira against the dollar over 30 days', category: 'markets', span: 2, preview: 'line', icon: Activity, hue: 'sky', meta: 'Last 30 days' },
   { type: 'kpi-transfer-exceptions', name: 'Settlement Exceptions', description: 'Transfers held by an open exception', category: 'figures', span: 1, preview: 'figure', icon: AlertTriangle, hue: 'rose' },
   { type: 'chart-transfer-states', name: 'Transfers by State', description: 'Settlement transfers in each workflow state', category: 'charts', span: 2, preview: 'rings', icon: ArrowRightLeft, hue: 'teal', meta: 'Live' },
-  { type: 'chart-rule-status', name: 'Business Rules by Status', description: 'Rules Engine rules in each status, and how many are attached', category: 'charts', span: 2, preview: 'rings', icon: ListChecks, hue: 'violet', meta: 'Live' },
-  { type: 'chart-limit-status', name: 'Limits by Status', description: 'Limits across the ten Configuration › Limits sub-modules, by status', category: 'charts', span: 2, preview: 'rings', icon: ShieldAlert, hue: 'rose', meta: 'Live' },
+  { type: 'chart-rule-status', name: 'Business Rules by Status', description: 'Business Rules in each status: live, waiting for approval, or not live yet', category: 'charts', span: 2, preview: 'rings', icon: ListChecks, hue: 'violet', meta: 'Live' },
+  { type: 'list-limit-alerts', name: 'Limit Alerts', description: 'Open warnings, stops and breaches from Breach & Alerts', category: 'lists', span: 2, preview: 'limits', icon: ShieldAlert, hue: 'rose', meta: 'Live' },
+  { type: 'chart-limit-status', name: 'Limits by Status', description: 'Every limit in Configuration › Limits, by status', category: 'charts', span: 2, preview: 'rings', icon: ShieldAlert, hue: 'rose', meta: 'Live' },
   { type: 'chart-run-status', name: 'Workflow Runs by Status', description: 'Business Process runs running, waiting, completed or stopped', category: 'charts', span: 2, preview: 'rings', icon: Workflow, hue: 'violet', meta: 'Live' },
   { type: 'market-bills', name: 'Yield Curve', description: 'Treasury bill and bond yields by tenor', category: 'markets', span: 2, preview: 'line', icon: Landmark, hue: 'violet', meta: 'Indicative' },
 ];
@@ -93,6 +110,14 @@ export const CARD_TYPES = [
 export const findCardType = (type) => CARD_TYPES.find((c) => c.type === type);
 
 export const TEMPLATES = [
+  {
+    id: 'analytics',
+    name: 'Treasury Analytics',
+    description: 'Balance sheet, liquidity, interest rate and market risk',
+    icon: Scale,
+    hue: 'rose',
+    cards: ['chart-balance-sheet', 'kpi-lcr', 'kpi-var', 'chart-liquidity', 'chart-repricing', 'chart-desk-pnl', 'kpi-fxpos', 'chart-securities', 'chart-maturity', 'chart-dv01'],
+  },
   {
     id: 'treasury-desk',
     name: 'Treasury Desk',
@@ -115,7 +140,7 @@ export const TEMPLATES = [
     description: 'Exposures, concentrations and maturity risk',
     icon: ShieldAlert,
     hue: 'rose',
-    cards: ['kpi-limit', 'kpi-fxpos', 'kpi-unsettled', 'kpi-matured', 'list-limits', 'chart-cptype', 'chart-currency', 'chart-maturity', 'table-counterparties', 'chart-status'],
+    cards: ['kpi-limit', 'kpi-fxpos', 'kpi-unsettled', 'kpi-matured', 'list-limits', 'list-limit-alerts', 'chart-cptype', 'chart-currency', 'chart-maturity', 'table-counterparties', 'chart-status'],
   },
   {
     id: 'approvals',

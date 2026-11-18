@@ -15,6 +15,8 @@ import {
   useActivityEntries,
   useActivityOpen,
 } from '../state/activityPanel.js';
+import { addInboxItem } from '../state/inbox.js';
+import PersonLink from './PersonLink.jsx';
 import './ActivityPanel.css';
 
 // how many of the latest entries show before "Show earlier"
@@ -79,7 +81,8 @@ function withMentions(text, names) {
  * items: the same timeline items the page builds for its history ({ key, title, by, at?, time, note?, changes?, fresh? }).
  * Items marked fresh put a red count on the activity icon until the panel is first opened, and are highlighted then.
  */
-export default function RecordActivity({ items, seeded = true }) {
+// `step`: show that many entries, then "Load N earlier" adds that many more (a person's long feed)
+export default function RecordActivity({ items, seeded = true, step }) {
   const open = useActivityOpen();
   const { pathname } = useLocation();
   const fresh = items.filter((i) => i.fresh).length;
@@ -88,7 +91,7 @@ export default function RecordActivity({ items, seeded = true }) {
     setActivityBadge(pathname, fresh);
     return () => setActivityBadge(null, 0);
   }, [pathname, fresh]);
-  return open ? createPortal(<ActivityPanel items={items} seeded={seeded} />, document.body) : null;
+  return open ? createPortal(<ActivityPanel items={items} seeded={seeded} step={step} />, document.body) : null;
 }
 
 // The icon in a view page's header, right after its action buttons; it opens and closes the panel
@@ -110,13 +113,14 @@ export function ActivityButton() {
   );
 }
 
-function ActivityPanel({ items, seeded }) {
+function ActivityPanel({ items, seeded, step }) {
   const { pathname } = useLocation();
   const added = useActivityEntries(pathname);
   const users = useUsers();
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
   const [showAll, setShowAll] = useState(false);
+  const [count, setCount] = useState(step ?? RECENT);
   const listRef = useRef(null);
   // the first time this feed is opened its fresh entries stand out (and the icon's count clears)
   const [highlight] = useState(() => !isActivitySeen(pathname));
@@ -137,7 +141,7 @@ function ActivityPanel({ items, seeded }) {
   const matches = needle
     ? feed.filter((e) => [e.by, e.text, e.note, e.subject, e.body, ...(e.to ?? []), ...(e.changes ?? []).flatMap((c) => [c.field, c.from, c.to])].join(' ').toLowerCase().includes(needle))
     : feed;
-  const hidden = !needle && !showAll ? Math.max(0, matches.length - RECENT) : 0;
+  const hidden = !needle && !showAll ? Math.max(0, matches.length - (step ? count : RECENT)) : 0;
   const shown = matches.slice(hidden);
 
   // open on the latest entries, and follow new ones
@@ -178,12 +182,12 @@ function ActivityPanel({ items, seeded }) {
 
       <div className="act-panel__list" ref={listRef}>
         {hidden > 0 && (
-          <button type="button" className="act-toggle" onClick={() => setShowAll(true)}>
+          <button type="button" className="act-toggle" onClick={() => (step ? setCount((c) => c + step) : setShowAll(true))}>
             <ChevronDown size={14} />
-            Show {hidden} earlier
+            {step ? `Load ${Math.min(step, hidden)} more` : `Show ${hidden} earlier`}
           </button>
         )}
-        {showAll && !needle && matches.length > RECENT && (
+        {!step && showAll && !needle && matches.length > RECENT && (
           <button type="button" className="act-toggle" onClick={() => setShowAll(false)}>
             <ChevronUp size={14} />
             Hide
@@ -195,7 +199,7 @@ function ActivityPanel({ items, seeded }) {
             <li key={e.key} className={`act-item act-item--${e.kind}${highlight && e.fresh ? ' is-new' : ''}`}>
               <div className="act-item__line">
                 <p>
-                  <span className="act-item__who">{e.by || 'System'}</span> {e.kind === 'comment' ? 'commented' : e.kind === 'email' ? `sent an email to ${e.to.join(', ')}` : e.text}
+                  {e.by ? <PersonLink name={e.by} className="act-item__who" /> : <span className="act-item__who">System</span>} {e.kind === 'comment' ? 'commented' : e.kind === 'email' ? `sent an email to ${e.to.join(', ')}` : e.text}
                 </p>
                 <time>{e.at ? when(e.at) : e.time}</time>
               </div>
@@ -273,6 +277,7 @@ function Composer({ path, users, names }) {
   const sendComment = () => {
     if (!comment.trim()) return;
     addActivityEntry(path, { kind: 'comment', by: CURRENT_USER.name, text: comment.trim() });
+    if (comment.includes(`@${CURRENT_USER.name}`)) addInboxItem({ kind: 'mention', by: CURRENT_USER.name, what: document.querySelector('.page-header__title, h1')?.textContent?.trim() || path, where: 'Activity', text: comment.trim(), to: path + window.location.search, path });
     setComment('');
   };
   // sending an email: a short "Sending…" state, then "Email sent", then a fresh form

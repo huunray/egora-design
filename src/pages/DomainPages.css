@@ -798,3 +798,10 @@ mark {
     grid-template-columns: 1fr;
   }
 }
+
+/* an on/off column (e.g. a limit type's Group switch) in the record pop-up */
+.dm-record-switch {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 8px;
+}

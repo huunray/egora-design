@@ -12,6 +12,8 @@ import Modal from '../components/Modal.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
+import ToggleField from '../components/ToggleField.jsx';
+import MultiSelectField from '../components/MultiSelectField.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { displayCount, domainById, domainStore, useDomainState, valueError } from '../data/domains.js';
 import { formatDate, formatDateTime } from '../utils/format.js';
@@ -147,17 +149,26 @@ export default function DomainsValuesPage() {
     setRecordSubmitted(false);
   };
   const openNewRecord = () => {
-    setRecordModal({ values: Object.fromEntries(domain.columns.map((c) => [c.key, ''])) });
+    // a domain with a sample opens its New form filled in, ready to save
+    setRecordModal({ values: { ...Object.fromEntries(domain.columns.map((c) => [c.key, c.type === 'switch' ? 'No' : ''])), ...(domain.sample?.() ?? {}) } });
     setRecordSubmitted(false);
   };
   const closeRecordModal = () => setRecordModal(null);
 
+  // a record in use whose key columns are locked (e.g. a limit type used by limits) can't be deactivated either
+  const inUseLock = (r) => Boolean(domain.lockWhenUsed && r.usage > 0);
   const rowActions = (r) => {
     if (r.staged) return [{ label: 'Remove', icon: X, onClick: () => setStaged((s) => s.filter((x) => x.tempId !== r.id)) }];
     if (structured) {
       return [
         { label: 'Edit', icon: Pencil, disabled: r.status === 'Pending approval', disabledReason: 'A change is waiting for approval', onClick: () => openEditRecord(r) },
-        r.status === 'Active' && { label: 'Deactivate', icon: Power, onClick: () => setDeprecating(r) },
+        r.status === 'Active' && {
+          label: 'Deactivate',
+          icon: Power,
+          disabled: inUseLock(r) && !domain.deactivateWhenUsed,
+          disabledReason: `Used by ${r.usage} ${domain.usageLabel}; it can’t be deactivated (LMT-011)`,
+          onClick: () => setDeprecating(r),
+        },
         { label: 'Recycle', icon: Trash2, danger: true, disabled: r.status === 'Pending approval', disabledReason: 'A change is waiting for approval', onClick: () => setDeleting(r) },
       ].filter(Boolean);
     }
@@ -190,12 +201,15 @@ export default function DomainsValuesPage() {
   const columns = structured
     ? [
         { key: 'sn', header: 'S/N', width: 56, render: (_r, i) => <span className="muted num">{i + 1}</span> },
-        ...domain.columns.map((c) => ({
-          key: c.key,
-          header: c.label,
-          sortable: true,
-          render: (r) => (c.type === 'date' ? formatDate(r.fields[c.key]) : r.fields[c.key] || '—'),
-        })),
+        ...domain.columns
+          .filter((c) => c.table !== false)
+          .map((c) => ({
+            key: c.key,
+            header: c.label,
+            sortable: true,
+            align: c.type === 'number' ? 'right' : undefined,
+            render: (r) => (c.type === 'date' ? formatDate(r.fields[c.key]) : r.fields[c.key] || c.empty || '—'),
+          })),
         { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill status={r.status} /> },
         actionsColumn,
       ]
@@ -239,8 +253,14 @@ export default function DomainsValuesPage() {
 
   // structured domains: one record (a row of its declared columns) at a time, via a small pop-up form
   const recordErrors = recordModal
-    ? Object.fromEntries(domain.columns.filter((c) => !String(recordModal.values[c.key] ?? '').trim()).map((c) => [c.key, `Enter ${c.label.toLowerCase()}.`]))
+    ? {
+        ...domain.validate?.(recordModal.values, { id: recordModal.id }),
+        ...Object.fromEntries(domain.columns.filter((c) => !c.optional && c.type !== 'switch' && c.type !== 'multi' && !String(recordModal.values[c.key] ?? '').trim()).map((c) => [c.key, `Enter ${c.label.toLowerCase()}.`])),
+      }
     : {};
+  // columns that can't change on a record in use (e.g. a limit type's code, category, object and measure: LMT-010)
+  const editedRecord = recordModal?.id ? domain.values.find((v) => v.id === recordModal.id) : null;
+  const lockedColumn = (key) => Boolean(editedRecord && inUseLock(editedRecord) && domain.lockWhenUsed.includes(key));
   const saveRecord = () => {
     setRecordSubmitted(true);
     if (Object.keys(recordErrors).length) return;
@@ -515,10 +535,31 @@ export default function DomainsValuesPage() {
                 const v = recordModal.values[c.key] ?? '';
                 const err = recordSubmitted ? recordErrors[c.key] : undefined;
                 const set = (val) => setRecordModal((m) => ({ ...m, values: { ...m.values, [c.key]: val } }));
+                const locked = lockedColumn(c.key);
+                if (c.type === 'switch')
+                  return (
+                    <div key={c.key} className="dm-record-switch">
+                      <ToggleField label={c.label} checked={v === 'Yes'} disabled={locked} onChange={(on) => set(on ? 'Yes' : 'No')} />
+                      {err && <p className="field__error">{err}</p>}
+                    </div>
+                  );
+                if (c.type === 'multi')
+                  return <MultiSelectField key={c.key} label={c.label} value={v ? String(v).split(', ') : []} options={c.options} placeholder={c.empty ?? 'Select…'} error={err} onChange={(list) => set(list.join(', '))} />;
                 return c.type === 'select' ? (
-                  <SelectField key={c.key} label={c.label} required value={v} onChange={(e) => set(e.target.value)} options={c.options} error={err} placeholder={`Select ${c.label.toLowerCase()}`} />
+                  <SelectField key={c.key} label={c.label} required={!c.optional} disabled={locked} value={v} onChange={(e) => set(e.target.value)} options={c.options} error={err} placeholder={`Select ${c.label.toLowerCase()}`} />
                 ) : (
-                  <TextField key={c.key} label={c.label} required type={c.type === 'date' ? 'date' : 'text'} value={v} onChange={(e) => set(e.target.value)} error={err} placeholder={c.placeholder} />
+                  <TextField
+                    key={c.key}
+                    label={c.label}
+                    required={!c.optional}
+                    readOnly={locked}
+                    type={c.type === 'date' ? 'date' : 'text'}
+                    inputMode={c.type === 'number' ? 'decimal' : undefined}
+                    value={v}
+                    onChange={(e) => set(c.type === 'number' ? e.target.value.replace(/[^\d.]/g, '') : e.target.value)}
+                    error={err}
+                    placeholder={c.placeholder}
+                  />
                 );
               })}
             </div>
@@ -554,13 +595,13 @@ export default function DomainsValuesPage() {
           icon={Ban}
           tone="danger"
           title={`${deleting.value} can’t be recycled`}
-          description={`${deleting.value} is used by ${deleting.usage.toLocaleString('en-US')} ${domain.usageLabel}. Deprecate it instead.`}
+          description={domain.inUse?.recycle ? `${deleting.value} is used by ${deleting.usage.toLocaleString('en-US')} ${domain.usageLabel}. ${domain.inUse.recycle}` : `${deleting.value} is used by ${deleting.usage.toLocaleString('en-US')} ${domain.usageLabel}.${inUseLock(deleting) ? '' : ' Deprecate it instead.'}`}
           actions={
             <>
               <Button variant="neutral" block={false} onClick={() => setDeleting(null)}>
                 Close
               </Button>
-              {deleting.status === 'Active' && (
+              {deleting.status === 'Active' && (!inUseLock(deleting) || domain.deactivateWhenUsed) && (
                 <Button
                   block={false}
                   onClick={() => {
@@ -569,7 +610,7 @@ export default function DomainsValuesPage() {
                   }}
                 >
                   <Power size={15} />
-                  Deprecate instead
+                  {structured ? 'Deactivate instead' : 'Deprecate instead'}
                 </Button>
               )}
             </>
