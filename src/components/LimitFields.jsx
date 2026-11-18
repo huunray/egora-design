@@ -153,7 +153,7 @@ export function memberRows(members) {
 }
 
 // Group Members: what the group type groups (counterparties, the traders or dealers of the team, the books of the book
-// group); a trader group's members each take an optional allocation; any member can take children
+// group), each with an optional allocation; any member can take children
 function GroupMembers({ form, set, err, kind }) {
   const members = membersOf(form);
   const update = (list) => set({ members: list });

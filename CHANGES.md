@@ -17,7 +17,7 @@ Full details for every item are in [DESIGN.md](DESIGN.md). The section numbers i
 - **Business Rules (18 Nov, later):**
   - **Actions:** the first action is a plain **DO**. Every later action has an **AND / ELSE** dropdown (AND = also do, ELSE = do this when the conditions don't hold).
   - **Tests:** no Remove. In View, **Fix this** opens the test's edit pop-up with the issue marked; saving runs the tests again.
-- **Group members (18 Nov):** no Location. Only trader groups keep Allocation; dealer, book and counterparty groups list members only.
+- **Group members (18 Nov):** no Location column. Every group type keeps Allocation.
 - **Breach Resolution (18 Nov):** *Resolve By* became **Resolved Date** (today by default). The Activity shows who resolved it.
 - **Processes** is off the Configuration menu (its page still opens at its address).
 - **Tenor Codes** (BRD SD-TNR-001) are a new **Domain Data** domain, `tenorCode`: 21 shipped codes (ON to 10Y), the BRD's checks TNR-001 to TNR-004, every save sent for approval.

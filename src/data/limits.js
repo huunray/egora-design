@@ -128,13 +128,13 @@ export const groupMembers = (groupId) => LIMIT_COUNTERPARTIES.filter((c) => c.gr
 /* ---------- group limits: what their members are ----------
  * Each group panel names a member kind. `groupKey` is the panel field holding the group (counterparty group, team,
  * book group); picking it brings that group's members in. `inGroup` = members can only come from that group;
- * `allocation` = each member takes an optional share of the limit (trader groups only, 18 Nov 2026). People keep a
+ * `allocation` = each member takes an optional share of the limit (every group type). People keep a
  * location in the data, but the form and view no longer show it. */
 export const MEMBER_KINDS = {
-  counterparty: { groupKey: 'group', lookup: 'limitCounterparty', label: 'Counterparty', noun: 'counterparty', list: LIMIT_COUNTERPARTIES, inGroup: false },
+  counterparty: { groupKey: 'group', lookup: 'limitCounterparty', label: 'Counterparty', noun: 'counterparty', list: LIMIT_COUNTERPARTIES, inGroup: false, allocation: true },
   trader: { groupKey: 'team', lookup: 'limitTrader', label: 'Trader', noun: 'trader', list: LIMIT_TRADERS, inGroup: true, allocation: true },
-  dealer: { groupKey: 'team', lookup: 'limitDealer', label: 'Dealer', noun: 'dealer', list: LIMIT_DEALERS, inGroup: true },
-  book: { groupKey: 'bookGroup', lookup: 'limitBook', label: 'Trading Book', noun: 'trading book', list: LIMIT_BOOKS, inGroup: true },
+  dealer: { groupKey: 'team', lookup: 'limitDealer', label: 'Dealer', noun: 'dealer', list: LIMIT_DEALERS, inGroup: true, allocation: true },
+  book: { groupKey: 'bookGroup', lookup: 'limitBook', label: 'Trading Book', noun: 'trading book', list: LIMIT_BOOKS, inGroup: true, allocation: true },
 };
 const groupField = (kind) => (kind.groupKey === 'team' ? 'team' : 'group');
 export const memberKindOf = (panelKey) => MEMBER_KINDS[PANELS[panelKey]?.members] ?? null;

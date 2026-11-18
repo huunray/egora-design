@@ -493,7 +493,7 @@ a.limit-id:hover {
   align-items: start;
   padding: 7px 10px;
 }
-/* groups without allocations (all but trader groups): Member · actions */
+/* a group type without allocations (none today): Member · actions */
 .limit-members--plain .limit-members__head,
 .limit-members--plain .limit-member {
   grid-template-columns: minmax(0, 1fr) auto;

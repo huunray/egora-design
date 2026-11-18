@@ -123,7 +123,7 @@ All data is still front-end mock data held in memory: it resets on page reload, 
 - **Group Members:**
   - Picking the group (counterparty group, team or book group) fills in its members. The tree has *+ Child*, a bin, and *+ Add member*.
   - Trader and dealer pickers only offer people from the chosen team.
-  - Only **trader groups** have an **Allocation** column. No location is shown.
+  - Every group type has an optional **Allocation** per member. No location is shown.
 - **Parent limit (LMT-003):** a counterparty limit's parent fills itself with the counterparty's own group limit. It is greyed out when there is none.
 - **Limit Monitoring:**
   - **List:** shows name, type and usage bar.
