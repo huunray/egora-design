@@ -19,6 +19,11 @@ import { S, blankBlocks, cloneBlocks, countChanges, countSteps, newPath, usesIte
 
 export const WORKFLOWS_BASE = `${BP_BASE}/workflows`;
 export const workflowPath = (id) => `${WORKFLOWS_BASE}/${id}`;
+// the designer of a workflow (the row click on a product's workflows)
+export const designPath = (id) => `${workflowPath(id)}/design`;
+// a product's (or a setup record type's) workflows: one row per action
+export const subjectPath = (kind, subjectId) => `${WORKFLOWS_BASE}/${kind === 'setup' ? 'records' : 'products'}/${subjectId}`;
+export const subjectName = (kind, subjectId) => (kind === 'setup' ? findRecordType(subjectId)?.name : findWorkflowProduct(subjectId)?.name) ?? subjectId;
 
 /* ---------- pairs ---------- */
 
@@ -122,7 +127,6 @@ function seedAll() {
 
   // Setup changes
   const eod = [S.review('Review processor version', 'SUP09', ['Administrator']), S.authorise('Approve processor version', 'SUP09', ['Head of treasury']), S.system('Activate EOD processor version', 'Activate EOD processor version'), S.message('Tell the operations team', 'Setup change notice', ['Back office team'])];
-  const ruleChange = [S.review('Review rule change', 'SUP09', ['Administrator']), S.authorise('Approve rule change', 'SUP09', ['Risk officer']), S.system('Activate decision rule version', 'Activate decision rule version')];
 
   return [
     seed('spot-create', {
@@ -161,7 +165,6 @@ function seedAll() {
     seed('fra-create', { code: 'FRAC', versions: [{ blocks: fra, at: '2026-10-27', by: 'Femi Adewale', reason: 'First version for go-live' }] }),
     seed('fra-inquiry', { notUsed: true, created: '2026-10-27' }),
     seed('eod-processor-upload-new-version', { code: 'EODU', trigger: 'change', versions: [{ blocks: eod, at: '2026-09-08', by: 'Sarah Ojomo', reason: 'Processor versions need two people' }] }),
-    seed('decision-rule-change-a-live-rule', { code: 'DRCH', trigger: 'change', versions: [{ blocks: ruleChange, at: '2026-10-14', by: 'John Doe', reason: 'Rule changes approved by Risk' }] }),
   ];
 }
 

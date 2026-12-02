@@ -1,32 +1,41 @@
 import { useId } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Info } from 'lucide-react';
+import Dropdown from './Dropdown.jsx';
 import './TextField.css';
 
-// Native select styled like TextField (shares its stylesheet). options: strings or { value, label }.
-export default function SelectField({ label, options, placeholder = 'Select…', required, error, ...props }) {
-  const id = useId();
-
+// A dropdown field styled like TextField (shares its stylesheet). options: strings or { value, label }.
+// clearable: the empty option can be picked again (e.g. "Bank policy: …"); info: an ⓘ by the label whose tooltip explains the field.
+// onChange gets an event-like { target: { value } } as before. The list is the app's own (Dropdown.jsx), not the browser's.
+export default function SelectField({ label, options, placeholder = 'Select…', required, error, info, clearable = false, value, onChange, disabled, id: given, name, title, 'aria-label': ariaLabel }) {
+  const autoId = useId();
+  const id = given ?? autoId;
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
-      <label className="field__label" htmlFor={id}>
+      <label className="field__label" id={`${id}-label`} htmlFor={id}>
         {label}
         {required && <span className="field__req">*</span>}
+        {info && (
+          <span className="field__info" title={info} aria-label={info} tabIndex={0}>
+            <Info size={13} />
+          </span>
+        )}
       </label>
       <div className="field__control">
-        <select id={id} className="field__input field__select" required={required} aria-invalid={error ? true : undefined} {...props}>
-          <option value="" disabled>
-            {placeholder}
-          </option>
-          {options.map((o) => {
-            const { value, label, disabled } = typeof o === 'string' ? { value: o, label: o } : o;
-            return (
-              <option key={value} value={value} disabled={disabled}>
-                {label}
-              </option>
-            );
-          })}
-        </select>
-        <ChevronDown className="field__chevron" size={16} />
+        <Dropdown
+          id={id}
+          name={name}
+          value={value}
+          options={(options ?? []).map((o) => (typeof o === 'string' || typeof o === 'number' ? { value: String(o), label: String(o) } : o))}
+          placeholder={placeholder}
+          clearable={clearable}
+          required={required}
+          disabled={disabled}
+          invalid={Boolean(error)}
+          title={title}
+          ariaLabel={ariaLabel}
+          className="field__input field__select"
+          onChange={(v) => onChange?.({ target: { value: v, name }, currentTarget: { value: v, name } })}
+        />
       </div>
       {error && <p className="field__error">{error}</p>}
     </div>

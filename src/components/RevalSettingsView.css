@@ -1,0 +1,60 @@
+/* Revaluation Settings view (rvs-): the run as a flow, then FX, levels and history as tiles */
+/* ---------- the run: four connected steps ---------- */
+.rvs-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; padding: 18px 20px 22px; list-style: none; }
+.rvs-step { --tone: var(--purple-600, #6d3fb0); --tint: var(--purple-50, #f4effb); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 16px 0 0; min-width: 0; }
+.rvs-step.is-amber { --tone: var(--amber, #c98200); --tint: var(--amber-bg, #fdf5e4); }
+.rvs-step.is-rose { --tone: var(--red-ink, #c0392b); --tint: var(--red-bg, #fdeeee); }
+.rvs-step.is-sky { --tone: var(--blue-ink, #2b5cb8); --tint: var(--blue-bg, #ecf3fd); }
+.rvs-step__rail { position: relative; display: flex; align-items: center; width: 100%; margin-bottom: 8px; }
+/* the line that joins one step to the next, ending in a small arrow head */
+.rvs-step__rail::after { content: ''; position: absolute; left: 44px; right: 10px; top: 50%; border-top: 1.5px dashed var(--line-2, #ddd8e6); }
+.rvs-step__rail::before { content: ''; position: absolute; right: 8px; top: calc(50% - 4px); width: 7px; height: 7px; border-top: 1.5px solid var(--line-2, #ddd8e6); border-right: 1.5px solid var(--line-2, #ddd8e6); transform: rotate(45deg); }
+.rvs-step:last-child .rvs-step__rail::after, .rvs-step:last-child .rvs-step__rail::before { display: none; }
+.rvs-step__icon { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--tint); color: var(--tone); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent); }
+.rvs-step small { color: var(--ink-3, #6b6680); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.rvs-step b { color: var(--ink, #1c1b22); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.rvs-step__big, .rvs-big { display: flex; align-items: baseline; gap: 6px; font-size: 22px !important; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1 !important; }
+.rvs-step__big em, .rvs-big em { color: var(--ink-3, #6b6680); font-size: 12px; font-style: normal; font-weight: 500; }
+
+/* ---------- FX revaluation, levels and history ---------- */
+.rvs-fx { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; }
+.rvs-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rvs-tile { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--line-2, #ece9f0); border-radius: 12px; background: var(--surface-2, #f8f8fa); min-width: 0; }
+.rvs-tile header { display: flex; align-items: center; gap: 8px; color: var(--ink-2, #38383f); font-size: 12.5px; font-weight: 600; }
+.rvs-tile__icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; }
+.rvs-tile__icon.is-teal { background: var(--teal-bg, #e6f6f3); color: var(--teal-ink, #11786a); }
+.rvs-tile__icon.is-purple { background: var(--purple-50, #f4effb); color: var(--purple-600, #6d3fb0); }
+.rvs-tile__icon.is-amber { background: var(--amber-bg, #fdf5e4); color: var(--amber-ink, #8a5a00); }
+
+.rvs-state { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; padding: 4px 11px 4px 9px; border-radius: 999px; background: var(--green-bg, #e8f6ee); color: var(--green-ink, #17693d); font-size: 12.5px; font-weight: 600; }
+.rvs-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.rvs-state.is-off { background: var(--slate-bg, #f0eff3); color: var(--ink-3, #6b6680); }
+.rvs-rate { display: grid; gap: 2px; }
+.rvs-rate small { color: var(--ink-3, #6b6680); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.rvs-rate b { color: var(--ink, #1c1b22); font-size: 15px; font-weight: 600; }
+.rvs-rate code { overflow: hidden; color: var(--ink-3, #6b6680); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* three levels as a scale; the one manual prices take is lifted out */
+.rvs-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 10px; background: var(--slate-bg, #efedf3); }
+.rvs-levels span { display: grid; gap: 1px; padding: 8px 6px; border-radius: 8px; color: var(--ink-3, #6b6680); text-align: center; }
+.rvs-levels b { font-size: 12.5px; font-weight: 600; }
+.rvs-levels small { overflow: hidden; font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+.rvs-levels .is-on { background: var(--surface, #fff); color: var(--purple-700, #5a2f8a); box-shadow: 0 1px 2px rgba(28, 27, 34, 0.08), 0 0 0 1px var(--purple-200, #d9c8ee); }
+
+.rvs-meter { height: 6px; border-radius: 999px; background: var(--slate-bg, #efedf3); overflow: hidden; }
+.rvs-meter span { display: block; height: 100%; min-width: 6px; border-radius: inherit; background: linear-gradient(90deg, var(--amber-soft, #f6d48b), var(--amber, #d98a00)); }
+.rvs-meter__ends { display: flex; justify-content: space-between; margin-top: -8px; color: var(--ink-3, #6b6680); }
+.rvs-meter__ends small { font-size: 10.5px; }
+
+/* what other modules decide, as quiet chips */
+.rvs-elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rvs-elsewhere__title { margin-right: 4px; color: var(--ink-3, #6b6680); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.rvs-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line-2, #ece9f0); border-radius: 999px; background: var(--surface, #fff); color: var(--ink-3, #6b6680); font-size: 12.5px; text-decoration: none; }
+.rvs-chip b { color: var(--ink, #1c1b22); font-weight: 600; }
+a.rvs-chip:hover { border-color: var(--purple-200, #d9c8ee); color: var(--purple-700, #5a2f8a); }
+
+@media (max-width: 1100px) {
+  .rvs-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  .rvs-step:nth-child(2) .rvs-step__rail::after, .rvs-step:nth-child(2) .rvs-step__rail::before { display: none; }
+  .rvs-tiles { grid-template-columns: minmax(0, 1fr); }
+}

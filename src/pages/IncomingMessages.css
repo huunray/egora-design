@@ -1,0 +1,205 @@
+/* Messaging › Incoming Messages: the list, the message page, Match by hand and Reply */
+
+.inc-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inc-disc {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.inc-bic {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+/* the stage dot in the left list */
+.inc-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ink-3, #57575f);
+}
+
+.inc-dot--green { background: var(--green-ink, #157a43); }
+.inc-dot--amber { background: var(--amber-ink, #a35f00); }
+.inc-dot--red { background: var(--red-ink, #c62828); }
+
+/* stage card text */
+.inc-stage__line {
+  margin: 0;
+}
+
+.inc-stage__line + .inc-stage__line {
+  margin-top: 4px;
+}
+
+.inc-disc-list {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+
+.inc-disc-list li + li {
+  margin-top: 2px;
+}
+
+/* the message: Readable (grouped fields) or SWIFT (raw) */
+.inc-msg {
+  padding: 18px 22px 22px;
+  container-type: inline-size;
+}
+
+.inc-msg__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.inc-msg__head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.inc-groups {
+  display: grid;
+  gap: 18px;
+}
+
+.inc-group h4 {
+  margin: 0 0 10px;
+  color: var(--ink-2, #38383f);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.inc-value {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.inc-raw {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--ink, #1b1b1f);
+  color: #e9e6f5;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Match by hand */
+.inc-match {
+  display: grid;
+  gap: 16px;
+}
+
+.inc-match__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.inc-match__text {
+  max-height: 180px;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 45%, var(--surface, #fff));
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 45%, var(--surface, #fff));
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.inc-match__text mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--purple-100, #efe6fa);
+  color: var(--purple-700, #643a93);
+  font-weight: 700;
+}
+
+.inc-match__list,
+.inc-reply {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.inc-match__row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 55%, var(--surface, #fff));
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.inc-reply .inc-match__row {
+  grid-template-columns: 18px minmax(0, 1fr);
+}
+
+.inc-match__row:hover {
+  border-color: var(--purple-200, #dccbf3);
+}
+
+.inc-match__row.is-picked {
+  border-color: var(--purple-600, #7547ad);
+  background: var(--purple-50, #faf7fe);
+}
+
+.inc-match__row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--purple-600, #7547ad);
+}
+
+.inc-suggest {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green-bg, #e7f6ee);
+  color: var(--green-ink, #157a43);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* the message's three fact cards share the row */
+.inc-facts .fact-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* the message: SwiftView (plain language | what will be sent) straight on the page */
+.inc-swift .svc-sec {
+  padding: 16px 18px 18px;
+}

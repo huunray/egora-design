@@ -414,6 +414,40 @@
   color: var(--purple-700);
 }
 
+/* the chosen category: a white card, purple border, filled icon and count, so it reads at a glance */
+.deal-picker__item--cat {
+  border: 1px solid transparent;
+}
+
+.deal-picker__item--cat:hover {
+  background: var(--surface);
+  border-color: var(--line-soft, #f2f1f5);
+}
+
+.deal-picker__item--cat.is-current {
+  border-color: var(--purple-300, #c4a8e6);
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(100, 58, 147, 0.12);
+}
+
+.deal-picker__item--cat.is-current::before {
+  display: none;
+}
+
+.deal-picker__item--cat.is-current .deal-picker__icon {
+  border-color: var(--purple-600);
+  background: var(--purple-600);
+  color: var(--on-accent, #fff);
+}
+
+.deal-picker__item--cat.is-current .deal-picker__count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font-weight: 600;
+}
+
 .deal-picker__count {
   flex-shrink: 0;
   font-size: 12px;
@@ -550,15 +584,7 @@
   border: 1px solid var(--line);
 }
 
-.deal-tabs {
-  overflow: hidden;
-}
-
-/* the view page's twelve tabs wrap instead of scrolling out of sight */
-.deal-tabs .tabs {
-  flex-wrap: wrap;
-  padding: 0 12px;
-}
+/* the deal tab track itself lives in components/Tabs.css (.deal-tabs, shared as .tabs-track) */
 
 @media (max-width: 1000px) {
   .deal-form {
@@ -691,3 +717,188 @@
   display: flex;
   justify-content: flex-end;
 }
+
+/* ---------- deal view tabs: In / Out badges, signed amounts ---------- */
+.deal-dir {
+  display: inline-block;
+  min-width: 52px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.deal-dir--in { background: var(--green-bg, #e7f6ee); color: var(--green-ink, #157a43); }
+.deal-dir--out { background: var(--red-bg, #fdecec); color: var(--red-ink, #c62828); }
+
+.deal-pos { color: var(--green-ink, #157a43); }
+.deal-neg { color: var(--red-ink, #c62828); }
+
+.deal-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deal-doc svg {
+  flex-shrink: 0;
+  color: var(--purple-600, #7547ad);
+}
+
+/* Swift Message row: a soft eye button that opens the message */
+.deal-eye {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-600, #7547ad);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.deal-eye:hover {
+  background: var(--purple-100, #efe6fa);
+  color: var(--purple-700, #643a93);
+}
+
+.deal-eye:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-200, #dccbf3);
+}
+
+/* deal view tab tables: long text wraps onto more lines instead of pushing the table sideways */
+.deal-tab-table .table td.wrap {
+  min-width: 120px;
+  max-width: 260px;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.deal-tab-table .table td {
+  height: auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.deal-two {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.deal-two > small {
+  color: var(--ink-3, #57575f);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.deal-doc {
+  align-items: flex-start;
+}
+
+/* ---------- Summary: deal notes as a note, not a form field ---------- */
+/* sits inside the Deal card, as a full-width box matching the field boxes */
+.deal-note {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 45%, var(--surface, #fff));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 45%, var(--surface, #fff));
+}
+
+.deal-note__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-600, #7547ad);
+}
+
+.deal-note__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.deal-note__body small {
+  color: var(--ink-3, #57575f);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.deal-note__body p {
+  margin: 0;
+  color: var(--ink, #1b1b1f);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.deal-note__by {
+  color: var(--ink-3, #57575f);
+  font-size: 12px;
+}
+
+/* ---------- Messaging: SWIFT or e-mail label ---------- */
+.deal-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.deal-channel--swift {
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+
+.deal-channel--mail {
+  background: var(--blue-bg, #e8f0fe);
+  color: var(--blue-ink, #2457c5);
+}
+
+
+/* Settlement tab: its sections open and close (AccordionCard) */
+.deal-accordions {
+  display: grid;
+  gap: 12px;
+}
+
+.deal-acc-pad {
+  padding: 16px 20px 20px;
+}
+
+.deal-accordions .acc-card .table-wrap {
+  border-radius: 0 0 14px 14px;
+}
+
+/* a small action strip at the top of an open section's table (e.g. Liquidate) */
+.deal-acc-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.deal-accordions .deal-summary {
+  gap: 12px;
+}
+

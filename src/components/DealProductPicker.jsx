@@ -1,18 +1,21 @@
 import { useState } from 'react';
-import { Check, ChevronRight, Layers, MousePointerClick } from 'lucide-react';
+import { ArrowLeftRight, Banknote, Check, ChartCandlestick, ChevronRight, GitFork, Landmark, Layers, MousePointerClick, Wallet } from 'lucide-react';
 import Modal from './Modal.jsx';
 import Button from './Button.jsx';
 import { DEAL_CATEGORIES, findProduct, productsIn, subProductsFor } from '../config/dealProducts.js';
 import { formatDate } from '../utils/format.js';
 
 /**
- * New Deal: three columns, Category › Product › Sub-product (no coloured icons), a footer with the chosen path.
+ * New Deal: three columns, Category › Product › Sub-product, a footer with the chosen path.
+ * Each category has an icon; the chosen one is a white card with a purple border and a filled purple icon.
  * Choosing a sub-product picks it. onPick(productId, subProductId).
  * `current` ({ productId, subProductId }) opens on what's already chosen (Change product).
  */
 export default function DealProductPicker({ open, onClose, onPick, current }) {
   return open ? <Picker onClose={onClose} onPick={onPick} current={current} /> : null;
 }
+
+const CATEGORY_ICONS = { fx: ArrowLeftRight, fi: Landmark, mm: Banknote, deriv: GitFork, funds: Wallet, equity: ChartCandlestick };
 
 function Step({ n, title, done, active }) {
   return (
@@ -64,9 +67,13 @@ function Picker({ onClose, onPick, current }) {
           <ul>
             {DEAL_CATEGORIES.map((c) => {
               const on = c.id === category;
+              const Icon = CATEGORY_ICONS[c.id] ?? Layers;
               return (
                 <li key={c.id}>
                   <button type="button" className={`deal-picker__item deal-picker__item--cat${on ? ' is-current' : ''}`} aria-current={on ? 'true' : undefined} onClick={() => (setCategory(c.id), setProduct(''))}>
+                    <span className="deal-picker__icon">
+                      <Icon size={15} strokeWidth={1.8} />
+                    </span>
                     <span className="deal-picker__name">{c.name}</span>
                     <span className="deal-picker__count">{productsIn(c.id).length}</span>
                   </button>

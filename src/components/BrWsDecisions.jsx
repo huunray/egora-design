@@ -34,7 +34,7 @@ import {
   useBrVocabulary,
   whereUsed,
 } from '../data/businessRules.js';
-import { ASSISTANT_PREFILL, draftFromText } from '../utils/brAssistant.js';
+import { ASSISTANT_PREFILL, draftFromText, ideasFor } from '../utils/brAssistant.js';
 
 /*
  * Rule workspace › Decisions (spec §5.4.1): the decision list on the left, the editor in the centre (with its footer),
@@ -51,7 +51,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // slot: the bottom action bar's node (the editor's actions are drawn there); canChange: the user may start or edit a draft
 // now (false while a version is with the approver, on retired versions, and for read-only roles)
-export function DecisionsTab({ rule, version, params, go, onAdd, onSubmit, onNext, submitReady = false, slot, canChange, lockedBy }) {
+export function DecisionsTab({ rule, version, params, go, onAdd, onSubmit, onNext, submitReady = false, slot, canChange, lockedBy, onBuildWithAi }) {
   const navigate = useNavigate();
   const vocabulary = useBrVocabulary();
   const templates = useBrTemplates().filter((t) => t.ruleKey === rule.key);
@@ -154,7 +154,7 @@ export function DecisionsTab({ rule, version, params, go, onAdd, onSubmit, onNex
     const res = await targetForChange(rule.key, version);
     if (!res.ok) return res.cancelled ? null : brAlert('error', res.error);
     carried = decision;
-    go({ v: res.no, d: null, tab: null }, { keep: false });
+    go({ v: res.no, d: null, tab: 'decisions' }, { keep: false });
   };
 
   // + Add decision ▾ menu
@@ -431,7 +431,21 @@ export function DecisionsTab({ rule, version, params, go, onAdd, onSubmit, onNex
 
         {/* ---------- right: assistant, where it's used, vocabulary ---------- */}
         <aside className="br-dec__side">
-          {canChange && !retired && <Assistant rule={rule} vocabulary={terms} taken={version.decisions.map((d) => d.name)} onPut={putInEditor} />}
+          {canChange && !retired && <Assistant
+              rule={rule}
+              vocabulary={terms}
+              taken={version.decisions.map((d) => d.name)}
+              onPut={putInEditor}
+              onBuild={
+                // Tier 3: keep the described decision, then the AI builds everything else
+                rule.tier === 3 && isDraft && onBuildWithAi
+                  ? (decision) => {
+                      if (decision) saveDecision(rule.key, version.no, decision, { silent: true });
+                      onBuildWithAi();
+                    }
+                  : null
+              }
+            />}
           <WhereUsed rule={rule} />
           <VocabCard terms={terms} />
         </aside>
@@ -540,63 +554,111 @@ export function TemplateFields({ state, setState, rule }) {
 
 /* ---------- right column ---------- */
 
-function Assistant({ rule, vocabulary, taken, onPut }) {
-  const [text, setText] = useState(ASSISTANT_PREFILL);
-  const [out, setOut] = useState(null);
-  const [error, setError] = useState('');
-  const draftIt = () => {
-    const res = draftFromText(text, rule, vocabulary, taken);
-    setError('');
-    setOut(res);
+function Assistant({ rule, vocabulary, taken, onPut, onBuild }) {
+  const ideas = useMemo(() => ideasFor(rule, vocabulary), [rule, vocabulary]);
+  const [text, setText] = useState(() => ideas[0] ?? ASSISTANT_PREFILL);
+  const [placed, setPlaced] = useState('');
+  // the draft follows the sentence as it is typed: what it understood, what it didn't, and the decision it would add
+  const out = useMemo(() => draftFromText(text, rule, vocabulary, taken), [text, rule, vocabulary, taken]);
+  const tier = rule.tier ?? 1;
+  const conds = out.decision?.when.conds ?? [];
+  const actions = out.decision?.then ?? [];
+  const word = (c) => {
+    const t = vocabulary.find((x) => x.id === c.term);
+    const op = { '=': 'is', '!=': 'is not', '>': 'above', '>=': 'at least', '<': 'below', '<=': 'at most', in: 'is one of' }[c.op] ?? c.op;
+    return `${t?.label ?? c.term} ${op} ${[].concat(c.value).join(', ')}`;
   };
+  const doWord = (a) => (a.type === 'SET' ? `Set ${a.output} to ${a.value}` : a.type === 'REASON' ? `Add reason ${a.code} (${a.severity})` : a.type === 'REFER' ? `Refer to ${a.agent}` : a.type);
   const put = () => {
-    if (!out?.decision) return setError('Describe the decision first, then press Draft it.');
+    if (!out.decision) return;
     onPut(out.decision);
-    brAlert('info', `"${out.decision.name}" is in the editor. Check it and press Save decision; the assistant never saves.`);
+    setPlaced(out.decision.name);
+    brAlert('info', `"${out.decision.name}" is in the editor. Change anything you like, then press Save decision.`);
   };
-  const ref = useRef(null);
   return (
-    <section className="br-side-card br-assist">
-      <h3 className="br-side-title">
-        <Sparkles size={13} />
-        Rule assistant
-      </h3>
-      <textarea ref={ref} className="br-assist__input" rows={3} value={text} onChange={(e) => (setText(e.target.value), setOut(null))} aria-label="Describe the decision" />
-      <div className="br-assist__row">
-        <Button variant="soft" block={false} className="br-btn-sm" onClick={draftIt}>
-          <Wand2 size={13} />
-          Draft it
-        </Button>
-        <Button variant="neutral" block={false} className="br-btn-sm" onClick={put}>
-          Put it in the editor
-        </Button>
+    <section className="br-side-card br-assist br-assist2">
+      <div className="br-assist2__head">
+        <h3 className="br-side-title">
+          <Sparkles size={13} />
+          Rule assistant
+        </h3>
+        <span className={`br-assist2__tier is-t${tier}`}>{tier === 3 ? 'T3 · AI builds' : tier === 2 ? 'T2 · AI proposes, you decide' : 'T1 · Suggestions'}</span>
       </div>
-      {error && <p className="br-assist__error">{error}</p>}
-      {out && (
-        <div className="br-assist__out">
-          {out.decision ? <p className="br-assist__plain">{plainOf(out.decision, rule)}</p> : null}
-          {out.understood.length > 0 && (
-            <>
-              <span className="br-assist__h">Understood</span>
-              <ul className="br-assist__list is-ok">
-                {out.understood.map((u) => (
-                  <li key={u}>{u}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {out.missed.length > 0 && (
-            <>
-              <span className="br-assist__h">Not understood</span>
-              <ul className="br-assist__list is-miss">
-                {out.missed.map((u) => (
-                  <li key={u}>{u}</li>
-                ))}
-              </ul>
-            </>
-          )}
+      <ol className="br-assist2__steps" aria-label="How it works">
+        <li className={text.trim() ? 'is-done' : 'is-now'}>Describe</li>
+        <li className={out.decision ? (placed ? 'is-done' : 'is-now') : ''}>Check</li>
+        <li className={placed ? 'is-now' : ''}>{onBuild ? 'AI builds' : 'Adjust and save'}</li>
+      </ol>
+      <textarea
+        className="br-assist__input"
+        rows={3}
+        value={text}
+        placeholder={`Say what should happen, e.g. ${ideas[0] ?? 'Block deals above 5 million'}`}
+        onChange={(e) => (setText(e.target.value), setPlaced(''))}
+        aria-label="Describe the decision"
+      />
+      {ideas.length > 0 && (
+        <div className="br-assist2__ideas" aria-label="Ideas for this rule">
+          {ideas.map((x) => (
+            <button key={x} type="button" className={`br-assist2__idea${x === text ? ' is-on' : ''}`} onClick={() => (setText(x), setPlaced(''))}>
+              <Wand2 size={11} />
+              {x}
+            </button>
+          ))}
         </div>
       )}
+      {text.trim() && (
+        <div className={`br-assist2__preview${out.decision ? '' : ' is-empty'}`}>
+          {out.decision ? (
+            <>
+              <span className="br-assist2__name">{out.decision.name}</span>
+              <div className="br-assist2__row">
+                <span className="br-assist2__tag is-if">IF</span>
+                <span className="br-assist2__chips">
+                  {conds.map((c, i) => (
+                    <span key={i} className="br-assist2__chip">
+                      {word(c)}
+                    </span>
+                  ))}
+                </span>
+              </div>
+              <div className="br-assist2__row">
+                <span className="br-assist2__tag is-then">THEN</span>
+                <span className="br-assist2__chips">
+                  {actions.map((a, i) => (
+                    <span key={i} className="br-assist2__chip is-then">
+                      {doWord(a)}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            </>
+          ) : null}
+          {out.missed.map((m) => (
+            <p key={m} className="br-assist2__miss">
+              {m}
+            </p>
+          ))}
+        </div>
+      )}
+      <div className="br-assist__row">
+        {onBuild ? (
+          <Button variant="outline" block={false} className="br-btn-sm" onClick={() => onBuild(out.decision)}>
+            <Sparkles size={13} />
+            Allow T3 build
+          </Button>
+        ) : (
+          <Button block={false} className="br-btn-sm" disabled={!out.decision} onClick={put}>
+            <Sparkles size={13} />
+            {placed ? 'Put it in again' : 'Use this decision'}
+          </Button>
+        )}
+        {text && (
+          <Button variant="neutral" block={false} className="br-btn-sm" onClick={() => (setText(''), setPlaced(''))}>
+            Clear
+          </Button>
+        )}
+      </div>
     </section>
   );
 }

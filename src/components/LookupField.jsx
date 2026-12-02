@@ -17,7 +17,8 @@ import './LookupField.css';
  * - info: a small ⓘ beside the label whose tooltip explains the field.
  */
 export default function LookupField({ label, tag, required, error, lookup, value, onChange, multiple = false, filter, canRemove, placeholder, addLabel = 'Add', disabled = false, info, editable = false }) {
-  const cfg = LOOKUPS[lookup];
+  // a name in data/lookups.jsx, or a definition given as it is
+  const cfg = typeof lookup === 'string' ? LOOKUPS[lookup] : lookup;
   const inputId = useId();
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState('');
@@ -76,7 +77,8 @@ export default function LookupField({ label, tag, required, error, lookup, value
 
       {multiple && ids.length > 0 && (
         <ul className="lookup-chips">
-          {ids.map((id) => (
+          {/* one line: two chips, or the first one and "+N more", which opens the pop-up */}
+          {(ids.length > 2 ? ids.slice(0, 1) : ids).map((id) => (
             <li key={id} className="lookup-chip">
               {cfg.label(cfg.get(id)) || id}
               {!disabled && (
@@ -86,6 +88,13 @@ export default function LookupField({ label, tag, required, error, lookup, value
               )}
             </li>
           ))}
+          {ids.length > 2 && (
+            <li>
+              <button type="button" className="lookup-chips__more" onClick={() => !disabled && setOpen(true)}>
+                +{ids.length - 1} more
+              </button>
+            </li>
+          )}
         </ul>
       )}
 

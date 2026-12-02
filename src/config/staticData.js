@@ -13,6 +13,7 @@ import {
   Library,
   ListTree,
   Ruler,
+  SlidersHorizontal,
   Table2,
   Users,
   Wallet,
@@ -101,6 +102,14 @@ const GROUPS = [
       { slug: 'change-history', label: 'Audit', description: 'Every change to domains, values and constraints.' },
     ],
   },
+  // Global Parameters (18 Nov 2026): on the menu with an empty page until its spec lands
+  {
+    slug: 'global-parameters',
+    label: 'Global Parameters',
+    icon: SlidersHorizontal,
+    description: 'System-wide parameters used across the Treasury application.',
+    tables: [{ slug: 'global-parameters', label: 'Global Parameters', description: 'System-wide parameters used across the Treasury application.' }],
+  },
   {
     slug: 'holiday-calendar',
     label: 'Holiday Calendar',
@@ -132,6 +141,7 @@ const TABLE_ICONS = {
   'additional-information': Info,
   contact: Contact,
   'trading-books': Library,
+  'global-parameters': SlidersHorizontal,
 };
 
 // Tables that share a `section` collapse into one entry (one card on the landing page, one top tab);

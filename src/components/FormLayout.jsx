@@ -65,7 +65,7 @@ export function WideColumns({ left, right }) {
   );
 }
 
-export default function FormLayout({ onSubmit, children, note, actions, wide = false }) {
+export default function FormLayout({ onSubmit, children, note, actions, wide = false, autoFill = true }) {
   const formRef = useRef(null);
   const { pathname, search } = useLocation();
   const isNew = /\/new(-[a-z]+)?$/.test(pathname);
@@ -76,13 +76,13 @@ export default function FormLayout({ onSubmit, children, note, actions, wide = f
   const inHeader = cards && slot;
 
   // On "create new" screens, one Tab fills the whole form
-  useEffect(() => (isNew && formRef.current ? attachQuickFill(formRef.current) : undefined), [isNew]);
+  useEffect(() => (isNew && autoFill && formRef.current ? attachQuickFill(formRef.current) : undefined), [isNew, autoFill]);
   // Every create page opens already filled with sample values (empty fields only), ready to review and submit
   useEffect(() => {
-    if (!isNew) return undefined;
+    if (!isNew || !autoFill) return undefined;
     const t = setTimeout(() => formRef.current && fillForm(formRef.current), 350);
     return () => clearTimeout(t);
-  }, [isNew, pathname, search]);
+  }, [isNew, autoFill, pathname, search]);
 
   return (
     <div className={`form-layout${wide && !cards ? ' form-layout--wide' : ''}`}>

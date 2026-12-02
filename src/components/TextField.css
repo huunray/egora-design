@@ -108,7 +108,12 @@
   resize: vertical;
 }
 
-.field__input:read-only:not(select) {
+.field__input:read-only:not(select, button) {
   background: var(--surface-2, #f8f8fa);
   color: var(--ink-2);
 }
+
+/* the ⓘ beside a label: its tooltip explains the field */
+.field__info { display: inline-grid; margin-left: 5px; color: var(--ink-3, #8a8598); vertical-align: -2px; cursor: help; }
+.field__info:hover,
+.field__info:focus-visible { color: var(--purple-700, #643a93); outline: none; }

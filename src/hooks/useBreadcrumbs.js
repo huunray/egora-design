@@ -39,6 +39,12 @@ import { useRules } from '../data/rulesEngine.js';
 import useBpCrumbs from './useBpCrumbs.js';
 import useLimitCrumbs from './useLimitCrumbs.js';
 import useBrCrumbs from './useBrCrumbs.js';
+import useMessagingCrumbs from './useMessagingCrumbs.js';
+import useAccrualCrumbs from './useAccrualCrumbs.js';
+import useNotifyCrumbs from './useNotifyCrumbs.js';
+import useFoCalendarCrumbs from './useFoCalendarCrumbs.js';
+import useAuditCrumbs from './useAuditCrumbs.js';
+import useProductCrumbs from './useProductCrumbs.js';
 
 const HOME = { label: 'Home', to: '/home' };
 const STATIC_DATA = { label: 'Static Data', to: '/static-data' };
@@ -91,9 +97,21 @@ export default function useBreadcrumbs() {
   const bpTrail = useBpCrumbs();
   const limitTrail = useLimitCrumbs();
   const brTrail = useBrCrumbs();
+  const messagingTrail = useMessagingCrumbs();
+  const accrualTrail = useAccrualCrumbs();
+  const notifyTrail = useNotifyCrumbs();
+  const calendarTrail = useFoCalendarCrumbs();
+  const auditTrail = useAuditCrumbs();
+  const productTrail = useProductCrumbs();
   if (bpTrail) return bpTrail;
   if (limitTrail) return limitTrail;
   if (brTrail) return brTrail;
+  if (messagingTrail) return messagingTrail;
+  if (accrualTrail) return accrualTrail;
+  if (notifyTrail) return notifyTrail;
+  if (calendarTrail) return calendarTrail;
+  if (auditTrail) return auditTrail;
+  if (productTrail) return productTrail;
 
   if (at('/inbox')) return [HOME, { label: 'Inbox' }];
   if (at('/home')) return new URLSearchParams(search).get('tab') === 'dashboard' ? [HOME, { label: 'Dashboard' }] : [{ label: 'Home' }];
@@ -200,7 +218,7 @@ export default function useBreadcrumbs() {
     adminTrail(WORKFLOW_AUTHORITY_BASE, 'Workflow Authority', (id) => findRole(id)?.name, [['configure', 'Configure Workflows']]) ??
     adminTrail(AUDIT_BASE, 'Audits', (id) => findAuditRow(id)?.id) ??
     (at('/administration/policies') ? [HOME, ADMIN, { label: 'Security Policy' }] : null) ??
-    adminTrail(TEAMS_BASE, 'Teams', (id) => findTeam(id)?.name);
+    adminTrail(TEAMS_BASE, 'Desks', (id) => findTeam(id)?.name);
   if (adminCrumbs) return adminCrumbs;
 
   if (at('/static-data')) {

@@ -91,7 +91,7 @@ function Profile({ name }) {
           {myTeams.length > 0 && (
             <div className="person-panel__teams">
               {myTeams.map((t) => (
-                <button key={t.id} type="button" className="person-chip" onClick={() => go(`/administration/teams/${t.id}`)}>
+                <button key={t.id} type="button" className="person-chip" onClick={() => go(`/administration/desks/${t.id}`)}>
                   {t.alias}
                 </button>
               ))}

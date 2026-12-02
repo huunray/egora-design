@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, Mail, ChartCandlestick, ChevronDown, LogOut, ShieldCheck, Menu as MenuIcon, Moon, Settings, Sun, User } from 'lucide-react';
+import { Bell, CalendarDays, Mail, ChartCandlestick, ChevronDown, LogOut, ShieldCheck, Menu as MenuIcon, Moon, Search, Settings, Sun, User } from 'lucide-react';
 import IconButton from './IconButton.jsx';
 import Menu from './Menu.jsx';
 import Breadcrumbs from './Breadcrumbs.jsx';
 import MarketsDrawer from './MarketsDrawer.jsx';
+import InAppDrawer from './InAppDrawer.jsx';
+import GlobalSearch from './GlobalSearch.jsx';
 import { ICON, ICON_SM } from '../config/icons.js';
 import { CURRENT_USER } from '../data/mockData.js';
 import { setTheme, useTheme } from '../state/theme.js';
@@ -12,13 +14,18 @@ import { setCurrentRole, useCurrentRole } from '../state/currentRole.js';
 import { liveRoles, roleName, useSystemRoles } from '../data/systemRoles.js';
 import { formatBusinessDate, initials } from '../utils/format.js';
 import { useInboxUnread } from '../state/inbox.js';
+import { useUnreadCount } from '../data/notifications/store.js';
 import './Topbar.css';
 
 export default function Topbar({ onOpenMobileNav }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const unread = useInboxUnread();
+  const alerts = useUnreadCount(); // the user’s unread in-app messages
+  const [inappOpen, setInappOpen] = useState(false);
   const [marketsOpen, setMarketsOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const closeSearch = useCallback(() => setSearching(false), []);
   const theme = useTheme();
   const role = useCurrentRole();
   useSystemRoles();
@@ -38,6 +45,11 @@ export default function Topbar({ onOpenMobileNav }) {
             <span className="topbar__date-label">Business date</span> <b>{formatBusinessDate()}</b>
           </span>
 
+          {/* search everything in the app */}
+          <IconButton label="Search" aria-haspopup="dialog" aria-expanded={searching} className={searching ? 'is-active' : undefined} onClick={() => setSearching(true)}>
+            <Search {...ICON} />
+          </IconButton>
+
           <IconButton
             label="Markets & rates"
             aria-expanded={marketsOpen}
@@ -53,8 +65,10 @@ export default function Topbar({ onOpenMobileNav }) {
             {unread > 0 && <span className="topbar__count">{unread > 99 ? '99+' : unread}</span>}
           </IconButton>
 
-          <IconButton label="Notifications" dot>
+          {/* the user’s in-app messages (Notifications) */}
+          <IconButton label={alerts ? `Messages, ${alerts} unread` : 'Messages'} className={`topbar__inbox${inappOpen ? ' is-active' : ''}`} onClick={() => setInappOpen(true)}>
             <Bell {...ICON} />
+            {alerts > 0 && <span className="topbar__count">{alerts > 99 ? '99+' : alerts}</span>}
           </IconButton>
 
           <span className="topbar__divider" />
@@ -84,6 +98,8 @@ export default function Topbar({ onOpenMobileNav }) {
         </div>
       </div>
 
+      {searching && <GlobalSearch onClose={closeSearch} />}
+      {inappOpen && <InAppDrawer onClose={() => setInappOpen(false)} />}
       <MarketsDrawer open={marketsOpen} onClose={() => setMarketsOpen(false)} />
     </header>
   );

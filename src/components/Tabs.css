@@ -81,3 +81,79 @@
   background: var(--red-bg);
   color: var(--red-ink);
 }
+
+/* the segmented tab track (the deal view page's tabs; .tabs-track on any page, e.g. Messaging):  one grey segmented track across the full width, equal slots split by hairlines,
+   the selected one lifted onto white; long names shorten with … */
+.deal-tabs, .tabs-track {
+  padding: 6px;
+}
+
+.deal-tabs .tabs, .tabs-track .tabs {
+  gap: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--slate-bg, #f1f1f4);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.deal-tabs .tabs__tab, .tabs-track .tabs__tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: center;
+  height: 32px;
+  padding: 0 5px;
+  border-radius: 8px;
+  color: var(--ink-3, #57575f);
+  font-size: 12.5px;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+/* hairline between neighbours; hidden next to the selected tab so it reads as one lifted piece */
+.deal-tabs .tabs__tab + .tabs__tab::before, .tabs-track .tabs__tab + .tabs__tab::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line, #dcdae2);
+}
+
+.deal-tabs .tabs__tab.is-active::before, .tabs-track .tabs__tab.is-active::before,
+.deal-tabs .tabs__tab.is-active + .tabs__tab::before, .tabs-track .tabs__tab.is-active + .tabs__tab::before {
+  display: none;
+}
+
+.deal-tabs .tabs__label, .tabs-track .tabs__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deal-tabs .tabs__tab:hover:not(.is-active), .tabs-track .tabs__tab:hover:not(.is-active) {
+  color: var(--ink, #1c1b22);
+}
+
+.deal-tabs .tabs__tab.is-active, .tabs-track .tabs__tab.is-active {
+  background: var(--surface, #fff);
+  color: var(--purple-700, #643a93);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(20, 16, 40, 0.1), 0 0 0 1px var(--line, #dcdae2);
+}
+
+.deal-tabs .tabs__tab.is-active::after, .tabs-track .tabs__tab.is-active::after {
+  display: none;
+}
+
+/* on a page (not inside a panel): a white strip around the track */
+.tabs-track {
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+
+/* a few tabs: the same track, only as wide as its labels */
+.panel.tabs-hug { width: fit-content; max-width: 100%; }
+.tabs-hug .tabs { display: inline-flex; }
+.tabs-hug .tabs__tab { flex: 0 0 auto; padding: 0 16px; }

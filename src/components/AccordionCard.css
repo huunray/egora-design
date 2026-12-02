@@ -1,0 +1,139 @@
+/* A white card that opens and closes; the body slides open (grid rows 0fr → 1fr) */
+.acc-card {
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  transition: box-shadow 0.2s;
+}
+
+.acc-card.is-open {
+  box-shadow: 0 1px 0 var(--line-2, #e9e7ee);
+}
+
+.acc-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 18px;
+}
+
+.acc-card__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 0 16px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.acc-card__toggle:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--purple-200, #dccbf3);
+}
+
+.acc-card__ico {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.acc-card__ico--purple { background: var(--purple-100, #efe6fa); color: var(--purple-700, #643a93); }
+.acc-card__ico--blue { background: var(--blue-bg, #e8f0fe); color: var(--blue-ink, #2457c5); }
+.acc-card__ico--green { background: var(--green-bg, #e7f6ee); color: var(--green-ink, #157a43); }
+.acc-card__ico--amber { background: var(--amber-bg, #fff4e0); color: var(--amber-ink, #a35f00); }
+.acc-card__ico--red { background: var(--red-bg, #fdecec); color: var(--red-ink, #c62828); }
+
+.acc-card__title {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.acc-card__title b {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.acc-card__title small {
+  overflow: hidden;
+  color: var(--ink-3, #57575f);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acc-card__chev {
+  flex-shrink: 0;
+  padding: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-3, #57575f);
+  transition: transform 0.2s ease, background 0.15s, color 0.15s;
+}
+
+.acc-card__toggle:hover .acc-card__chev {
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+
+.acc-card.is-open .acc-card__chev {
+  transform: rotate(180deg);
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+
+.acc-card__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.acc-card__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.acc-card.is-open .acc-card__body {
+  grid-template-rows: 1fr;
+}
+
+.acc-card__inner {
+  min-height: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.acc-card.is-open .acc-card__inner {
+  border-top: 1px solid var(--line-2, #e9e7ee);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acc-card__body,
+  .acc-card__chev {
+    transition: none;
+  }
+}
+
+/* AccordionSection: a field grid (and anything under it) inside the open card */
+.acc-section {
+  padding: 16px 20px 20px;
+}
+
+.acc-section > .detail-section__fields + .acc-section__extra {
+  margin-top: 14px;
+}
+.acc-card__toggle.is-fixed { cursor: default; }

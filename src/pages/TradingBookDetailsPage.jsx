@@ -330,8 +330,8 @@ export default function TradingBookDetailsPage() {
               <DetailSection
                 title="Who books here"
                 fields={[
-                  ['Products', <Chips key="p" items={book.products ?? []} />, { wide: true }],
-                  ['Traders', <Chips key="t" items={(book.traders ?? []).map(traderName)} />, { wide: true }],
+                  ['Products', <Chips key="p" items={book.products ?? []} />, { span: 2 }],
+                  ['Traders', <Chips key="t" items={(book.traders ?? []).map(traderName)} />, { span: 2 }],
                 ]}
               />
 

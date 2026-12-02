@@ -338,6 +338,18 @@ const validateMethod = (f, { id } = {}) => {
   return e;
 };
 
+/* ---------- fxType: the FX Type list on an FX product (FX product review, 1 Dec 2026) ----------
+ * The bank adds its own kinds of FX (structured products too); each maps to one of Egora's FX engines so it can be
+ * priced and booked. `usage` = FX products of the type. */
+export const FX_ENGINES = ['Spot', 'Forward', 'Swap', 'NDF', 'NDS'];
+const fxTypeRow = (code, name, engine, usage) => ({ ...rec({ code, name, engine }), usage });
+const validateFxType = (f, { id } = {}) => {
+  const e = {};
+  if (f.code && !/^[A-Z0-9_]+$/.test(f.code)) e.code = 'Use capital letters, digits and underscores only.';
+  else if (f.code && domainById('fxType')?.values.some((v) => v.id !== id && v.fields?.code === f.code)) e.code = 'This code is already used.';
+  return e;
+};
+
 const STRUCTURED_DOMAINS = [
   buildStructuredDomain({
     id: 'settlementMethod',
@@ -539,6 +551,27 @@ const STRUCTURED_DOMAINS = [
       rec({ code: 'MWTA', name: 'MERISTEM WEALTH TRADING ACCOUNT', assignedUser: 'taiwoyusuf@meristemng.com', createdDate: '2022-01-13' }),
       rec({ code: 'MWML NOM', name: 'MWML NOMINEE LTD - BB ACCOUNT', assignedUser: 'julianaogunkoya@meristemng.com', createdDate: '2022-01-13' }, 'Inactive'),
       rec({ code: 'CL', name: 'Nicaragua', assignedUser: 'CL', createdDate: '2022-01-13' }),
+    ],
+  }),
+  buildStructuredDomain({
+    id: 'fxType',
+    description: 'The kinds of FX the bank offers (FX Type on an FX product). Each one is priced and booked by one of Egora’s FX engines.',
+    recordLabel: 'FX Type',
+    usageLabel: 'FX products',
+    usedIn: ['Configuration › Products › Foreign Exchange › FX Type'],
+    lockWhenUsed: ['code', 'engine'],
+    validate: validateFxType,
+    columns: [
+      { key: 'code', label: 'Code', type: 'text', placeholder: 'e.g. FX_SPOT' },
+      { key: 'name', label: 'Name', type: 'text', placeholder: 'e.g. Spot' },
+      { key: 'engine', label: 'Engine', type: 'select', options: FX_ENGINES },
+    ],
+    rows: [
+      fxTypeRow('FX_SPOT', 'Spot', 'Spot', 2),
+      fxTypeRow('FX_FORWARD', 'Outright forward', 'Forward', 3),
+      fxTypeRow('FX_SWAP', 'FX swap', 'Swap', 1),
+      fxTypeRow('FX_NDF', 'NDF', 'NDF', 1),
+      fxTypeRow('FX_NDS', 'NDS', 'NDS', 1),
     ],
   }),
 ];

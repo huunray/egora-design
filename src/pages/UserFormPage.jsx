@@ -23,6 +23,7 @@ import { useSystemRoles } from '../data/systemRoles.js';
 import { CAN_MODIFY_AUTHORITIES, USERS_BASE } from '../data/adminAccess.js';
 import './CountryPages.css';
 import './UserPages.css';
+import { Select } from '../components/Dropdown.jsx';
 
 // roles whose users must also be registered in Domain Data
 const TRADER_ROLE_ID = 'SR-0003';
@@ -93,13 +94,13 @@ function MobileField({ code, number, onCode, onNumber, onBlur, error }) {
       </label>
       <div className="user-mobile">
         <div className="field__control">
-          <select className="field__input field__select" aria-label="Country code" value={code} onChange={(e) => onCode(e.target.value)}>
+          <Select className="field__input field__select" aria-label="Country code" value={code} onChange={(e) => onCode(e.target.value)}>
             {DIAL_CODES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
           <ChevronDown className="field__chevron" size={16} />
         </div>
         <input

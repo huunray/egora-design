@@ -28,6 +28,7 @@ import IconButton from './IconButton.jsx';
 import Modal from './Modal.jsx';
 import Drawer from './Drawer.jsx';
 import Tabs from './Tabs.jsx';
+import { Link } from 'react-router-dom';
 import Callout from './Callout.jsx';
 import TextAreaField from './TextAreaField.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
@@ -65,6 +66,8 @@ import {
   useOps,
 } from '../data/eodOps.js';
 import { getEod } from '../data/eodSetup.js';
+import { eodBlockedByAudit } from '../data/audit/store.js';
+import { auditPath, plural as countOf } from '../data/audit/config.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const CHECK_TONE = { QUEUED: 'slate', VALIDATING: 'blue', PASSED: 'green', WARNING: 'amber', BLOCKED: 'red' };
@@ -89,6 +92,7 @@ export default function EodOpsLive({ onExceptions, onHistory, onDiagnostics }) {
   const checklistRef = useRef(null);
   const total = checks.results.length;
   const readOnly = role === 'audit';
+  const audit = eodBlockedByAudit(); // looked at each time the page draws, so the dialog is right when it opens
 
   /* ----- header text ----- */
   let status;
@@ -134,6 +138,7 @@ export default function EodOpsLive({ onExceptions, onHistory, onDiagnostics }) {
     const r = await startRun(ack);
     if (!r.ok && r.outcome?.blocking) openChecklist();
     else if (!r.ok && r.needsOverride) setDialog('override');
+    else if (!r.ok && r.auditBlocked) setDialog('confirm');
     else setShowChecklist(false);
   };
   const fix = async (kind) => {
@@ -405,12 +410,14 @@ export default function EodOpsLive({ onExceptions, onHistory, onDiagnostics }) {
             <Button variant="neutral" block={false} onClick={() => setDialog(null)}>
               Cancel
             </Button>
-            <Button block={false} onClick={() => begin()}>
+            <Button block={false} disabled={audit.blocked} onClick={() => begin()}>
               Continue
             </Button>
           </>
         }
-      />
+      >
+        {audit.blocked && <AuditBlock count={audit.count} />}
+      </Modal>
       {dialog === 'override' && <OverrideModal warnings={checks.results.filter((c) => c.status === 'WARNING')} onClose={() => setDialog(null)} onStart={begin} />}
       {dialog === 'pending' && <PendingModal onClose={() => setDialog(null)} />}
       {dialog === 'report' && run && <CompletionReport run={run} recovered={recoveredExc} onClose={() => setDialog(null)} onException={(id) => setExcId(id)} />}
@@ -834,7 +841,18 @@ function JobLogs({ lines }) {
 
 /* ---------- override, pending queue, completion report ---------- */
 
+// End of Day waits while the audit trail has a changed event nobody has cleared
+function AuditBlock({ count }) {
+  return (
+    <Callout tone="danger" title="End of Day can’t start yet">
+      {`${countOf(count, 'recorded event')} ${count === 1 ? 'was' : 'were'} changed after recording. Internal Audit must clear it in `}
+      <Link to={auditPath.integrity}>Audit › Integrity</Link>.
+    </Callout>
+  );
+}
+
 function OverrideModal({ warnings, onClose, onStart }) {
+  const audit = eodBlockedByAudit();
   const [reason, setReason] = useState('');
   const [tried, setTried] = useState(false);
   const me = ROLES[useOps().role];
@@ -857,12 +875,13 @@ function OverrideModal({ warnings, onClose, onStart }) {
           <Button variant="neutral" block={false} onClick={onClose}>
             Cancel
           </Button>
-          <Button block={false} onClick={submit}>
+          <Button block={false} disabled={audit.blocked} onClick={submit}>
             Authorize & Start EOD
           </Button>
         </>
       }
     >
+      {audit.blocked && <AuditBlock count={audit.count} />}
       <ul className="ops-warn-list">
         {warnings.map((w) => (
           <li key={w.id}>

@@ -71,7 +71,10 @@ export function draftFromText(text, rule, vocabulary, takenNames = []) {
     if (hit) add({ term: 'productClass', op: '=', against: 'VALUE', value: hit[1] }, `Product class is ${hit[1]}`);
   }
   const amt = amountOf(main);
-  if (amt && has('amount')) add({ term: 'amount', op: amt.op, against: 'VALUE', value: amt.n }, `Deal amount (USD eq.) ${OP_WORDS[amt.op]} ${fmt(amt.n)}`);
+  const lead = (label) => label.toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
+  const before = amt ? main.slice(0, main.indexOf(amt.phrase)).trim().replace(/\s+is$/, '') : '';
+  const named = amt && vocabulary.some((t) => t.id !== 'amount' && (t.type === 'number' || t.type === 'amount') && before.endsWith(lead(t.label)));
+  if (amt && has('amount') && !named) add({ term: 'amount', op: amt.op, against: 'VALUE', value: amt.n }, `Deal amount (USD eq.) ${OP_WORDS[amt.op]} ${fmt(amt.n)}`);
   const ten = tenorOf(main);
   if (ten && has('tenor')) add({ term: 'tenor', op: ten.op, against: 'VALUE', value: ten.n }, `Tenor (days) ${OP_WORDS[ten.op]} ${ten.n}`);
   const rated = main.match(/\brated\s+([a-d](?:\s*(?:,|or|and|\/)\s*[a-d])*)\b/);
@@ -91,8 +94,40 @@ export function draftFromText(text, rule, vocabulary, takenNames = []) {
   if (has('ssi') && /no\s+(settlement instructions|ssi)|without\s+(settlement instructions|ssi)|ssi\s+missing/.test(main)) add({ term: 'ssi', op: '=', against: 'VALUE', value: 'No' }, 'Settlement instructions on file is No');
   if (has('vdBusinessDay') && /holiday|non[- ]business day|weekend/.test(main)) add({ term: 'vdBusinessDay', op: '=', against: 'VALUE', value: 'No' }, 'Value date is a business day is No');
 
+  // any other field of the rule's module: "limit utilisation above 90", "breach kind is Hard", "VAT applies"
+  const taken = () => new Set(conds.map((c) => c.term));
+  const NUM_OPS = { above: '>', over: '>', 'more than': '>', 'greater than': '>', exceeding: '>', 'at least': '>=', below: '<', under: '<', 'less than': '<', 'at most': '<=', is: '=', of: '=', equals: '=' };
+  const core = (label) => label.toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const labels = vocabulary.map((t) => core(t.label)).filter((x) => x.length > 3).sort((a, b) => b.length - a.length);
+  const masked = labels.reduce((txt, l) => txt.split(l).join(' '.repeat(l.length)), main);
+  for (const t of vocabulary) {
+    if (taken().has(t.id) || t.status === 'Deprecated') continue;
+    const name = core(t.label);
+    if (t.type === 'number' || t.type === 'amount') {
+      const m = main.match(new RegExp(`${esc(name)}\\s*(?:is\\s+)?(above|over|more than|greater than|exceeding|at least|below|under|less than|at most|equals|of|is)?\\s*(?:usd|ngn|\\$|₦)?\\s*([\\d][\\d,.]*)\\s*(%|k|m|mn|million|bn|billion)?`));
+      if (m) {
+        const n = Number(m[2].replace(/,/g, '')) * (MULT[m[3]] ?? 1);
+        const op = NUM_OPS[m[1] ?? 'is'] ?? '=';
+        add({ term: t.id, op, against: 'VALUE', value: n }, `${t.label} ${OP_WORDS[op] ?? 'is'} ${fmt(n)}`);
+      }
+      continue;
+    }
+    if (t.type !== 'list') continue;
+    const vals = t.values ?? [];
+    if (vals.length === 2 && vals.includes('Yes') && vals.includes('No')) {
+      if (!main.includes(name)) continue;
+      const neg = new RegExp(`(no|not|without|isn['’]?t)\\s+(?:\\w+\\s+){0,2}${esc(name)}|${esc(name)}\\s+(?:is\\s+)?(no|not|false)\\b`).test(main);
+      add({ term: t.id, op: '=', against: 'VALUE', value: neg ? 'No' : 'Yes' }, `${t.label} is ${neg ? 'No' : 'Yes'}`);
+      continue;
+    }
+    // the longest value named in the sentence wins ("Brokerage (standard slab)" before "Brokerage")
+    const hit = [...vals].sort((a, b) => b.length - a.length).find((v) => v.length > 2 && new RegExp(`(^|[^a-z0-9])${esc(core(v))}([^a-z0-9]|$)`).test(masked));
+    if (hit) add({ term: t.id, op: '=', against: 'VALUE', value: hit }, `${t.label} is ${hit}`);
+  }
+
   if (!conds.length) {
-    missed.unshift('No condition I could link to this rule’s vocabulary (try a product, an amount, a rating or a KYC status)');
+    missed.unshift('No field of this rule I could recognise. Name a field and a value, like one of the ideas above.');
     return { decision: null, understood: [], missed };
   }
 
@@ -108,11 +143,14 @@ export function draftFromText(text, rule, vocabulary, takenNames = []) {
     if (conds.some((c) => c.term === 'amount')) return 'LARGE_DEAL';
     if (conds.some((c) => c.term === 'kyc')) return 'KYC_REVIEW';
     if (conds.some((c) => c.term === 'tenor')) return 'TENOR_REVIEW';
+    const g = conds.find((c) => c.term !== 'productClass' && !['product', 'segment'].includes(c.term));
+    const gl = g && vocabulary.find((t) => t.id === g.term)?.label;
+    if (gl) return gl.replace(/\s*\([^)]*\)/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
     return 'REVIEW_NEEDED';
   })();
   if (block) {
     if (valid) then.push({ type: 'SET', output: 'Valid', value: 'No' });
-    else if (outs[0]) then.push({ type: 'SET', output: outs[0].name, value: outs[0].values?.includes('No') ? 'No' : outputValueDefault(outs[0]) });
+    else if (outs[0]) then.push({ type: 'SET', output: outs[0].name, value: ['No', 'Breach'].find((x) => outs[0].values?.includes(x)) ?? outputValueDefault(outs[0]) });
     then.push({ type: 'REASON', code, severity: 'Error' });
     understood.push(`Block → ${valid ? 'set Valid to No and ' : ''}add reason ${code} (Error)`);
   } else if (refer) {
@@ -135,6 +173,10 @@ export function draftFromText(text, rule, vocabulary, takenNames = []) {
     if (c.term === 'kyc') return `KYC ${String(c.value).toLowerCase()}`;
     if (c.term === 'ssi') return 'no SSI';
     if (c.term === 'vdBusinessDay') return 'holiday value date';
+    const t = vocabulary.find((x) => x.id === c.term);
+    if (t && (t.type === 'number' || t.type === 'amount')) return `${t.label.replace(/\s*\([^)]*\)/g, '').toLowerCase()} ${c.op.startsWith('>') ? 'above' : c.op.startsWith('<') ? 'below' : 'of'} ${c.value}`;
+    if (t && t.values?.length === 2 && t.values.includes('Yes')) return `${t.label.toLowerCase()} ${String(c.value).toLowerCase()}`;
+    if (t && t.id !== 'productClass' && t.type === 'list') return `${t.label.replace(/\s*\([^)]*\)/g, '').toLowerCase()} ${c.value}`;
     return String(c.value);
   });
   const head = `${block ? 'Block ' : refer ? 'Refer ' : ''}${parts[0]}`;
@@ -161,3 +203,21 @@ export function draftFromText(text, rule, vocabulary, takenNames = []) {
 }
 
 export const ASSISTANT_PREFILL = 'Block FX forwards above USD 5 million with counterparties rated C or D, unless the limit check passes.';
+
+/**
+ * Three ready sentences for the rule's own module, each one the assistant understands: a number field with a
+ * threshold, a list field with a value, and a Product class value. → string[]
+ */
+export function ideasFor(rule, vocabulary) {
+  const core = (label) => label.replace(/\s*\([^)]*\)/g, '').toLowerCase();
+  const num = vocabulary.find((t) => t.type === 'number' || t.type === 'amount');
+  const list = vocabulary.find((t) => t.type === 'list' && t.id !== 'productClass' && !(t.values?.length === 2 && t.values.includes('Yes')) && t.values?.length);
+  const yn = vocabulary.find((t) => t.type === 'list' && t.values?.length === 2 && t.values.includes('Yes'));
+  const cls = vocabulary.find((t) => t.id === 'productClass')?.values ?? [];
+  const threshold = (t) => (t.type === 'amount' ? '50,000,000' : /%/.test(t.label) ? '90' : '3');
+  const out = [];
+  if (num) out.push(`Block when ${core(num.label)} is above ${threshold(num)}`);
+  if (list) out.push(`Warn when ${core(list.label)} is ${list.values.at(-1)}`);
+  if (cls[0]) out.push(`Refer ${cls[0]} when ${yn ? `no ${core(yn.label)}` : 'it needs a second look'}`);
+  return out;
+}

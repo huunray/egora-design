@@ -88,7 +88,7 @@ function basicInfoFields(entity, country) {
     ['Status', entityStatus(entity)],
     ['User', entity.enteredBy],
     ['Entered Date/Time', stamp(entity.enteredAt)],
-    ['Role(s)', <RoleChips key="roles" roles={entity.roles} max={entity.roles.length} />, { wide: true }],
+    ['Role(s)', <RoleChips key="roles" roles={entity.roles} max={entity.roles.length} />, { span: 2 }],
     ['Comment', dash(entity.comment), { wide: true }],
   ];
 }

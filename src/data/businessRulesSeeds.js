@@ -4,6 +4,8 @@
  * fully seeded rule; the other eleven are lighter seeds so the catalog, summaries and health chips look real.
  */
 
+import { MODULE_TERMS_SEED } from './brProductClasses.js';
+
 /* ---------- people ---------- */
 
 export const BR_USERS = [
@@ -112,6 +114,8 @@ export const VOCABULARY_SEED = [
   { id: 'priceDeviation', label: 'Price deviation from market (%)', type: 'number', source: 'Market Data' },
   { id: 'coverage', label: 'Collateral coverage (%)', type: 'number', source: 'Repo & Collateral' },
   { id: 'pep', label: 'Counterparty is a PEP', type: 'list', values: ['Yes', 'No'], source: 'Compliance' },
+  // the fields each calling module adds (1 Dec 2026)
+  ...MODULE_TERMS_SEED,
 ].map((t) => ({ status: 'Active', ...t }));
 
 /* ---------- IR builders ---------- */

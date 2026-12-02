@@ -18,7 +18,7 @@ export default function Modal({ open, onClose, title, description, icon: Icon, t
   useEffect(() => {
     if (!open) return;
     const first = cardRef.current?.querySelector('textarea, input, button, [href]');
-    first?.focus();
+    first?.focus({ preventScroll: true }); // a long dialog still opens at its top
     const onKey = (e) => e.key === 'Escape' && closeRef.current?.();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

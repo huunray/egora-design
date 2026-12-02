@@ -14,6 +14,8 @@ import BrUserSwitch from '../components/BrUserSwitch.jsx';
 import { BrChangeList, BrEvidence, BrReviewSummary, reviewData } from '../components/BrChanges.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import { DecisionsTab } from '../components/BrWsDecisions.jsx';
+import { BasicInfoTab } from '../components/BrWsBasic.jsx';
+import AutopilotPanel from '../components/BrAutopilot.jsx';
 import { targetForChange } from '../components/BrWhereDialog.jsx';
 import { Pill } from '../components/BrWsShared.jsx';
 import { MonitoringTab, TableTab, TestsTab, VersionsTab } from '../components/BrWsTabs.jsx';
@@ -62,6 +64,7 @@ import './BrWorkspace.css';
  */
 
 const TABS = [
+  { value: 'basic', label: 'Basic Information' },
   { value: 'decisions', label: 'Decisions' },
   { value: 'table', label: 'Decision table' },
   { value: 'tests', label: 'Tests & simulation' },
@@ -74,7 +77,7 @@ const changeCountText = (rule, v) => {
   return n === 1 ? '1 change' : `${n} changes`;
 };
 // a draft is built in these steps, in order
-const STEPS = ['decisions', 'table', 'tests'];
+const STEPS = ['basic', 'decisions', 'table', 'tests'];
 const STATE_WORD = { Draft: 'Draft', 'Pending approval': 'Pending approval', Live: 'Live', Retired: 'Retired' };
 
 export function BrWorkspacePage() {
@@ -88,6 +91,27 @@ export function BrWorkspacePage() {
   const [reviewing, setReviewing] = useState(false);
   const [runToken, setRunToken] = useState(null);
   const [slot, setSlot] = useState(null); // the bottom bar's node, where the Decisions tab draws the editor's actions
+  // Tier 3: the AI builds the first version on its own (?auto=1 from New rule, or Build it with AI)
+  const [pilot, setPilot] = useState(() => params.get('auto') === '1');
+  useEffect(() => {
+    if (params.get('auto') !== '1') return;
+    const next = new URLSearchParams(params);
+    next.delete('auto');
+    setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // the autopilot moves between tabs with the latest address
+  const showTab = (t) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.set('tab', t);
+        next.delete('d');
+        next.delete('add');
+        return next;
+      },
+      { replace: true }
+    );
 
   // "Review as approver" (from the Sent for approval pop-up) arrives with ?as=<user>
   const as = params.get('as');
@@ -138,7 +162,8 @@ export function BrWorkspacePage() {
       </div>
     );
 
-  const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'decisions';
+  // Basic Information opens first, unless the address points at a decision (?d=, ?add=1)
+  const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : params.get('d') || params.get('add') ? 'decisions' : 'basic';
   const live = liveVersion(rule);
   const draft = draftVersion(rule);
   // what is with the approver: a pending version, or a submitted change to the live version
@@ -226,7 +251,7 @@ export function BrWorkspacePage() {
   // the steps of a draft: Back / Next between them; Submit for approval only once Tests & simulation is reached
   const submitReady = tab === 'tests' || reached.has(stepKey);
   const stepAt = STEPS.indexOf(tab);
-  const goStep = (t) => go({ tab: t === 'decisions' ? null : t });
+  const goStep = (t) => go({ tab: t });
   const submitButton = (
     <Button block={false} className="br-btn-sm" disabled={!submitReady} title={submitReady ? undefined : 'Go through Decision table and Tests & simulation first'} onClick={() => submit()}>
       <Send size={13} />
@@ -447,6 +472,13 @@ export function BrWorkspacePage() {
       )}
 
       <VersionBoxes rule={rule} version={version} onView={viewVersion} onHistory={() => go({ tab: 'versions' })} />
+      {pilot && draft && (
+        <AutopilotPanel
+          ruleKey={rule.key}
+          onTab={showTab}
+          onClose={() => setPilot(false)}
+        />
+      )}
       {retired && (
         <p className="br-ws__retired">
           <History size={14} />
@@ -463,7 +495,7 @@ export function BrWorkspacePage() {
 
       <div className="br-ws__card">
         <div className="br-ws__tabs">
-          <Tabs label="Rule workspace" tabs={TABS} value={tab} onChange={(t) => go({ tab: t === 'decisions' ? null : t })} />
+          <Tabs label="Rule workspace" tabs={TABS} value={tab} onChange={(t) => go({ tab: t })} />
           {version && (
             <span className={`br-viewing br-viewing--${VERSION_TONES[version.state]}`}>
               Viewing <b>v{version.no}</b> · {version.amending ? (version.state === 'Draft' ? 'Live · changes pending' : 'Live · awaiting approval') : version.state === 'Live' && version.effective > BUSINESS_DATE ? `Approved, live from ${brDate(version.effective)}` : STATE_WORD[version.state]}
@@ -471,6 +503,13 @@ export function BrWorkspacePage() {
           )}
         </div>
         <div className="br-ws__body">
+          {tab === 'basic' && (
+            <BasicInfoTab
+              rule={rule}
+              canChange={canChange}
+              onBuildWithAi={rule.tier === 3 && version?.state === 'Draft' && canChange && !pilot && !version.decisions.length && !version.table ? () => setPilot(true) : undefined}
+            />
+          )}
           {tab === 'decisions' && version && (
             <DecisionsTab
               key={`${rule.key}:${version.no}`}
@@ -485,6 +524,7 @@ export function BrWorkspacePage() {
               slot={delegated ? slot : null}
               canChange={canChange}
               lockedBy={pending?.no ?? null}
+              onBuildWithAi={rule.tier === 3 && version.state === 'Draft' && canChange && !pilot ? () => setPilot(true) : undefined}
             />
           )}
           {tab === 'table' && version && <TableTab key={`${rule.key}:${version.no}`} rule={rule} version={version} params={params} go={go} onStart={startIn} canChange={canChange} />}

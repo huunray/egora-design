@@ -1,0 +1,12 @@
+/* SCR-02 Valuation: the deal page's Revaluation tab and the monitor's View Deal slide-out */
+.rv-view { display: flex; flex-direction: column; gap: 16px; }
+.rv-view__pad { display: flex; flex-direction: column; gap: 14px; padding: 0 20px 18px; container-type: inline-size; }
+.rv-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; }
+.rv-bar__pick { width: 170px; }
+.rv-bar__pick--wide { width: 290px; }
+.rv-bar__status { display: flex; align-items: center; min-height: 40px; margin-left: auto; }
+.rv-neg { color: var(--red-ink, #b42318); font-variant-numeric: tabular-nums; }
+.rv-pos { color: var(--green-ink, #17693d); font-variant-numeric: tabular-nums; }
+.rv-muted { color: var(--ink-3, #6b6680); font-variant-numeric: tabular-nums; }
+.rv-on { color: var(--purple-600, #6d3fb0); font-weight: 600; }
+.rv-view .prd-table td.is-num, .rv-view .prd-table th.is-num { text-align: right; font-variant-numeric: tabular-nums; }

@@ -1,5 +1,6 @@
 import { pairLabel, pairsStore } from '../data/currencyPairs.js';
 import { activeCurrencies } from '../data/currencies.js';
+import { DEBT_INSTRUMENTS, MM_PRODUCTS, REPO_PRODUCTS } from './dealFamilies.js';
 
 /*
  * The deal product catalogue for Operation › Deals (single and batch deals): categories, products (each with its
@@ -31,11 +32,11 @@ const PRODUCT_ROWS = [
   ['promissory-note', 'Promissory Notes', 'fi', 'PMN', 'notes'],
   ['collateral', 'Collateral Management', 'fi', 'CLM', 'instruments'],
   // Money Market (5)
-  ['deposit', 'Deposit / Placement / Taking', 'mm', 'MMP', 'terms'],
-  ['lending', 'Lending', 'mm', 'LND', 'terms'],
+  ['deposit', 'Deposit / Placement / Taking', 'mm', 'MMP', 'mmDeposit'],
+  ['lending', 'Lending', 'mm', 'LND', 'mmLending'],
   ['call-trade', 'Call Account Trade', 'mm', 'CAT', 'currencies'],
   ['call-deposit', 'Call Deposit', 'mm', 'CLD', 'currencies'],
-  ['repo', 'Repurchasing Agreement', 'mm', 'RP', 'cbn'],
+  ['repo', 'Repurchase Agreement', 'mm', 'RP', 'repo'],
   // Derivatives (7)
   ['fra', 'Forward Rate Agreement', 'deriv', 'FRA', 'rates'],
   ['irs', 'Interest Rate Swap', 'deriv', 'IRS', 'rates'],
@@ -58,43 +59,10 @@ export const findProduct = (id) => DEAL_PRODUCTS.find((p) => p.id === id);
 export const productsIn = (category) => DEAL_PRODUCTS.filter((p) => p.category === category);
 export const categoryOf = (product) => DEAL_CATEGORIES.find((c) => c.id === findProduct(product)?.category);
 
-const YEAR = 2026;
-const plusDays = (days) => {
-  const d = new Date(`${YEAR}-11-03T00:00:00`);
-  d.setDate(d.getDate() + days);
-  // the local calendar date (toISOString would shift it a day back east of UTC)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
 // Sub-products, built from data the app already has. Facts (`rate`, `maturityDate`, `issuer`, `issue`,
 // `currency`) pre-fill the deal form; a missing fact simply leaves that field free.
 const FIXED_LISTS = {
-  // "Treasury Bill" keeps the old NTB 91-day id so saved deals still resolve
-  bills: [
-    { id: 'ntb-91', name: 'Treasury Bill', rate: 17.5, maturityDate: plusDays(91), issueDate: plusDays(0), issuer: 'Federal Government of Nigeria', issue: 'Treasury Bill', currency: 'NGN' },
-    { id: 'ntb-182', name: 'NTB 182-day', rate: 18.25, maturityDate: plusDays(182), issueDate: plusDays(0), issuer: 'Federal Government of Nigeria', issue: 'Treasury Bill', currency: 'NGN' },
-    { id: 'ntb-364', name: 'NTB 364-day', rate: 19.1, maturityDate: plusDays(364), issueDate: plusDays(0), issuer: 'Federal Government of Nigeria', issue: 'Treasury Bill', currency: 'NGN' },
-  ],
-  bonds: [
-    { id: 'fgn-2029', name: 'FGN APR 2029', rate: 14.55, maturityDate: '2029-04-26', issuer: 'Federal Government of Nigeria', issue: 'FGN Bond', currency: 'NGN' },
-    { id: 'fgn-2034', name: 'FGN MAR 2034', rate: 15.45, maturityDate: '2034-03-18', issuer: 'Federal Government of Nigeria', issue: 'FGN Bond', currency: 'NGN' },
-  ],
-  notes: [
-    { id: 'cp-dangote-270', name: 'Dangote Cement PN 270-day', rate: 21.0, maturityDate: plusDays(270), issuer: 'Dangote Cement Plc', issue: 'Promissory Note', currency: 'NGN' },
-    { id: 'cp-mtn-180', name: 'MTN Nigeria PN 180-day', rate: 20.25, maturityDate: plusDays(180), issuer: 'MTN Nigeria Communications Plc', issue: 'Promissory Note', currency: 'NGN' },
-    { id: 'pn-fgn-365', name: 'FGN Promissory Note 365-day', rate: 18.9, maturityDate: plusDays(365), issuer: 'Federal Government of Nigeria', issue: 'Promissory Note', currency: 'NGN' },
-  ],
-  // standard money market terms, and the CBN deposit facility
-  terms: [
-    { id: 'term-overnight', name: 'Overnight', rate: 26.5, maturityDate: plusDays(1), currency: 'NGN' },
-    { id: 'term-30', name: '30 days', rate: 24.75, maturityDate: plusDays(30), currency: 'NGN' },
-    { id: 'term-90', name: '90 days', rate: 23.5, maturityDate: plusDays(90), currency: 'NGN' },
-    { id: 'cbn-sdf', name: 'CBN Standing Deposit Facility', rate: 25.75, maturityDate: plusDays(1), issuer: 'Central Bank of Nigeria', currency: 'NGN' },
-  ],
-  cbn: [
-    { id: 'cbn-sdf', name: 'CBN Standing Deposit Facility', rate: 25.75, maturityDate: plusDays(1), issuer: 'Central Bank of Nigeria', currency: 'NGN' },
-    { id: 'cbn-slf', name: 'CBN Standing Lending Facility', rate: 30.75, maturityDate: plusDays(1), issuer: 'Central Bank of Nigeria', currency: 'NGN' },
-  ],
+  // bills, bonds, notes and the money market / repo set-ups come from config/dealFamilies.js (assigned below)
   rates: [
     { id: 'rate-nibor-3m', name: 'NIBOR 3M', rate: 27.1, currency: 'NGN' },
     { id: 'rate-sofr-3m', name: 'SOFR 3M', rate: 4.32, currency: 'USD' },
@@ -156,14 +124,28 @@ const currencySubProducts = () => activeCurrencies().map((c) => ({ id: `ccy-${c.
 // Collateral Management: the fixed income instruments (Treasury Bills, FGN Bonds, Promissory Notes)
 const instrumentSubProducts = () => [...FIXED_LISTS.bills, ...FIXED_LISTS.bonds, ...FIXED_LISTS.notes];
 
+
+// the deal screens' product set-ups (config/dealFamilies.js) are the sub-products of their products
+const asSub = (i) => ({ ...i, issue: i.badge ?? i.name, rate: i.rate ?? i.price });
+FIXED_LISTS.bills = DEBT_INSTRUMENTS.zcb.map(asSub);
+FIXED_LISTS.bonds = DEBT_INSTRUMENTS.bond.map(asSub);
+FIXED_LISTS.notes = DEBT_INSTRUMENTS['promissory-note'].map(asSub);
+
 const LIST_BUILDERS = { pairs: pairSubProducts, ndPairs: ndPairSubProducts, currencies: currencySubProducts, instruments: instrumentSubProducts };
 
+// live products (Configuration › Products), by deal screen; data/products/link.js fills this in when it loads
+export const PRODUCT_LISTS = {};
+// the set-up, rules and margin tier the deal screens take from a product
+export const PRODUCT_LINK = {};
 export const subProductsFor = (productId) => {
   const product = findProduct(productId);
   if (!product) return [];
+  if (PRODUCT_LISTS[productId]) return PRODUCT_LISTS[productId]();
   return LIST_BUILDERS[product.list]?.() ?? FIXED_LISTS[product.list] ?? [];
 };
-export const findSubProduct = (productId, subId) => subProductsFor(productId).find((s) => s.id === subId);
+// a deal booked on a product retired since still shows it
+export const PRODUCT_FINDERS = {};
+export const findSubProduct = (productId, subId) => subProductsFor(productId).find((s) => s.id === subId) ?? PRODUCT_FINDERS[productId]?.(subId);
 
 /* ---------- approval queues ---------- */
 
@@ -203,12 +185,12 @@ export const batchReviewPath = (ref) => `/workflow/batch-deals/${refToSlug(ref)}
 export const DIRECTIONS = ['Buy', 'Sell'];
 export const TRADING_BOOKS = ['HFT 1', 'HFT 2', 'HFT 3', 'HFT 4', 'HFT 5', 'HFT 6', 'IGN', 'Treasury Financial Position'];
 export const INVESTMENT_TYPES = ['Held to Maturity', 'Held for Trade', 'Available For Sale'];
-export const PROCESS_ACTIONS = ['Treasury Input'];
 export const BOOKING_TYPES = ['Primary Market', 'Secondary Market'];
 export const DEAL_CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR'];
 
 // Counterparty: an individual, a bank or a corporate organization (legal entity type), lifecycle Enabled
-export const COUNTERPARTY_TYPES = ['IND', 'BANK', 'CORP'];
+// 0001: the central bank (counterparty of the CBN standing facilities)
+export const COUNTERPARTY_TYPES = ['IND', 'BANK', 'CORP', '0001'];
 export const isCounterparty = (e) => COUNTERPARTY_TYPES.includes(e.typeCode) && e.lifecycle === 'Enabled';
 
 // Cashflow accounts (Charge / Settlement): active accounts in the settlement currency owned by the trading
@@ -244,7 +226,6 @@ export const TREASURY_BILL_FORM = {
     { key: 'tradingBook', label: 'Trading Book (Dealer)', type: 'select', options: TRADING_BOOKS, required: true, message: 'Choose trading book.', group: 'booking' },
     { key: 'settlementAccount', label: 'Settlement Account', type: 'account', group: 'booking' },
     { key: 'investmentType', label: 'Investment Type', type: 'select', options: INVESTMENT_TYPES, required: true, message: 'Choose investment type.', group: 'booking' },
-    { key: 'processAction', label: 'Process Action', type: 'select', options: PROCESS_ACTIONS, required: true, message: 'Choose process action.', group: 'booking' },
   ],
   // Deal Records › Documents: for the Treasury Bill style form the Client Instruction is required
   documents: [

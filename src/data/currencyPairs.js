@@ -52,7 +52,7 @@ const SEED = [
   seed('USD', 'JPY', { pointValue: 0.01, rateType: 'Indirect', amountToleranceRoundUp: 1, amountToleranceRoundDown: 1 }),
   seed('USD', 'CHF', {}),
   seed('USD', 'NGN', {
-    spotDays: 0,
+    spotDays: 2,
     pointValue: 0.01,
     basisPoint: 5,
     rateReductionTolerance: 1,

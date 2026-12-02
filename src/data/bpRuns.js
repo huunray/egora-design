@@ -5,7 +5,7 @@ import { CURRENT_USER } from './mockData.js';
 import { findBatch } from './batchDeals.js';
 import { findBpItem } from './bpLibrary.js';
 import { cloneBlocks } from './bpBlocks.js';
-import { WORKFLOWS_BASE, findPair, workflowFor, workflowName, workflowsSnapshot } from './bpWorkflows.js';
+import { WORKFLOWS_BASE, findPair, subjectName, subjectPath, workflowFor, workflowName, workflowsSnapshot } from './bpWorkflows.js';
 
 /*
  * Workflow History and the run engine (§13) — a browser simulation.
@@ -59,7 +59,7 @@ const queueName = (id) => itemName('queue', id);
 const stepLabel = (b) => b.name || findStepType(b.type)?.label;
 const TO_NGN = { NGN: 1, USD: 1550, EUR: 1680, GBP: 1960 };
 export const fmtAmount = (amount, currency = 'NGN') => (amount == null || amount === '' ? '—' : `${currency} ${Number(amount).toLocaleString('en-US')}`);
-const unitMinutes = (unit) => (unit === 'minutes' ? 1 : unit === 'business days' ? 60 * 8 : 60);
+const unitMinutes = (unit) => (unit === 'minutes' ? 1 : unit === 'business days' || unit === 'days' ? 60 * 8 : 60);
 
 /* ---------- decisions ---------- */
 
@@ -192,8 +192,9 @@ function advance(run) {
     }
 
     if (b.type === 'message') {
-      const text = s.mode === 'event' ? `raised the event ${s.eventName || '—'}` : `sent “${s.template}” by ${(s.channels ?? []).join(' and ') || 'email'} to ${(s.to ?? []).join(', ') || 'the deal parties'}`;
-      addTrace(r, b, item, 'done', s.mode === 'event' ? `Event ${s.eventName}` : `${s.template} · ${(s.to ?? []).join(', ')}`);
+      const evName = s.event ? itemName('event', s.event) : s.eventName || '—';
+      const text = s.mode === 'event' ? `raised the event ${evName}` : `sent “${s.template}” by ${(s.channels ?? []).join(' and ') || 'email'} to ${(s.to ?? []).join(', ') || 'the deal parties'}`;
+      addTrace(r, b, item, 'done', s.mode === 'event' ? `Event ${evName}` : `${s.template} · ${(s.to ?? []).join(', ')}`);
       log(r, SYSTEM, text);
       continue;
     }
@@ -236,7 +237,7 @@ function advance(run) {
     }
 
     if (b.type === 'wait') {
-      const what = s.for === 'event' ? `waiting for ${itemName('event', s.event)} (up to ${s.timeLimit} ${s.unit})` : s.for === 'date' ? `waiting until ${s.days} day(s) ${s.direction} the ${findDealField(s.dateField)?.label.toLowerCase() ?? 'date'}` : `waiting ${s.length} ${s.lengthUnit}`;
+      const what = s.for === 'event' ? `waiting for ${/^EVT-/.test(s.event ?? '') ? itemName('event', s.event) : s.event} (up to ${s.timeLimit} ${s.unit})` : s.for === 'date' ? `waiting until the ${String(s.dateField ?? 'value date').toLowerCase()}${Number(s.offset) ? ` ${Number(s.offset) > 0 ? '+' : '−'}${Math.abs(Number(s.offset))} business days` : ''}` : `waiting ${s.length} ${s.lengthUnit}`;
       addTrace(r, b, item, 'waiting', what.replace(/^./, (c) => c.toUpperCase()), { wait: s.for === 'event' ? 'event' : 'time', event: s.event });
       log(r, SYSTEM, what);
       r.status = 'Waiting';
@@ -446,15 +447,18 @@ export function workflowCrumbs(pathname) {
   const WF = { label: 'Workflows', to: WORKFLOWS_BASE };
   const WH = { label: 'Workflow History', to: HISTORY_BASE };
   if (at(`${WORKFLOWS_BASE}/new`)) return [HOME, BP, WF, { label: 'New' }];
+  const product = at(`${WORKFLOWS_BASE}/products/:sid`) ?? at(`${WORKFLOWS_BASE}/records/:sid`);
+  if (product) return [HOME, BP, WF, { label: subjectName(pathname.includes('/records/') ? 'setup' : 'product', product.params.sid) }];
+  const subjectCrumb = (p) => ({ label: p.subject, to: subjectPath(p.kind, p.subjectId) });
   const design = at(`${WORKFLOWS_BASE}/:id/design`);
   if (design) {
     const p = findPair(design.params.id);
-    return [HOME, BP, WF, { label: p ? `${p.subject} › ${p.action}` : 'Not found', to: `${WORKFLOWS_BASE}/${design.params.id}` }, { label: 'Design' }];
+    return p ? [HOME, BP, WF, subjectCrumb(p), { label: p.action }] : [HOME, BP, WF, { label: 'Not found' }];
   }
   const view = at(`${WORKFLOWS_BASE}/:id`);
   if (view) {
     const p = findPair(view.params.id);
-    return [HOME, BP, WF, { label: p ? `${p.subject} › ${p.action}` : 'Not found' }];
+    return p ? [HOME, BP, WF, subjectCrumb(p), { label: p.action, to: `${WORKFLOWS_BASE}/${view.params.id}/design` }, { label: 'History' }] : [HOME, BP, WF, { label: 'Not found' }];
   }
   const batched = at(`${HISTORY_BASE}/batched/:ref`);
   if (batched) return [HOME, BP, WH, { label: 'Batched Deal', to: `${HISTORY_BASE}?mode=batch` }, { label: findBatch(batched.params.ref)?.ref ?? batched.params.ref }];
@@ -533,7 +537,6 @@ function seedRuns() {
   S('spot-cancel', '2026-11-06T12:00:00', { counterparty: 'Guaranty Trust Bank', amount: 95000000, by: 'Femi Adewale' }, [[25, 'task', 'Femi Adewale'], [90, 'stop', 'Grace Williams', 'The counterparty withdrew the request before it was approved.']]);
   S('fra-create', '2026-11-07T09:45:00', { counterparty: 'Ecobank Nigeria', amount: 1500000000, by: 'Sarah Ojomo' }, [[30, 'task', 'Sarah Ojomo'], [40, 'task', 'Omotoyosi Iodeyeyiwa']]);
   S('eod-processor-upload-new-version', '2026-11-11T16:30:00', { item: 'Daily interest accrual processor v4', change: 'Upload new version 4 (rounding fix for 365-day bases)', by: 'Pamela Ogochukwu' }, [[45, 'task', 'Tunde Bakare']]);
-  S('decision-rule-change-a-live-rule', '2026-11-08T10:20:00', { item: 'DR-001 Approval level', change: 'Raise the Senior threshold to NGN 150,000,000', by: 'Aisha Bello' }, [[50, 'task', 'Tunde Bakare'], [35, 'task', 'Grace Williams']]);
   clock = null;
   return out.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }

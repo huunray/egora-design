@@ -198,7 +198,7 @@ export const USE_CASES = [
 
   /* ---------- Settlement ---------- */
   uc('st-no-ssi', 'settlement', 'Hold settlements without instructions', 'Simple', ['All settlements'], fresh('release'),
-    'Holds a settlement when no standing settlement instructions are on file.',
+    'Holds a settlement when no standard settlement instructions are on file.',
     'Use it so money is never sent to an account nobody has verified.',
     [dec('No SSI on file', 'Without instructions the payment waits.', [cond('ssi', '=', 'No')], [setOut('Release', 'Hold'), reason('SSI_MISSING', 'Error')], { priority: 10 })]),
   uc('st-cutoff-guard', 'settlement', 'Cut-off guard', 'Simple', ['Payments'], fresh('release'),

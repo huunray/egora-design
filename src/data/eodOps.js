@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { getEod, getProcessor, severityFor } from './eodSetup.js';
+import { eodBlockedByAudit } from './audit/store.js';
 import { todayIso } from '../utils/format.js';
 
 /*
@@ -474,6 +475,8 @@ export function pendingDeals() {
 
 // after the confirmation (or the warning override): checks run one by one, users are signed out, the lock is taken, stage 1 starts
 export async function startRun(ack) {
+  // a changed audit event stops End of Day until Internal Audit clears it (Audit › Integrity)
+  if (eodBlockedByAudit().blocked) return { ok: false, auditBlocked: true };
   set({ starting: 'checks' });
   const outcome = await runChecks();
   if (outcome.blocking) {

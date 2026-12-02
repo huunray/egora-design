@@ -63,6 +63,8 @@ import { countSteps, flatBlocks, libraryRefs, workflowIssues } from '../data/bpB
 import {
   WORKFLOWS_BASE,
   codeTaken,
+  designPath,
+  subjectPath,
   isPublished,
   isSetUp,
   pairFor,
@@ -87,7 +89,6 @@ import './CountryPages.css';
 import './BpFlowSteps.css';
 
 const day = (iso) => (iso ? ddmmyyyy(iso.slice(0, 10)) : '—');
-const designPath = (id) => `${workflowPath(id)}/design`;
 const WORKFLOW_STATUSES = ['Published', 'Unpublished changes', 'Draft', 'Not set up', 'Not used'];
 const hasMachineStep = (blocks) => flatBlocks(blocks).some(({ block }) => block.type === 'api' || block.type === 'system' || block.type === 'reusable');
 const lastPublished = (wf) => (wf.scheduled ? `Live ${day(wf.scheduled.liveOn)}` : wf.live ? day(wf.live.publishedAt) : '—');
@@ -109,7 +110,8 @@ export function useWorkflowActions({ includeView = true } = {}) {
     const items = [];
     if (includeView) items.push({ label: 'View', icon: Eye, onClick: () => navigate(workflowPath(wf.id)) });
     if (!setUp && !wf.notUsed) items.push({ label: 'Create workflow', icon: Plus, onClick: () => navigate(newWorkflowPath(wf)) });
-    if (setUp && !wf.notUsed) items.push({ label: 'Design', icon: PenLine, onClick: () => navigate(designPath(wf.id)) });
+    if (setUp && !wf.notUsed) items.push({ label: 'Open the builder', icon: PenLine, onClick: () => navigate(designPath(wf.id)) });
+    if (!includeView && setUp) items.push({ label: 'View history', icon: History, onClick: () => navigate(workflowPath(wf.id)) });
     if (wf.notUsed) items.push({ label: 'Mark as used', icon: Eye, onClick: () => (workflowsStore.setNotUsed(wf.id, false), toast(`${workflowName(wf)} is used again`)) });
     if (setUp) items.push({ label: 'Edit code', icon: Hash, onClick: () => setDialog({ kind: 'code', wf }) });
     if (wf.live && !wf.notUsed) items.push({ label: 'Start a run', icon: Play, onClick: () => setDialog({ kind: 'run', wf }) });
@@ -157,9 +159,10 @@ export function useWorkflowActions({ includeView = true } = {}) {
   return { itemsFor, dialogs, openDialog: (kind, w) => setDialog({ kind, wf: w }) };
 }
 
-const newWorkflowPath = (wf) => (wf.kind === 'setup' ? `${WORKFLOWS_BASE}/new?kind=setup&record=${wf.subjectId}&action=${wf.actionId}` : `${WORKFLOWS_BASE}/new?product=${wf.subjectId}&action=${wf.actionId}`);
+// Create workflow opens the product's (or record type's) page with the Create workflow pop-up on that action
+export const newWorkflowPath = (wf) => `${subjectPath(wf.kind, wf.subjectId)}?create=${wf.actionId}`;
 
-function EditCodeDialog({ wf, onClose }) {
+export function EditCodeDialog({ wf, onClose }) {
   const toast = useToast();
   const [code, setCode] = useState(wf.code ?? '');
   const taken = codeTaken(code.trim(), wf.id);
@@ -305,7 +308,7 @@ function CopyStepsDialog({ wf, onClose }) {
   );
 }
 
-function SaveTemplateDialog({ wf, onClose }) {
+export function SaveTemplateDialog({ wf, onClose }) {
   const toast = useToast();
   const navigate = useNavigate();
   const [name, setName] = useState(`${workflowName(wf).replace(' › ', ' ')} steps`);
@@ -392,302 +395,6 @@ function PublishDialog({ wf, onClose, onPublish }) {
     </Modal>
   );
 }
-
-/* ======================================================================
- * Workflows list (§4.3)
- * ==================================================================== */
-
-export function WorkflowsListPage() {
-  const navigate = useNavigate();
-  const toast = useToast();
-  const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'setup' ? 'setup' : 'product';
-  const all = useWorkflows();
-  const { itemsFor, dialogs } = useWorkflowActions();
-  const [query, setQuery] = useState('');
-  const [subject, setSubject] = useState(ALL);
-  const [action, setAction] = useState(ALL);
-  const [status, setStatus] = useState(ALL);
-  useEffect(() => {
-    setSubject(ALL);
-    setAction(ALL);
-  }, [tab]);
-
-  const productRows = useMemo(() => workflowRows('product', all), [all]);
-  const setupRows = useMemo(() => workflowRows('setup', all), [all]);
-  const base = tab === 'setup' ? setupRows : productRows;
-  const setup = tab === 'setup';
-
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return base.filter(
-      (w) =>
-        (subject === ALL || w.subject === subject) &&
-        (action === ALL || w.action === action) &&
-        (status === ALL || workflowStatus(w) === status) &&
-        (!q || [w.subject, w.action, w.code, w.id].some((x) => String(x ?? '').toLowerCase().includes(q)))
-    );
-  }, [base, query, subject, action, status]);
-
-  const exportExcel = () => {
-    downloadExcel(
-      setup ? 'setup-change-workflows.xls' : 'product-workflows.xls',
-      [
-        { header: setup ? 'Record Type' : 'Product', value: (w) => w.subject },
-        { header: 'Action', value: (w) => w.action },
-        { header: 'Code', value: (w) => w.code || '' },
-        { header: 'Starts When', value: (w) => (isSetUp(w) ? startsWhen(workingDef(w)) : '') },
-        { header: 'Steps', value: (w) => (isSetUp(w) ? stepCount(w) : '') },
-        { header: 'Version', value: (w) => (publishedVersion(w) ? `v${publishedVersion(w)}` : '') },
-        { header: 'Last Published', value: lastPublished },
-        { header: 'Status', value: workflowStatus },
-      ],
-      rows
-    );
-    toast(`Exported ${rows.length} workflows to Excel`);
-  };
-
-  const columns = [
-    {
-      key: 'subject',
-      header: setup ? 'Record Type' : 'Product',
-      sortable: true,
-      render: (w) => (
-        <Link to={workflowPath(w.id)} className="cell-link" onClick={(e) => e.stopPropagation()}>
-          <b>{w.subject}</b>
-        </Link>
-      ),
-    },
-    { key: 'action', header: 'Action', sortable: true },
-    { key: 'code', header: 'Code', sortable: true, render: (w) => (w.code ? <span className="code-link">{w.code}</span> : <span className="muted">—</span>) },
-    { key: 'starts', header: 'Starts When', sortable: true, sortValue: (w) => startsWhen(workingDef(w)), render: (w) => (isSetUp(w) ? startsWhen(workingDef(w)) : <span className="muted">—</span>) },
-    { key: 'steps', header: 'Steps', align: 'right', sortable: true, sortValue: (w) => (isSetUp(w) ? stepCount(w) : -1), render: (w) => <span className="num">{isSetUp(w) ? stepCount(w) : '—'}</span> },
-    { key: 'version', header: 'Version', sortable: true, sortValue: publishedVersion, render: (w) => (publishedVersion(w) ? `v${publishedVersion(w)}` : <span className="muted">—</span>) },
-    { key: 'published', header: 'Last Published', sortable: true, sortValue: (w) => publishedDef(w)?.publishedAt ?? '', render: (w) => <span className={w.scheduled ? 'bpw-live' : undefined}>{lastPublished(w)}</span> },
-    { key: 'status', header: 'Status', sortable: true, sortValue: workflowStatus, render: (w) => <StatusPill status={workflowStatus(w)} /> },
-    {
-      key: 'actions',
-      header: <span className="sr-only">Actions</span>,
-      width: 36,
-      align: 'right',
-      render: (w) => (
-        <span onClick={(e) => e.stopPropagation()}>
-          <Menu label={`Actions for ${workflowName(w)}`} triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={itemsFor(w)} />
-        </span>
-      ),
-    },
-  ];
-
-  return (
-    <div className="bp-page country-page">
-      <PageHeader
-        title="Workflows"
-        subtitle="One workflow per product and action, built in the designer. Setup changes use the same engine for anything that isn't a deal."
-        actions={
-          <Button block={false} onClick={() => navigate(`${WORKFLOWS_BASE}/new${setup ? '?kind=setup' : ''}`)}>
-            <Plus size={16} />
-            New workflow
-          </Button>
-        }
-      />
-      <Panel>
-        <Tabs
-          label="Workflows"
-          value={tab}
-          onChange={(t) => setParams(t === 'setup' ? { tab: 'setup' } : {}, { replace: true })}
-          tabs={[
-            { value: 'product', label: 'Product workflows', icon: WorkflowIcon, count: productRows.filter(isSetUp).length },
-            { value: 'setup', label: 'Setup changes', icon: Layers, count: setupRows.filter(isSetUp).length },
-          ]}
-        />
-        <TableToolbar
-          search={query}
-          onSearch={setQuery}
-          searchPlaceholder="Search by product, action, code or ID…"
-          filters={[
-            { key: 'subject', label: setup ? 'Record type' : 'Product', allLabel: 'All', value: subject, options: setup ? RECORD_TYPES.map((r) => r.name) : WORKFLOW_PRODUCTS.map((p) => p.name), onChange: setSubject },
-            { key: 'action', label: 'Action', allLabel: 'All', value: action, options: setup ? [...new Set(RECORD_TYPES.flatMap((r) => r.actions.map((a) => a.name)))] : WORKFLOW_ACTIONS.map((a) => a.name), onChange: setAction },
-            { key: 'status', label: 'Status', allLabel: 'All', value: status, options: WORKFLOW_STATUSES, onChange: setStatus },
-          ]}
-          onExport={exportExcel}
-        />
-        <DataTable
-          key={tab}
-          columns={columns}
-          rows={rows}
-          pageSize={10}
-          compact
-          rowClass={(w) => (w.notUsed || !isSetUp(w) ? 'row-muted' : '')}
-          onRowClick={(w) => navigate(workflowPath(w.id))}
-          empty={<EmptyState icon={SearchX} title="No matching workflows" description="Try a different product, action or code, or clear the filters." />}
-        />
-      </Panel>
-      {setup && <RecordTypesPanel />}
-      {dialogs}
-    </div>
-  );
-}
-
-// Setup changes: what each record type registers
-function RecordTypesPanel() {
-  return (
-    <Panel title="Record types" count={RECORD_TYPES.length}>
-      <DataTable
-        compact
-        pageSize={10}
-        rows={RECORD_TYPES}
-        columns={[
-          { key: 'name', header: 'Record Type', render: (r) => <b>{r.name}</b> },
-          { key: 'area', header: 'Area' },
-          { key: 'actions', header: 'Actions That Start a Workflow', wrap: true, render: (r) => r.actions.map((a) => a.name).join(' · ') },
-          { key: 'describedBy', header: 'Describes a Record', wrap: true },
-          { key: 'systemSteps', header: 'System Steps', wrap: true, render: (r) => r.systemSteps.join(' · ') },
-          { key: 'events', header: 'Events', wrap: true, render: (r) => r.events.join(' · ') },
-        ]}
-      />
-    </Panel>
-  );
-}
-
-/* ======================================================================
- * New workflow (§4.4)
- * ==================================================================== */
-
-export function WorkflowNewPage() {
-  const navigate = useNavigate();
-  const toast = useToast();
-  const [params] = useSearchParams();
-  const all = useWorkflows();
-  const templates = useBpItems('template').filter((t) => t.type === 'Starting point' && t.status === 'Active');
-  const { wide, toggle } = useWideLayout();
-  const initialKind = params.get('kind') === 'setup' || params.get('record') ? 'setup' : 'product';
-  const [v, setV] = useState(() => ({
-    kind: initialKind,
-    code: '',
-    subjectId: (initialKind === 'setup' ? params.get('record') : params.get('product')) ?? '',
-    actionId: params.get('action') ?? '',
-    trigger: initialKind === 'setup' ? 'change' : 'manual',
-    messages: [],
-    wideOn: false,
-    wideName: '',
-    wideTarget: 'Exceptions queue',
-    start: 'blank',
-    sourceId: '',
-    templateId: '',
-  }));
-  const [submitted, setSubmitted] = useState(false);
-  const up = (p) => setV((s) => ({ ...s, ...p }));
-
-  const setup = v.kind === 'setup';
-  const subjects = setup ? RECORD_TYPES.map((r) => ({ value: r.id, label: r.name })) : WORKFLOW_PRODUCTS.map((p) => ({ value: p.id, label: p.name }));
-  const actions = setup ? (findRecordType(v.subjectId)?.actions ?? []).map((a) => ({ value: a.id, label: a.name })) : WORKFLOW_ACTIONS.map((a) => ({ value: a.id, label: a.name }));
-  const pair = v.subjectId && v.actionId ? pairFor(v.kind, v.subjectId, v.actionId) : null;
-  const existing = pair ? workflowFor(pair.id, all) : null;
-  const exists = existing && isSetUp(existing);
-  const copySources = all.filter((w) => w.kind === v.kind && w.subjectId === v.subjectId && isSetUp(w) && w.id !== pair?.id);
-  const triggers = START_TRIGGERS.filter((t) => t.kinds.includes(v.kind));
-
-  const errors = {};
-  if (!v.subjectId) errors.subjectId = setup ? 'Choose a record type' : 'Choose a product';
-  if (!v.actionId) errors.actionId = 'Choose an action';
-  else if (exists) errors.actionId = 'exists';
-  if (v.code && codeTaken(v.code)) errors.code = 'Another workflow already uses this code';
-  if (v.trigger === 'message' && !v.messages.length) errors.messages = 'Choose at least one message';
-  if (v.wideOn && !v.wideName.trim()) errors.wideName = 'Enter the event name';
-  if (v.wideOn && !v.wideTarget) errors.wideTarget = 'Choose where the run goes';
-  if (v.start === 'copy' && !v.sourceId) errors.sourceId = 'Choose the workflow to copy';
-  if (v.start === 'template' && !v.templateId) errors.templateId = 'Choose a template';
-  const ready = Object.keys(errors).length === 0;
-  const err = (k) => (submitted && errors[k] && errors[k] !== 'exists' ? errors[k] : undefined);
-
-  const submit = (e) => {
-    e.preventDefault();
-    setSubmitted(true);
-    if (!ready) return;
-    const tpl = v.start === 'template' ? findBpItem('template', v.templateId) : null;
-    const id = workflowsStore.create({
-      kind: v.kind,
-      subjectId: v.subjectId,
-      actionId: v.actionId,
-      code: v.code.trim().toUpperCase(),
-      trigger: v.trigger,
-      messages: v.trigger === 'message' ? v.messages : [],
-      wideEvent: { on: v.wideOn, name: v.wideName.trim(), target: v.wideTarget },
-      start: v.start,
-      sourceId: v.sourceId,
-      blocks: tpl?.blocks,
-    });
-    if (tpl) noteTemplateUsed(tpl.id);
-    toast(`Draft of ${pair.subject} › ${pair.action} created. Nothing is live until it is published.`);
-    navigate(designPath(id), { replace: true });
-  };
-
-  return (
-    <div className="bp-page country-page">
-      <PageHeader backTo={WORKFLOWS_BASE} title="New workflow" subtitle="It starts as a draft. Nothing is live until it is published." actions={toggle} />
-      <FormLayout wide={wide} onSubmit={submit} actions={<FormButtons onCancel={() => navigate(WORKFLOWS_BASE)} ready={ready} submitLabel="Create workflow" />}>
-        <FormSection title="Workflow" row={1} col={1}>
-          <SelectField
-            label="Type"
-            required
-            value={v.kind}
-            options={[
-              { value: 'product', label: 'Product workflow (a deal)' },
-              { value: 'setup', label: 'Setup change (any other record)' },
-            ]}
-            onChange={(e) => up({ kind: e.target.value, subjectId: '', actionId: '', trigger: e.target.value === 'setup' ? 'change' : 'manual', messages: [], sourceId: '' })}
-          />
-          <TextField label="Code" value={v.code} maxLength={8} error={err('code') ?? (v.code && codeTaken(v.code) ? errors.code : undefined)} onChange={(e) => up({ code: e.target.value.toUpperCase().replace(/\s/g, '') })} />
-          <SelectField label={setup ? 'Record type' : 'Product'} required value={v.subjectId} options={subjects} error={err('subjectId')} onChange={(e) => up({ subjectId: e.target.value, actionId: setup ? '' : v.actionId, sourceId: '' })} />
-          <div>
-            <SelectField label="Action" required value={v.actionId} options={actions} error={err('actionId')} onChange={(e) => up({ actionId: e.target.value })} />
-            {exists && (
-              <p className="field__error">
-                {workflowName(existing)} already has a workflow. <Link to={workflowPath(existing.id)}>Open it</Link>
-              </p>
-            )}
-          </div>
-        </FormSection>
-
-        <FormSection title="How it starts" row={1} col={2}>
-          <SelectField label="Start trigger" required value={v.trigger} options={triggers.map((t) => ({ value: t.value, label: t.label }))} onChange={(e) => up({ trigger: e.target.value })} />
-          {v.trigger === 'message' ? <MultiSelectField label="Messages that start it" required options={START_MESSAGES} value={v.messages} error={err('messages')} onChange={(m) => up({ messages: m })} /> : <div />}
-          <div className="form-section__full">
-            <ToggleField label="Workflow-wide event" checked={v.wideOn} onChange={(on) => up({ wideOn: on })} />
-          </div>
-          {v.wideOn && (
-            <>
-              <TextField label="Event name" required value={v.wideName} maxLength={80} error={err('wideName')} onChange={(e) => up({ wideName: e.target.value })} />
-              <SelectField label="Then the run goes to" required value={v.wideTarget} options={WIDE_EVENT_TARGETS} error={err('wideTarget')} onChange={(e) => up({ wideTarget: e.target.value })} />
-            </>
-          )}
-        </FormSection>
-
-        <FormSection title="Starting point" row={2}>
-          <div className="form-section__full field">
-            <span className="field__label">
-              Start from<span className="field__req">*</span>
-            </span>
-            <SegmentedControl
-              size="sm"
-              label="Starting point"
-              value={v.start}
-              onChange={(s) => up({ start: s })}
-              options={[
-                { value: 'blank', label: 'Blank' },
-                { value: 'copy', label: 'Copy an existing workflow of this product' },
-                { value: 'template', label: 'A template' },
-              ]}
-            />
-          </div>
-          {v.start === 'copy' && <SelectField label="Workflow to copy" required value={v.sourceId} placeholder={copySources.length ? 'Select…' : 'No workflow of this product yet'} options={copySources.map((w) => ({ value: w.id, label: `${workflowName(w)} · ${stepCount(w)} steps` }))} error={err('sourceId')} onChange={(e) => up({ sourceId: e.target.value })} />}
-          {v.start === 'template' && <SelectField label="Template" required value={v.templateId} options={templates.map((t) => ({ value: t.id, label: `${t.code || t.id} · ${t.name} · ${countSteps(t.blocks ?? [])} steps` }))} error={err('templateId')} onChange={(e) => up({ templateId: e.target.value })} />}
-        </FormSection>
-      </FormLayout>
-    </div>
-  );
-}
-
 /* ======================================================================
  * Workflow view page (§4.5)
  * ==================================================================== */
@@ -703,7 +410,8 @@ export function WorkflowViewPage() {
   const [historyRow, setHistoryRow] = useState(null);
   const [publishing, setPublishing] = useState(false);
   const toast = useToast();
-  const { itemsFor, dialogs } = useWorkflowActions({ includeView: false });
+  const { itemsFor: allItems, dialogs } = useWorkflowActions({ includeView: false });
+  const itemsFor = (w) => allItems(w).filter((i) => i.label !== 'View history');
   const wf = workflowFor(id, all);
   useEffect(() => setWhich('published'), [id]);
 
@@ -750,14 +458,14 @@ export function WorkflowViewPage() {
   return (
     <div className="bp-page country-page">
       <PageHeader
-        backTo={WORKFLOWS_BASE}
+        backTo={subjectPath(wf.kind, wf.subjectId)}
         title="Workflow"
         actions={
           <div className="country-actions">
             {setUp && !wf.notUsed && (
               <Button block={false} className="btn--sm" onClick={() => navigate(designPath(wf.id))}>
                 <PenLine size={14} />
-                Design
+                Open the builder
               </Button>
             )}
             <Menu label={`Actions for ${workflowName(wf)}`} triggerClassName="page-more" trigger={<MoreHorizontal size={18} />} items={itemsFor(wf)} />
@@ -926,11 +634,15 @@ export function WorkflowViewPage() {
                     {
                       key: 'name',
                       header: 'Name',
-                      render: (r) => (
-                        <Link to={bpItemPath(r.kind, r.id)} className="cell-link">
-                          {findBpItem(r.kind, r.id)?.name ?? r.id}
-                        </Link>
-                      ),
+                      // a decision rule has no page of its own
+                      render: (r) =>
+                        r.kind === 'decisionRule' ? (
+                          findBpItem(r.kind, r.id)?.name ?? r.id
+                        ) : (
+                          <Link to={bpItemPath(r.kind, r.id)} className="cell-link">
+                            {findBpItem(r.kind, r.id)?.name ?? r.id}
+                          </Link>
+                        ),
                     },
                     { key: 'step', header: 'Used by Step' },
                   ]}
@@ -1015,142 +727,6 @@ export function WorkflowViewPage() {
       )}
       {publishing && <PublishDialog wf={wf} onClose={() => setPublishing(false)} onPublish={publish} />}
       {dialogs}
-    </div>
-  );
-}
-
-/* ======================================================================
- * Designer page (§5)
- * ==================================================================== */
-
-export function WorkflowDesignPage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const toast = useToast();
-  const all = useWorkflows();
-  useBpItems('queue');
-  const wf = workflowFor(id, all);
-  const start = workingDef(wf);
-  const [def, setDef] = useState(() => (start ? { blocks: start.blocks, trigger: start.trigger, messages: start.messages ?? [], wideEvent: start.wideEvent ?? noEvent } : null));
-  const [saved, setSaved] = useState(() => JSON.stringify(def));
-  const [tab, setTab] = useState('steps');
-  const [sel, setSel] = useState(null);
-  const [publishing, setPublishing] = useState(false);
-  const dirty = def ? JSON.stringify(def) !== saved : false;
-  const saveDraft = (quiet = false) => {
-    workflowsStore.saveDraft(wf.id, def);
-    setSaved(JSON.stringify(def));
-    if (!quiet) toast(isPublished(wf) ? 'Draft saved. The published version keeps running.' : 'Draft saved');
-  };
-  const { leave, dialog: leaveDialog } = useUnsavedChanges(dirty, {
-    onSave: () => {
-      saveDraft();
-      navigate(workflowPath(id));
-    },
-    saveLabel: 'Save draft',
-    title: 'Save draft or discard?',
-    description: 'You have changes that are not saved. Save them as a draft, or discard them and leave.',
-  });
-
-  if (!wf || !start || wf.notUsed) return <Navigate to={wf ? workflowPath(wf.id) : WORKFLOWS_BASE} replace />;
-
-  // the steps' issues, plus the start tab's own
-  const issues = [
-    ...workflowIssues(def.blocks),
-    ...(def.trigger === 'message' && !def.messages.length ? [{ blockId: null, step: 'Start and events', text: 'No message chosen' }] : []),
-    ...(def.wideEvent?.on && !def.wideEvent.name.trim() ? [{ blockId: null, step: 'Start and events', text: 'Missing workflow-wide event name' }] : []),
-  ];
-  const pub = publishedDef(wf);
-  const setup = wf.kind === 'setup';
-  const triggers = START_TRIGGERS.filter((t) => t.kinds.includes(wf.kind));
-  const setWide = (p) => setDef((d) => ({ ...d, wideEvent: { ...d.wideEvent, ...p } }));
-  const view = workflowPath(wf.id);
-
-  const publish = ({ reason, liveOn }) => {
-    workflowsStore.saveDraft(wf.id, def);
-    setSaved(JSON.stringify(def));
-    const res = workflowsStore.publish(wf.id, { reason, liveOn });
-    setPublishing(false);
-    if (!res.ok) return toast('Fix the issues before publishing', { tone: 'warning' });
-    toast(res.future ? `Version ${res.version} published. It goes live on ${day(liveOn)}; the previous version runs until then.` : `Version ${res.version} published. New runs use it; runs already started finish on their own version.`);
-    navigate(view);
-  };
-
-  return (
-    <div className="bp-page country-page bpw-design">
-      <PageHeader
-        onBack={() => leave(view)}
-        title={`Design ${workflowName(wf)}`}
-        subtitle={pub ? `Version ${pub.version} is live. Your changes are saved as a draft until you publish.` : 'This workflow is a draft. Nothing is live until you publish it.'}
-        actions={
-          <div className="country-actions">
-            <Button block={false} variant="outline" className="btn--sm" onClick={() => leave(view)}>
-              Cancel
-            </Button>
-            <Button block={false} variant="neutral" className="btn--sm" disabled={!dirty && Boolean(wf.draft)} onClick={() => saveDraft()}>
-              Save draft
-            </Button>
-            <Button block={false} className="btn--sm" disabled={issues.length > 0} title={issues.length ? 'Fix every issue before publishing' : undefined} onClick={() => setPublishing(true)}>
-              <Send size={14} />
-              Publish
-            </Button>
-          </div>
-        }
-      />
-
-      {issues.length > 0 && (
-        <Callout tone="warning" title={`${issues.length} issue${issues.length > 1 ? 's' : ''} to fix before publishing`}>
-          <ul className="bpw-issues">
-            {issues.map((i, n) => (
-              <li key={n}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTab(i.blockId ? 'steps' : 'start');
-                    if (i.blockId) setSel(i.blockId);
-                  }}
-                >
-                  <b>{i.step}</b> · {i.text}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Callout>
-      )}
-
-      <Panel>
-        <Tabs
-          label="Designer"
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { value: 'steps', label: 'Steps', icon: ListOrdered, count: countSteps(def.blocks), error: issues.some((i) => i.blockId) },
-            { value: 'start', label: 'Start and events', icon: Zap, error: issues.some((i) => !i.blockId) },
-          ]}
-        />
-        <div className="bpw-tab-body">
-          {tab === 'steps' ? (
-            <BpDesigner blocks={def.blocks} onChange={(blocks) => setDef((d) => ({ ...d, blocks }))} selectedId={sel} onSelect={setSel} />
-          ) : (
-            <div className="bpw-start">
-              <SelectField label="Start trigger" required value={def.trigger} options={triggers.map((t) => ({ value: t.value, label: t.label }))} onChange={(e) => setDef((d) => ({ ...d, trigger: e.target.value }))} />
-              {def.trigger === 'message' && <MultiSelectField label="Messages that start it" required options={START_MESSAGES} value={def.messages} error={!def.messages.length ? 'Choose at least one message' : undefined} onChange={(m) => setDef((d) => ({ ...d, messages: m }))} />}
-              <div className="bpw-span">
-                <ToggleField label="Workflow-wide event" checked={Boolean(def.wideEvent?.on)} onChange={(on) => setWide({ on })} />
-              </div>
-              {def.wideEvent?.on && (
-                <>
-                  <TextField label="Event name" required value={def.wideEvent.name} maxLength={80} error={!def.wideEvent.name.trim() ? 'Enter the event name' : undefined} onChange={(e) => setWide({ name: e.target.value })} />
-                  <SelectField label="If it happens at any point, the run goes to" required value={def.wideEvent.target} options={WIDE_EVENT_TARGETS.filter((t) => !setup || t !== 'Cancel deal workflow')} onChange={(e) => setWide({ target: e.target.value })} />
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </Panel>
-
-      {publishing && <PublishDialog wf={wf} onClose={() => setPublishing(false)} onPublish={publish} />}
-      {leaveDialog}
     </div>
   );
 }

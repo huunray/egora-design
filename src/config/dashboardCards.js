@@ -1,5 +1,7 @@
 import {
   Activity,
+  BellRing,
+  MailCheck,
   AlertTriangle,
   ArrowLeftRight,
   ArrowRightLeft,
@@ -10,6 +12,7 @@ import {
   Droplets,
   Grid3x3,
   Layers,
+  RefreshCw,
   Percent,
   TrendingUp,
   Users,
@@ -104,6 +107,10 @@ export const CARD_TYPES = [
   { type: 'list-limit-alerts', name: 'Limit Alerts', description: 'Open warnings, stops and breaches from Breach & Alerts', category: 'lists', span: 2, preview: 'limits', icon: ShieldAlert, hue: 'rose', meta: 'Live' },
   { type: 'chart-limit-status', name: 'Limits by Status', description: 'Every limit in Configuration › Limits, by status', category: 'charts', span: 2, preview: 'rings', icon: ShieldAlert, hue: 'rose', meta: 'Live' },
   { type: 'chart-run-status', name: 'Workflow Runs by Status', description: 'Business Process runs running, waiting, completed or stopped', category: 'charts', span: 2, preview: 'rings', icon: Workflow, hue: 'violet', meta: 'Live' },
+  { type: 'kpi-ntf-delivery', name: 'Notification Delivery', description: 'Notifications delivered on at least one channel, and acknowledgements awaited', category: 'figures', span: 1, preview: 'figure', icon: MailCheck, hue: 'teal', meta: 'Live' },
+  { type: 'chart-ntf-channels', name: 'Notifications by Channel', description: 'Messages sent on email, SMS, WhatsApp, in-app and web', category: 'charts', span: 2, preview: 'bars', icon: BellRing, hue: 'violet', meta: 'Live' },
+  { type: 'kpi-reval-run', name: 'Revaluation Run', description: 'Today’s end-of-day revaluation: items valued, flagged and accepted', category: 'figures', span: 1, preview: 'figure', icon: RefreshCw, hue: 'violet', meta: 'Today' },
+  { type: 'chart-fv-levels', name: 'Fair Value by Level', description: 'Today’s fair values by IFRS 13 level: market price, from curves, manual', category: 'charts', span: 2, preview: 'half', icon: Layers, hue: 'sky', meta: 'NGN · Today' },
   { type: 'market-bills', name: 'Yield Curve', description: 'Treasury bill and bond yields by tenor', category: 'markets', span: 2, preview: 'line', icon: Landmark, hue: 'violet', meta: 'Indicative' },
 ];
 

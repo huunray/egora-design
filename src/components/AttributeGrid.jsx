@@ -1,15 +1,16 @@
-import './AttributeGrid.css';
+import './DetailSection.css';
 
 /**
- * Additional information on a view page: one box per attribute, four to a row — the attribute name on top,
- * its value underneath — so a long list reads at a glance instead of scrolling. items: [{ label, value }]
+ * Additional information on a view page, in the same layout as every other card of facts (DetailSection):
+ * four to a row, each in a faint grey box — the attribute name on top, its value underneath.
+ * items: [{ label, value }]
  */
 export default function AttributeGrid({ items, empty = 'No attributes recorded.' }) {
   if (!items.length) return <p className="muted-note">{empty}</p>;
   return (
-    <dl className="attr-grid">
+    <dl className="detail-section__fields">
       {items.map((a, i) => (
-        <div key={`${a.label}-${i}`} className="attr-grid__item">
+        <div key={`${a.label}-${i}`}>
           <dt title={a.label}>{a.label}</dt>
           <dd>{a.value || '—'}</dd>
         </div>

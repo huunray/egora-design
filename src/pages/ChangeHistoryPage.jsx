@@ -13,6 +13,7 @@ import { useDomainState } from '../data/domains.js';
 import { downloadCsv } from '../utils/csv.js';
 import { CHANGE_BASE } from './ChangeDetailsPage.jsx';
 import './DomainPages.css';
+import { DateInput } from '../components/DatePicker.jsx';
 
 const ACTIONS = ['Created', 'Edited', 'Deprecated', 'Recycled', 'Constraint changed', 'Imported'];
 const APPROVAL = ['Applied', 'Pending approval', 'Rejected'];
@@ -89,9 +90,9 @@ export default function ChangeHistoryPage() {
       actions={
         <label className="biz-date">
           <span>From</span>
-          <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
+          <DateInput value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
           <span>To</span>
-          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
+          <DateInput value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
         </label>
       }
     >

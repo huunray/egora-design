@@ -11,6 +11,7 @@ import MultiSelectField from './MultiSelectField.jsx';
 import Checkbox from './Checkbox.jsx';
 import { Kpi, ModalError, Pill, ResultsBox, StatusChip } from './BrWsShared.jsx';
 import { SEVERITIES } from '../utils/brLogic.js';
+import { Select } from './Dropdown.jsx';
 import {
   GL_ACCOUNTS,
   baseFactsOf,
@@ -160,11 +161,11 @@ export function TableTab({ rule, version, params, go, onStart, canChange }) {
           <label className="br-inline-select">
             <span>Hit policy</span>
             {isDraft ? (
-              <select value={t.hitPolicy} onChange={(e) => setHitPolicy(rule.key, version.no, e.target.value)}>
+              <Select value={t.hitPolicy} onChange={(e) => setHitPolicy(rule.key, version.no, e.target.value)}>
                 {HIT_POLICIES.map((h) => (
                   <option key={h.value}>{h.value}</option>
                 ))}
-              </select>
+              </Select>
             ) : (
               <b>{t.hitPolicy}</b>
             )}

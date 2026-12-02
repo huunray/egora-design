@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Repeat, SearchX } from 'lucide-react';
+import { Repeat, Search, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -10,6 +10,7 @@ import Badge from '../components/Badge.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import Callout from '../components/Callout.jsx';
 import FormLayout from '../components/FormLayout.jsx';
+import { StepButtons, isLastStep } from '../components/SetupLayout.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
 import WorkflowDecision from '../components/WorkflowDecision.jsx';
 import DealProductPicker from '../components/DealProductPicker.jsx';
@@ -43,13 +44,18 @@ import { accountsStore } from '../data/accounts.js';
 import { CUSTODIANS, DELIVERY_TYPES, DEALING_METHODS } from '../config/dealAreas.js';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
 import { newDealPath } from '../hooks/useDealActions.jsx';
-import { formatDateTime } from '../utils/format.js';
+import { formatDateTime, todayIso } from '../utils/format.js';
+import { FAMILY_TABS, cptyCode, cptySecuritiesSsi, cptySsis, familyOf, findInstrument, fxMarket, isCustomer, ourSsis } from '../config/dealFamilies.js';
+import { requiredKeys } from '../config/dealFamilyFields.js';
+import { AMENDABLE, addBusinessDays, errorTab, familyFigures, familyMessages, familyCharges, fmt, fxWarnings, rollDate } from '../data/dealMath.js';
+import { FamilyTab } from '../components/DealFamilyTabs.jsx';
+import { DealSavedModal, PriceCheckModal, SaveWarningsModal } from '../components/DealFamilyDialogs.jsx';
 import './DealPages.css';
 
 /*
  * New Deal (/operation/my-deals/new?product=…&template=… or ?duplicate=REF), Edit / Amend Deal (…/:ref/edit[?amend=1])
- * and the approver's review (/workflow/deals/:ref): the same page. In a review everything is read-only except
- * Process Action, and the footer becomes the approver's Cancel / Pend / Reject / Approve bar.
+ * and the approver's review (/workflow/deals/:ref): the same page. In a review everything is read-only,
+ * and the footer becomes the approver's Cancel / Pend / Reject / Approve bar.
  */
 export default function DealFormPage({ mode = 'create' }) {
   const { ref } = useParams();
@@ -76,12 +82,17 @@ function DealForm({ mode, slug, params }) {
   const productId = deal?.productId ?? source?.productId ?? (findProduct(params.get('product')) ? params.get('product') : '');
   const subProductId = deal?.subProductId ?? source?.subProductId ?? params.get('template') ?? '';
 
-  // the values the page opened with (the approver chooses Process Action afresh)
+  // the values the page opened with
   // a duplicate copies the terms; its reference, documents and history are not copied and its dates start fresh
+  const fam = familyOf(productId);
+  const isFam = fam !== 'legacy';
   const initial = useRef(null);
   if (initial.current === null) {
-    if (deal) initial.current = { ...deal.values, ...(review ? { processAction: '' } : {}) };
-    else if (source) {
+    if (deal) initial.current = { ...deal.values, ...(amend && isFam ? { amendReason: '', amendComment: '' } : {}) };
+    else if (source && isFam) {
+      const fresh = blankValues(productId, subProductId);
+      initial.current = { ...source.values, tradeDate: fresh.tradeDate, startDate: fresh.startDate ?? source.values.startDate, settlementDate: fresh.settlementDate ?? source.values.settlementDate, documents: {}, externalDocs: [], amendReason: '', amendComment: '', overrideReason: '', warnings: undefined };
+    } else if (source) {
       const fresh = blankValues(productId, subProductId);
       initial.current = { ...source.values, tradeDate: fresh.tradeDate, settlementDate: '', maturityDate: fresh.maturityDate || source.values.maturityDate, documents: {}, externalDocs: [] };
     } else initial.current = productId ? blankValues(productId, subProductId) : {};
@@ -92,14 +103,19 @@ function DealForm({ mode, slug, params }) {
   const [area, setArea] = useState('terms');
   const [reviewing, setReviewing] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [warn, setWarn] = useState(null); // FX: the warnings found at Save
+  const [saved, setSaved] = useState(null); // the Deal Saved pop-up
+  const [pricing, setPricing] = useState(false); // debt: Price Check
 
   const limited = mode === 'edit' && !amend && deal?.status === 'Activated';
-  const readOnly = (key) => (review ? key !== 'processAction' : limited ? !LIMITED_FIELDS.includes(key) : false);
+  const amendOpen = (key) => AMENDABLE[fam]?.includes(key) || key === 'amendReason' || key === 'amendComment';
+  const readOnly = (key) => (review ? true : amend && isFam ? !amendOpen(key) : limited ? !LIMITED_FIELDS.includes(key) : false);
   const dirty = !review && JSON.stringify(values) !== JSON.stringify(initial.current);
   const { leave, dialog } = useUnsavedChanges(dirty, { title: 'Discard unsaved changes?', description: 'You have unsaved changes on this page. Discard them and leave?' });
   const saveDraft = useFormDraft(values, setValues);
 
   const figures = useMemo(() => dealFigures(values), [values]);
+  const fig = useMemo(() => (isFam ? familyFigures(values, productId) : {}), [values, productId, isFam]);
   const locked = useMemo(() => lockedFields(productId, subProductId), [productId, subProductId]);
 
   /* ---------- nothing to show ---------- */
@@ -135,12 +151,12 @@ function DealForm({ mode, slug, params }) {
   // what the dealer should know about the deal on this page
   const callouts = [
     source && { tone: 'info', title: `Duplicated from ${source.ref}`, text: 'Its terms were copied. The reference, documents and history were not, and the dates start fresh.' },
-    amend && { tone: 'warning', title: 'Amending a deal', text: `Every term can be changed. Saving sends it back to the ${firstQueue} queue for approval.` },
-    limited && { tone: 'info', title: 'This deal is activated', text: 'Its financial terms are locked. Only Common Reference, Deal Notes, the Cashflow accounts and Process Action can change; use Amend Deal to change the rest.' },
+    amend && { tone: 'warning', title: isFam ? 'Amend mode' : 'Amending a deal', text: isFam ? `Only the product's amendable fields are open. Saving creates version ${(deal?.version ?? 1) + 1} and sends it to the ${firstQueue} queue; version ${deal?.version ?? 1} stays in history.` : `Every term can be changed. Saving sends it back to the ${firstQueue} queue for approval.` },
+    limited && { tone: 'info', title: 'This deal is activated', text: 'Its financial terms are locked. Only Common Reference, Deal Notes and the Cashflow accounts can change; use Amend Deal to change the rest.' },
     deal?.batchRef && { tone: 'info', title: 'Booked before Deal Capture forms existed', text: `It came from batch ${deal.batchRef}, so only its list details were captured.` },
   ].filter(Boolean);
 
-  const allErrors = review ? {} : validateDeal(values, productId);
+  const allErrors = review ? {} : { ...validateDeal(values, productId), ...(amend && isFam && !values.amendReason ? { amendReason: 'Choose a reason.' } : {}) };
   // only what can be changed here is checked (an Activated deal's limited edit leaves the rest alone)
   const errors = Object.fromEntries(Object.entries(allErrors).filter(([k]) => !readOnly(k.startsWith('doc:') ? 'documents' : k)));
   const errorFor = (k) => ((touched[k] || submitted) && errors[k]) || undefined;
@@ -149,7 +165,7 @@ function DealForm({ mode, slug, params }) {
   // quick-fill only reaches the area on screen, so a fill completes the other areas here (empty fields only):
   // the security facts, the Auxiliary Service, the Settlement and Charge accounts and the required documents
   useEffect(() => {
-    if (mode !== 'create') return undefined;
+    if (mode !== 'create' || isFam) return undefined;
     const plus = (iso, n) => {
       const d = new Date(`${iso}T00:00:00`);
       d.setDate(d.getDate() + n);
@@ -182,12 +198,91 @@ function DealForm({ mode, slug, params }) {
       });
     window.addEventListener('egora:quickfill', onFill);
     return () => window.removeEventListener('egora:quickfill', onFill);
-  }, [mode, productId]);
+  }, [mode, productId, isFam]);
   const ctx = { values, figures, extra, set, errorFor, readOnly, locked, productId, touch: (k) => setTouched((t) => ({ ...t, [k]: true })) };
-  const progress = dealProgress(values, productId, extra);
+  // what changes with a field (deal families): SSIs follow the counterparty and currency, rates follow the pair…
+  const MONTHS = { '1W': 0.25, '1M': 1, '2M': 2, '3M': 3, '6M': 6, '9M': 9, '1Y': 12 };
+  const famPatch = (k, val, s) => {
+    const p = { [k]: val };
+    const ccy = k === 'currency' ? val : s.currency;
+    const cp = k === 'counterparty' ? val : s.counterparty;
+    if (fam === 'mm' && (k === 'currency' || k === 'counterparty')) Object.assign(p, { bankPays: cptySsis(cp, ccy)[0] ?? '', bankReceives: ourSsis(ccy)[0], ...(k === 'counterparty' ? { confirmationMethod: isCustomer(cp) ? 'E-mail' : 'MT320 (SWIFT)' } : {}) });
+    if (fam === 'repo' && (k === 'currency' || k === 'counterparty')) Object.assign(p, { cptyCashSsi: cptySsis(cp, ccy)[0] ?? '', ourCashSsi: ourSsis(ccy)[0], cptySecSsi: cptySecuritiesSsi(cp) });
+    if (fam === 'fx') {
+      const next = { ...s, ...p };
+      const [base, quote] = String(next.pair).split('/');
+      const sells = next.bankDirection === 'sells';
+      const dp = quote === 'NGN' ? 2 : 4;
+      if (k === 'pair') {
+        const m = fxMarket(val);
+        Object.assign(p, { spotRate: fmt(m.spot + (dp === 2 ? 0.5 : 0.0002), dp), forwardPoints: fmt((MONTHS[next.tenor] ?? 0) * m.pointsPerMonth, dp) });
+      }
+      if (k === 'tenor') p.forwardPoints = fmt((MONTHS[val] ?? 0) * fxMarket(next.pair).pointsPerMonth, dp);
+      if (['pair', 'bankDirection'].includes(k)) Object.assign(p, { bankPaysSsi: ourSsis(sells ? base : quote)[0], bankReceivesSsi: ourSsis(sells ? quote : base)[0] });
+      if (k === 'counterparty') Object.assign(p, { confirmationMethod: isCustomer(cp) ? 'E-mail / portal (customer)' : 'MT300 (SWIFT)', ...(isCustomer(cp) && !s.purpose ? { purpose: 'Import: goods', regulatoryRef: 'FORM-M/2026/004512', customerAccount: `1002003004: ${cptyCode(cp)} ${quote}` } : {}) });
+    }
+    if (fam === 'debt' && k === 'counterparty') {
+      const i = findInstrument(productId, s.instrument);
+      p.cptySsi = `SSI-000512: ${cptyCode(cp)} / ${i?.csd ?? 'CSD_LOCAL_01'}`;
+    }
+    return p;
+  };
+  const famSet = (k, val) => setValues((s) => ({ ...s, ...famPatch(k, val, s) }));
+  const onInstrument = (id) => {
+    const i = findInstrument(productId, id);
+    if (!i) return;
+    setValues((s) => ({ ...s, instrument: id, subProduct: id, quoteBy: i.kind === 'bond' ? 'price' : 'discount', quote: fmt(i.kind === 'bond' ? i.price : i.rate, 6), custodian: i.custodian, cptySsi: `SSI-000512: ${cptyCode(s.counterparty)} / ${i.csd}`, settlementDate: i.kind === 'bond' ? addBusinessDays(rollDate(s.tradeDate || todayIso()), 2) : s.tradeDate }));
+  };
+  const STATUS_VIEW = { Submitted: 'Pending Approval', Pending: 'Pending Approval', Rejected: 'Returned', Activated: 'Live', Matured: 'Matured', Liquidated: 'Closed', Inactive: 'Cancelled' };
+  const famCtx = {
+    values,
+    fig,
+    extra: { ref: shownRef, dealStatus: deal ? (STATUS_VIEW[deal.status] ?? deal.status) : 'New', dealer: extra.dealer },
+    set: famSet,
+    patch: (p) => setValues((s) => ({ ...s, ...p })),
+    errorFor,
+    readOnly,
+    productId,
+    touch: ctx.touch,
+    tables: !review && !(amend && isFam) && !limited,
+    original: amend && isFam ? deal?.values : null,
+    onInstrument,
+  };
+  const tabs = isFam ? FAMILY_TABS[fam].map((t) => ({ ...t, disabled: t.when ? !t.when(values) : false })) : DEAL_AREAS;
+  const steps = tabs.map((a) => ({ id: a.id, off: a.disabled }));
+  const famProgress = () => {
+    const out = {};
+    let done = 0;
+    let total = 0;
+    tabs.forEach((t) => {
+      if (t.disabled) {
+        out[t.id] = { done: 0, total: 0 };
+        return;
+      }
+      const keys = requiredKeys(productId, values, fig, t.id);
+      let d = keys.filter((k) => !(values[k] === '' || values[k] == null)).length;
+      let n = keys.length;
+      if (t.id === 'collateral' && !t.disabled) {
+        n += 1;
+        d += fig.coverage?.covered ? 1 : 0;
+      }
+      if (t.id === 'messages') {
+        const changed = familyMessages(values, fig, productId).filter((m) => m.changed);
+        n += changed.length;
+        d += changed.filter((m) => m.reason).length;
+      }
+      out[t.id] = { done: d, total: n };
+      done += d;
+      total += n;
+    });
+    out.overall = { done, total };
+    return out;
+  };
+  const progress = isFam ? famProgress() : dealProgress(values, productId, extra);
   const errorCount = Object.keys(errors).length;
   const ready = errorCount === 0;
-  const areaHasError = (id) => submitted && Object.keys(errors).some((k) => areaOf(k) === id);
+  const tabOf = (k) => (isFam ? (k === 'amendReason' ? area : errorTab(k)) : areaOf(k));
+  const areaHasError = (id) => submitted && Object.keys(errors).some((k) => tabOf(k) === id);
 
   const submit = (e) => {
     e.preventDefault();
@@ -195,23 +290,40 @@ function DealForm({ mode, slug, params }) {
     setSubmitted(true);
     const keys = Object.keys(errors);
     if (keys.length) {
-      const firstArea = DEAL_AREAS.find((a) => keys.some((k) => areaOf(k) === a.id))?.id ?? 'terms';
+      const firstArea = tabs.find((a) => keys.some((k) => tabOf(k) === a.id))?.id ?? 'terms';
       setArea(firstArea);
       setTimeout(() => document.querySelector('.deal-form .field--error, .deal-form .field__error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
       return;
     }
-    if (mode === 'edit' && !amend && dealChanges(deal.values, values).length === 0) return toast('No changes to save');
+    if (mode === 'edit' && dealChanges(deal.values, values, productId).filter((c) => !/Reason|Comment/.test(c.field)).length === 0) return toast('No changes to save');
+    // deal families: one Save sends the deal to approval (no review page); FX warnings need a reason first
+    if (isFam) {
+      if (fam === 'fx' && mode === 'create') {
+        const w = fxWarnings(values, fig, productId);
+        if (w.length) return setWarn(w);
+      }
+      return famSave();
+    }
     // the review page replaces the form in place (create, edit and amend)
     setReviewing(true);
     window.scrollTo({ top: 0 });
   };
 
-  const saveEdit = () => {
-    if (!amend && dealChanges(deal.values, values).length === 0) return toast('No changes to save');
-    const resubmit = amend || deal.status === 'Rejected';
-    dealsStore.save(deal.ref, values, { amend });
+  const famSave = (more = {}) => {
+    if (mode === 'edit') return saveEdit(more);
+    const created = dealsStore.create({ productId, subProductId, values: { ...values, ...more } });
     initial.current = values;
-    toast(resubmit ? `${deal.ref} resubmitted to the ${firstQueue} queue` : `Changes to ${deal.ref} saved`);
+    setWarn(null);
+    setSaved(created);
+    return undefined;
+  };
+
+  const saveEdit = (more = {}) => {
+    if (!amend && dealChanges(deal.values, values, productId).length === 0) return toast('No changes to save');
+    const resubmit = amend || deal.status === 'Rejected';
+    dealsStore.save(deal.ref, { ...values, ...more }, { amend });
+    initial.current = values;
+    toast(amend && isFam ? `${deal.ref} version ${(deal.version ?? 1) + 1} saved and sent to the ${firstQueue} queue` : resubmit ? `${deal.ref} resubmitted to the ${firstQueue} queue` : `Changes to ${deal.ref} saved`);
     navigate(dealPath(deal.ref));
   };
 
@@ -235,7 +347,23 @@ function DealForm({ mode, slug, params }) {
     navigate(to);
   };
 
-  const areaContent = area === 'records' ? <DealRecords ctx={ctx} deal={deal} withQueueHistory={review} /> : <DealArea area={area} ctx={ctx} wide={wide} />;
+  const areaContent = isFam ? (
+    <FamilyTab key={area} tab={area} ctx={famCtx} wide={wide} first={area === tabs[0].id} />
+  ) : area === 'records' ? (
+    <DealRecords ctx={ctx} deal={deal} withQueueHistory={review} />
+  ) : (
+    <DealArea area={area} ctx={ctx} wide={wide} />
+  );
+  // what the approver must see: waived fees, messages changed from the set-up, FX warnings and their reason
+  const flags =
+    review && isFam
+      ? [
+          ...familyCharges(values, fig, productId).filter((c) => c.waived).map((c) => `${c.code} waived`),
+          ...familyMessages(values, fig, productId).filter((m) => m.changed).map((m) => `${m.message} ${m.send ? 'switched on' : 'switched off'}: ${m.reason || 'no reason'}`),
+          ...(values.warnings ?? []).map((w) => `${w.check}: ${w.result}`),
+          ...(values.overrideReason ? [`Override reason: ${values.overrideReason}`] : []),
+        ]
+      : [];
 
   return (
     <div className={`deal-page${review ? ' deal-page--review' : ''}`}>
@@ -252,6 +380,12 @@ function DealForm({ mode, slug, params }) {
         actions={
           <div className="deal-actions">
             {!reviewing && toggle}
+            {fam === 'debt' && !reviewing && (
+              <Button block={false} variant="neutral" className="btn--sm" onClick={() => setPricing(true)}>
+                <Search size={14} />
+                Price Check
+              </Button>
+            )}
             {mode === 'create' && !reviewing && (
               <Button block={false} variant="neutral" className="btn--sm" onClick={() => setChanging(true)}>
                 <Repeat size={14} />
@@ -285,6 +419,12 @@ function DealForm({ mode, slug, params }) {
         </Callout>
       )}
 
+      {flags.length > 0 && (
+        <Callout tone="warning" title="Flags for the approver">
+          {flags.join(' · ')}
+        </Callout>
+      )}
+
       {reviewing ? (
         <DealReview values={values} figures={figures} extra={extra} productId={productId} editing={mode === 'edit'} onBack={() => (setReviewing(false), window.scrollTo({ top: 0 }))} onSubmit={confirmSubmit} />
       ) : (
@@ -292,16 +432,18 @@ function DealForm({ mode, slug, params }) {
           <aside className="deal-setup" aria-label="Deal Setup">
             <h2>Deal Setup</h2>
             <ul>
-              {DEAL_AREAS.map((a) => {
-                const p = progress[a.id];
+              {tabs.map((a) => {
+                const p = progress[a.id] ?? { done: 0, total: 0 };
                 const current = a.id === area;
                 return (
                   <li key={a.id}>
-                    <button type="button" className={`deal-setup__item${current ? ' is-current' : ''}`} aria-current={current ? 'true' : undefined} onClick={() => setArea(a.id)}>
+                    <button type="button" className={`deal-setup__item${current ? ' is-current' : ''}${a.disabled ? ' is-off' : ''}`} aria-current={current ? 'true' : undefined} aria-disabled={a.disabled || undefined} title={a.disabled ? a.off : undefined} onClick={() => !a.disabled && setArea(a.id)}>
                       <span>{a.label}</span>
-                      <span className={`deal-setup__count${areaHasError(a.id) ? ' is-error' : p.done === p.total ? ' is-done' : ''}`}>
-                        {p.done}/{p.total}
-                      </span>
+                      {(!isFam || p.total > 0) && (
+                        <span className={`deal-setup__count${areaHasError(a.id) ? ' is-error' : p.done === p.total ? ' is-done' : ''}`}>
+                          {p.done}/{p.total}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
@@ -309,7 +451,7 @@ function DealForm({ mode, slug, params }) {
             </ul>
             <div className="deal-setup__gauge">
               <div className="deal-setup__bar" role="progressbar" aria-valuemin={0} aria-valuemax={progress.overall.total} aria-valuenow={progress.overall.done}>
-                <span style={{ width: `${(progress.overall.done / progress.overall.total) * 100}%` }} />
+                <span style={{ width: `${progress.overall.total ? (progress.overall.done / progress.overall.total) * 100 : 100}%` }} />
               </div>
               <small>
                 {progress.overall.done} of {progress.overall.total} captured
@@ -321,22 +463,13 @@ function DealForm({ mode, slug, params }) {
             <FormLayout
               wide={wide}
               onSubmit={submit}
-              note={
-                submitted && errorCount > 0 ? (
-                  <span className="deal-attention">
-                    {errorCount} {errorCount === 1 ? 'field needs' : 'fields need'} attention
-                  </span>
-                ) : (
-                  <>
-                    Fields marked <span className="field__req">*</span> are required
-                  </>
-                )
-              }
+              note={<StepButtons areas={steps} area={area} onArea={setArea} />}
               actions={
                 !review && (
                   <FormButtons
                     ready={ready}
-                    submitLabel={mode === 'edit' ? 'Save Changes' : 'Submit'}
+                    submitLabel={isFam ? (amend ? 'Save Amendment' : mode === 'edit' ? 'Save Changes' : 'Submit') : mode === 'edit' ? 'Save Changes' : 'Submit'}
+                    locked={mode !== 'edit' && !submitted && !isLastStep(steps, area)}
                     onCancel={() => leave(backTo)}
                     onDraft={() => {
                       saveDraft();
@@ -354,13 +487,13 @@ function DealForm({ mode, slug, params }) {
                 subject={deal.ref}
                 nextQueue={nextQueue}
                 blocked={{
-                  approve: flowBlock || (!values.processAction ? 'Choose a process action first.' : null),
+                  approve: flowBlock || (isFam && deal.createdBy === CURRENT_USER.name ? 'You cannot approve your own change. (MMC-009)' : null),
                   reject: flowBlock,
                   pend: flowBlock || (deal.status === 'Pending' ? 'It is already pending in this queue.' : null),
                 }}
                 onCancel={() => navigate('/home')}
                 onApprove={() =>
-                  decide(() => dealsStore.approve(deal.ref, values.processAction), nextQueue ? `${deal.ref} moved to the ${nextQueue} queue` : `${deal.ref} activated`, nextQueue ? '/home' : DEALS_BASE)
+                  decide(() => dealsStore.approve(deal.ref), nextQueue ? `${deal.ref} moved to the ${nextQueue} queue` : `${deal.ref} activated`, nextQueue ? '/home' : DEALS_BASE)
                 }
                 onReject={(reason) => decide(() => dealsStore.reject(deal.ref, reason), `${deal.ref} rejected`, '/home')}
                 onPend={(reason) => decide(() => dealsStore.pend(deal.ref, reason), `${deal.ref} pended`, '/home')}
@@ -379,6 +512,24 @@ function DealForm({ mode, slug, params }) {
           navigate(newDealPath({ product, template }), { replace: true });
         }}
       />
+      <SaveWarningsModal
+        open={Boolean(warn)}
+        warnings={warn ?? []}
+        reason={values.overrideReason ?? ''}
+        onReason={(r) => setValues((s) => ({ ...s, overrideReason: r }))}
+        onBack={() => setWarn(null)}
+        onSave={() => famSave({ warnings: warn })}
+      />
+      <DealSavedModal
+        open={Boolean(saved)}
+        deal={saved}
+        queue={firstQueue}
+        onMaster={() => navigate(dealPath(saved.ref))}
+        onNew={() => navigate(`${DEALS_BASE}/new`)}
+        onWorkflow={() => navigate(`${dealPath(saved.ref)}?tab=queue`)}
+        onClose={() => navigate(dealPath(saved.ref))}
+      />
+      <PriceCheckModal open={pricing} values={values} fig={fig} onClose={() => setPricing(false)} />
       {dialog}
     </div>
   );

@@ -158,7 +158,7 @@ function BpItemTable({ kind, templateType }) {
   );
 }
 
-/** Queues, Decision Rules, Transformation Rules, Checklist Items */
+/** Queues, Transformation Rules, Checklist Items */
 export function BpLibraryListPage({ kind }) {
   const navigate = useNavigate();
   const mod = BP_MODULES[kind];
@@ -696,7 +696,6 @@ function CompareCard({ kind, item, title }) {
 
 const ITEM_ROUTES = [
   ['queue', 'queues'],
-  ['decisionRule', 'decision-rules'],
   ['transformationRule', 'transformation-rules'],
   ['checklistItem', 'checklist-items'],
   ['api', 'integrations/apis', 'integrations?tab=apis'],

@@ -1,4 +1,4 @@
-import { AlertTriangle, Bot, CheckCircle2, Circle, Clock, Cog, GitBranch, GitFork, Hourglass, Inbox, Layers, Loader2, Mail, Plug, Repeat, Shuffle, StopCircle, User, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Bot, CheckCircle2, Circle, Clock, Columns3, GitFork, Globe, Inbox, Layers, Loader2, RotateCw, Send, StopCircle, User, XCircle } from 'lucide-react';
 import { AI_OUTPUTS, findDealField, findStepType } from '../config/businessProcess.js';
 import { findBpItem } from '../data/bpLibrary.js';
 import { formatDateTime } from '../utils/format.js';
@@ -7,7 +7,8 @@ import '../pages/BpFlowSteps.css';
 
 /* Read-only pieces shared by the designer, the workflow view page and the run page. */
 
-export const STEP_ICONS = { participant: User, system: Cog, api: Plug, transform: Shuffle, decision: GitBranch, parallel: GitFork, wait: Hourglass, repeat: Repeat, reusable: Layers, message: Mail, agent: Bot };
+// §1.4 of the panel document
+export const STEP_ICONS = { participant: User, system: Globe, api: Globe, transform: ArrowLeftRight, decision: GitFork, parallel: Columns3, wait: Clock, repeat: RotateCw, reusable: Layers, message: Send, agent: Bot };
 
 export function StepIcon({ type, size = 15 }) {
   const Icon = STEP_ICONS[type] ?? Circle;
@@ -27,89 +28,121 @@ const queueText = (id) => {
   return q ? `${q.name} (${q.code ?? q.id})` : id;
 };
 
-// One line under a step's name on the flow
+// a unit for reading: "3 business days", "30 minutes"
+const unitText = (n, unit = '') => `${n} ${Number(n) === 1 ? String(unit).replace(/s$/, '') : unit}`;
+const AUTONOMY = { Advise: 'Advise only — a person decides', Suggest: 'Suggest — a person accepts or changes it', Autonomous: 'Act on its own within limits' };
+const ACCESS_TEXT = { Edit: 'All editable', Editable: 'All editable', 'Read only': 'All read only', 'Read-only': 'All read only', Hidden: 'All hidden' };
+const eventText = (id) => (/^EVT-/.test(id ?? '') ? name('event', id) : id || '—');
+const queueShort = (id) => (id ? (findBpItem('queue', id)?.name ?? id) : '—');
+
+// One line under a step's name on the flow (and in the list view): the card summary of the panel document (§1.3)
 export function stepLine(b) {
   const s = b.settings ?? {};
   switch (b.type) {
     case 'participant':
-      return s.queue ? `${s.taskKind} · ${queueText(s.queue)}` : s.taskKind;
+      return [queueShort(s.queue), s.roles?.[0]].filter(Boolean).join(' · ');
     case 'system':
-      return s.action || 'No action yet';
-    case 'api':
-      return s.api ? `${name('api', s.api)}${s.reply === 'Later' ? ' · reply later' : ''}` : 'No API yet';
+      return s.action || 'No API chosen';
+    case 'api': {
+      const api = findBpItem('api', s.api);
+      if (!api) return 'No API chosen';
+      return `${api.name} · ${api.reply === 'Later' ? 'Later' : 'Immediate'}${s.requestTransform ? ` · uses ${name('transformationRule', s.requestTransform)}` : ''}`;
+    }
     case 'transform':
-      return s.rule ? name('transformationRule', s.rule) : 'No rule yet';
+      return s.rule ? `${name('transformationRule', s.rule)} → ${s.saveAs || '—'}` : 'No rule chosen';
     case 'decision':
-      return s.using === 'rule' ? (s.rule ? name('decisionRule', s.rule) : 'No rule yet') : 'Simple conditions';
+      return s.using === 'rule' ? (s.rule ? `Rule: ${name('decisionRule', s.rule)}` : 'No rule chosen') : `${b.paths?.length ?? 0} paths · by condition`;
     case 'parallel':
-      return `${b.paths?.length ?? 0} paths · ${s.continueWhen}`;
+      return `${b.paths?.length ?? 0} paths · ${s.continueWhen === 'Any one path finishes' ? 'Any' : 'All'} finished`;
     case 'wait':
-      return s.for === 'event' ? `For ${name('event', s.event)}` : s.for === 'date' ? `${s.days} day(s) ${s.direction} the ${findDealField(s.dateField)?.label.toLowerCase() ?? 'date'}` : `${s.length || '—'} ${s.lengthUnit}`;
+      if (s.for === 'date') {
+        const n = Number(s.offset) || 0;
+        return `Waits for date: ${s.dateField || 'Value date'}${n ? ` (${n > 0 ? '+' : '−'}${Math.abs(n)} business days)` : ''}`;
+      }
+      if (s.for === 'time') return `Waits for: ${unitText(s.length || '—', s.lengthUnit)}`;
+      return `Waits for: ${eventText(s.event)} · up to ${unitText(s.timeLimit || '—', s.unit)}`;
     case 'repeat':
-      return s.list ? `For each of the ${String(s.list).toLowerCase()}` : 'No list yet';
-    case 'reusable':
-      return s.template ? `${name('template', s.template)} · ${s.version === 'Linked' ? 'linked' : `fixed v${s.fixedVersion || 1}`}` : 'No reusable step yet';
-    case 'message':
-      return s.mode === 'event' ? `Raise ${s.eventName || 'an event'}` : s.template || 'No template yet';
+      return `For each ${s.list || '—'} · ${s.run === 'One after another' ? 'one after another' : 'all at once'}`;
+    case 'reusable': {
+      const t = findBpItem('template', s.template);
+      return t ? `${countAll(t.blocks)} blocks · Linked · v${t.version}` : 'No sequence chosen';
+    }
+    case 'message': {
+      if (s.mode === 'event') return `Event · ${s.event ? name('event', s.event) : s.eventName || '—'}`;
+      const to = s.to ?? [];
+      return [(s.channels ?? []).join(' + '), s.template, to.length ? `To: ${to[0]}${to.length > 1 ? ` +${to.length - 1}` : ''}` : 'To: no one', (s.cc ?? []).length ? `Cc ${s.cc.length}` : ''].filter(Boolean).join(' · ');
+    }
     case 'agent':
-      return s.agent ? `${name('aiAgent', s.agent)} · ${s.autonomy}` : 'No agent yet';
+      return AUTONOMY[s.autonomy] ?? s.autonomy ?? '';
     default:
       return '';
   }
 }
+const countAll = (blocks = []) => blocks.reduce((n, x) => n + 1 + countAll(x.blocks) + (x.paths ?? []).reduce((m, p) => m + countAll(p.blocks), 0), 0);
+const mapText = (m) => (m && !Array.isArray(m) ? list(Object.entries(m).map(([k, v]) => `${k} ← ${v || '—'}`)) : '—');
 
 // [[label, value]] — a step's settings, read only
 export function stepSummary(b) {
   const s = b.settings ?? {};
-  const out = [['Step type', findStepType(b.type)?.label], ['Step name', b.name || '—']];
+  const out = [['Step type', b.type === 'api' ? 'System step' : findStepType(b.type)?.label], ['Step name', b.name || '—']];
   if (b.label) out.push(['Label on the flow', b.label]);
   switch (b.type) {
-    case 'participant':
-      out.push(['Queue', queueText(s.queue)], ['Task kind', s.taskKind], ['Roles', list(s.roles)], ['Approvals needed', `${s.approvals}${s.approvals > 1 ? ` · ${s.order}` : ''}`], ['Outcomes', list([...(s.outcomes ?? []), ...(s.customOutcomes ?? [])])], ['Reason to reject or return', s.reasonRequired ? 'Required' : 'Optional'], ['Checklist items', names('checklistItem', s.checklist)], ['SLA', `${s.sla} ${s.slaUnit}`], ['Escalate to', queueText(s.escalateTo)], ['Notify', list(s.notify)], ['Form fields', `${s.formDefault}${s.fieldAccess?.length ? ` · ${s.fieldAccess.map((f) => `${findDealField(f.field)?.label ?? f.field}: ${f.access}`).join(', ')}` : ''}`]);
+    case 'participant': {
+      const changes = Object.keys(s.sectionAccess ?? {}).length + (Array.isArray(s.fieldAccess) ? s.fieldAccess.length : Object.keys(s.fieldAccess ?? {}).length);
+      out.push(
+        ['Queue', queueText(s.queue)],
+        ['Who in the queue can do it', list(s.roles)],
+        ['What they do', s.taskKind],
+        ...(s.taskKind !== 'Input' ? [['Outcomes allowed', list((s.outcomes ?? []).map((o) => (o === 'Approve' && s.taskKind === 'Review' ? 'Pass on' : o)))], ['Reason required when rejecting or returning', s.reasonRequired ? 'Yes' : 'No'], ['Approvals needed', `${s.approvals ?? 1}${(s.approvals ?? 1) > 1 ? ` · ${s.order}` : ''}`]] : []),
+        ['What they can change', `${ACCESS_TEXT[s.formDefault] ?? 'Default'}${changes ? ` · ${changes} changes` : ''}`],
+        ['Checklist', names('checklistItem', s.checklist)],
+        ['Target time', unitText(s.sla, s.slaUnit)]
+      );
       break;
+    }
     case 'system':
-      out.push(['Action', s.action || '—'], ['Wait for the response', s.waitForResponse ? 'Yes' : 'No'], ['On failure', s.onFailure === 'A queue' ? queueText(s.failQueue) : s.onFailure], ['Retry automatically', s.retry ? `Yes · ${s.retries} retries` : 'No'], ['Notify roles', list(s.notifyRoles)]);
+      out.push(['Action', s.action || '—']);
       break;
     case 'api':
-      out.push(['API', name('api', s.api)], ['Inputs', list((s.inputs ?? []).map((r) => `${r.key} ← ${r.value}`))], ['Outputs', list((s.outputs ?? []).map((r) => `${r.key} → ${r.value}`))], ['Reply', s.reply === 'Later' ? `Later · ${name('event', s.event)} within ${s.timeLimit} ${s.timeUnit}` : 'Now'], ['Request transformation', name('transformationRule', s.requestTransform)], ['Response transformation', name('transformationRule', s.responseTransform)], ['Retries', String(s.retries)], ['Failures that count', list(s.failures)], ['On failure', s.onFailure === 'A queue' ? queueText(s.failQueue) : s.onFailure]);
+      out.push(['API', name('api', s.api)], ['Reshape data before sending', s.requestTransform ? name('transformationRule', s.requestTransform) : 'None'], ['Reshape the reply', s.responseTransform ? name('transformationRule', s.responseTransform) : 'None'], ['Data sent', mapText(s.inputMap)], ['Wait up to', findBpItem('api', s.api)?.reply === 'Later' ? unitText(s.timeLimit, s.timeUnit) : 'Immediate reply']);
       break;
     case 'transform':
-      out.push(['Transformation rule', name('transformationRule', s.rule)], ['Save the result as', s.saveAs || '—'], ['From', s.from], ['To', s.to]);
+      out.push(['Use rule', name('transformationRule', s.rule)], ['Saves as', s.saveAs || '—']);
       break;
     case 'decision': {
       const rule = s.using === 'rule' ? findBpItem('decisionRule', s.rule) : null;
-      out.push(['Decide using', s.using === 'rule' ? 'A decision rule' : 'Simple conditions']);
-      if (s.using === 'rule') out.push(['Rule', rule?.name ?? '—'], ['Answers it gives', list(rule?.answers)]);
-      out.push(['If nothing matches, go to', b.paths?.find((p) => p.id === s.fallback)?.name ?? '—'], ['Paths', list((b.paths ?? []).map((p) => (s.using === 'conditions' && p.condition?.field ? `${p.name} (${findDealField(p.condition.field)?.label} ${p.condition.op} ${p.condition.value})` : p.name)))]);
+      out.push(['Decide using', s.using === 'rule' ? 'A rule from the library' : 'A simple condition']);
+      if (s.using === 'rule') out.push(['Rule', rule?.name ?? '—'], ['Answers', list(rule?.answers)]);
+      out.push(['Paths', list((b.paths ?? []).map((p) => (s.using === 'conditions' && p.condition?.field ? `${p.name} (${findDealField(p.condition.field)?.label ?? p.condition.field} ${p.condition.op} ${p.condition.value})` : p.id === s.fallback && s.using === 'conditions' ? `${p.name} (otherwise)` : p.name)))]);
       break;
     }
     case 'parallel':
-      out.push(['Continue when', s.continueWhen], ['Paths', list((b.paths ?? []).map((p) => p.name))]);
+      out.push(['Continue when', s.continueWhen === 'Any one path finishes' ? 'Any one path has finished' : 'All paths have finished'], ['Paths', list((b.paths ?? []).map((p) => p.name))]);
       break;
     case 'wait':
-      if (s.for === 'event') out.push(['Wait for', 'An event'], ['Event', name('event', s.event)], ['Time limit', `${s.timeLimit || '—'} ${s.unit}`], ['If nothing comes, go to', s.ifNothing]);
-      else if (s.for === 'date') out.push(['Wait for', 'A date'], ['Date', `${s.days} day(s) ${s.direction} the ${findDealField(s.dateField)?.label.toLowerCase()}`]);
-      else out.push(['Wait for', 'A length of time'], ['Length', `${s.length || '—'} ${s.lengthUnit}`]);
+      out.push(['Wait for', stepLine(b)]);
       break;
     case 'repeat':
-      out.push(['List', s.list || '—'], ['Run', s.run], ['Continue when', s.continueWhen === 'A set number finish' ? `${s.count || '—'} finish` : s.continueWhen]);
+      out.push(['For each', s.list || '—'], ['Run', s.run], ['Continue when', s.continueWhen === 'A set number finish' ? `${s.count || 1} are done` : 'All are done']);
       break;
     case 'reusable':
-      out.push(['Reusable step', name('template', s.template)], ['Version', s.version === 'Linked' ? 'Linked: follows new approved versions' : `Fixed to version ${s.fixedVersion || 1}`], ['Inputs', list((s.inputs ?? []).map((r) => `${r.key} ← ${r.value}`))], ['Outputs', list((s.outputs ?? []).map((r) => `${r.key} → ${r.value}`))]);
+      out.push(['Sequence', name('template', s.template)], ['Data it needs', mapText(s.inputs)]);
       break;
     case 'message':
-      if (s.mode === 'event') out.push(['Send', 'Raise an event'], ['Event name', s.eventName || '—'], ['Payload fields', list((s.payload ?? []).map((k) => findDealField(k)?.label ?? k))]);
-      else out.push(['Send', 'A message'], ['Message template', s.template || '—'], ['Channels', list(s.channels)], ['To', list(s.to)], ['Cc', list(s.cc)]);
+      if (s.mode === 'event') out.push(['What to send', 'A system event'], ['Event', s.event ? name('event', s.event) : s.eventName || '—']);
+      else out.push(['What to send', 'A message'], ['Send by', list(s.channels)], ['Template', s.template || '—'], ['To', list(s.to)], ['Cc', list(s.cc)]);
       break;
     case 'agent':
-      out.push(['Agent', name('aiAgent', s.agent)], ['Autonomy', s.autonomy], ['Instructions', s.instructions || '—'], ['AI skills to use', names('aiSkill', s.skills)], ['Reads from', list(s.readsFrom)], ['Checks against', list(s.checksAgainst)], ['Gives back', AI_OUTPUTS[s.agent] ?? '—']);
+      out.push(['Agent', name('aiAgent', s.agent)], ['Instruction', s.instructions || '—'], ['Bank skills', names('aiSkill', s.skills)], ['Reads', list(s.readsFrom)], ['Checks against', list(s.checksAgainst)], ['Gives back', AI_OUTPUTS[s.agent] ?? '—'], ['How much it can do', AUTONOMY[s.autonomy] ?? s.autonomy]);
       break;
     default:
   }
-  const r = b.rules ?? {};
-  if (r.late?.on) out.push(["If it's late", [r.late.remind && 'Send a reminder', r.late.escalateTo && `Escalate to ${queueText(r.late.escalateTo)}`].filter(Boolean).join(' · ') || '—']);
-  if (r.fail?.on) out.push(['If it fails', r.fail.goTo === 'A queue' ? `Go to ${queueText(r.fail.queue)}` : 'Go to the Exceptions queue']);
-  if (r.event?.on) out.push(['If an event happens meanwhile', `${r.event.name || '—'} → ${r.event.then === 'Go to a named step' ? `go to ${r.event.step || '—'}` : r.event.then === 'Go to a queue' ? `go to ${queueText(r.event.queue)}` : 'stop the run'}`]);
+  if (['participant', 'api', 'system', 'reusable'].includes(b.type)) {
+    const r = b.rules ?? {};
+    out.push(['If late', `${r.late?.remind ? 'Remind · ' : ''}Escalate to ${queueShort(r.late?.escalateTo || 'BOA03')}`]);
+    out.push(['If it fails', r.fail?.goTo === 'resend' ? 'Carry on and flag for resend' : `Go to ${queueShort(/^[A-Z]{3}\d/.test(r.fail?.goTo ?? '') ? r.fail.goTo : 'EXC07')}`]);
+    if (r.event?.on) out.push(['If something happens meanwhile', `${eventText(r.event.event ?? r.event.name)} → stop this step`]);
+  }
   return out;
 }
 

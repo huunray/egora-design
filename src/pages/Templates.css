@@ -1,0 +1,419 @@
+/* Messaging › Template Library: the list, and a template (preview as a document or as code, versions, compare) */
+.tpl-id {
+  color: var(--ink, #1b1b1f);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tpl-ver {
+  display: inline-flex;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tpl-kind {
+  color: var(--ink-2, #38383f);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+}
+
+.tpl-fmt {
+  display: inline-flex;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tpl-fmt--doc {
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+}
+
+.tpl-fmt--code {
+  background: var(--blue-bg, #e8f0fe);
+  color: var(--blue-ink, #2457c5);
+}
+
+.tpl-langs,
+.tpl-users {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tpl-lang,
+.tpl-user {
+  display: inline-flex;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 70%, var(--surface, #fff));
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #38383f);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tpl-row--off td {
+  color: var(--ink-3, #57575f);
+  font-style: italic;
+}
+
+.tpl-legal {
+  color: var(--ink-2, #38383f);
+  font-size: 12.5px;
+}
+
+/* Legal has not signed the newest version off yet */
+.tpl-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+  font-size: 13px;
+}
+
+.tpl-banner span {
+  flex: 1;
+}
+
+/* ---------- preview ---------- */
+.tpl-preview__body {
+  padding: 4px 20px 20px;
+}
+
+.tpl-code .msg-code {
+  flex: none;
+  height: 520px;
+}
+
+.tpl-text {
+  max-height: 560px;
+  margin: 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 70%, var(--surface, #fff));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 45%, var(--surface, #fff));
+  color: var(--ink, #1b1b1f);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+/* the document: paper on a grey mat; HTML has no page frame */
+.tpl-doc {
+  display: grid;
+  gap: 16px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 28px 32px 22px;
+  border: 1px solid #dfe3ea;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 10px 28px -18px rgba(27, 27, 31, 0.35);
+  color: #1b1b1f;
+  font-size: 12.5px;
+}
+
+.tpl-doc--html {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.tpl-doc__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--purple-700, #643a93);
+}
+
+.tpl-doc__head > div {
+  display: grid;
+  gap: 2px;
+}
+
+.tpl-doc__head > div b {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.tpl-doc__head span {
+  color: #6b6b75;
+}
+
+.tpl-doc__head dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  text-align: end;
+}
+
+.tpl-doc__head dt {
+  color: #6b6b75;
+  font-size: 11px;
+}
+
+.tpl-doc__head dd {
+  margin: 0;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-weight: 600;
+}
+
+.tpl-doc__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tpl-doc__title h4 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+
+.tpl-doc__flag {
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-2, #38383f);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tpl-doc__flag.is-supp {
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+}
+
+.tpl-doc__parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid #e6e8ee;
+  border-radius: 8px;
+  background: #f8f9fb;
+}
+
+.tpl-doc__parties > div {
+  display: grid;
+  gap: 2px;
+}
+
+.tpl-doc__parties small {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tpl-doc__parties span {
+  color: #6b6b75;
+  font-size: 12px;
+}
+
+.tpl-doc__box {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e6e8ee;
+  border-radius: 8px;
+}
+
+.tpl-doc__box-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e6e8ee;
+}
+
+.tpl-doc__box-head span {
+  color: #6b6b75;
+}
+
+.tpl-doc__box-head span b {
+  color: #1b1b1f;
+}
+
+.tpl-doc__box dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+}
+
+.tpl-doc__box dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.tpl-doc__box dl > div.is-changed {
+  background: #fff4d6;
+  box-shadow: inset 3px 0 0 #e0a100;
+}
+
+.tpl-doc__box dt {
+  color: #6b6b75;
+}
+
+.tpl-doc__box dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+}
+
+.tpl-doc__box p {
+  margin: 0;
+  color: #44444c;
+  line-height: 1.6;
+}
+
+.tpl-doc__notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f8f9fb;
+  color: #6b6b75;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.tpl-doc__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e6e8ee;
+  color: #6b6b75;
+  font-size: 11.5px;
+}
+
+.tpl-doc__sign {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: #1b1b1f;
+}
+
+.tpl-doc__sign i {
+  padding: 0 18px 2px;
+  border-bottom: 1px solid #1b1b1f;
+  color: #2457c5;
+  font-family: 'Brush Script MT', 'Segoe Script', cursive;
+  font-size: 1.5em;
+}
+
+/* ---------- compare two versions (MSG-34) ---------- */
+.tpl-compare__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3, #57575f);
+}
+
+.tpl-select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--ink, #1b1b1f);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.tpl-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+
+.tpl-diff__col {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 70%, var(--surface, #fff));
+  border-radius: 10px;
+}
+
+.tpl-diff__head {
+  padding: 7px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line, #dcdae2) 70%, var(--surface, #fff));
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 60%, var(--surface, #fff));
+  color: var(--ink-2, #38383f);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tpl-diff pre {
+  max-height: 420px;
+  margin: 0;
+  padding: 8px 0;
+  overflow: auto;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.tpl-diff__line {
+  display: block;
+  padding: 0 12px;
+  white-space: pre;
+}
+
+.tpl-diff__line.is-removed {
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #b42318);
+}
+
+.tpl-diff__line.is-added {
+  background: var(--green-bg, #e7f6ee);
+  color: var(--green-ink, #157a43);
+}
+
+@media (max-width: 900px) {
+  .tpl-diff,
+  .tpl-doc__parties,
+  .tpl-doc__box dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* long text in the versions table wraps instead of being cut */
+.tpl-versions .table td.wrap {
+  max-width: 320px;
+  white-space: normal;
+}
+
+.tpl-legal {
+  display: grid;
+  gap: 1px;
+  white-space: nowrap;
+}
+
+.tpl-legal small {
+  color: var(--ink-3, #57575f);
+  font-size: 11.5px;
+}
+
+.tpl-diff__line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

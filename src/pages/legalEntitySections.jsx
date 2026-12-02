@@ -84,7 +84,7 @@ export const SECTIONS = [
   {
     key: 'ssis',
     title: 'SSIs',
-    description: 'Standing settlement instructions. Children inherit their parent’s unless they override them.',
+    description: 'Standard settlement instructions. Children inherit their parent’s unless they override them.',
     noun: 'SSI',
     approval: true,
     fields: [

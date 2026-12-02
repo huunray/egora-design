@@ -9,6 +9,8 @@ import { isInWorkflow, useBatches } from '../data/batchDeals.js';
 import { STATE_LABEL, partyName, useTransfers } from '../data/settlement.js';
 import { decisionCount, getBrRules, inProgressVersion, liveVersion, pendingVersions } from '../data/businessRules.js';
 import { alertsSnapshot, amountText, fmtPct, limitStore, objectOf, typeName, usagePct } from '../data/limits.js';
+import { grouped, isOverdue, notifyStore } from '../data/notifications/store.js';
+import { channelLabel } from '../data/notifications/config.js';
 import { fmtAmount as runAmount, runEvent, runSubject, runsSnapshot, whereNow } from '../data/bpRuns.js';
 import {
   BALANCE_SHEET,
@@ -52,6 +54,8 @@ import {
   yieldPoints,
 } from '../data/dashboardData.js';
 import { formatCompactMoney, formatDate, formatDateTime, formatMoney } from '../utils/format.js';
+import { BUSINESS_DATE } from '../data/marketData/ops.js';
+import { rowsOn, summaryOn, tilesOn } from '../data/revaluation/ops.js';
 
 /*
  * The expanded view of a dashboard card: headline figures beside the chart, then a searchable, exportable
@@ -117,6 +121,48 @@ function details(type, { tasks, batches, transfers }) {
         columns: [col('Deal Ref.'), col('Counterparty'), col('Amount', true), col('NGN equivalent', true)],
         rows: SETTLEMENTS_TODAY.map((x) => [x.ref, x.counterparty, money(x.amount, x.currency), money(ngn(x.amount, x.currency))]),
       };
+    case 'kpi-ntf-delivery':
+    case 'chart-ntf-channels': {
+      const s = notifyStore.get();
+      const list = grouped(s.log);
+      const msgs = s.log.map((m) => ({ m }));
+      const chans = [...new Set(s.log.map((m) => m.method))];
+      const ok = (m) => ['Delivered', 'Printed'].includes(m.status);
+      return {
+        stats: [['Notifications', list.length], ['Messages', msgs.length], ['Delivered', pct(msgs.filter((x) => ok(x.m)).length, msgs.length)], ['Awaiting acknowledgement', s.acks.filter((a) => a.status === 'Pending' || isOverdue(a)).length]],
+        columns: type === 'chart-ntf-channels' ? [col('Channel'), col('Messages', true), col('Delivered', true), col('Failed', true), col('Delivery rate', true)] : [col('Notification'), col('Recipient'), col('Channels'), col('State')],
+        rows:
+          type === 'chart-ntf-channels'
+            ? chans.map((c) => {
+                const of = msgs.filter((x) => x.m.method === c);
+                const d = of.filter((x) => ok(x.m)).length;
+                return [channelLabel(c), of.length, d, of.filter((x) => x.m.status === 'Failed').length, pct(d, of.length)];
+              })
+            : list.map((n) => [n.id, `${n.first.who} · ${n.first.org}`, n.ms.map((m) => channelLabel(m.method)).join(', '), n.state]),
+      };
+    }
+    case 'kpi-reval-run': {
+      const t = tilesOn(BUSINESS_DATE);
+      return {
+        stats: [['Items', t.items.toLocaleString('en-US')], ['Valued', t.valued.toLocaleString('en-US')], ['Flagged', t.last + t.prev + t.rejected], ['Accepted', t.accepted]],
+        columns: [col('Revaluation type'), col('Items', true), col('Valued', true), col('Flagged', true), col('Postings', true), col('IFRS P&L', true), col('IFRS OCI', true), col('Management P&L', true)],
+        rows: summaryOn(BUSINESS_DATE).map((s) => [s.label, s.items, s.valued, s.flagged, s.postings, money(s.ifrsPl), money(s.ifrsOci), money(s.mgmtPl)]),
+      };
+    }
+    case 'chart-fv-levels': {
+      const rows = rowsOn(BUSINESS_DATE);
+      const total = sum(rows, (r) => Math.abs(r.snap.fvBase));
+      const levels = [1, 2, 3].map((l) => {
+        const of = rows.filter((r) => r.snap.level === l);
+        return { l, n: of.length, fv: sum(of, (r) => Math.abs(r.snap.fvBase)) };
+      });
+      const how = ['Quoted price in an active market', 'Calculated from observable market data (curves)', 'Unobservable inputs (manual price)'];
+      return {
+        stats: levels.map((x) => [`Level ${x.l}`, compact(x.fv)]),
+        columns: [col('Level'), col('How it was found'), col('Items', true), col('Fair value (NGN)', true), col('Share', true)],
+        rows: levels.map((x) => [`Level ${x.l}`, how[x.l - 1], x.n, money(x.fv), pct(x.fv, total)]),
+      };
+    }
     case 'kpi-limit':
     case 'list-limits': {
       const rows = limitRows();

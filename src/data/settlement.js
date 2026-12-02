@@ -172,7 +172,7 @@ export const agentOptions = ({ none = false } = {}) => [
   ...agentsStore.getAll().filter((a) => a.status === 'Active' || a.pending?.type === 'edit').map((a) => ({ value: a.code, label: `${a.name} (${a.code})` })),
 ];
 
-// ---------- Standing Settlement Instructions (Section 5) ----------
+// ---------- Standard Settlement Instructions (Section 5) ----------
 
 const ssiRoute = (agent, intermediary = { agent: '' }, intermediary2 = { agent: '' }) => ({ agent: { agent: '', account: '', msg: true, contact: '', glAccount: '', ...agent }, intermediary: { agent: '', account: '', msg: false, contact: '', glAccount: '', ...intermediary }, intermediary2: { agent: '', account: '', msg: false, contact: '', glAccount: '', ...intermediary2 } });
 const ssiSeed = (s) => ({
@@ -187,7 +187,7 @@ export const ssisStore = createApprovalStore({
     ssiSeed({
       id: 'SSI000451', role: 'Counterparty', beneficiary: 'BARCLAYS', currency: 'USD', payRec: 'PAY', cashSec: 'CASH', contact: 'Settlements Desk - Payments', processingOrg: 'London Branch', products: ['Bond'], staticFilter: 'Bond_SDF', method: 'SWIFT', preferred: true, priority: '0', effectiveFrom: '2026-01-01', comment: 'Barclays Bank PLC - USD PAY via SWIFT, agent JPMorgan',
       ...ssiRoute({ agent: 'JPMCNY', account: '0012345678', msg: true, contact: 'JPM Payments Ops - New York' }),
-      attributes: [{ key: 'ChargesBearer', value: 'SHA' }, { key: 'PurposeCode', value: 'SECU' }, { key: 'SenderToReceiverInfo', value: '/BNF/BOND SETTLEMENT' }, { key: 'ClearingCode', value: 'CHIPS UID 0123' }],
+      attributes: [{ key: 'ChargesBearer', value: 'SHAR' }, { key: 'PurposeCode', value: 'SECU' }, { key: 'SenderToReceiverInfo', value: '/BNF/BOND SETTLEMENT' }, { key: 'ClearingCode', value: 'CHIPS UID 0123' }],
     }),
     ssiSeed({ id: 'SSI000450', role: 'Counterparty', beneficiary: 'BARCLAYS', currency: 'USD', payRec: 'RECEIVE', cashSec: 'CASH', processingOrg: 'London Branch', products: ['Bond'], method: 'SWIFT', preferred: true, priority: '0', effectiveFrom: '2026-01-01', comment: 'Barclays Bank PLC - USD RECEIVE via SWIFT, agent JPMorgan', ...ssiRoute({ agent: 'JPMCNY', account: '0012345678', msg: false }) }),
     ssiSeed({ id: 'SSI000430', role: 'Agent', beneficiary: 'EUROCLEAR', currency: 'EUR', payRec: 'PAY', cashSec: 'SECURITY', processingOrg: 'London Branch', products: ['Bond'], method: 'CSD', preferred: true, priority: '0', effectiveFrom: '2026-01-01', comment: 'Euroclear Bank SA/NV - EUR PAY via CSD, agent Euroclear', ...ssiRoute({ agent: 'EUROCLEAR', account: '41234', msg: true, contact: 'Euroclear Client Services' }) }),
@@ -582,3 +582,9 @@ export const canAct = (t, action) =>
 
 export const methodUsage = (code) => ssisStore.getAll().filter((s) => s.method === code).length;
 export const agentUsage = (code) => ssisStore.getAll().filter((s) => [s.agent.agent, s.intermediary.agent, s.intermediary2.agent].includes(code)).length;
+
+// the settlement methods a product may use: the active ones that settle cash (or securities), and any it already has
+export const productMethodCodes = (kind, keep = []) => {
+  const codes = allMethods().filter((m) => m.status === 'Active' && [kind, 'BOTH'].includes(m.appliesTo)).map((m) => m.code);
+  return [...codes, ...keep.filter((c) => c && !codes.includes(c))];
+};

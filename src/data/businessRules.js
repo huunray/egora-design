@@ -23,6 +23,7 @@ import {
   setOut,
 } from './businessRulesSeeds.js';
 import { findUseCase, useCaseTerms } from './brUseCases.js';
+import { MODULE_SAMPLES, MODULE_TERMS, classesFor, vocabularyFor, withModuleClasses } from './brProductClasses.js';
 
 /*
  * Configuration › Business Rules — the in-memory store (spec EGORA_BUSINESS_RULES_SPEC.md).
@@ -308,7 +309,7 @@ export const plainOf = (decision, rule) => plainLanguage(decision, rule, state.v
 export const exprOf = (decision) => expressionOf(decision, state.vocabulary);
 export const termLabel = (id) => termById(id)?.label ?? id;
 // the vocabulary terms a rule's decisions can use
-export const termsForRule = (rule) => (rule?.terms?.length ? rule.terms : state.vocabulary.map((t) => t.id)).map(termById).filter(Boolean);
+export const termsForRule = (rule) => (rule?.terms?.length ? withModuleClasses(rule.terms.map(termById).filter(Boolean), rule.module) : vocabularyFor(state.vocabulary, rule?.module));
 // the decision's product (Product or Product class condition), for summary tables
 export function productOf(decision) {
   const c = [...(decision?.when?.conds ?? []), ...(decision?.when?.groups ?? []).flatMap((g) => g.conds)].find((x) => ['product', 'productClass'].includes(x.term) && x.against !== 'TERM');
@@ -966,6 +967,14 @@ export function newRulePrefill() {
     owner: 'Head of Treasury',
   };
 }
+/** The New rule pop-up's sample for a calling module, with a rule name that isn't taken yet. */
+export function moduleSample(module) {
+  const s = MODULE_SAMPLES[module];
+  if (!s) return null;
+  let name = s.name;
+  for (let n = 2; state.rules.some((r) => r.name.toLowerCase() === name.toLowerCase()); n++) name = `${s.name} (${n})`;
+  return { ...s, name, key: ruleKeyFor(name, module) };
+}
 export const TIER_NOTE = 'AI-eligible rules start at Advise and can’t go live until Compliance approves a guardrail set.';
 
 /**
@@ -994,7 +1003,8 @@ export function createRule(form, user) {
     outputs,
     tier,
     owner: form.owner,
-    terms: eligibleLike ? ['productClass', 'rating', 'segment', 'amount', 'tenor'] : ['product', 'productClass', 'rating', 'segment', 'amount', 'tenor', 'kyc'],
+    // the calling module's own fields (Limits → limit amount, exposure, headroom…)
+    terms: MODULE_TERMS[form.module] ?? (eligibleLike ? ['productClass', 'rating', 'segment', 'amount', 'tenor'] : ['product', 'productClass', 'rating', 'segment', 'amount', 'tenor', 'kyc']),
     evaluations30d: 0,
     agentEligible: tier > 1,
     createdAt: nowIso(),
@@ -1005,8 +1015,42 @@ export function createRule(form, user) {
   set({ rules: [...state.rules, rule] });
   audit(rule, u, 'Record created', '', 'v1 Draft');
   logActivity(key, u, 'Rule created', `${rule.name} (${key}) with v1 as a draft`);
-  brAlert('success', `${rule.name} created with v1 as a draft. A first decision is ready in the editor: check it and press Save decision.`);
+  brAlert('success', tier === 3 ? `${rule.name} created with v1 as a draft. The AI is building it now.` : `${rule.name} created with v1 as a draft. Check the basic information, then press Next: a first decision is ready in the editor.`);
   return { ok: true, key };
+}
+
+/** The New rule pop-up's details, as the Basic Information tab edits them (the key stays fixed). */
+export const ruleInfoOf = (rule) => ({ name: rule.name, key: rule.key, domain: rule.domain, module: rule.module, question: rule.question, outputs: outputsText(rule.outputs), tier: rule.tier, owner: rule.owner });
+
+/**
+ * Basic Information › Save: name, domain, calling module, question, outputs, tier and owner. A new calling module
+ * brings its own fields to the builder (any field a decision already uses stays). → { ok } | { ok:false, error, field }
+ */
+export function updateRuleInfo(key, form, user) {
+  const u = who(user);
+  const rule = findBrRule(key);
+  if (!rule) return fail('Rule not found.');
+  if (!canAuthor(u)) return fail('This needs Rule author.');
+  if (isLocked(rule)) return fail(lockMessageOf(rule));
+  const labels = { name: 'Rule name', domain: 'Domain', module: 'Calling module', question: 'The question it answers', outputs: 'Outputs', tier: 'Default tier', owner: 'Business owner' };
+  for (const [f, label] of Object.entries(labels)) if (!String(form[f] ?? '').trim()) return { ...fail(`${label} is required.`), field: f };
+  if (state.rules.some((r) => r.key !== key && r.name.trim().toLowerCase() === form.name.trim().toLowerCase())) return { ...fail(`A rule called "${form.name.trim()}" already exists.`), field: 'name' };
+  const outputs = parseOutputs(form.outputs);
+  if (!outputs.length) return { ...fail('Outputs is required.'), field: 'outputs' };
+  const before = ruleInfoOf(rule);
+  const next = { name: form.name.trim(), domain: form.domain, module: form.module, question: form.question.trim(), outputs, tier: Number(form.tier), owner: form.owner };
+  const changed = Object.keys(labels).filter((f) => String(before[f]) !== String(f === 'outputs' ? outputsText(outputs) : next[f]));
+  if (!changed.length) return { ok: true, changed };
+  // the fields the decisions already use stay in the rule's vocabulary
+  const used = [...new Set(rule.versions.flatMap((v) => [...v.decisions.flatMap((d) => termsOfWhen(d.when)), ...(v.table?.condCols ?? [])]))];
+  updateRule(key, (r) => {
+    Object.assign(r, next, { agentEligible: next.tier > 1 });
+    if (changed.includes('module')) r.terms = [...new Set([...(MODULE_TERMS[next.module] ?? r.terms ?? []), ...used])];
+  });
+  audit(findBrRule(key), u, 'Basic information changed', changed.map((f) => `${labels[f]}: ${before[f]}`).join(' · '), changed.map((f) => `${labels[f]}: ${f === 'outputs' ? outputsText(outputs) : next[f]}`).join(' · '));
+  logActivity(key, u, 'Basic information changed', changed.map((f) => labels[f]).join(', '));
+  brAlert('success', `Basic information saved: ${changed.map((f) => labels[f].toLowerCase()).join(', ')} updated.`);
+  return { ok: true, changed };
 }
 
 // while a version is with the approver the rule is locked: no new draft, no edits
@@ -1792,10 +1836,12 @@ export function nextDecisionPrefill(rule, version) {
     ];
   } else if (outNames.includes('Eligible') && outNames.some((n) => /haircut/i.test(n))) {
     const hc = outNames.find((n) => /haircut/i.test(n));
+    // the classes come from the rule's calling module (Limits → limit types, Repo & Collateral → repo kinds…)
+    const [c1, c2, c3] = classesFor(rule.module) ?? ['Treasury Bills', 'Bonds', 'Money Market'];
     candidates = [
-      { name: 'Treasury Bills accepted at 2%', description: 'Treasury bills are accepted as collateral with a 2% haircut.', conds: [cond('productClass', '=', 'Treasury Bills')], then: [setOut('Eligible', 'Yes'), setOut(hc, '2')] },
-      { name: 'Bonds accepted at 5%', description: 'Bonds are accepted as collateral with a 5% haircut.', conds: [cond('productClass', '=', 'Bonds')], then: [setOut('Eligible', 'Yes'), setOut(hc, '5')] },
-      { name: 'Money market placements not accepted', description: 'Money market placements are not accepted as collateral.', conds: [cond('productClass', '=', 'Money Market')], then: [setOut('Eligible', 'No'), setOut(hc, '0'), reason('COLLATERAL_NOT_ELIGIBLE', 'Error')] },
+      { name: `${c1} accepted at 2%`, description: `${c1} is accepted with a 2% haircut.`, conds: [cond('productClass', '=', c1)], then: [setOut('Eligible', 'Yes'), setOut(hc, '2')] },
+      { name: `${c2} accepted at 5%`, description: `${c2} is accepted with a 5% haircut.`, conds: [cond('productClass', '=', c2)], then: [setOut('Eligible', 'Yes'), setOut(hc, '5')] },
+      { name: `${c3} not accepted`, description: `${c3} is not accepted.`, conds: [cond('productClass', '=', c3)], then: [setOut('Eligible', 'No'), setOut(hc, '0'), reason('COLLATERAL_NOT_ELIGIBLE', 'Error')] },
     ];
   } else if (isPosting(rule)) {
     candidates = NEXT_POSTINGS.map((p) => {
@@ -1808,6 +1854,15 @@ export function nextDecisionPrefill(rule, version) {
     // a posting must differ from every existing one in its conditions too
     candidates = candidates.filter((c) => !(version?.decisions ?? []).some((d) => conditionKey(d) === conditionKey({ when: { mode: 'ALL', conds: c.conds, groups: [] } })));
     if (!candidates.length) candidates = [{ name: 'FXFWDMATURITY', description: 'FX Forward · Maturity: Dr Nostro – foreign currency, Cr Nostro – settlement (NGN).', conds: [cond('productClass', '=', 'FX Forward'), cond('dealEvent', '=', 'Maturity'), cond('direction', '=', 'Buy')], then: [setOut('Debit account', 'Nostro – foreign currency'), setOut('Credit account', 'Nostro – settlement (NGN)')] }];
+  } else if (MODULE_TERMS[rule.module] && !MODULE_TERMS[rule.module].includes('rating')) {
+    // a module without counterparty ratings starts from its own product classes
+    const first = setOutputs(rule)[0];
+    candidates = classesFor(rule.module).slice(0, 3).map((x) => ({
+      name: `${x} review`,
+      description: `${x} is flagged for review.`,
+      conds: [cond('productClass', '=', x)],
+      then: [...(first ? [setOut(first.name, outputValueDefault(first))] : []), reason('REVIEW', 'Warning')],
+    }));
   } else {
     const first = setOutputs(rule)[0];
     candidates = ['D', 'C', 'B'].map((x) => ({
@@ -1837,7 +1892,8 @@ export function tableRowPrefill(rule, version) {
     name = 'Forward with expiring KYC';
   } else {
     const c0 = t.condCols[0];
-    const vals = termById(c0)?.values ?? [];
+    // the rule's own values (Product class follows the calling module)
+    const vals = termsForRule(rule).find((x) => x.id === c0)?.values ?? termById(c0)?.values ?? [];
     const used = new Set(t.rows.map((r) => r.cells[c0]));
     cells[c0] = vals.find((v) => !used.has(v)) ?? vals[0] ?? '-';
     for (const col of t.outCols) {

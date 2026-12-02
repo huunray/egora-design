@@ -50,10 +50,14 @@ export function AddMemberButton({ team, label = 'Add member' }) {
   const place = () => {
     const r = btn.current?.getBoundingClientRect();
     if (!r) return;
+    // the app zooms <html>, which scales fixed coordinates too: work in screen pixels, then divide back
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
     const width = 260;
-    const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8);
-    const below = window.innerHeight - r.bottom > 320;
-    setPos({ left, width, ...(below ? { top: r.bottom + 6 } : { bottom: window.innerHeight - r.top + 6 }) });
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const left = Math.min(Math.max(8, r.left), vw - width * z - 8);
+    const below = vh - r.bottom > 320 * z;
+    setPos({ left: left / z, width, ...(below ? { top: (r.bottom + 6) / z } : { bottom: (vh - r.top + 6) / z }) });
   };
   useLayoutEffect(() => {
     if (open) place();
@@ -127,7 +131,7 @@ export function AddMemberButton({ team, label = 'Add member' }) {
                   </button>
                 </li>
               ))}
-              {!people.length && <li className="team-pick__none">{needle ? 'No one matches.' : 'Everyone is already on this team.'}</li>}
+              {!people.length && <li className="team-pick__none">{needle ? 'No one matches.' : 'Everyone is already on this desk.'}</li>}
             </ul>
           </div>,
           document.body

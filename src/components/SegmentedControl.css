@@ -51,3 +51,9 @@
   padding: 0 10px;
   font-size: 12.5px;
 }
+
+/* fills its field: the choices share one line */
+.segmented--fill { display: flex; flex-wrap: nowrap; align-self: stretch; }
+/* each choice gets room for its own words (a long one takes more); when the field is narrow a long choice wraps inside its highlight instead of spilling or being cut */
+.segmented--fill button { flex: 1 1 auto; justify-content: center; height: auto; min-height: 30px; padding: 4px 10px; white-space: normal; line-height: 1.25; text-align: center; }
+.segmented__text { overflow-wrap: break-word; }

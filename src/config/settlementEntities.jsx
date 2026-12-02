@@ -502,7 +502,7 @@ const panelFields = (r, k, title) => {
 export const SSIS = {
   tab: 'ssi',
   seg: 'ssi',
-  title: 'Standing Settlement Instructions',
+  title: 'Standard Settlement Instructions',
   singular: 'SSI',
   Singular: 'SSI',
   plural: 'SSIs',
@@ -1124,5 +1124,5 @@ export const FOUR_EYE = {
 
 export const CONTROL_VIEWS = [CUTOFFS, LIMITS, FOUR_EYE];
 // MESSAGES (Message Configuration) has no menu or route since 16 Nov 2026: it is kept for the SWIFT message module.
-export const SETTLEMENT_ENTITIES = [SSIS, NETTING, ...CONTROL_VIEWS];
+export const SETTLEMENT_ENTITIES = [SSIS, MESSAGES, NETTING, ...CONTROL_VIEWS];
 

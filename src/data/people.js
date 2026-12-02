@@ -49,8 +49,8 @@ const RECORDS = [
   { what: 'TRF-100236 · Settlement transfer', module: 'Settlement', to: '/configuration/settlement/transfers/TRF-100236' },
   { what: 'Tenor Codes', module: 'Domain Data', to: '/static-data/domain-manager/domains-values?domain=tenorCode' },
   { what: 'Limit Types', module: 'Domain Data', to: '/static-data/domain-manager/domains-values?domain=limitType' },
-  { what: 'Trading Team', module: 'Teams', to: '/administration/teams/TEAM-001' },
-  { what: 'Risk Office', module: 'Teams', to: '/administration/teams/TEAM-003' },
+  { what: 'Trading Desk', module: 'Desks', to: '/administration/desks/TEAM-001' },
+  { what: 'Risk Office', module: 'Desks', to: '/administration/desks/TEAM-003' },
 ];
 // what makes sense to do to each kind of record
 const VERBS = {
@@ -59,7 +59,7 @@ const VERBS = {
   'Business Rules': ['Ran tests on', 'Edited a decision in', 'Submitted for approval', 'Approved', 'Viewed', 'Simulated'],
   Settlement: ['Released', 'Viewed', 'Commented on', 'Held', 'Approved'],
   'Domain Data': ['Added a value to', 'Edited', 'Approved a change to', 'Viewed'],
-  Teams: ['Added a member to', 'Removed a member from', 'Edited', 'Viewed'],
+  Desks: ['Added a member to', 'Removed a member from', 'Edited', 'Viewed'],
 };
 const SIGN = ['Signed in', 'Signed in', 'Signed out'];
 
@@ -82,7 +82,7 @@ const TASKS = [
   ['Approve the Tenor Code 4M', 9],
   ['Re-run the FX deal validation tests', 5],
   ['Confirm the USD correspondent on TRF-100231', 7],
-  ['Update the Risk Office team members', 12],
+  ['Update the Risk Office desk members', 12],
   ['Sign off the UK country limit increase', 1],
   ['Release TRF-100236 after the SSI check', 8],
   ['Review the counterparty eligibility decisions', 6],

@@ -21,11 +21,16 @@ export default function Menu({ trigger, items, label, align = 'end', triggerClas
 
   const toggle = () => {
     if (open) return close();
-    const r = triggerRef.current.getBoundingClientRect();
-    const openUp = r.bottom + MENU_ESTIMATED_HEIGHT > window.innerHeight;
+    // the page is zoomed (html { zoom }): fixed coordinates are in zoomed pixels, so divide by it
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const b = triggerRef.current.getBoundingClientRect();
+    const r = { top: b.top / z, bottom: b.bottom / z, left: b.left / z, right: b.right / z };
+    const vw = window.innerWidth / z;
+    const vh = window.innerHeight / z;
+    const openUp = r.bottom + MENU_ESTIMATED_HEIGHT > vh;
     setPosition({
-      ...(openUp ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
-      ...(align === 'end' ? { right: window.innerWidth - r.right } : { left: r.left }),
+      ...(openUp ? { bottom: vh - r.top + 6 } : { top: r.bottom + 6 }),
+      ...(align === 'end' ? { right: vw - r.right } : { left: r.left }),
     });
   };
 

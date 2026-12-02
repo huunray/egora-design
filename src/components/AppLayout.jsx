@@ -6,7 +6,7 @@ import PersonPanel from './PersonPanel.jsx';
 import CategoryTabs from './CategoryTabs.jsx';
 import { useAppVersion } from '../state/appVersion.js';
 import { hasActivity, setActivityOpen, useActivityOpen } from '../state/activityPanel.js';
-import { navigationFor } from '../config/navigation.js';
+import { groupHolds, navigationFor } from '../config/navigation.js';
 import '../styles/v11.css';
 import '../styles/v2.css';
 import './AppLayout.css';
@@ -14,7 +14,7 @@ import './AppLayout.css';
 const MOBILE_QUERY = '(max-width: 900px)';
 
 export default function AppLayout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const version = useAppVersion();
   // Sidebar always starts expanded; collapsing only lasts for the current session.
   const [collapsed, setCollapsed] = useState(false);
@@ -40,14 +40,28 @@ export default function AppLayout() {
     setPanelMin(false);
   };
 
-  // going to a page outside the open group (Home, Dashboard…) puts the main sidebar back
+  // arriving in a module opens its menu, so it shows where you are; moving around inside it keeps it open; going to a
+  // page outside it (Home, Dashboard…) puts the main sidebar back. Closing the menu yourself is kept until you leave.
+  const lastGroup = useRef(null);
   useEffect(() => {
-    if (!panelId) return;
-    const group = navigationFor(version).find((i) => i.id === panelId);
-    if (!group?.children?.some((c) => pathname.startsWith(c.match ?? c.to))) closePanel();
+    const here = navigationFor(version).find((i) => i.children && groupHolds(i, pathname, search))?.id ?? null;
+    if (here && here !== lastGroup.current) {
+      setPanelId(here);
+      setPanelMin(false);
+    } else if (!here && panelId) closePanel();
+    else if (here && panelId && panelId !== here) setPanelId(here);
+    lastGroup.current = here;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
-  useEffect(() => closePanel(), [version]);
+  }, [pathname, search]);
+  // switching the app version resets the menus (not on the first load, which opens the page's own menu)
+  const firstVersion = useRef(version);
+  useEffect(() => {
+    if (version === firstVersion.current) return;
+    firstVersion.current = version;
+    closePanel();
+    lastGroup.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
 
   // the Activity panel needs the room: opening it folds the sub-menu (or the main sidebar), closing puts it back
   const activityOpen = useActivityOpen();

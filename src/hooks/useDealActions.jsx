@@ -52,7 +52,7 @@ export default function useDealActions({ onDeleted } = {}) {
   const COPY = {
     deactivate: { title: 'Deactivate', message: 'It will be marked Inactive and can no longer be edited.', label: 'Deactivate', tone: 'primary' },
     cancel: { title: 'Cancel', message: 'It will be cancelled and marked Inactive. This can’t be undone.', label: 'Cancel Deal', tone: 'danger' },
-    liquidate: { title: 'Liquidate', message: 'Its balance will be liquidated and it will be marked Liquidated. This can’t be undone.', label: 'Liquidate', tone: 'danger' },
+    liquidate: { title: 'Full Liquidation', message: 'Its whole balance will be liquidated and it will be marked Liquidated. This can’t be undone.', label: 'Liquidate in Full', tone: 'danger' },
     reverse: { title: 'Reverse', message: `${reverseMessage} This can’t be undone.`, label: 'Reverse Deal', tone: 'danger' },
     delete: { title: 'Delete', message: 'It will be removed from Deals and the workflow. This can’t be undone.', label: 'Delete Deal', tone: 'danger' },
   };

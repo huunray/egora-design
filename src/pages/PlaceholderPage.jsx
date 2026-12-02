@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { Construction } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -15,7 +16,7 @@ export default function PlaceholderPage() {
       <PageHeader title={title} />
       <Panel>
         <EmptyState
-          icon={route?.icon}
+          icon={route?.icon ?? Construction}
           title={`${title} is on the way`}
           description="This module hasn’t been built yet. It will appear here once it’s ready."
         />

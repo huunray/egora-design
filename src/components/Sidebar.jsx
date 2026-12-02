@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, LogOut, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Logo from './Logo.jsx';
 import IconButton from './IconButton.jsx';
-import { navigationFor } from '../config/navigation.js';
+import { entryAt, entryHolds, navigationFor } from '../config/navigation.js';
 import { useAppVersion } from '../state/appVersion.js';
 import { ICON, ICON_SM } from '../config/icons.js';
 import { useBankProfile } from '../data/bankProfile.js';
@@ -50,11 +50,10 @@ function ThemeSwitch({ theme, onChange }) {
   );
 }
 
-const groupContains = (item, pathname) => item.children?.some((c) => pathname.startsWith(c.match ?? c.to));
 
 // A parent item opens its sub-menu as a second panel beside the (then collapsed) main sidebar — no dropdowns
 function NavItem({ item, collapsed, panelOpen, onPanel }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const Icon = item.icon;
 
   if (!item.children) {
@@ -69,7 +68,9 @@ function NavItem({ item, collapsed, panelOpen, onPanel }) {
     );
   }
 
-  const active = groupContains(item, pathname);
+  // the group holding the page on screen: a faint purple fill and the entry you are in (Configuration · Limits)
+  const where = entryAt(item, pathname, search);
+  const active = Boolean(where);
 
   return (
     <li className="nav__item">
@@ -81,7 +82,10 @@ function NavItem({ item, collapsed, panelOpen, onPanel }) {
         onClick={() => onPanel(item.id)}
       >
         <Icon className="nav__icon" {...ICON} />
-        <span className="nav__label">{item.label}</span>
+        <span className="nav__label">
+          {item.label}
+          {active && !panelOpen && !collapsed && <small className="nav__where">{where.label}</small>}
+        </span>
         <ChevronRight className="nav__chevron" {...ICON_SM} />
       </button>
       {collapsed && <span className="nav__tooltip">{item.label}</span>}
@@ -92,7 +96,7 @@ function NavItem({ item, collapsed, panelOpen, onPanel }) {
 function SubLink({ c, active, badge }) {
   return (
     <li>
-      <NavLink to={c.to} className={`subpanel__link subpanel__link--sub${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+      <NavLink to={c.to} title={c.label} className={`subpanel__link subpanel__link--sub${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
         {c.label}
         {badge > 0 && <span className="subpanel__badge">{badge}</span>}
       </NavLink>
@@ -116,11 +120,12 @@ function SubGroup({ child, open, onToggle }) {
         {child.label}
         <ChevronDown size={14} className="subpanel__chevron" />
       </button>
-      {open && (
+      {/* always there, so opening and closing can slide (the grid row grows from 0 to its height) */}
+      <div className={`subpanel__fold${open ? ' is-open' : ''}`} inert={!open}>
         <ul className="subpanel__sublist">
-          {child.children.map((c) => (c.useBadge ? <SubLinkBadge key={c.to} c={c} active={section?.tab === c.tab} /> : <SubLink key={c.to} c={c} active={section?.tab === c.tab} />))}
+          {child.children.map((c) => (c.useBadge ? <SubLinkBadge key={c.to} c={c} active={Boolean(section) && section?.tab === c.tab} /> : <SubLink key={c.to} c={c} active={Boolean(section) && section?.tab === c.tab} />))}
         </ul>
-      )}
+      </div>
     </li>
   );
 }
@@ -161,7 +166,7 @@ function SubPanel({ item, theme, minimized, onMin }) {
       <ul className="subpanel__list">
         {item.children.map((child) => {
           if (child.children) return <SubGroup key={child.to} child={child} open={openTo === child.to} onToggle={() => setOpenTo((o) => (o === child.to ? null : child.to))} />;
-          const active = pathname.startsWith(child.match ?? child.to);
+          const active = entryHolds(child, pathname, search);
           return (
             <li key={child.to} className={`subpanel__item${active ? ' is-current' : ''}`}>
               <NavLink to={child.to} className={`subpanel__link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>

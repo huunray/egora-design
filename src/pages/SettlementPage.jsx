@@ -2,12 +2,12 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Tabs from '../components/Tabs.jsx';
 import { SetListTab } from '../components/SetShared.jsx';
 import { TransferWorkbenchTab } from '../components/TransferWorkbench.jsx';
-import { CONTROL_VIEWS, NETTING, SSIS } from '../config/settlementEntities.jsx';
+import { CONTROL_VIEWS, MESSAGES, NETTING, SSIS } from '../config/settlementEntities.jsx';
 import { settlementSectionAt } from '../config/navigation.js';
 import './AccountingPages.css';
 import './SettlementPages.css';
 
-const LISTS = { ssi: SSIS, netting: NETTING };
+const LISTS = { ssi: SSIS, messages: MESSAGES, netting: NETTING };
 
 // Settlement Controls: Cut-off Times, Limits and Four-Eye Thresholds as three tabs (?view=)
 function ControlsTab() {

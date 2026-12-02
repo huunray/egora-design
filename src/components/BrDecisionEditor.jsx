@@ -23,6 +23,9 @@ import {
   termOf,
 } from '../utils/brLogic.js';
 import './BrDecisionEditor.css';
+import { vocabularyFor } from '../data/brProductClasses.js';
+import { Select } from './Dropdown.jsx';
+import { Input } from './DatePicker.jsx';
 
 /*
  * Configuration › Business Rules: one decision (spec §5.4.1, centre panel).
@@ -53,14 +56,13 @@ function MiniSelect({ value, options, onChange, label, readOnly, tone, className
   if (readOnly) return <Tok tone={tone}>{opts.find((o) => o.value === value)?.label ?? (value || '—')}</Tok>;
   return (
     <span className={`br-in br-in--select ${className}`}>
-      <select aria-label={label} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <Select aria-label={label} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
         {opts.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
-      <ChevronDown size={13} aria-hidden="true" />
+      </Select>
     </span>
   );
 }
@@ -69,7 +71,7 @@ function MiniInput({ value, onChange, label, type = 'text', readOnly, placeholde
   if (readOnly) return <Tok tone={mono ? 'mono' : undefined}>{display ?? (value || '—')}</Tok>;
   return (
     <span className={`br-in${mono ? ' br-in--mono' : ''}`}>
-      <input aria-label={label} type={type} value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Input aria-label={label} type={type} value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </span>
   );
 }
@@ -130,13 +132,13 @@ function JoinPick({ value, options, onChange, readOnly, label }) {
   if (readOnly) return <span className={`br-join br-join--${value.toLowerCase()}`}>{value}</span>;
   return (
     <span className={`br-join br-join--${value.toLowerCase()} br-join--pick`}>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o} value={o}>
             {o}
           </option>
         ))}
-      </select>
+      </Select>
       <ChevronDown size={11} aria-hidden="true" />
     </span>
   );
@@ -170,7 +172,7 @@ function ConditionRow({ cond, join, onJoin, vocabulary, readOnly, onChange, onRe
   else if (type === 'list' && cond.op === 'in')
     valueCell = <MiniMulti label="Values" readOnly={readOnly} value={[].concat(cond.value ?? [])} options={term?.values ?? []} onChange={(v) => onChange({ ...cond, value: v })} />;
   else if (type === 'list')
-    valueCell = <MiniSelect label="Value" readOnly={readOnly} value={cond.value} options={term?.values ?? []} onChange={(v) => onChange({ ...cond, value: v })} />;
+    valueCell = <MiniSelect label="Value" readOnly={readOnly} value={cond.value} options={cond.value && !(term?.values ?? []).includes(cond.value) ? [cond.value, ...(term?.values ?? [])] : (term?.values ?? [])} onChange={(v) => onChange({ ...cond, value: v })} />;
   else
     valueCell = (
       <MiniInput
@@ -283,8 +285,12 @@ function Adder({ children, onClick }) {
 
 /* ---------- the editor ---------- */
 
-export default function BrDecisionEditor({ decision, rule, vocabulary = [], readOnly = false, onChange, ruleTerms, agents = AGENTS }) {
+export default function BrDecisionEditor({ decision, rule, vocabulary: allTerms = [], readOnly = false, onChange, ruleTerms, agents = AGENTS }) {
   if (!decision) return null;
+  // the fields (and Product class values) are the rule's calling module's own: Limits fields for a Limits rule…
+  // Product class lists what the rule's calling module deals with (limit types for Limits, payment types for Payments…)
+  const used = [...(decision.when?.conds ?? []), ...(decision.when?.groups ?? []).flatMap((g) => g.conds ?? [])].flatMap((c) => [c.term, c.term2]).filter(Boolean);
+  const vocabulary = vocabularyFor(allTerms, rule?.module, used);
   const when = decision.when ?? { mode: 'ALL', conds: [], groups: [] };
   const then = decision.then ?? [];
   const put = (patch) => onChange?.({ ...decision, ...patch });

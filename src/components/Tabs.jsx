@@ -13,10 +13,11 @@ export default function Tabs({ tabs, value, onChange, label }) {
             role="tab"
             aria-selected={active}
             className={`tabs__tab${active ? ' is-active' : ''}`}
+            aria-label={t.title}
             onClick={() => onChange(t.value)}
           >
             {Icon && <Icon size={15} className="tabs__icon" strokeWidth={1.8} />}
-            {t.label}
+            <span className="tabs__label">{t.label}</span>
             {(t.count != null || t.error) && <span className={`tabs__count${t.error ? ' tabs__count--error' : ''}`}>{t.count ?? '!'}</span>}
           </button>
         );

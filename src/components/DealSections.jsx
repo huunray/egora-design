@@ -15,6 +15,7 @@ import { AUXILIARY_FIELDS, CURRENCY_REPORTING, DEAL_RECORD_SECTIONS, IMPLIED_TER
 import { accountLabel, cashflowAccountFilter, counterpartyName, formatAmount, isBlank, toNumber } from '../data/deals.js';
 import { formatDateTime, formatDay } from '../utils/format.js';
 import './KeyValueEditor.css';
+import { Select } from './Dropdown.jsx';
 
 /*
  * The areas of the deal form (Deal Terms, Implied Terms, Security Information, Auxiliary Service, Deal Records),
@@ -52,13 +53,13 @@ function AmountField({ def, ctx }) {
       </label>
       <div className="deal-amount">
         <div className="field__control deal-amount__ccy">
-          <select className="field__input field__select" aria-label="Currency" value={values[ccyKey] ?? 'NGN'} disabled={readOnly(ccyKey)} onChange={(e) => set(ccyKey, e.target.value)}>
+          <Select className="field__input field__select" aria-label="Currency" value={values[ccyKey] ?? 'NGN'} disabled={readOnly(ccyKey)} onChange={(e) => set(ccyKey, e.target.value)}>
             {DEAL_CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
           <ChevronDown className="field__chevron" size={16} />
         </div>
         <div className="field__control">
@@ -336,7 +337,7 @@ function LinkDocumentModal({ open, onClose, onSave }) {
   );
 }
 
-function ExternalDocs({ ctx }) {
+export function ExternalDocs({ ctx }) {
   const { values, set, readOnly } = ctx;
   const ro = readOnly('externalDocs');
   const [open, setOpen] = useState(false);
@@ -450,10 +451,10 @@ function UploadDocumentModal({ open, onClose, docs, preset, onSave }) {
   );
 }
 
-function Documents({ ctx }) {
+export function Documents({ ctx, docs: given }) {
   const { values, set, readOnly, errorFor, productId } = ctx;
   const ro = readOnly('documents');
-  const docs = formFor(productId).documents;
+  const docs = given ?? formFor(productId).documents;
   const [upload, setUpload] = useState(null); // { preset } while the pop-up is open
   const meta = (id) => values.documentMeta?.[id];
   const store = (id, file, m) => {
@@ -666,18 +667,26 @@ export function fieldText(def, values, figures, extra) {
  * Security Information and Auxiliary Service. `records` adds the Deal Records (Cashflow accounts, documents,
  * charges, external documents).
  */
-export function DealSummary({ values, figures, extra, productId, records = false }) {
-  const groups = [...areaGroups('terms', productId), ...areaGroups('implied'), ...areaGroups('security'), ...areaGroups('auxiliary')];
+// note: when given (the deal view), the Deal Notes field leaves the grid and shows as a note inside the first card
+// Section: the card used for each group (DetailSection, or the deal view's open/close section); it gets `first` and `defaultOpen` on the first group
+export function DealSummary({ values, figures, extra, productId, records = false, note, Section = DetailSection }) {
+  const groups = [...areaGroups('terms', productId), ...areaGroups('implied'), ...areaGroups('security'), ...areaGroups('auxiliary')]
+    .map((g) => (note ? { ...g, fields: g.fields.filter((f) => f.key !== 'dealNotes') } : g))
+    .filter((g) => g.fields.length);
   const form = formFor(productId);
   const uploaded = form.documents.filter((d) => values.documents?.[d.id]);
   return (
     <div className="deal-summary">
-      {groups.map((g) => (
-        <DetailSection
+      {groups.map((g, i) => (
+        <Section
           key={g.id}
+          first={i === 0}
+          defaultOpen={i === 0}
           title={g.title}
           fields={g.fields.map((f) => [f.label, <span key={f.key} className={f.type === 'calc' || f.type === 'amount' || f.type === 'reporting' ? 'num' : undefined}>{fieldText(f, values, figures, extra)}</span>, f.type === 'textarea' || f.full ? { wide: true } : undefined])}
-        />
+        >
+          {i === 0 ? note : null}
+        </Section>
       ))}
       {records && (
         <>

@@ -18,7 +18,7 @@
   justify-content: space-between;
   flex-shrink: 0;
   height: 64px;
-  padding: 0 14px 0 24px;
+  padding: 0 10px 0 18px;
 }
 
 .sidebar__logo {
@@ -35,8 +35,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -75,7 +75,7 @@
 
 .sidebar__nav {
   flex: 1;
-  padding: 10px 14px;
+  padding: 6px 10px;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
@@ -93,7 +93,7 @@
 .nav__list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -106,15 +106,15 @@
 .nav__link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
-  height: 36px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 10px;
   border: 0;
   border-radius: 8px;
   background: none;
   color: var(--ink-2);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   text-align: left;
   text-decoration: none;
@@ -134,8 +134,40 @@
   font-weight: 600;
 }
 
+/* the group holding the page you are on (its menu closed): a faint purple fill, so you know where you are */
 .nav__link.is-active-parent {
+  background: var(--purple-50, #faf7fe);
+  box-shadow: inset 0 0 0 1px var(--purple-100, #ece2fa);
   color: var(--purple-700);
+  font-weight: 600;
+}
+.nav__link.is-active-parent .nav__icon,
+.nav__link.is-active-parent .nav__chevron {
+  color: var(--purple-700);
+}
+/* … and, on a second line, which of its entries you are in: Configuration / Market Risks */
+.nav__link.is-active-parent:not(.is-open-parent) {
+  height: auto;
+  min-height: 32px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.nav__where {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--purple-500, #7f52b5);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar--collapsed .nav__where {
+  display: none;
+}
+.sidebar--purple .nav__where {
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .nav__link--danger:hover {
@@ -145,6 +177,8 @@
 
 .nav__icon {
   flex-shrink: 0;
+  width: 17px;
+  height: 17px;
 }
 
 .nav__label {
@@ -172,7 +206,7 @@
 
 .sidebar--collapsed .nav__link {
   justify-content: center;
-  width: 48px;
+  width: 42px;
   padding: 0;
 }
 
@@ -198,8 +232,8 @@
 }
 
 .nav__sub ul {
-  margin: 2px 0 6px 22px;
-  padding: 2px 0 2px 12px;
+  margin: 1px 0 4px 18px;
+  padding: 1px 0 1px 10px;
   border-left: 1px solid var(--line);
   list-style: none;
 }
@@ -207,10 +241,10 @@
 .nav__sublink {
   position: relative;
   display: block;
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 6px;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 12.5px;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -229,9 +263,9 @@
 .nav__sub .nav__sublink.is-active::before {
   content: '';
   position: absolute;
-  left: -13px;
-  top: 6px;
-  bottom: 6px;
+  left: -11px;
+  top: 5px;
+  bottom: 5px;
   width: 2px;
   border-radius: 2px;
   background: var(--purple-600);
@@ -314,16 +348,16 @@
 /* footer */
 .sidebar__footer {
   flex-shrink: 0;
-  padding: 12px 14px 18px;
+  padding: 8px 10px 12px;
   border-top: 1px solid var(--line);
 }
 
 .tenant {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 10px;
+  gap: 9px;
+  margin-top: 8px;
+  padding: 7px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
@@ -334,13 +368,13 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   background: #1f5c3a;
   color: #fff;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -352,7 +386,7 @@
 }
 
 .tenant__name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -360,7 +394,7 @@
 }
 
 .tenant__type {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
@@ -393,8 +427,8 @@
 .theme-switch__btn {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -509,6 +543,8 @@
 }
 
 .sidebar--purple .nav__link.is-active-parent {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 
@@ -634,7 +670,7 @@
   z-index: 39;
   display: flex;
   flex-direction: column;
-  width: 200px;
+  width: 184px;
   background: var(--surface-2, #f7f3fd);
   border-right: 1px solid var(--purple-line, #e9e1f6);
   animation: subpanel-in 0.22s ease;
@@ -643,7 +679,8 @@
 @keyframes subpanel-in {
   from {
     opacity: 0;
-    transform: translateX(-10px);
+    transform: translateX(-14px);
+    box-shadow: none;
   }
   to {
     opacity: 1;
@@ -658,7 +695,7 @@
   gap: 8px;
   flex-shrink: 0;
   height: 64px;
-  padding: 0 10px 0 18px;
+  padding: 0 8px 0 16px;
 }
 
 .subpanel__title {
@@ -680,10 +717,10 @@
 .subpanel__list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   flex: 1;
   margin: 0;
-  padding: 4px 10px 16px;
+  padding: 2px 8px 12px;
   overflow-y: auto;
   list-style: none;
   scrollbar-width: none;
@@ -696,10 +733,10 @@
 .subpanel__link {
   position: relative;
   display: block;
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   line-height: 1.3;
   text-decoration: none;
@@ -750,11 +787,35 @@
 .subpanel__chevron {
   flex-shrink: 0;
   opacity: 0.7;
-  transition: transform 0.15s;
+  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .subpanel__group[aria-expanded='false'] .subpanel__chevron {
   transform: rotate(-90deg);
+}
+
+/* a fold-out's pages slide open and shut */
+.subpanel__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.18s ease;
+}
+.subpanel__fold.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.subpanel__fold > .subpanel__sublist {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .subpanel__fold,
+  .subpanel,
+  .subpanel__chevron {
+    transition: none;
+    animation: none;
+  }
 }
 
 .subpanel__sublist {
@@ -767,9 +828,13 @@
   list-style: none;
 }
 
+/* a fold-out's pages stay on one line; a long name ends in … (the full name shows on hover) */
 .subpanel__link--sub {
+  overflow: hidden;
   padding: 5px 10px;
   font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .subpanel--purple .subpanel__sublist {

@@ -1,0 +1,309 @@
+// Configuration › Market Risks › Yield Curves and Pricing: the set-up records (EGORA-BRD-YCP-001 SCR-01 and SCR-02),
+// on the Products engine (stepper form, list, view, four-eyes approval in Home › My Work).
+import { Calculator, LineChart } from 'lucide-react';
+import { createProductStore, f, isBlank, nextId, num, seeded } from '../products/core.js';
+import { LK_ENTITY, bankEntities } from '../products/refs.js';
+import { fxStore } from '../products/fx.js';
+import { mmStore } from '../products/mm.js';
+import { LK_CALENDAR, defaultEntity, itemByCode, itemStore } from '../marketData/defs.js';
+import { YC_BASE, ycTab } from '../../config/marketRisk.js';
+import { TENORS, tenorOrder } from './math.js';
+
+/* ---------- the allowed combinations (BRD table 47) ---------- */
+export const PURPOSES = ['Discount', 'Index projection', 'Government bond yield', 'FX forward'];
+const BOOT = 'From market rates (bootstrapping)';
+export const METHODS_BY_PURPOSE = { Discount: [BOOT, 'From zero rates'], 'Index projection': [BOOT, 'From zero rates'], 'Government bond yield': ['From yields'], 'FX forward': ['FX spot plus points'] };
+export const INTERP_BY_PURPOSE = { Discount: ['Linear on zero rates', 'Log-linear on discount factors', 'Flat'], 'Index projection': ['Linear on zero rates', 'Log-linear on discount factors'], 'Government bond yield': ['Linear on yields'], 'FX forward': ['Linear on points'] };
+export const INSTRUMENTS_BY_METHOD = { [BOOT]: ['Deposit (simple rate)', 'Bill (discount rate)', 'OIS or par swap (annual)'], 'From yields': ['Bill or bond yield'], 'From zero rates': ['Zero rate'], 'FX spot plus points': ['FX points'] };
+// the short build-method name the engine uses
+export const methodKey = (m) => (m === BOOT ? 'From market rates' : m);
+const isFx = (v) => v.purpose === 'FX forward';
+const CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR'];
+const PAIRS = ['USD/NGN', 'EUR/NGN', 'GBP/NGN', 'EUR/USD', 'GBP/USD'];
+const entityName = (id) => bankEntities().find((e) => e.id === id)?.shortName ?? id;
+const activeItems = () => itemStore.getAll().filter((r) => r.status === 'Active');
+// the market data items a pillar may read: Active, and of the curve's currency (or the pair for FX)
+const pillarItems = (v) => {
+  const ccy = isFx(v) ? v.currency : v.currency;
+  return activeItems()
+    .filter((r) => (isFx(v) ? r.v.dataType === 'FX forward points' && r.v.underlying === ccy : r.v.underlying === ccy || r.v.underlying?.startsWith(`${ccy}.`)))
+    .map((r) => r.v.code);
+};
+export const indexItems = () => activeItems().filter((r) => r.v.dataType === 'Rate index fixing').map((r) => r.v.code);
+
+/* ---------- SCR-01 Curve Definition ---------- */
+export const curveDef = {
+  key: 'ycCurve',
+  base: `${YC_BASE}/curves`,
+  listTo: YC_BASE,
+  title: 'Curves',
+  one: 'Curve',
+  icon: LineChart,
+  flow: 'classic',
+  retire: 'Deactivate',
+  tabs: [
+    {
+      id: 'general',
+      label: 'General',
+      sections: [
+        {
+          title: 'Curve Details',
+          fields: [
+            f.text('code', 'Curve Code', { req: true, info: 'Unique; never changes once used (YCP-001)' }),
+            f.area('desc', 'Description', { req: true }),
+            f.sel('purpose', 'Curve Purpose', PURPOSES, { req: true }),
+            f.sel('currency', 'Currency', (v) => (isFx(v) ? PAIRS : CURRENCIES), { req: true, info: 'For FX forward: the currency pair' }),
+            f.sel('index', 'Index', indexItems, { req: (v) => v.purpose === 'Index projection', na: (v) => (v.purpose === 'Index projection' ? null : 'n/a: projection curves only'), info: 'A projection curve must name its index (YCP-007)' }),
+            f.sel('method', 'Build Method', (v) => METHODS_BY_PURPOSE[v.purpose] ?? [], { req: true, info: 'Filtered by purpose (FR-YC-01)' }),
+            f.sel('interpolation', 'Interpolation', (v) => INTERP_BY_PURPOSE[v.purpose] ?? [], { req: true, info: 'Default from the Pricing Setup' }),
+            f.sel('extrapolation', 'Extrapolation', ['Flat', 'Linear'], { req: true }),
+            f.ro('timeBasis', 'Curve Time Basis', () => 'ACT/365F, continuous zero rates'),
+            f.look('calendar', 'Calendar', LK_CALENDAR, { req: true }),
+            f.sel('bdc', 'Business-Day Convention', ['Following', 'Modified following', 'Preceding'], { req: true }),
+            f.sel('dataClass', 'Data Class', ['Official EOD only', 'Official EOD and Intraday'], { req: true }),
+            f.looks('entities', 'Legal Entities', LK_ENTITY, { req: true }),
+            f.sel('owner', 'Curve Owner', ['Middle Office', 'Treasury', 'Market Risk'], { req: true }),
+          ],
+        },
+      ],
+    },
+    {
+      id: 'instruments',
+      label: 'Instruments',
+      sections: [
+        {
+          title: 'Curve Points (pillars)',
+          fields: [
+            f.rows(
+              'pillars',
+              'Curve Points (pillars)',
+              [
+                { type: 'sel', key: 'tenor', label: 'Tenor', options: TENORS },
+                { type: 'sel', key: 'type', label: 'Instrument Type', options: (v) => INSTRUMENTS_BY_METHOD[v.method] ?? [] },
+                { type: 'sel', key: 'item', label: 'Market Data Item', options: pillarItems },
+                { type: 'sel', key: 'side', label: 'Side', options: ['Mid', 'Bid', 'Ask'] },
+                { type: 'sel', key: 'dayCount', label: 'Day Count', options: ['ACT/365F', 'ACT/360', '30E/360'] },
+                { type: 'sel', key: 'compounding', label: 'Compounding', options: ['Simple', 'Annual', 'Semi-annual', 'Continuous', 'Discount'] },
+                { type: 'sel', key: 'mandatory', label: 'Mandatory', options: ['Yes', 'No'] },
+              ],
+              { req: true, min: 1, info: 'Every pillar reads a market data item approved in Market Data Governance; no rate is typed on the curve (FR-YC-04)' }
+            ),
+          ],
+        },
+        {
+          title: 'FX Forward Curves Only',
+          fields: [
+            f.sel('spotItem', 'Spot Item', () => activeItems().filter((r) => r.v.dataType === 'FX spot rate' && r.v.dataClass === 'Official EOD').map((r) => r.v.code), { req: isFx, na: (v) => (isFx(v) ? null : 'n/a: FX forward only') }),
+            f.num('pointFactor', 'Point Factor', { req: isFx, na: (v) => (isFx(v) ? null : 'n/a: FX forward only'), info: 'Points are divided by it (YCP-008)' }),
+          ],
+        },
+        {
+          title: 'Build Checks',
+          fields: [f.num('repriceTol', 'Reprice Tolerance (%)', { req: true, info: 'Largest difference between an input and the rate the built curve gives back' }), f.tick('allowNegative', 'Allow Negative Rates', { info: 'Allows negative zero rates and discount factors above 1' })],
+        },
+      ],
+    },
+  ],
+  blank: () => ({ code: '', desc: '', purpose: '', currency: '', index: '', method: '', interpolation: '', extrapolation: 'Flat', calendar: 'NGLA', bdc: 'Modified following', dataClass: 'Official EOD only', entities: [defaultEntity()].filter(Boolean), owner: 'Middle Office', pillars: [], spotItem: '', pointFactor: '', repriceTol: '0.0001', allowNegative: false }),
+  sample: () => ({ code: 'NGN.TBILL.DISC', desc: 'NGN treasury bill discount curve from bill discount rates', purpose: 'Discount', currency: 'NGN', method: BOOT, interpolation: 'Linear on zero rates', pillars: [{ tenor: '3M', type: 'Deposit (simple rate)', item: 'NGN.DEP.3M', side: 'Mid', dayCount: 'ACT/365F', compounding: 'Simple', mandatory: 'Yes' }] }),
+  onChange: (k, x) => (k === 'purpose' ? { method: METHODS_BY_PURPOSE[x]?.[0] ?? '', interpolation: INTERP_BY_PURPOSE[x]?.[0] ?? '', currency: '', index: '' } : k === 'method' ? { pillars: [] } : {}),
+  validate(v, rec) {
+    const e = {};
+    const others = curveStore.getAll().filter((r) => r.id !== rec?.id);
+    if (v.code && !/^[A-Z0-9._]+$/.test(v.code)) e.code = 'Capitals, digits, dot and underscore only';
+    else if (v.code && others.some((r) => r.v.code === v.code)) e.code = 'A curve with this code already exists (YCP-001)';
+    if (rec && rec.status !== 'Draft' && rec.v.code !== v.code) e.code = 'Curve Code can’t change once used';
+    if (v.purpose && v.method && !(METHODS_BY_PURPOSE[v.purpose] ?? []).includes(v.method)) e.method = `Not allowed for ${v.purpose} (FR-YC-01)`;
+    if (v.purpose && v.interpolation && !(INTERP_BY_PURPOSE[v.purpose] ?? []).includes(v.interpolation)) e.interpolation = `Not allowed for ${v.purpose} (FR-YC-01)`;
+    if (v.purpose === 'Index projection' && !v.index) e.index = 'A projection curve must name its index (YCP-007)';
+    if (isFx(v) && (!v.spotItem || !(num(v.pointFactor) > 0))) e.spotItem = 'An FX forward curve needs a spot item and a point factor (YCP-008)';
+    const p = v.pillars ?? [];
+    const order = p.map((x) => tenorOrder(x.tenor));
+    if (p.some((x) => !x.tenor || !x.type || !x.item || !x.side || !x.dayCount || !x.compounding)) e.pillars = 'Fill in every column of every pillar';
+    else if (order.some((o, i) => i > 0 && o <= order[i - 1])) e.pillars = 'Pillars must have unique tenors in increasing order (YCP-003)';
+    else {
+      const bad = p.find((x) => !(INSTRUMENTS_BY_METHOD[v.method] ?? []).includes(x.type));
+      const off = p.find((x) => itemByCode(x.item)?.status !== 'Active');
+      if (bad) e.pillars = `Instrument type ${bad.type} is not allowed for build method ${methodKey(v.method)} (YCP-004)`;
+      else if (off) e.pillars = `Market data item ${off.item} is not active (YCP-002)`;
+    }
+    if (!isBlank(v.repriceTol) && !(num(v.repriceTol) > 0)) e.repriceTol = 'Above 0';
+    return e;
+  },
+  list: {
+    search: (r) => `${r.id} ${r.v.code} ${r.v.desc} ${r.v.currency}`,
+    columns: [
+      { header: 'Curve Code', get: (r) => r.v.code, strong: true },
+      { header: 'Purpose', get: (r) => r.v.purpose },
+      { header: 'Currency / Index', get: (r) => r.v.index || r.v.currency },
+      { header: 'Build Method', get: (r) => methodKey(r.v.method) },
+      { header: 'Interpolation', get: (r) => r.v.interpolation },
+    ],
+    filters: [{ key: 'purpose', label: 'Purpose', get: (r) => r.v.purpose }],
+  },
+  hero: (r) => ({ tag: r.id, title: r.v.code, subtitle: r.v.desc }),
+  facts: (r) => [['Purpose', r.v.purpose], ['Currency / index', r.v.index || r.v.currency], ['Build method', methodKey(r.v.method)], ['Version', `v${r.version}`]],
+  readyText: ['Ready to activate', 'Activation is refused while a check fails (YCP-009)'],
+  retireMsg: (r) => `${r.v.code} will no longer be built; its versions and history are kept.`,
+  retireBlock: (r) => (linkedIn(r.v.code) ? 'Curve is used in the pricing set-up and cannot be deactivated (YCP-006)' : null),
+  task: { subject: 'Curve', from: 'Yield Curves and Pricing', category: 'market-data' },
+};
+const P = (tenor, type, item, dayCount = 'ACT/365F', compounding = 'Simple', mandatory = 'Yes') => ({ tenor, type, item, side: 'Mid', dayCount, compounding, mandatory });
+const curve = (id, status, v, more) => seeded(id, status, { ...curveDef.blank(), ...v }, more);
+export const curveStore = createProductStore({
+  seed: () => [
+    curve('CRV-000011', 'Active', { code: 'NGN.MM.DISC', desc: 'NGN money market discount curve from interbank deposit rates', purpose: 'Discount', currency: 'NGN', method: BOOT, interpolation: 'Linear on zero rates', dataClass: 'Official EOD and Intraday', pillars: [P('ON', 'Deposit (simple rate)', 'NGN.DEP.ON'), P('1M', 'Deposit (simple rate)', 'NGN.DEP.1M'), P('3M', 'Deposit (simple rate)', 'NGN.DEP.3M'), P('6M', 'Deposit (simple rate)', 'NGN.DEP.6M'), P('1Y', 'Deposit (simple rate)', 'NGN.DEP.1Y', 'ACT/365F', 'Simple', 'No')] }, { version: 2 }),
+    curve('CRV-000012', 'Active', { code: 'USD.SOFR.OIS', desc: 'USD discount curve from SOFR deposits and OIS par rates', purpose: 'Discount', currency: 'USD', method: BOOT, interpolation: 'Log-linear on discount factors', calendar: 'USNY', pillars: [P('1M', 'Deposit (simple rate)', 'USD.SOFR.1M', 'ACT/360'), P('3M', 'Deposit (simple rate)', 'USD.SOFR.3M', 'ACT/360'), P('6M', 'Deposit (simple rate)', 'USD.SOFR.6M', 'ACT/360'), P('1Y', 'OIS or par swap (annual)', 'USD.SOFR.OIS.1Y', 'ACT/360', 'Annual'), P('2Y', 'OIS or par swap (annual)', 'USD.SOFR.OIS.2Y', 'ACT/360', 'Annual'), P('3Y', 'OIS or par swap (annual)', 'USD.SOFR.OIS.3Y', 'ACT/360', 'Annual')] }),
+    curve('CRV-000013', 'Active', { code: 'NGN.NIBOR.3M.PROJ', desc: 'NGN NIBOR 3M projection curve for floating cash flows', purpose: 'Index projection', currency: 'NGN', index: 'NGN.NIBOR.3M', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('ON', 'Deposit (simple rate)', 'NGN.NIBOR.ON'), P('3M', 'Deposit (simple rate)', 'NGN.NIBOR.3M'), P('6M', 'Deposit (simple rate)', 'NGN.NIBOR.6M'), P('1Y', 'Deposit (simple rate)', 'NGN.NIBOR.1Y')] }),
+    curve('CRV-000014', 'Active', { code: 'USDNGN.FWD', desc: 'USD/NGN forward curve: official close plus forward points', purpose: 'FX forward', currency: 'USD/NGN', method: 'FX spot plus points', interpolation: 'Linear on points', dataClass: 'Official EOD and Intraday', spotItem: 'USDNGN.OFFICIAL.CLOSE', pointFactor: '1', pillars: ['1M', '3M', '6M', '1Y'].map((t) => P(t, 'FX points', 'USDNGN.FWD.POINTS')) }),
+    curve('CRV-000015', 'Active', { code: 'NGN.GOVT.YIELD', desc: 'FGN government bill and bond yield curve', purpose: 'Government bond yield', currency: 'NGN', method: 'From yields', interpolation: 'Linear on yields', pillars: [P('3M', 'Bill or bond yield', 'NGN.GOVT.YLD.3M'), P('6M', 'Bill or bond yield', 'NGN.GOVT.YLD.6M'), P('1Y', 'Bill or bond yield', 'NGN.GOVT.YLD.1Y'), P('2Y', 'Bill or bond yield', 'NGN.GOVT.YLD.2Y', 'ACT/365F', 'Annual'), P('5Y', 'Bill or bond yield', 'NGN.GOVT.YLD.5Y', 'ACT/365F', 'Annual'), P('10Y', 'Bill or bond yield', 'NGN.GOVT.YLD.10Y', 'ACT/365F', 'Annual')] }),
+  ],
+  newId: (_v, all) => nextId('CRV-', 6, all, 16),
+  def: () => curveDef,
+});
+curveDef.store = curveStore;
+export const curveByCode = (code) => curveStore.getAll().find((r) => r.v.code === code) ?? null;
+
+/* ---------- SCR-02 Pricing Set-up (one per legal entity) ---------- */
+const USES = ['Discount curve', 'Projection curve', 'Government bond curve', 'FX forward curve', 'FX spot rate'];
+const PURPOSE_OF_USE = { 'Discount curve': 'Discount', 'Projection curve': 'Index projection', 'Government bond curve': 'Government bond yield', 'FX forward curve': 'FX forward' };
+// what a row applies to, by its use: a currency, a rate index or a currency pair
+const keysFor = (use) => (use === 'Projection curve' ? indexItems() : ['FX forward curve', 'FX spot rate'].includes(use) ? PAIRS : CURRENCIES);
+const curveOptions = (v, row) => {
+  if (row?.use === 'FX spot rate') return itemStore.getAll().filter((r) => r.status === 'Active' && r.v.dataType === 'FX spot rate').map((r) => r.v.code);
+  return curveStore.getAll().filter((r) => r.status === 'Active' && (!row?.use || r.v.purpose === PURPOSE_OF_USE[row.use])).map((r) => r.v.code);
+};
+// the valuation methods each product type may use (YCP-030)
+// the valuation methods each product type may use, the usual one first (filtered by product type, YCP-030)
+const DCF = 'Discounted cash flow';
+const PDCF = 'Projected and discounted cash flow';
+const FWD = 'Forward curve, discounted';
+const SPOT = 'Spot rate, discounted';
+export const METHODS_BY_PRODUCT = {
+  'MM placement / taking': [DCF, PDCF],
+  'MM floating': [PDCF, DCF],
+  'Repo / reverse repo': [DCF, PDCF],
+  'FX forward / FX swap': [FWD, SPOT],
+  'FX spot (unsettled)': [SPOT, FWD],
+};
+const CURVES_USED = { 'Discounted cash flow': 'Discount curve of deal currency', 'Projected and discounted cash flow': 'Projection + discount curve', 'Forward curve, discounted': 'FX forward + discount curve', 'Spot rate, discounted': 'FX spot + discount curve' };
+const missingText = (rule, product) => (rule === 'Hold dependent pricing' ? 'Hold pricing' : product.startsWith('FX spot') ? 'Use previous rate, flag' : 'Use previous curve, flag');
+// the curves a method reads, for the row's product type
+const usedBy = (product, method) => `${CURVES_USED[method] ?? '—'}${product.startsWith('Repo') && method !== FWD && method !== SPOT ? ' (cash currency)' : ''}`;
+const methodRows = (rule) => Object.entries(METHODS_BY_PRODUCT).map(([product, [method]]) => ({ product, method, used: usedBy(product, method), missing: missingText(rule, product) }));
+// the currencies an Active product uses: money market currencies and the quote currency of every FX pair (YCP-010)
+export const usedCurrencies = () => [...new Set([...mmStore.getAll().filter((r) => r.status === 'Active').flatMap((r) => r.v.currencies ?? []), ...fxStore.getAll().filter((r) => r.status === 'Active').flatMap((r) => (r.v.pairs ?? []).map((p) => p.split('/')[1]))])].filter(Boolean);
+export const pricingDef = {
+  key: 'ycPricing',
+  base: `${YC_BASE}/pricing`,
+  listTo: ycTab('pricing'),
+  title: 'Pricing Setup',
+  one: 'Pricing setup',
+  icon: Calculator,
+  flow: 'classic',
+  retire: 'Deactivate',
+  tabs: [
+    {
+      id: 'curves',
+      label: 'Curves and Rates',
+      sections: [
+        {
+          title: 'Curves and Rates',
+          fields: [
+            f.rows(
+              'links',
+              'Curves and Rates',
+              [
+                { type: 'sel', key: 'use', label: 'Use', options: USES },
+                { type: 'sel', key: 'key', label: 'Currency / Index / Pair', options: (v, row) => keysFor(row?.use) },
+                { type: 'sel', key: 'curve', label: 'Curve or Rate Item', options: curveOptions },
+                { type: 'sel', key: 'cls', label: 'Data Class', options: ['Official EOD', 'Intraday'] },
+              ],
+              { req: true, min: 1, info: 'One row per use and key; every currency of an Active product needs a discount curve (YCP-010). Changes take effect from the next business day (YCP-011)' }
+            ),
+          ],
+        },
+        {
+          title: 'Settings',
+          whole: true,
+          fields: [
+            f.sel('priceSide', 'Price Side', ['Mid', 'Bid', 'Ask'], { req: true }),
+            f.sel('failRule', 'If a Curve Fails', ['Use previous curve, flag it', 'Hold dependent pricing'], { req: true }),
+            f.sel('trigger', 'Build Trigger', ['On market data publication', 'At a set time'], { req: true }),
+            f.sel('intraday', 'Intraday Builds', ['Off', 'Every 15 minutes', 'Every 30 minutes', 'Every 60 minutes']),
+            f.ro('pv01', 'PV01 Shift', () => '+0.01% parallel on zero rates'),
+            f.num('history', 'Curve History (years)', { req: true, info: '5 to 30; not below the market risk look-back' }),
+          ],
+        },
+      ],
+    },
+    {
+      id: 'methods',
+      label: 'Valuation Methods',
+      sections: [
+        {
+          title: 'Valuation Method by Product Type',
+          fields: [
+            f.rows(
+              'methods',
+              'Valuation Method by Product Type',
+              [
+                { type: 'ro', key: 'product', label: 'Product Type' },
+                { type: 'sel', key: 'method', label: 'Valuation Method', options: (v, row) => METHODS_BY_PRODUCT[row?.product] ?? [] },
+                { type: 'ro', key: 'used', label: 'Curves Used' },
+                { type: 'ro', key: 'missing', label: 'If Inputs Missing' },
+              ],
+              { fixed: true, info: 'Filtered by product type (YCP-030)' }
+            ),
+          ],
+        },
+      ],
+    },
+  ],
+  blank: () => ({ entity: defaultEntity(), links: [], priceSide: 'Mid', failRule: 'Use previous curve, flag it', trigger: 'On market data publication', intraday: 'Every 30 minutes', history: '10', methods: methodRows('Use previous curve, flag it') }),
+  sample: () => ({ links: [{ use: 'Discount curve', key: 'NGN', curve: 'NGN.MM.DISC', cls: 'Official EOD' }, { use: 'Discount curve', key: 'USD', curve: 'USD.SOFR.OIS', cls: 'Official EOD' }] }),
+  onChange: (k, x, s) => (k === 'failRule' ? { methods: (s.methods ?? []).map((m) => ({ ...m, missing: missingText(x, m.product) })) } : k === 'methods' ? { methods: x.map((m) => ({ ...m, used: usedBy(m.product, m.method) })) } : {}),
+  validate(v, rec) {
+    const e = {};
+    const rows = v.links ?? [];
+    if (rows.some((r) => !r.use || !r.key || !r.curve || !r.cls)) e.links = 'Fill in every column of every row';
+    else if (new Set(rows.map((r) => `${r.use}|${r.key}`)).size !== rows.length) e.links = 'One row per use and key';
+    else {
+      const gap = usedCurrencies().find((c) => !rows.some((r) => r.use === 'Discount curve' && r.key === c));
+      if (gap) e.links = `Currency ${gap} is used by an active product and has no discount curve (YCP-010)`;
+    }
+    if (!isBlank(v.history) && !(num(v.history) >= 5 && num(v.history) <= 30)) e.history = '5 to 30 years';
+    return e;
+  },
+  list: {
+    search: (r) => `${r.id} ${entityName(r.v.entity)}`,
+    columns: [
+      { header: 'Legal Entity', get: (r) => entityName(r.v.entity), strong: true },
+      { header: 'Curves and Rates', get: (r) => (r.v.links ?? []).length },
+      { header: 'If a Curve Fails', get: (r) => r.v.failRule },
+      { header: 'Build Trigger', get: (r) => r.v.trigger },
+      { header: 'Version', get: (r) => `v${r.version}` },
+    ],
+    filters: [],
+  },
+  hero: (r) => ({ tag: r.id, title: entityName(r.v.entity), subtitle: `${(r.v.links ?? []).length} curves and rates · ${r.v.failRule.toLowerCase()}` }),
+  facts: (r) => [['Price side', r.v.priceSide], ['If a curve fails', r.v.failRule], ['Build trigger', r.v.trigger], ['Setup version', `v${r.version}`]],
+  retireMsg: () => 'The entity stops pricing with this setup.',
+  task: { subject: 'Pricing setup', from: 'Yield Curves and Pricing', category: 'market-data' },
+};
+const LINKS = [
+  { use: 'Discount curve', key: 'NGN', curve: 'NGN.MM.DISC', cls: 'Official EOD' },
+  { use: 'Discount curve', key: 'USD', curve: 'USD.SOFR.OIS', cls: 'Official EOD' },
+  { use: 'Projection curve', key: 'NGN.NIBOR.3M', curve: 'NGN.NIBOR.3M.PROJ', cls: 'Official EOD' },
+  { use: 'Government bond curve', key: 'NGN', curve: 'NGN.GOVT.YIELD', cls: 'Official EOD' },
+  { use: 'FX forward curve', key: 'USD/NGN', curve: 'USDNGN.FWD', cls: 'Official EOD' },
+  { use: 'FX spot rate', key: 'USD/NGN', curve: 'USDNGN.OFFICIAL.CLOSE', cls: 'Official EOD' },
+];
+export const pricingStore = createProductStore({
+  seed: () => bankEntities().map((e, i) => seeded(`PRS-00000${i + 1}`, 'Active', { ...pricingDef.blank(), entity: e.id, links: LINKS }, { version: i ? 1 : 3 })),
+  newId: (_v, all) => nextId('PRS-', 6, all, 1),
+  def: () => pricingDef,
+});
+pricingDef.store = pricingStore;
+export const pricingFor = (entity) => (pricingStore.getAll().find((r) => r.v.entity === entity && r.status === 'Active') ?? pricingStore.getAll()[0])?.v ?? pricingDef.blank();
+export const linkedIn = (code) => pricingStore.getAll().some((r) => r.status === 'Active' && (r.v.links ?? []).some((l) => l.curve === code));

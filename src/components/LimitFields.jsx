@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CornerDownRight, Plus, Trash2, Users } from 'lucide-react';
 import TextField from './TextField.jsx';
 import SelectField from './SelectField.jsx';
@@ -155,13 +155,19 @@ export function memberRows(members) {
 // Group Members: what the group type groups (counterparties, the traders or dealers of the team, the books of the book
 // group), each with an optional allocation; any member can take children
 function GroupMembers({ form, set, err, kind }) {
-  const members = membersOf(form);
+  // an empty list opens with one blank member; it is kept only once something is picked or typed
+  const first = useRef(null);
+  first.current ??= { id: newMemberId(), ref: '', amount: '', parent: null };
+  const saved = membersOf(form);
+  const members = saved.length ? saved : [first.current];
   const update = (list) => set({ members: list });
   const add = (parent = null) => update([...members, { id: newMemberId(), ref: '', amount: '', parent }]);
   const below = (id) => members.filter((m) => m.parent === id).flatMap((m) => [m.id, ...below(m.id)]);
   const remove = (id) => {
     const drop = new Set([id, ...below(id)]);
-    update(members.filter((m) => !drop.has(m.id)));
+    const left = members.filter((m) => !drop.has(m.id));
+    if (!left.length) first.current = null;
+    update(saved.length ? left : []);
   };
   const patch = (id, p) => update(members.map((m) => (m.id === id ? { ...m, ...p } : m)));
   const rows = memberRows(members);
@@ -171,6 +177,12 @@ function GroupMembers({ form, set, err, kind }) {
 
   return (
     <div className={`form-section__full ${cls}`}>
+      <div className="rows-head">
+        <button type="button" className="rows-add" onClick={() => add()}>
+          <Plus size={13} />
+          Add member
+        </button>
+      </div>
       {rows.length > 0 ? (
         <ul className="limit-members__list">
           <li className="limit-members__head" aria-hidden="true">
@@ -206,10 +218,6 @@ function GroupMembers({ form, set, err, kind }) {
           No members yet.
         </p>
       )}
-      <button type="button" className="limit-members__add" onClick={() => add()}>
-        <Plus size={14} />
-        Add member
-      </button>
     </div>
   );
 }

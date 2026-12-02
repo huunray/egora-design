@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, Info, X } from 'lucide-react';
 import SearchField from './SearchField.jsx';
 import './TextField.css';
 import './MultiSelectField.css';
@@ -11,7 +11,7 @@ const SHOWN = 5;
  * you pick several), footer with Clear and Done. Under the field: small removable chips for the first 5 picks, then "+N".
  * options: [{ value, label }] (or strings). value: array of option values.
  */
-export default function MultiSelectField({ label, options, value = [], onChange, placeholder = 'Select…', searchPlaceholder = 'Search…', required, error, disabled }) {
+export default function MultiSelectField({ label, options, value = [], onChange, placeholder = 'Select…', searchPlaceholder = 'Search…', required, error, disabled, info }) {
   const id = useId();
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
@@ -49,6 +49,11 @@ export default function MultiSelectField({ label, options, value = [], onChange,
       <label className="field__label" htmlFor={id}>
         {label}
         {required && <span className="field__req">*</span>}
+        {info && (
+          <span className="field__info" title={info} aria-label={info} tabIndex={0}>
+            <Info size={13} />
+          </span>
+        )}
       </label>
       <div className="field__control">
         <button

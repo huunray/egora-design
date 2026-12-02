@@ -263,3 +263,95 @@ a {
 .attr-table td:last-child {
   font-weight: 500;
 }
+
+/* add-row tables: the title on the left, a small "+ Add" on the right, above the rows */
+.rows-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+.rows-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--purple-700, #643a93);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rows-add:hover:not(:disabled) {
+  background: var(--purple-50, #faf7fe);
+}
+.rows-add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.kv__remove:disabled,
+.prd-rows__x button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  background: none;
+}
+
+/* stepper forms: Back · Next on the left of the footer, one small joined control */
+.step-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line, #e4e2ea);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  box-shadow: 0 1px 2px rgba(30, 20, 60, 0.04);
+}
+.step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-2, #38383f);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.step-btn svg {
+  transition: transform 0.15s;
+}
+.step-btn:hover:not(:disabled) {
+  background: var(--surface-2, #f6f5f9);
+  color: var(--ink, #1c1b22);
+}
+.step-btn:hover:not(:disabled) svg:first-child {
+  transform: translateX(-2px);
+}
+.step-btn + .step-btn {
+  background: var(--purple-50, #f6f1fd);
+  color: var(--purple-700, #643a93);
+}
+.step-btn + .step-btn:hover:not(:disabled) {
+  background: var(--purple-100, #ece2fa);
+  color: var(--purple-700, #643a93);
+}
+.step-btn + .step-btn:hover:not(:disabled) svg:first-child {
+  transform: translateX(2px);
+}
+.step-btn:disabled {
+  background: none;
+  color: var(--ink-3, #8a8797);
+  opacity: 0.45;
+  cursor: not-allowed;
+}

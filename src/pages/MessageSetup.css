@@ -1,0 +1,726 @@
+/* Messaging › Message Set-up (BRD Screen 1), Copy / Delete (Screens 3–4), Change Approvals (Screen 5) */
+.ms-page .country-main {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.ms-mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+}
+
+.ms-two {
+  display: grid;
+  gap: 1px;
+}
+
+.ms-two small {
+  color: var(--ink-3, #57575f);
+  font-size: 11.5px;
+}
+
+/* inactive definitions: grey italic rows (Screen 1, H) */
+.ms-row--inactive td {
+  color: var(--ink-3, #57575f);
+  font-style: italic;
+}
+
+.ms-mini--inactive .picker__title {
+  color: var(--ink-3, #57575f);
+  font-style: italic;
+}
+
+.ms-status-cell,
+.ms-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ms-flag {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #b42318);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ms-flag--purple {
+  margin-left: 8px;
+  background: var(--purple-100, #efe6fa);
+  color: var(--purple-700, #643a93);
+}
+
+/* ---------- the form ---------- */
+.ms-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  padding-top: 4px;
+}
+
+.ms-checks--field {
+  align-items: flex-end;
+  height: 100%;
+  min-height: 38px;
+  padding-bottom: 8px;
+}
+
+.ms-template {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ms-template > .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.ms-template__preview {
+  flex-shrink: 0;
+  height: 38px;
+}
+
+/* green confirmation lines under the Template (Screen 1) */
+.ms-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--green-ink, #157a43);
+  font-size: 12.5px;
+}
+
+.ms-link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--purple-700, #643a93);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ms-link:hover {
+  text-decoration: underline;
+}
+
+.ms-errors {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.ms-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--red-ink, #b42318);
+  font-size: 12.5px;
+}
+
+.ms-btn-danger {
+  border-color: color-mix(in srgb, var(--red-ink, #b42318) 45%, transparent) !important;
+  color: var(--red-ink, #b42318) !important;
+}
+
+/* ---------- the view page ---------- */
+.ms-approved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 55%, var(--surface, #fff));
+  color: var(--ink-3, #57575f);
+  font-size: 12.5px;
+}
+
+.ms-approved b {
+  color: var(--ink, #1b1b1f);
+  font-weight: 600;
+}
+
+.ms-inline .form-layout {
+  padding: 0;
+}
+
+/* audit trail and change tables */
+.ms-audit__table,
+.ms-change,
+.ms-afc__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.ms-audit__table th,
+.ms-change th,
+.ms-afc__table th {
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 60%, var(--surface, #fff));
+  color: var(--ink-3, #57575f);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.ms-audit__table td,
+.ms-change td,
+.ms-afc__table td {
+  padding: 9px 12px;
+  border-top: 1px solid var(--line-2, #e9e7ee);
+  vertical-align: middle;
+}
+
+.ms-audit__table td:first-child,
+.ms-audit__table td:last-child,
+.ms-audit__table th {
+  white-space: nowrap;
+}
+
+.ms-audit,
+.ms-audit .panel__body,
+.ms-will .panel__body {
+  overflow-x: auto;
+}
+
+.ms-act {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-2, #38383f);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ms-act--approved,
+.ms-act--created {
+  background: var(--green-bg, #e7f6ee);
+  color: var(--green-ink, #157a43);
+}
+
+.ms-act--rejected,
+.ms-act--deleted {
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #b42318);
+}
+
+.ms-act--returned,
+.ms-act--submitted {
+  background: var(--blue-bg, #e8f0fe);
+  color: var(--blue-ink, #2457c5);
+}
+
+.ms-act--updated {
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+}
+
+/* changed values are highlighted so the Checker sees exactly what differs */
+.ms-change tr.is-changed td:last-child {
+  background: var(--amber-bg, #fff4e0);
+  color: var(--ink, #1b1b1f);
+  font-weight: 600;
+}
+
+.ms-change--compact {
+  margin-bottom: 4px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ms-note-line {
+  margin: 10px 0 0;
+  color: var(--ink-3, #57575f);
+  font-size: 12.5px;
+}
+
+/* ---------- Copy and Delete dialogs ---------- */
+.ms-source {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 55%, var(--surface, #fff));
+  font-size: 12.5px;
+}
+
+.ms-source small {
+  color: var(--ink-3, #57575f);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ms-radio {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ms-radio legend {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ms-radio label {
+  display: grid;
+  grid-template-columns: auto 160px minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 70%, var(--surface, #fff));
+  border-radius: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ms-radio label > input,
+.ms-radio label > span {
+  align-self: center;
+}
+
+.ms-radio label.is-on {
+  border-color: var(--purple-200, #dccbf3);
+  background: var(--purple-50, #faf7fe);
+}
+
+.ms-radio label .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.ms-usage {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.ms-usage > div {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 45%, var(--surface, #fff));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 50%, var(--surface, #fff));
+}
+
+.ms-usage dt {
+  color: var(--ink-3, #57575f);
+  font-size: 11.5px;
+}
+
+.ms-usage dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* ---------- preview ---------- */
+.ms-preview {
+  display: grid;
+  gap: 10px;
+}
+
+.ms-preview__meta {
+  display: flex;
+  gap: 6px;
+}
+
+.ms-preview__meta span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-2, #38383f);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ms-preview__title {
+  font-size: 13px;
+}
+
+.ms-preview__code {
+  max-height: 52vh;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: 12px;
+  background: #0d1526;
+  color: #e2e8f0;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+.ms-doc {
+  display: grid;
+  gap: 12px;
+  padding: 24px 26px 18px;
+  border: 1px solid #dfe3ea;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 10px 28px -18px rgba(27, 27, 31, 0.35);
+  color: #1b1b1f;
+  font-size: 12.5px;
+}
+
+.ms-doc header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e6e8ee;
+}
+
+.ms-doc header > div {
+  display: grid;
+  gap: 3px;
+}
+
+.ms-doc header span {
+  color: #6b6b75;
+  font-size: 11.5px;
+}
+
+.ms-doc__ref {
+  text-align: right;
+}
+
+.ms-doc h4 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.ms-doc__lead {
+  margin: 0;
+  color: #44444c;
+  text-align: center;
+}
+
+.ms-doc dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #e6e8ee;
+  border-radius: 8px;
+}
+
+.ms-doc dl > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.ms-doc dt {
+  color: #6b6b75;
+  font-size: 11.5px;
+}
+
+.ms-doc dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ms-doc__notice {
+  margin: 0;
+  color: #6b6b75;
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+.ms-doc footer {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid #e6e8ee;
+  color: #6b6b75;
+  font-size: 11.5px;
+}
+
+/* ---------- test this definition: a wide slide-out, result on the left, the sample trade on the right ---------- */
+.ms-test-drawer .drawer__panel {
+  width: min(1180px, 96vw);
+}
+
+.ms-test-drawer .drawer__body {
+  padding: 18px 22px;
+  background: var(--bg-canvas, #f7f8fa);
+}
+
+.ms-test {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.ms-test__result,
+.ms-test__form {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+.ms-test__form {
+  position: sticky;
+  top: 0;
+  gap: 10px;
+}
+
+.ms-test__form h4,
+.ms-test__msg h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ms-test__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ms-test__head .pill {
+  padding: 5px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ms-test__winner {
+  color: var(--purple-700, #643a93);
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ms-test__winner:hover {
+  text-decoration: underline;
+}
+
+.ms-test__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.ms-test__facts > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 45%, var(--surface, #fff));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--slate-bg, #f1f1f4) 50%, var(--surface, #fff));
+}
+
+.ms-test__facts dt {
+  color: var(--ink-3, #57575f);
+  font-size: 12px;
+}
+
+.ms-test__facts dd {
+  margin: 0;
+  color: var(--ink, #1b1b1f);
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ms-test__steps {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ms-test__also {
+  margin: 0;
+  color: var(--ink-3, #57575f);
+  font-size: 12.5px;
+}
+
+.ms-test__msg {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2, #e9e7ee);
+}
+
+/* ---------- audit filter check (§6.7) ---------- */
+.ms-afc {
+  display: grid;
+  gap: 12px;
+}
+
+.ms-afc__fields {
+  display: grid;
+  gap: 6px;
+}
+
+.ms-afc__fields small {
+  color: var(--ink-3, #57575f);
+  font-size: 12px;
+}
+
+.ms-afc__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ms-chip {
+  padding: 3px 11px;
+  border: 1px solid color-mix(in srgb, var(--line, #dcdae2) 85%, var(--surface, #fff));
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #38383f);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ms-chip.is-listed {
+  border-style: dashed;
+}
+
+.ms-chip.is-on {
+  border-style: solid;
+  border-color: var(--purple-700, #643a93);
+  background: var(--purple-700, #643a93);
+  color: #fff;
+  font-weight: 600;
+}
+
+.ms-afc__table tr.is-current td {
+  background: var(--purple-50, #faf7fe);
+}
+
+/* ---------- Change Approvals ---------- */
+.ms-mini-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.ms-age {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-3, #57575f);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ms-age.is-old {
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+}
+
+.ms-age.is-escalated {
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #b42318);
+}
+
+.ms-decide__body {
+  display: grid;
+  gap: 10px;
+  padding: 0 22px 20px;
+}
+
+.ms-decide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .ms-test,
+  .ms-test__facts,
+  .ms-usage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- list: Filters ▾ popover (the less-used filters) ---------- */
+.ms-filters-btn {
+  gap: 6px;
+}
+
+.ms-filters-btn__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--purple-700, #643a93);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ms-pop {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: 0 14px 36px rgba(27, 27, 31, 0.14);
+}
+
+.ms-pop__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(70vh, 560px);
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.ms-pop__body .field {
+  margin: 0;
+}
+
+.ms-pop__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}

@@ -1,0 +1,579 @@
+/* Operation › front office tools and Configuration › Front Office Tools */
+
+.fo-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fo-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fo-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+/* read-only facts in one line */
+.fo-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+
+.fo-facts span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fo-facts small {
+  font-size: 11.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fo-facts b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink, #1b1b1f);
+}
+
+/* facts on the left, the screen's own controls on the right */
+.fo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.fo-bar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fo-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fo-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fo-idsearch {
+  width: 230px;
+}
+
+/* Dealer: positions on the left, alerts and rates on the right */
+.fo-ws-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.fo-ws-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fo-alerts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fo-alerts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--ink-2, #38383f);
+  cursor: pointer;
+}
+
+.fo-alerts button:hover {
+  background: var(--purple-50, #faf7fe);
+}
+
+.fo-alerts li:last-child button {
+  border-bottom: 0;
+}
+
+.fo-alerts .fact-card__icon {
+  flex: none;
+}
+
+.fo-alerts__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fo-alerts__text b {
+  font-weight: 500;
+  color: var(--ink, #1b1b1f);
+}
+
+.fo-alerts__text small {
+  font-size: 11.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fo-alerts__time {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--ink-3, #57575f);
+  font-variant-numeric: tabular-nums;
+}
+
+.fo-empty {
+  margin: 6px 0;
+  font-size: 12.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fo-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--purple-700, #643a93);
+  cursor: pointer;
+}
+
+.fo-link:hover {
+  text-decoration: underline;
+}
+
+/* limit use and available: soft pills */
+.fo-use {
+  display: inline-block;
+  min-width: 58px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.fo-use.is-ok {
+  background: var(--green-bg, #e7f6ee);
+  color: var(--green-ink, #157a43);
+}
+
+.fo-use.is-warn {
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+}
+
+.fo-use.is-over {
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #c62828);
+}
+
+.fo-use.is-none {
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-3, #57575f);
+}
+
+.fo-pos {
+  color: var(--green-ink, #157a43);
+}
+
+.fo-neg {
+  color: var(--red-ink, #c62828);
+}
+
+/* tree grids */
+.fo-tree td,
+.fo-table td {
+  white-space: nowrap;
+}
+
+.fo-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fo-caret,
+.fo-caret-gap {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.fo-caret {
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink-3, #57575f);
+  cursor: pointer;
+}
+
+.fo-caret:hover {
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+
+.fo-row--bank td {
+  background: var(--purple-50, #faf7fe);
+}
+
+.fo-row--desk td {
+  background: var(--surface-2, #fcfbfe);
+}
+
+.fo-row--line td {
+  font-size: 12px;
+  color: var(--ink-2, #38383f);
+}
+
+.fo-row--enc td {
+  color: var(--amber-ink, #a35f00);
+}
+
+.fo-row--total td {
+  border-top: 1.5px solid var(--line, #dcdae2);
+}
+
+.fo-tree tr.is-pickable {
+  cursor: pointer;
+}
+
+.fo-tree tr.is-pickable:hover td {
+  background: var(--purple-50, #faf7fe);
+}
+
+.fo-tree tr.is-picked td {
+  background: var(--purple-100, #efe6fa);
+}
+
+.fo-tree tr.is-picked td:first-child {
+  box-shadow: inset 3px 0 0 var(--purple-500, #7f52b5);
+}
+
+.fo-statusline {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fo-note {
+  font-size: 12px;
+  color: var(--ink-3, #57575f);
+}
+
+.fo-count {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-3, #57575f);
+}
+
+.fo-subtitle {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3, #57575f);
+}
+
+.fo-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.fo-ro {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+.fo-cell {
+  width: 110px;
+  height: 30px;
+  font-size: 12.5px;
+  text-align: right;
+}
+
+/* Dealer P&L: the tree and the reconciliation side by side */
+.fo-pnl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 14px;
+}
+
+.fo-rec__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.fo-rec__list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 9px;
+  font-size: 12.5px;
+}
+
+.fo-rec__list dt {
+  color: var(--ink-3, #57575f);
+}
+
+.fo-rec__list dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink, #1b1b1f);
+}
+
+.fo-rec__list .is-zero {
+  border-color: var(--green-line, #bfe5cf);
+  background: var(--green-soft, #f2fbf6);
+}
+
+.fo-rec__list .is-break {
+  border-color: var(--red-line, #f0b4b4);
+  background: var(--red-soft, #fff5f5);
+}
+
+/* Customer rate sheet: list on the left, the sheet on the right */
+.fo-split__top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fo-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fo-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fo-sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.fo-sheet__grid .field {
+  margin: 0;
+}
+
+/* settings */
+.fo-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fo-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+
+.fo-settings__group h3 {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--purple-700, #643a93);
+}
+
+.fo-settings__view {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.fo-settings__view div {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.fo-settings__view dt {
+  color: var(--ink-3, #57575f);
+}
+
+.fo-settings__view dd {
+  margin: 0;
+  font-weight: 500;
+  color: var(--ink, #1b1b1f);
+}
+
+.fo-settings__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.fo-settings__form .field {
+  margin: 0;
+}
+
+.fo-roles__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fo-settings__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+
+.fo-settings__foot .fo-note {
+  flex: 1;
+}
+
+/* a panel's own tools: Filters, expand, collapse, export */
+.fo-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fo-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #38383f);
+  cursor: pointer;
+}
+
+.fo-icon-btn:hover {
+  border-color: var(--purple-200, #d9c8ee);
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+
+/* "Filters" and its dropdown */
+.fo-filters-btn {
+  gap: 6px;
+  color: var(--ink-2, #38383f);
+}
+
+.fo-filters-btn.is-active {
+  border-color: var(--purple-200, #d9c8ee);
+  background: var(--purple-50, #faf7fe);
+}
+
+.fo-filters-btn__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--purple-600, #6d43a3);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.fo-pop {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: 0 14px 36px rgba(27, 27, 31, 0.14);
+}
+
+.fo-pop__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(70vh, 560px);
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.fo-pop__body .field {
+  margin: 0;
+}
+
+.fo-pop__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+
+@media (max-width: 1200px) {
+  .fo-ws-grid,
+  .fo-pnl,
+  .fo-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* the app's fact cards, five to a row on these screens */
+.fo-page .fact-cards {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.fo-count {
+  padding: 0 16px 4px;
+}

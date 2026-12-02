@@ -7,7 +7,7 @@ import { useToast } from './Toast.jsx';
  * The standard form footer: Cancel · Save as draft (secondary) · Submit (primary).
  * Save as draft and Submit stay greyed out until the form is complete (`ready`).
  */
-export default function FormButtons({ onCancel, onDraft, ready, submitLabel = 'Submit', draftLabel = 'Save as draft', disabled = false }) {
+export default function FormButtons({ onCancel, onDraft, ready, submitLabel = 'Submit', draftLabel = 'Save as draft', disabled = false, locked = false }) {
   return (
     <>
       {onCancel && (
@@ -20,7 +20,7 @@ export default function FormButtons({ onCancel, onDraft, ready, submitLabel = 'S
           {draftLabel}
         </Button>
       )}
-      <Button type="submit" block={false} disabled={!ready || disabled}>
+      <Button type="submit" block={false} disabled={!ready || disabled || locked}>
         {submitLabel}
       </Button>
     </>

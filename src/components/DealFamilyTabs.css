@@ -1,0 +1,464 @@
+/* Deal screen tabs of the four deal families (Money Market, Repo, FX, Debt Instruments) and their pop-ups */
+
+/* the key terms strip on tabs 2 onwards */
+.fam-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--purple-100, #efe6fa);
+  border-radius: 10px;
+  background: var(--purple-50, #faf7fe);
+  font-size: 12px;
+  color: var(--purple-700, #643a93);
+}
+
+.fam-strip b {
+  font-weight: 700;
+}
+
+.fam-chip {
+  white-space: nowrap;
+}
+
+.fam-ro {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+/* a status pill sits inside an input-looking box, so the row stays balanced with its neighbours */
+.fam-ro--box {
+  min-height: 0;
+  padding: 0 8px;
+  background: var(--surface-2, #f8f8fa);
+}
+
+.fam-pl {
+  gap: 10px;
+}
+
+.fam-pl b {
+  font-size: 14px;
+}
+
+.is-gain {
+  color: var(--green-ink, #157a43);
+}
+
+.is-loss {
+  color: var(--red-ink, #c62828);
+}
+
+.fam-quote {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.fam-instrument {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px;
+  gap: 6px;
+}
+
+.fam-icon-btn {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  color: var(--purple-700, #643a93);
+  cursor: pointer;
+}
+
+.fam-icon-btn:hover {
+  border-color: var(--purple-200, #d9c8ee);
+  background: var(--purple-50, #faf7fe);
+}
+
+/* tables inside a section */
+.fam-table td {
+  vertical-align: middle;
+}
+
+.fam-code {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.fam-small {
+  font-size: 11.5px;
+}
+
+.fam-check {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--purple-600, #6d43a3);
+}
+
+.fam-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fam-cell.field__input,
+.fam-cell .field__input {
+  height: 32px;
+  font-size: 12.5px;
+}
+
+.fam-cell .field__chevron {
+  right: 8px;
+}
+
+.fam-reason .field__error {
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.fam-removed td {
+  color: var(--ink-3, #57575f);
+  text-decoration: line-through;
+}
+
+.fam-subtitle {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3, #57575f);
+}
+
+/* one-line summaries under a table */
+.fam-line {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fam-line b {
+  color: var(--ink, #1b1b1f);
+}
+
+.fam-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+
+.fam-facts span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fam-facts small {
+  font-size: 11.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fam-facts b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink, #1b1b1f);
+}
+
+.fam-coverage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+  background: var(--surface-2, #faf8fd);
+  font-size: 12.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fam-coverage b {
+  color: var(--ink, #1b1b1f);
+}
+
+.fam-coverage.is-error {
+  border-color: var(--red-line, #f0b4b4);
+}
+
+.fam-coverage .field__error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.fam-searchrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fam-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 260px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  color: var(--ink-3, #57575f);
+}
+
+.fam-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink, #1b1b1f);
+}
+
+/* figures shown as tiles (cost relieved, Price Check results) */
+.fam-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fam-tiles--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.fam-tiles span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+.fam-tiles small {
+  font-size: 11.5px;
+  color: var(--ink-3, #57575f);
+}
+
+.fam-tiles b {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--purple-700, #643a93);
+}
+
+.fam-tiles b.is-loss {
+  color: var(--red-ink, #c62828);
+}
+
+.fam-tiles b.is-gain {
+  color: var(--green-ink, #157a43);
+}
+
+/* pop-ups */
+.fam-dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  margin: 0 0 6px;
+}
+
+.fam-dl div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.fam-dl dt {
+  color: var(--ink-3, #57575f);
+}
+
+.fam-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink, #1b1b1f);
+}
+
+.fam-msg__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.fam-pre {
+  max-height: 340px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+  background: var(--surface-2, #faf8fd);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-2, #38383f);
+  overflow: auto;
+  white-space: pre;
+}
+
+.fam-mail {
+  padding: 12px 14px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--ink-2, #38383f);
+}
+
+.fam-mail p {
+  margin: 0 0 10px;
+}
+
+.fam-mail__table {
+  margin: 0 0 10px;
+  border-collapse: collapse;
+}
+
+.fam-mail__table td {
+  padding: 4px 16px 4px 0;
+  border-bottom: 1px solid var(--line-soft, #f2f1f5);
+}
+
+.fam-mail__table td:first-child {
+  color: var(--ink-3, #57575f);
+}
+
+.fam-modal-note {
+  flex: 1;
+  font-size: 12px;
+  color: var(--ink-3, #57575f);
+}
+
+.fam-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.fam-steps {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-2, #38383f);
+}
+
+.fam-steps li {
+  margin: 3px 0;
+}
+
+.fam-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--green-line, #bfe5cf);
+  border-radius: 10px;
+  background: var(--green-soft, #f2fbf6);
+}
+
+.fam-saved__row {
+  display: grid;
+  grid-template-columns: 120px auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.fam-saved__row > span:first-child {
+  color: var(--ink-3, #57575f);
+}
+
+.fam-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--purple-700, #643a93);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fam-next {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fam-next button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink, #1b1b1f);
+  cursor: pointer;
+}
+
+.fam-next button:hover {
+  border-color: var(--purple-200, #d9c8ee);
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+
+.fam-note {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--amber-soft, #fffaf0);
+  font-size: 12px;
+  color: var(--amber-ink, #a35f00);
+}
+
+/* Deal Setup: a tab that does not apply to this product */
+.deal-setup__item.is-off {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .fam-msg__cols,
+  .fam-dl,
+  .fam-tiles--4,
+  .fam-next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* long tables (messages, cash flows) wrap their text instead of running off the edge */
+.fam-table .table td {
+  white-space: normal;
+}
+
+.fam-table .table td .kv__add,
+.fam-table .table td .pill {
+  white-space: nowrap;
+}
+
+.fam-reason {
+  min-width: 160px;
+}

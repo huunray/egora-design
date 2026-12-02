@@ -1,4 +1,5 @@
 import { CheckCircle2, FlaskConical, Plus, X, XCircle } from 'lucide-react';
+import { useRef } from 'react';
 import TextField from './TextField.jsx';
 import SelectField from './SelectField.jsx';
 import TextAreaField from './TextAreaField.jsx';
@@ -9,6 +10,7 @@ import BpDesigner from './BpDesigner.jsx';
 import { activeBpItems, bpItems, findBpItem, skillTestPasses, skillTestsKey } from '../data/bpLibrary.js';
 import { BP_ACTIONS, BP_BRANCHES, BP_CALENDARS, BP_CURRENCIES, BP_PRODUCTS, BP_ROLES, BP_TEAMS, CHECKS_AGAINST, DEAL_FIELDS, FIELD_OPERATORS, dealField } from '../data/bpLibrarySeeds.js';
 import './KeyValueEditor.css';
+import { Select } from './Dropdown.jsx';
 
 /*
  * The form of every Business Process library item: blank values, the sections (shared by the create page and
@@ -214,11 +216,21 @@ export function ChoiceField({ label, required, options, value, onChange, error }
  * Editable rows as a compact table. columns: [{ key, label, type: 'text' | 'select' | 'check' | 'number', options?, placeholder?, width? }]
  * rows: [{…}] · blank(): a new row · error shown under the table.
  */
-export function RowsEditor({ columns, rows, onChange, blank, addLabel, error, label }) {
+export function RowsEditor({ columns, rows: saved, onChange, blank, addLabel, error, label }) {
+  // an empty table opens with one blank row; it is kept only once something is typed into it
+  const first = useRef(null);
+  first.current ??= blank(0);
+  const rows = saved.length ? saved : [first.current];
   const update = (i, key, val) => onChange(rows.map((r, j) => (j === i ? { ...r, [key]: val } : r)));
   return (
     <div className={`bp-rows${error ? ' field--error' : ''}`}>
-      {label && <span className="field__label">{label}</span>}
+      <div className="rows-head">
+        {label && <span className="field__label">{label}</span>}
+        <button type="button" className="rows-add" onClick={() => onChange([...rows, blank(rows.length)])}>
+          <Plus size={13} />
+          {addLabel}
+        </button>
+      </div>
       {rows.length > 0 && (
         <table className="bp-rows__table">
           <thead>
@@ -241,7 +253,7 @@ export function RowsEditor({ columns, rows, onChange, blank, addLabel, error, la
                   </td>
                 ))}
                 <td className="bp-rows__x">
-                  <button type="button" className="kv__remove" aria-label={`Remove row ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}>
+                  <button type="button" className="kv__remove" aria-label={`Remove row ${i + 1}`} disabled={!saved.length} onClick={() => onChange(rows.filter((_, j) => j !== i))}>
                     <X size={15} />
                   </button>
                 </td>
@@ -250,10 +262,6 @@ export function RowsEditor({ columns, rows, onChange, blank, addLabel, error, la
           </tbody>
         </table>
       )}
-      <button type="button" className="kv__add" onClick={() => onChange([...rows, blank(rows.length)])}>
-        <Plus size={15} />
-        {addLabel}
-      </button>
       {error && <p className="field__error">{error}</p>}
     </div>
   );
@@ -266,7 +274,7 @@ function Cell({ col, value, row, onChange, index }) {
   if (col.type === 'select') {
     const options = typeof col.options === 'function' ? col.options(row) : col.options;
     return (
-      <select className="field__input field__select bp-rows__input" aria-label={aria} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <Select className="field__input field__select bp-rows__input" aria-label={aria} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
         <option value="">{col.placeholder ?? 'Select…'}</option>
         {options.map((o) => {
           const { value: ov, label } = typeof o === 'string' ? { value: o, label: o } : o;
@@ -276,7 +284,7 @@ function Cell({ col, value, row, onChange, index }) {
             </option>
           );
         })}
-      </select>
+      </Select>
     );
   }
   return <input className="field__input bp-rows__input" aria-label={aria} type={col.type === 'number' ? 'number' : 'text'} value={value ?? ''} placeholder={col.placeholder} onChange={(e) => onChange(e.target.value)} />;
@@ -298,9 +306,15 @@ export function DecisionTableEditor({ v, set, err }) {
       </Full>
       <Full>
         <div className={`bp-rows${err('rows') ? ' field--error' : ''}`}>
-          <span className="field__label">
-            Rows<span className="field__req">*</span>
-          </span>
+          <div className="rows-head">
+            <span className="field__label">
+              Rows<span className="field__req">*</span>
+            </span>
+            <button type="button" className="rows-add" onClick={() => set({ rows: [...v.rows, { id: newRowId(), when: {}, answer: '', isDefault: false }] })}>
+              <Plus size={13} />
+              Add a row
+            </button>
+          </div>
           {v.rows.length > 0 && (
             <table className="bp-rows__table">
               <thead>
@@ -327,12 +341,12 @@ export function DecisionTableEditor({ v, set, err }) {
                             <span className="muted">Any</span>
                           ) : (
                             <span className="bp-cond">
-                              <select className="field__input field__select bp-rows__input" aria-label={`${f?.label} operator, row ${i + 1}`} value={cell.op} onChange={(e) => setCell(i, k, { op: e.target.value })}>
+                              <Select className="field__input field__select bp-rows__input" aria-label={`${f?.label} operator, row ${i + 1}`} value={cell.op} onChange={(e) => setCell(i, k, { op: e.target.value })}>
                                 <option value="">Any</option>
                                 {(FIELD_OPERATORS[f?.type] ?? ['is']).map((o) => (
                                   <option key={o}>{o}</option>
                                 ))}
-                              </select>
+                              </Select>
                               {cell.op && <input className="field__input bp-rows__input" aria-label={`${f?.label} value, row ${i + 1}`} value={cell.value} onChange={(e) => setCell(i, k, { value: e.target.value })} />}
                             </span>
                           )}
@@ -340,12 +354,12 @@ export function DecisionTableEditor({ v, set, err }) {
                       );
                     })}
                     <td>
-                      <select className="field__input field__select bp-rows__input" aria-label={`Answer, row ${i + 1}`} value={r.answer} onChange={(e) => setRow(i, { answer: e.target.value })}>
+                      <Select className="field__input field__select bp-rows__input" aria-label={`Answer, row ${i + 1}`} value={r.answer} onChange={(e) => setRow(i, { answer: e.target.value })}>
                         <option value="">Select…</option>
                         {answers.map((a) => (
                           <option key={a}>{a}</option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td>
                       <input type="checkbox" className="bp-rows__check" aria-label={`Default row ${i + 1}`} checked={r.isDefault} onChange={(e) => setRow(i, { isDefault: e.target.checked })} />
@@ -360,10 +374,6 @@ export function DecisionTableEditor({ v, set, err }) {
               </tbody>
             </table>
           )}
-          <button type="button" className="kv__add" onClick={() => set({ rows: [...v.rows, { id: newRowId(), when: {}, answer: '', isDefault: false }] })}>
-            <Plus size={15} />
-            Add a row
-          </button>
           {err('rows') && <p className="field__error">{err('rows')}</p>}
         </div>
       </Full>

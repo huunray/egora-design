@@ -83,24 +83,55 @@ import WorkflowAuthorityListPage from './pages/WorkflowAuthorityListPage.jsx';
 import WorkflowAuthorityDetailsPage from './pages/WorkflowAuthorityDetailsPage.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import { SuccessProvider } from './components/SuccessDialog.jsx';
-import { NAV_ROUTES, PRODUCTS_BASE, PRODUCTS_SECTIONS } from './config/navigation.js';
+import { NAV_ROUTES, PRODUCTS_BASE } from './config/navigation.js';
 import { ACCOUNTING_ENABLED } from './config/features.js';
 import { DashboardNewPage, DashboardTemplatesPage, DashboardViewPage, DashboardsListPage } from './pages/DashboardPages.jsx';
 import { BR_BASE } from './config/businessRules.js';
 import { BrApprovalsPage, BrCatalogPage, BrDecisionViewPage, BrReviewPage, BrRuleSummaryPage } from './pages/BrCatalogPages.jsx';
 import BrUseCasesPage from './pages/BrUseCasesPage.jsx';
 import { BrWorkspacePage } from './pages/BrWorkspacePage.jsx';
+import { IncomingListPage, IncomingMessagePage } from './pages/IncomingMessagePages.jsx';
+import { MessageBuilderPage, OutgoingListPage, OutgoingMessagePage } from './pages/OutgoingMessagePages.jsx';
+import { MESSAGING_BASE, MESSAGING_HOME, MESSAGING_START } from './config/messaging.js';
+import { ExceptionPage, ExceptionWorkbenchPage } from './pages/ExceptionWorkbenchPages.jsx';
+import { MessageSetupFormPage, MessageSetupListPage, MessageSetupPage, SetupRequestPage } from './pages/MessageSetupPages.jsx';
+import { SenderSetupFormPage, SenderSetupListPage, SenderSetupPage } from './pages/SenderSetupPages.jsx';
+import { TemplateListPage, TemplatePage } from './pages/TemplateLibraryPages.jsx';
+import { CatalogueGatewaysPage } from './pages/CatalogueGatewayPages.jsx';
+import { ACCRUALS_BASE } from './data/accruals/config.js';
+import { NOTIFY_BASE } from './data/notifications/config.js';
+import { NotifyApprovalPage } from './pages/NotifyApprovalPage.jsx';
+import { NotifyAdhocPage, NotifyLogPage, NotifyNewAdhocPage, NotifyOverviewPage } from './pages/NotifyDeskPages.jsx';
+import { NotifyNewSchedulePage, NotifySchedulesPage } from './pages/NotifyReminderPages.jsx';
+import { NotifyCampaignFormPage, NotifyCampaignPage, NotifyCampaignsPage } from './pages/NotifyCampaignDesk.jsx';
+import { NotifyNonProductFormPage, NotifyNonProductPage } from './pages/NotifyNonProductPages.jsx';
+import { NotifyBrandingEditPage, NotifyBrandingPage } from './pages/NotifyBrandingPages.jsx';
+import { NotifyTemplatesPage, NotifyNewTemplatePage, NotifyTemplatePage } from './pages/NotifyTemplatePages.jsx';
+import { NotifyNewTypePage, NotifyTypePage, NotifyTypesPage } from './pages/NotifyTypePages.jsx';
+import { AccrualRunPage, AccrualLedgerPage, AccrualExceptionsPage, AccrualPeriodEndPage } from './pages/AccrualRunPages.jsx';
+import { AccrualComponentsPage, AccrualComponentPage, AccrualNewComponentPage, AccrualFixingsPage, AccrualApprovalPage } from './pages/AccrualComponentPages.jsx';
 import { BrAiGovernancePage, BrExplainPage, BrVocabularyPage } from './pages/BrInsightPages.jsx';
 import BusinessProcessRoutes from './pages/BusinessProcessRoutes.jsx';
 import LimitRoutes from './pages/LimitRoutes.jsx';
-import { MARKET_RISK_SECTIONS } from './config/marketRisk.js';
+import ProductRoutes from './pages/ProductRoutes.jsx';
+import MarketRiskRoutes from './pages/MarketDataPages.jsx';
+import { AUDIT_BASE } from './data/audit/config.js';
+import { AuditActorsPage, AuditControlsPage, AuditEntitiesPage, AuditEntityPage, AuditExplorerPage, AuditOverviewPage } from './pages/AuditPages.jsx';
+import { AuditBatchPage, AuditChangedPage, AuditCoveragePage, AuditExportsPage, AuditFindingsPage, AuditIntegrityPage, AuditLedgerPage, AuditNewFindingPage, AuditTracePage } from './pages/AuditMorePages.jsx';
+import { FO_ROUTE_LIST } from './pages/FrontOfficePages.jsx';
+import { CAL_BASE, CAL_SECTIONS } from './data/calendars/config.js';
+import FoCalendarsPage from './pages/FoCalendarsPage.jsx';
+import FoCalendarPage from './pages/FoCalendarPage.jsx';
+import FoCalendarApprovalPage from './pages/FoCalendarApprovalPage.jsx';
+import { CalendarFormPage as FoCalendarFormPage, CutoffAddPage, CutoffChangePage, FeedPage, HolidayFormPage, LoadYearPage, LockPage, PlaceFormPage, PolicyPage, RetirePage, RuleFormPage } from './pages/FoCalendarForms.jsx';
+import { MARKET_RISK_BASE, MARKET_RISK_SECTIONS } from './config/marketRisk.js';
 import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
 
 // Routes with a real page; every other nav route falls back to the placeholder.
-const BUILT_ROUTES = new Set(['/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
+const BUILT_ROUTES = new Set([CAL_BASE, ...FO_ROUTE_LIST.map(([seg]) => `/operation/${seg}`), '/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
 const isBuilt = (path) =>
   BUILT_ROUTES.has(path) ||
-  path.startsWith('/administration/') || path.startsWith('/business-process/') || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/'].some((p) => path.startsWith(p));
+  path.startsWith('/administration/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/'].some((p) => path.startsWith(p));
 
 // old System Role Authorities addresses open the matching role
 function OldRoleAuthorities() {
@@ -170,9 +201,124 @@ export default function App() {
           <Route path="/operation/batch-deals/new" element={<BatchDealFormPage />} />
           <Route path="/operation/batch-deals/:ref" element={<OldBatchView />} />
           <Route path="/business-process/workflow-history/batched/:ref" element={<BatchDealDetailsPage />} />
+          {/* Operation › front office tools (their settings page was taken off Configuration on 30 Nov 2026; FrontOfficeSettingsPage is kept) */}
+          {FO_ROUTE_LIST.map(([seg, Page]) => (
+            <Route key={seg} path={`/operation/${seg}`} element={<Page />} />
+          ))}
+          <Route path="/configuration/front-office-tools/*" element={<Navigate to={CAL_SECTIONS[0].to} replace />} />
+          {/* Configuration › Calendars (CALENDARS.md, 30 Nov 2026): one page per sub-menu entry */}
+          <Route path={CAL_BASE} element={<Navigate to={CAL_SECTIONS[0].to} replace />} />
+          {CAL_SECTIONS.map((x) => (
+            <Route key={x.seg} path={x.to} element={<FoCalendarsPage section={x} />} />
+          ))}
+          <Route path={`${CAL_BASE}/add`} element={<FoCalendarFormPage />} />
+          <Route path={`${CAL_BASE}/view/:code`} element={<FoCalendarPage />} />
+          <Route path={`${CAL_BASE}/view/:code/edit`} element={<FoCalendarFormPage />} />
+          <Route path={`${CAL_BASE}/view/:code/retire`} element={<RetirePage />} />
+          <Route path={`${CAL_BASE}/view/:code/load`} element={<LoadYearPage />} />
+          <Route path={`${CAL_BASE}/view/:code/rules/add`} element={<RuleFormPage />} />
+          <Route path={`${CAL_BASE}/view/:code/rules/:id`} element={<RuleFormPage />} />
+          <Route path={`${CAL_BASE}/holidays/declare`} element={<HolidayFormPage mode="declare" />} />
+          <Route path={`${CAL_BASE}/holidays/import`} element={<FeedPage />} />
+          <Route path={`${CAL_BASE}/holidays/:id/confirm`} element={<HolidayFormPage mode="confirm" />} />
+          <Route path={`${CAL_BASE}/holidays/:id/withdraw`} element={<HolidayFormPage mode="withdraw" />} />
+          <Route path={`${CAL_BASE}/cut-offs/add`} element={<CutoffAddPage />} />
+          <Route path={`${CAL_BASE}/cut-offs/:id/change`} element={<CutoffChangePage />} />
+          <Route path={`${CAL_BASE}/cut-offs/:id/override`} element={<CutoffChangePage override />} />
+          <Route path={`${CAL_BASE}/places/add`} element={<PlaceFormPage />} />
+          <Route path={`${CAL_BASE}/places/:id/change`} element={<PlaceFormPage />} />
+          <Route path={`${CAL_BASE}/periods/:id/lock`} element={<LockPage />} />
+          <Route path={`${CAL_BASE}/policies/:id/change`} element={<PolicyPage />} />
+          <Route path={`${CAL_BASE}/approvals/:ref`} element={<FoCalendarApprovalPage />} />
           <Route path="/business-process/*" element={<BusinessProcessRoutes />} />
           {/* Market Risk: its sections are placeholders (from the menu). Limit moved to Configuration › Limits */}
+          {/* Messaging › Financial Messages */}
+          <Route path={MESSAGING_BASE} element={<Navigate to={MESSAGING_START} replace />} />
+          {/* Overview, GPI Tracker and Incoming Product Map are parked (24 Nov 2026): their addresses open Incoming
+              Messages. To bring one back, unhide it in config/messaging.js and restore its routes:
+              MESSAGING_HOME → MessagingHomePage; gpi-tracker → GpiTrackerPage, gpi-tracker/:uetr → GpiPaymentPage;
+              product-map → ProductMapListPage, product-map/new and product-map/:id/edit → ProductMapFormPage */}
+          <Route path={MESSAGING_HOME} element={<Navigate to={MESSAGING_START} replace />} />
+          <Route path={`${MESSAGING_BASE}/gpi-tracker/*`} element={<Navigate to={MESSAGING_START} replace />} />
+          <Route path={`${MESSAGING_BASE}/product-map/*`} element={<Navigate to={MESSAGING_START} replace />} />
+          {/* Accrual Engine */}
+          <Route path={ACCRUALS_BASE} element={<Navigate to={`${ACCRUALS_BASE}/run`} replace />} />
+          <Route path={`${ACCRUALS_BASE}/run`} element={<AccrualRunPage />} />
+          <Route path={`${ACCRUALS_BASE}/components`} element={<AccrualComponentsPage />} />
+          <Route path={`${ACCRUALS_BASE}/components/new`} element={<AccrualNewComponentPage />} />
+          <Route path={`${ACCRUALS_BASE}/components/:id`} element={<AccrualComponentPage />} />
+          <Route path={`${ACCRUALS_BASE}/ledger`} element={<AccrualLedgerPage />} />
+          <Route path={`${ACCRUALS_BASE}/fixings`} element={<AccrualFixingsPage />} />
+          <Route path={`${ACCRUALS_BASE}/period-end`} element={<AccrualPeriodEndPage />} />
+          <Route path={`${ACCRUALS_BASE}/exceptions`} element={<AccrualExceptionsPage />} />
+          <Route path={`${ACCRUALS_BASE}/approvals/:id`} element={<AccrualApprovalPage />} />
+          {/* Notifications (Kachasi Notification Engine design, in Egora terms) */}
+          <Route path={NOTIFY_BASE} element={<Navigate to={`${NOTIFY_BASE}/overview`} replace />} />
+          <Route path={`${NOTIFY_BASE}/overview`} element={<NotifyOverviewPage />} />
+          <Route path={`${NOTIFY_BASE}/log`} element={<NotifyLogPage />} />
+          {/* not in the menu any more (NOTIFICATIONS.md §17): rules, audiences, channels and the centre open the Overview; their pages are kept */}
+          {['centre', 'rules', 'audiences', 'settings'].map((x) => (
+            <Route key={x} path={`${NOTIFY_BASE}/${x}/*`} element={<Navigate to={`${NOTIFY_BASE}/overview`} replace />} />
+          ))}
+          <Route path={`${NOTIFY_BASE}/adhoc`} element={<NotifyAdhocPage />} />
+          <Route path={`${NOTIFY_BASE}/adhoc/new`} element={<NotifyNewAdhocPage />} />
+          <Route path={`${NOTIFY_BASE}/non-product`} element={<NotifyNonProductPage />} />
+          <Route path={`${NOTIFY_BASE}/non-product/new`} element={<NotifyNonProductFormPage />} />
+          <Route path={`${NOTIFY_BASE}/non-product/:id`} element={<NotifyNonProductFormPage />} />
+          <Route path={`${NOTIFY_BASE}/templates`} element={<NotifyTemplatesPage />} />
+          <Route path={`${NOTIFY_BASE}/templates/new`} element={<NotifyNewTemplatePage />} />
+          <Route path={`${NOTIFY_BASE}/templates/:key`} element={<NotifyTemplatePage />} />
+          <Route path={`${NOTIFY_BASE}/types`} element={<NotifyTypesPage />} />
+          <Route path={`${NOTIFY_BASE}/types/new`} element={<NotifyNewTypePage />} />
+          <Route path={`${NOTIFY_BASE}/types/:code`} element={<NotifyTypePage />} />
+          <Route path={`${NOTIFY_BASE}/branding`} element={<NotifyBrandingPage />} />
+          <Route path={`${NOTIFY_BASE}/branding/:channel`} element={<NotifyBrandingEditPage />} />
+          <Route path={`${NOTIFY_BASE}/brand-kit`} element={<Navigate to={`${NOTIFY_BASE}/branding`} replace />} />
+          <Route path={`${NOTIFY_BASE}/schedules`} element={<NotifySchedulesPage />} />
+          <Route path={`${NOTIFY_BASE}/schedules/new`} element={<NotifyNewSchedulePage />} />
+          <Route path={`${NOTIFY_BASE}/campaigns`} element={<NotifyCampaignsPage />} />
+          <Route path={`${NOTIFY_BASE}/campaigns/new`} element={<NotifyCampaignFormPage />} />
+          <Route path={`${NOTIFY_BASE}/campaigns/:id/edit`} element={<NotifyCampaignFormPage />} />
+          <Route path={`${NOTIFY_BASE}/campaigns/:id`} element={<NotifyCampaignPage />} />
+          <Route path={`${NOTIFY_BASE}/approvals/:id`} element={<NotifyApprovalPage />} />
+          {/* Messaging Framework (BRD EGR-BRD-MSG-001) */}
+          <Route path={`${MESSAGING_BASE}/exceptions`} element={<ExceptionWorkbenchPage />} />
+          <Route path={`${MESSAGING_BASE}/exceptions/:id`} element={<ExceptionPage />} />
+          <Route path={`${MESSAGING_BASE}/setup`} element={<MessageSetupListPage />} />
+          <Route path={`${MESSAGING_BASE}/setup/new`} element={<MessageSetupFormPage />} />
+          <Route path={`${MESSAGING_BASE}/setup/:id`} element={<MessageSetupPage />} />
+          <Route path={`${MESSAGING_BASE}/senders`} element={<SenderSetupListPage />} />
+          <Route path={`${MESSAGING_BASE}/senders/new`} element={<SenderSetupFormPage />} />
+          <Route path={`${MESSAGING_BASE}/senders/:id`} element={<SenderSetupPage />} />
+          <Route path={`${MESSAGING_BASE}/templates`} element={<TemplateListPage />} />
+          <Route path={`${MESSAGING_BASE}/templates/:id`} element={<TemplatePage />} />
+          <Route path={`${MESSAGING_BASE}/catalogue`} element={<CatalogueGatewaysPage />} />
+          <Route path={`${MESSAGING_BASE}/approvals/:id`} element={<SetupRequestPage />} />
+          <Route path={`${MESSAGING_BASE}/incoming`} element={<IncomingListPage />} />
+          <Route path={`${MESSAGING_BASE}/incoming/:id`} element={<IncomingMessagePage />} />
+          <Route path={`${MESSAGING_BASE}/outgoing`} element={<OutgoingListPage />} />
+          <Route path={`${MESSAGING_BASE}/outgoing/new`} element={<MessageBuilderPage />} />
+          <Route path={`${MESSAGING_BASE}/outgoing/:id`} element={<OutgoingMessagePage />} />
+          <Route path={`${MESSAGING_BASE}/outgoing/:id/edit`} element={<MessageBuilderPage />} />
+          {/* Audit (AUDIT.md) */}
+          <Route path={AUDIT_BASE} element={<Navigate to={`${AUDIT_BASE}/overview`} replace />} />
+          <Route path={`${AUDIT_BASE}/overview`} element={<AuditOverviewPage />} />
+          <Route path={`${AUDIT_BASE}/explorer`} element={<AuditExplorerPage />} />
+          <Route path={`${AUDIT_BASE}/entity-trail`} element={<AuditEntitiesPage />} />
+          <Route path={`${AUDIT_BASE}/entity-trail/:ref`} element={<AuditEntityPage />} />
+          <Route path={`${AUDIT_BASE}/trace`} element={<AuditTracePage />} />
+          <Route path={`${AUDIT_BASE}/actors`} element={<AuditActorsPage />} />
+          <Route path={`${AUDIT_BASE}/controls`} element={<AuditControlsPage />} />
+          <Route path={`${AUDIT_BASE}/ledger`} element={<AuditLedgerPage />} />
+          <Route path={`${AUDIT_BASE}/batch`} element={<AuditBatchPage />} />
+          <Route path={`${AUDIT_BASE}/integrity`} element={<AuditIntegrityPage />} />
+          <Route path={`${AUDIT_BASE}/integrity/:id`} element={<AuditChangedPage />} />
+          <Route path={`${AUDIT_BASE}/coverage`} element={<AuditCoveragePage />} />
+          <Route path={`${AUDIT_BASE}/exports`} element={<AuditExportsPage />} />
+          <Route path={`${AUDIT_BASE}/findings`} element={<AuditFindingsPage />} />
+          <Route path={`${AUDIT_BASE}/findings/new`} element={<AuditNewFindingPage />} />
           <Route path="/market-risk" element={<Navigate to={MARKET_RISK_SECTIONS[0].to} replace />} />
+          <Route path={`${MARKET_RISK_BASE}/*`} element={<MarketRiskRoutes />} />
           <Route path={`${OLD_LIMIT_BASE}/*`} element={<OldLimitAddress />} />
           <Route path="/configuration/limits/*" element={<LimitRoutes />} />
           <Route path="/workflow/batch-deals/:ref" element={<BatchDealDetailsPage mode="review" />} />
@@ -197,7 +343,6 @@ export default function App() {
           <Route path="/configuration/settlement" element={<SettlementPage />} />
           <Route path="/configuration/settlement/agents/*" element={<Navigate to="/static-data/legal-entity/legal-entity" replace />} />
           <Route path="/configuration/settlement/methods/*" element={<Navigate to="/static-data/domain-manager/domains-values?domain=settlementMethod" replace />} />
-          <Route path="/configuration/settlement/messages/*" element={<Navigate to="/configuration/settlement" replace />} />
           <Route path="/configuration/settlement/transfers/:id" element={<TransferDetailsPage />} />
           {SETTLEMENT_ENTITIES.flatMap((e) => [
             <Route key={`${e.seg}-new`} path={`/configuration/settlement/${e.seg}/new`} element={<SetNewPage key={e.seg} entity={e} />} />,
@@ -282,8 +427,9 @@ export default function App() {
             <Route path="users/new" element={<UserFormPage />} />
             <Route path="users/:id" element={<UserDetailsPage />} />
             <Route path="users/:id/edit" element={<UserDetailsPage mode="edit" />} />
-            <Route path="teams" element={<TeamsPage />} />
-            <Route path="teams/:id" element={<TeamViewPage />} />
+            <Route path="desks" element={<TeamsPage />} />
+            <Route path="teams/*" element={<Navigate to="/administration/desks" replace />} />
+            <Route path="desks/:id" element={<TeamViewPage />} />
             <Route path="authorities" element={<AuthoritiesListPage />} />
             <Route path="authorities/:code" element={<AuthorityDetailsPage />} />
             <Route path="book-authority" element={<BookAuthorityListPage />} />
@@ -297,7 +443,8 @@ export default function App() {
             <Route path="manage-audit-trail/:id" element={<AuditDetailsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-          <Route path={PRODUCTS_BASE} element={<Navigate to={PRODUCTS_SECTIONS[0].to} replace />} />
+          {/* Configuration › Products */}
+          <Route path={`${PRODUCTS_BASE}/*`} element={<ProductRoutes />} />
           {NAV_ROUTES.filter((r) => !isBuilt(r.to)).map((r) => (
             <Route key={r.to} path={r.to} element={<PlaceholderPage />} />
           ))}

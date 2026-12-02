@@ -1,0 +1,49 @@
+/* Notifications › Types (27 Nov 2026) */
+.nty-code { color: var(--ink, #1b1b1f); font-weight: 700; letter-spacing: 0.01em; }
+.nty-two { display: grid; gap: 1px; min-width: 0; }
+.nty-two b { color: var(--ink, #1b1b1f); font-size: 13px; font-weight: 600; }
+.nty-two small { color: var(--ink-3, #57575f); font-size: 11.5px; }
+.nty-plan { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.nty-then { color: var(--ink-3, #57575f); font-size: 11.5px; font-style: normal; }
+.nty-confirm { margin-left: 4px; color: var(--amber-ink, #8a5a00); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.nty-clip { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2, #38383f); font-size: 13px; }
+.nty-clip svg { color: var(--ink-3, #57575f); }
+.nty-status { display: inline-flex; align-items: center; gap: 6px; }
+.nty-lock { color: var(--amber-ink, #8a5a00); }
+.nty-dim { color: var(--ink-3, #57575f); font-size: 12.5px; }
+.nty-warn { color: var(--amber-ink, #8a5a00); font-weight: 600; }
+.nty-choice { min-width: 0; }
+.nty-choice .segmented { align-self: flex-start; }
+.nty-edit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nty-edit .form-section__full { grid-column: 1 / -1; }
+.nty-howto { display: grid; gap: 8px; }
+.nty-howto p { margin: 0; color: var(--ink-2, #38383f); font-size: 13.5px; line-height: 1.5; }
+
+/* attachment advices: pick + Add on one line, the table under it */
+.nty-adv { display: grid; gap: 12px; min-width: 0; }
+.nty-adv__pick { display: grid; grid-template-columns: minmax(0, 420px) auto; gap: 10px; align-items: end; justify-content: start; }
+
+/* How It's Sent drawer */
+.drawer.nty-drawer .drawer__panel { width: min(540px, 100vw); }
+.nty-drawer__foot { display: flex; justify-content: space-between; gap: 10px; width: 100%; }
+.nty-hs { display: grid; gap: 18px; padding: 18px 24px 24px; }
+.nty-hs__say { margin: 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--blue-ink, #1f5fbf) 22%, transparent); border-radius: 10px; background: var(--blue-bg, #eaf2fd); color: var(--ink, #1b1b1f); font-size: 13.5px; line-height: 1.5; }
+.nty-hs__group { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.nty-hs__group legend { margin-bottom: 8px; padding: 0; color: var(--ink-2, #38383f); font-size: 13.5px; font-weight: 500; }
+.nty-hs__ticks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.nty-hs__chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nty-hs__step { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 4px; border: 1px solid var(--line, #dcdae2); border-radius: 8px; background: var(--surface, #fff); color: var(--ink, #1b1b1f); font-size: 12.5px; font-weight: 600; }
+.nty-hs__step small { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--purple-100, #efe7fb); color: var(--purple-700, #5b2fa8); font-size: 11px; }
+.nty-hs__step button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 5px; background: none; color: var(--ink-3, #57575f); cursor: pointer; }
+.nty-hs__step button:hover { background: var(--red-bg, #fdecec); color: var(--red-ink, #c62828); }
+.nty-hs__add { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px dashed var(--line, #c9c7d1); border-radius: 8px; background: none; color: var(--ink-2, #38383f); font: inherit; font-size: 12.5px; cursor: pointer; }
+.nty-hs__add:hover { border-color: var(--purple-500, #7c4dcc); color: var(--purple-700, #5b2fa8); }
+.nty-hs__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 14px; align-items: end; }
+@media (max-width: 560px) {
+  .nty-hs__grid,
+  .nty-edit { grid-template-columns: minmax(0, 1fr); }
+}
+
+.nty-who { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.nty-who li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 90px; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--line-2, #ebe9f0); border-radius: 10px; }
+.nty-who li > small { color: var(--ink-3, #57575f); font-size: 12.5px; text-align: right; }

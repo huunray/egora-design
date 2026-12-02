@@ -4,7 +4,6 @@ export const BP_BASE = '/business-process';
 export const BP_SECTIONS = [
   { seg: 'workflows', label: 'Workflows' },
   { seg: 'queues', label: 'Queues' },
-  { seg: 'decision-rules', label: 'Decision Rules' },
   { seg: 'transformation-rules', label: 'Transformation Rules' },
   { seg: 'integrations', label: 'Integrations' },
   { seg: 'checklist-items', label: 'Checklist Items' },
@@ -15,18 +14,65 @@ export const BP_SECTIONS = [
 
 /* ---------- Workflows: products, actions, record types, start triggers, step types, deal fields ---------- */
 
-// The eight deal-catalogue products that carry workflows (§4.1); `prefix` makes demo deal references
+// The deal catalogue's categories (config/dealProducts.js), each with a soft tone for the Workflows grid
+export const WORKFLOW_CATEGORIES = [
+  { id: 'fx', name: 'Foreign Exchange', tone: 1 },
+  { id: 'fi', name: 'Fixed Income', tone: 2 },
+  { id: 'mm', name: 'Money Market', tone: 3 },
+  { id: 'deriv', name: 'Derivatives', tone: 4 },
+  { id: 'funds', name: 'Funds & Fees', tone: 0 },
+  { id: 'equity', name: 'Equity', tone: 2 },
+];
+export const findWorkflowCategory = (id) => WORKFLOW_CATEGORIES.find((c) => c.id === id);
+
+// Every deal-catalogue product carries workflows (one per action). The first eight ids are the ones the seeded
+// workflows and runs use; `prefix` makes demo deal references; `about` is the one line on its card.
 export const WORKFLOW_PRODUCTS = [
-  { id: 'spot', name: 'Spot', prefix: 'FXS' },
-  { id: 'outright-forwards', name: 'Outright Forwards', prefix: 'FXF' },
-  { id: 'bonds', name: 'Bonds', prefix: 'FGN' },
-  { id: 'zero-coupon-bonds', name: 'Zero Coupon Bonds', prefix: 'ZCB' },
-  { id: 'deposit', name: 'Deposit / Placement / Taking', prefix: 'MMP' },
-  { id: 'repo', name: 'Repurchasing Agreement', prefix: 'RP' },
-  { id: 'irs', name: 'Interest Rate Swap', prefix: 'IRS' },
-  { id: 'fra', name: 'Forward Rate Agreement', prefix: 'FRA' },
+  { id: 'spot', name: 'Spot', category: 'fx', prefix: 'FXS', about: 'Buy or sell one currency for another, settled within two business days.' },
+  { id: 'outright-forwards', name: 'Outright Forwards', category: 'fx', prefix: 'FXF', about: 'Fix an exchange rate today for a currency exchange on a future date.' },
+  { id: 'fx-swap', name: 'Swap', category: 'fx', prefix: 'FXW', about: 'Exchange currencies now and reverse the exchange on a later date.' },
+  { id: 'ndf', name: 'Non Deliverables Forwards', category: 'fx', prefix: 'NDF', about: 'Forward on a restricted currency, settled as the difference in a hard currency.' },
+  { id: 'nds', name: 'Non Deliverables Swap', category: 'fx', prefix: 'NDS', about: 'Swap on a restricted currency with both legs cash-settled.' },
+  { id: 'zero-coupon-bonds', name: 'Zero Coupon Bonds', category: 'fi', prefix: 'ZCB', about: 'Treasury bills and other discount instruments bought below face value.' },
+  { id: 'bonds', name: 'Bonds', category: 'fi', prefix: 'FGN', about: 'FGN and corporate bonds paying coupons until maturity.' },
+  { id: 'promissory-note', name: 'Promissory Notes', category: 'fi', prefix: 'PMN', about: 'Short-term notes issued by the government or corporates.' },
+  { id: 'collateral', name: 'Collateral Management', category: 'fi', prefix: 'CLM', about: 'Securities pledged or received against exposures.' },
+  { id: 'deposit', name: 'Deposit / Placement / Taking', category: 'mm', prefix: 'MMP', about: 'Place funds with, or take funds from, a counterparty for a fixed term.' },
+  { id: 'lending', name: 'Lending', category: 'mm', prefix: 'LND', about: 'Interbank and customer loans for a fixed term and rate.' },
+  { id: 'call-trade', name: 'Call Account Trade', category: 'mm', prefix: 'CAT', about: 'Funds lent or borrowed on call, repayable on demand.' },
+  { id: 'call-deposit', name: 'Call Deposit', category: 'mm', prefix: 'CLD', about: 'Deposits that can be withdrawn on short notice.' },
+  { id: 'repo', name: 'Repurchase Agreement', category: 'mm', prefix: 'RP', about: 'Sell securities and buy them back later, including CBN standing facilities.' },
+  { id: 'fra', name: 'Forward Rate Agreement', category: 'deriv', prefix: 'FRA', about: 'Lock in an interest rate for a future period, settled in cash.' },
+  { id: 'irs', name: 'Interest Rate Swap', category: 'deriv', prefix: 'IRS', about: 'Exchange fixed for floating interest payments on a notional amount.' },
+  { id: 'ccs', name: 'Cross Currency Swap', category: 'deriv', prefix: 'CCS', about: 'Exchange principal and interest in two currencies.' },
+  { id: 'trs', name: 'Total Return Swap', category: 'deriv', prefix: 'TRS', about: 'Exchange the total return of an asset for a funding rate.' },
+  { id: 'fx-option', name: 'Currency Options', category: 'deriv', prefix: 'CCO', about: 'The right, not the obligation, to exchange currencies at a set rate.' },
+  { id: 'future', name: 'Future', category: 'deriv', prefix: 'FUT', about: 'Exchange-traded contracts to buy or sell at a set price on a set date.' },
+  { id: 'cfd', name: 'Contract for Difference', category: 'deriv', prefix: 'CFD', about: 'Settle the change in an underlying price without owning it.' },
+  { id: 'fund', name: 'Funds', category: 'funds', prefix: 'FND', about: 'Subscriptions to and redemptions from mutual funds.' },
+  { id: 'fee', name: 'Fee', category: 'funds', prefix: 'FEE', about: 'Arrangement, brokerage and management fees.' },
+  { id: 'portfolio', name: 'Portfolio', category: 'funds', prefix: 'PTF', about: 'Discretionary and advisory portfolio movements.' },
+  { id: 'optimal', name: 'Optimal', category: 'funds', prefix: 'OPT', about: 'Optimal Income and Optimal Growth plan transactions.' },
+  { id: 'etf', name: 'Exchange Traded Funds', category: 'funds', prefix: 'ETF', about: 'Buy and sell exchange traded fund units.' },
+  { id: 'equity', name: 'Equity', category: 'equity', prefix: 'EQT', about: 'Ordinary and preference shares and rights issues.' },
 ];
 export const findWorkflowProduct = (id) => WORKFLOW_PRODUCTS.find((p) => p.id === id);
+
+// The ten blocks of the designer's "Add to workflow" palette, in order. An 'api' block (older drafts) still opens:
+// it is a System step that calls an API.
+export const PALETTE_TYPES = ['participant', 'system', 'transform', 'decision', 'parallel', 'wait', 'repeat', 'reusable', 'message', 'agent'];
+export const PALETTE_ABOUT = {
+  participant: 'Someone captures, checks or approves.',
+  system: 'The system does something: checks a limit, sends a message, asks another system.',
+  transform: 'Reshape data using a transformation rule.',
+  decision: 'Choose a path using a rule.',
+  parallel: 'Do several things at the same time.',
+  wait: 'Pause for a time, a date or an event.',
+  repeat: 'Do the same steps for every item.',
+  reusable: 'Add a step sequence from Templates.',
+  message: 'Email, in-app message or an event.',
+  agent: 'An AI assistant reviews or drafts.',
+};
 
 // Eight actions, for every product
 export const WORKFLOW_ACTIONS = [
@@ -46,6 +92,7 @@ export const RECORD_TYPES = [
     id: 'eod-processor',
     name: 'EOD processor',
     area: 'End of day',
+    about: 'Upload, retire or change the settings of a processor in the night run.',
     actions: [
       { id: 'upload-new-version', name: 'Upload new version' },
       { id: 'retire-version', name: 'Retire version' },
@@ -56,18 +103,10 @@ export const RECORD_TYPES = [
     events: ['EOD processor version activated'],
   },
   {
-    id: 'decision-rule',
-    name: 'Decision rule',
-    area: 'Business Process',
-    actions: [{ id: 'change-a-live-rule', name: 'Change a live rule' }],
-    describedBy: 'Rule ID and name',
-    systemSteps: ['Activate decision rule version'],
-    events: ['Decision rule version activated'],
-  },
-  {
     id: 'queue',
     name: 'Queue',
     area: 'Business Process',
+    about: 'Changes to who works a queue, its SLAs and escalation.',
     actions: [{ id: 'change-a-queue', name: 'Change a queue' }],
     describedBy: 'Queue code and name',
     systemSteps: ['Apply queue change'],
@@ -77,6 +116,7 @@ export const RECORD_TYPES = [
     id: 'user-role',
     name: 'User role',
     area: 'Administration',
+    about: 'Creating a role or changing what it may do.',
     actions: [
       { id: 'change-a-role', name: 'Change a role' },
       { id: 'create-a-role', name: 'Create a role' },
@@ -123,7 +163,7 @@ export const TASK_KINDS = [
 ];
 export const STEP_OUTCOMES = ['Approve', 'Reject', 'Return to maker', 'Request info'];
 export const STEP_ROLES = ['Treasury dealer', 'Treasury officer', 'Back office officer', 'Back office authoriser', 'Internal control', 'Head of treasury', 'Risk officer', 'Settlements officer', 'Administrator'];
-export const SYSTEM_ACTIONS = ['Post accounting entries', 'Update trading position', 'Reserve counterparty limit', 'Release counterparty limit', 'Generate deal ticket', 'Activate EOD processor version', 'Retire EOD processor version', 'Apply processor settings', 'Activate decision rule version', 'Apply queue change', 'Apply role change', 'Create role'];
+export const SYSTEM_ACTIONS = ['Post accounting entries', 'Update trading position', 'Reserve counterparty limit', 'Release counterparty limit', 'Generate deal ticket', 'Activate EOD processor version', 'Retire EOD processor version', 'Apply processor settings', 'Apply queue change', 'Apply role change', 'Create role'];
 export const MESSAGE_TEMPLATES = ['Deal confirmation', 'Approval request', 'Rejection notice', 'Settlement advice', 'Exception alert', 'Setup change notice'];
 export const MESSAGE_RECIPIENTS = ['Counterparty contact', 'Deal originator', 'Approvers of this run', 'Treasury desk', 'Back office team', 'Settlements team', 'Risk team'];
 export const REPEAT_LISTS = ['Settlement legs', 'Cash flows', 'Coupon dates', 'Deals in the batch', 'Attached documents'];

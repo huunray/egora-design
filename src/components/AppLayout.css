@@ -1,15 +1,15 @@
 .app {
-  --sidebar-w: 224px;
+  --sidebar-w: 204px;
   min-height: 100vh;
   background: var(--bg-canvas);
 }
 
 .app--collapsed {
-  --sidebar-w: 76px;
+  --sidebar-w: 64px;
 }
 
 .app--panel {
-  --panel-w: 200px;
+  --panel-w: 184px;
 }
 
 .app--panel-min {
@@ -34,7 +34,7 @@
 @media (max-width: 900px) {
   .app,
   .app--collapsed {
-    --sidebar-w: 224px;
+    --sidebar-w: 204px;
   }
 
   .app__main {

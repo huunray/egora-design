@@ -9,6 +9,7 @@ import {
   TRADING_BOOK_OWNER,
   categoryOf,
   findProduct,
+  PRODUCT_LINK,
   findSubProduct,
   formFor,
   hasForm,
@@ -17,6 +18,9 @@ import {
 } from '../config/dealProducts.js';
 import { AUXILIARY_FIELDS, IMPLIED_AMOUNTS, PORTFOLIOS, SECURITY_FIELDS, USD_NGN_RATE } from '../config/dealAreas.js';
 import { formatDay, todayIso } from '../utils/format.js';
+import { isNewFamily } from '../config/dealFamilies.js';
+import { familyLabels } from '../config/dealFamilyFields.js';
+import { familyFigures, familySample, familyValidate, listFacts, withListFacts } from './dealMath.js';
 
 /*
  * Operation › Deals (mock data until the API is wired up): the deals store, the status rules, the Treasury Bill
@@ -115,6 +119,7 @@ export const lockedFields = (productId, subProductId) => {
 };
 
 export const blankValues = (productId, subProductId) => {
+  if (isNewFamily(productId)) return familySample(productId, subProductId);
   const sub = findSubProduct(productId, subProductId) ?? {};
   return {
     dealType: findProduct(productId)?.name ?? '',
@@ -131,7 +136,6 @@ export const blankValues = (productId, subProductId) => {
     dealNotes: '',
     tradingBook: '',
     investmentType: '',
-    processAction: '',
     bondIssuer: sub.issuer ?? '',
     issue: sub.issue ?? '',
     issueDate: sub.issueDate ?? '',
@@ -174,6 +178,7 @@ export const areaOf = (key) => {
 };
 
 export function validateDeal(v, productId) {
+  if (isNewFamily(productId)) return familyValidate(v, productId);
   const form = formFor(productId);
   const e = {};
   form.terms.forEach((f) => {
@@ -220,7 +225,7 @@ export const CAN_MANAGE_DEALS = true;
 export const NO_PERMISSION = 'You need the “Manage Deals” permission.';
 export const DEAL_STATUSES = ['Activated', 'Submitted', 'Pending', 'Rejected', 'Matured', 'Liquidated', 'Inactive'];
 // what an Activated deal may still change (everything else needs Amend Deal)
-export const LIMITED_FIELDS = ['commonReference', 'dealNotes', 'chargeAccount', 'settlementAccount', 'processAction'];
+export const LIMITED_FIELDS = ['commonReference', 'dealNotes', 'chargeAccount', 'settlementAccount'];
 
 const CLOSED = ['Matured', 'Liquidated', 'Inactive'];
 const allowed = (reason) => (CAN_MANAGE_DEALS ? reason : NO_PERMISSION);
@@ -269,10 +274,26 @@ const show = (k, v) => {
   if (/Date$/.test(k) && v) return formatDay(v);
   return isBlank(v) ? '—' : String(v);
 };
-export const dealChanges = (before, after) =>
-  Object.keys(FIELD_LABELS)
+const famShow = (k, v) => {
+  if (k === 'counterparty') return counterpartyName(v) || '—';
+  if (k === 'collateral') return (v ?? []).map((r) => `${r.security} ${r.nominal}`).join(', ') || '—';
+  if (k === 'waived') return Object.entries(v ?? {}).filter(([, on]) => on).map(([c]) => c).join(', ') || 'None waived';
+  if (k === 'msgSend') return `${Object.keys(v ?? {}).length} changed from set-up`;
+  if (/Date$/.test(k) && v) return formatDay(v);
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  return isBlank(v) ? '—' : String(v);
+};
+export const dealChanges = (before, after, productId) => {
+  if (productId && isNewFamily(productId)) {
+    const labels = { ...familyLabels(productId, after, familyFigures(after, productId)), collateral: 'Collateral', waived: 'Waived charges', msgSend: 'Messages' };
+    return Object.keys(labels)
+      .filter((k) => JSON.stringify(before?.[k] ?? '') !== JSON.stringify(after?.[k] ?? ''))
+      .map((k) => ({ field: labels[k], from: famShow(k, before?.[k]), to: famShow(k, after?.[k]) }));
+  }
+  return Object.keys(FIELD_LABELS)
     .filter((k) => k in after && JSON.stringify(before[k] ?? '') !== JSON.stringify(after[k] ?? ''))
     .map((k) => ({ field: FIELD_LABELS[k], from: show(k, before[k]), to: show(k, after[k]) }));
+};
 
 /* ---------- seed: the 24 deals from mockData, mapped onto the product catalogue ---------- */
 
@@ -319,7 +340,10 @@ const SEED = DEALS.map((m, i) => {
   const tradingBook = TRADING_BOOKS[i % TRADING_BOOKS.length];
   const firstAccount = accountsStore.getAll().find(cashflowAccountFilter(m.currency, tradingBook))?.id ?? '';
 
-  const values = {
+  const famValues = isNewFamily(productId)
+    ? withListFacts(productId, blankValues(productId, sub?.id), { counterparty: entity?.id, trade: m.trade, settlement: m.settlement, currency: m.currency, amount: m.start })
+    : null;
+  const values = famValues ?? {
     ...blankValues(productId, sub?.id),
     counterparty: entity?.id ?? m.counterparty,
     direction: i % 3 === 2 ? 'Sell' : 'Buy',
@@ -332,7 +356,6 @@ const SEED = DEALS.map((m, i) => {
     dealNotes: `${m.product} with ${m.counterparty}.`,
     tradingBook,
     investmentType: INVESTMENT_TYPES[i % INVESTMENT_TYPES.length],
-    processAction: 'Treasury Input',
     maturityDate,
     deliveryType: i % 2 ? 'Receive Against Payment Confirmation' : 'Deliver Against Payment Confirmation',
     dealingMethod: i % 4 === 3 ? 'Broker' : 'Phone',
@@ -409,6 +432,8 @@ const patch = (ref, fn) => commit(deals.map((d) => (d.ref === ref ? { ...fn(d), 
 
 // the list's columns follow the captured values
 const withValues = (d, values) => {
+  const facts = listFacts(values, d.productId);
+  if (facts) return { ...d, values, start: facts.start, balance: d.balance === d.start ? facts.start : d.balance, currency: facts.currency, settlement: facts.settlement, trade: values.tradeDate, counterpartyName: counterpartyName(values.counterparty) };
   const start = toNumber(values.faceValue) ?? 0;
   return {
     ...d,
@@ -440,7 +465,7 @@ export const dealsStore = {
   create({ productId, subProductId, values }) {
     const ref = nextDealRef(productId);
     const first = queuesFor(productId)[0];
-    const start = toNumber(values.faceValue) ?? 0;
+    const start = listFacts(values, productId)?.start ?? toNumber(values.faceValue) ?? 0;
     const deal = withValues(
       {
         id: ref,
@@ -457,6 +482,7 @@ export const dealsStore = {
         start,
         balance: start,
         liquidations: [],
+        ...(PRODUCT_LINK.stamp?.(productId, values) ?? {}),
       },
       values
     );
@@ -467,7 +493,7 @@ export const dealsStore = {
   // A Rejected deal (or an amendment) goes back to the first queue; other edits apply in place
   save(ref, values, { amend = false } = {}) {
     patch(ref, (d) => {
-      const changes = dealChanges(d.values, values);
+      const changes = dealChanges(d.values, values, d.productId);
       const next = withValues(d, values);
       if (amend || d.status === 'Rejected') {
         const first = queuesFor(d.productId)[0];
@@ -476,8 +502,9 @@ export const dealsStore = {
           ...next,
           status: 'Submitted',
           queue: first,
-          queueHistory: [...d.queueHistory, queueEntry(first, action)],
-          activity: [log(`${amend ? 'Amended' : 'Edited'} and resubmitted to ${first}`, { changes }), ...d.activity],
+          version: amend ? (d.version ?? 1) + 1 : d.version,
+          queueHistory: [...d.queueHistory, queueEntry(first, action, amend && values.amendReason ? { reason: [values.amendReason, values.amendComment].filter(Boolean).join(': ') } : {})],
+          activity: [log(`${amend ? 'Amended' : 'Edited'} and resubmitted to ${first}`, { changes, note: amend ? [values.amendReason, values.amendComment].filter(Boolean).join(': ') || undefined : undefined }), ...d.activity],
         };
       }
       return { ...next, activity: [log('Edited', { changes }), ...d.activity] };
@@ -485,14 +512,13 @@ export const dealsStore = {
   },
 
   // to the next queue; the last approval activates the deal and takes it out of the workflow
-  approve(ref, processAction) {
+  approve(ref) {
     patch(ref, (d) => {
       const next = nextQueueOf(d);
       const history = [...d.queueHistory, queueEntry(d.queue, 'Approved')];
-      const values = { ...d.values, processAction: processAction ?? d.values.processAction };
       const approved = log(`Approved at ${d.queue}`);
-      if (next) return { ...d, values, status: 'Submitted', queue: next, queueHistory: history, activity: [approved, ...d.activity] };
-      return { ...d, values, status: 'Activated', queue: null, queueHistory: history, activity: [log('Activated'), approved, ...d.activity] };
+      if (next) return { ...d, status: 'Submitted', queue: next, queueHistory: history, activity: [approved, ...d.activity] };
+      return { ...d, status: 'Activated', queue: null, queueHistory: history, activity: [log('Activated'), approved, ...d.activity] };
     });
   },
   reject(ref, reason) {
@@ -502,16 +528,86 @@ export const dealsStore = {
     patch(ref, (d) => ({ ...d, status: 'Pending', queueHistory: [...d.queueHistory, queueEntry(d.queue, 'Pended', { reason })], activity: [log(`Pended at ${d.queue}`, { note: reason }), ...d.activity] }));
   },
 
+  /**
+   * Sample deals of other modules (the front office tools' example day): added once, at the given status, with their
+   * queue history. items: [{ ref, productId, subProductId, values, status, createdBy, at, reason }]
+   */
+  seedDeals(items) {
+    const known = new Set(deals.map((d) => d.ref));
+    const fresh = items
+      .filter((i) => !known.has(i.ref))
+      .map((i) => {
+        const path = queuesFor(i.productId);
+        const inFlow = IN_WORKFLOW.includes(i.status);
+        const hist = [{ id: `${i.ref}-q0`, queue: path[0], action: 'Submitted', by: i.createdBy, at: i.at }];
+        if (!inFlow) path.forEach((q, n) => hist.push({ id: `${i.ref}-q${n + 1}`, queue: q, action: 'Approved', by: APPROVERS[n % APPROVERS.length], at: i.at }));
+        if (i.status === 'Rejected') hist.push({ id: `${i.ref}-qr`, queue: path[0], action: 'Rejected', by: 'Grace Williams', at: i.at, reason: i.reason });
+        const base = { id: i.ref, ref: i.ref, productId: i.productId, subProductId: i.subProductId, status: i.status, queue: inFlow ? path[0] : null, queueHistory: hist, activity: [{ id: `${i.ref}-a0`, action: `Created and submitted to ${path[0]}`, by: i.createdBy, at: i.at }], createdBy: i.createdBy, createdAt: i.at, updatedAt: i.at, start: 0, balance: 0, liquidations: [] };
+        return withValues(base, i.values);
+      });
+    if (fresh.length) commit([...fresh, ...deals]);
+  },
+
+  // Cancel Deal (deal families): a cancel before the start date, a reversal after; it goes to four-eyes
+  requestCancel(ref, { type, reason, comment }) {
+    patch(ref, (d) => ({ ...d, queueHistory: [...(d.queueHistory ?? []), queueEntry(d.queue ?? 'BO Authorizer', `${type} requested`, { reason: [reason, comment].filter(Boolean).join(': ') })], activity: [log(`${type} requested, waiting for approval`, { note: [reason, comment].filter(Boolean).join(': ') }), ...(d.activity ?? [])] }));
+  },
   deactivate(ref) {
     patch(ref, (d) => ({ ...d, status: 'Inactive', activity: [log('Deactivated', { changes: [{ field: 'Status', from: d.status, to: 'Inactive' }] }), ...d.activity] }));
   },
-  liquidate(ref) {
+  // Manage service › Adjust: non-financial details (references, notes) changed in place — no re-approval
+  adjust(ref, fields, { reason, comment } = {}) {
+    patch(ref, (d) => {
+      const changes = Object.entries(fields)
+        .filter(([k, val]) => (d.values[k] ?? '') !== val)
+        .map(([k, val]) => ({ field: k === 'dealNotes' ? 'Deal Notes' : k === 'externalRef' || k === 'commonReference' ? 'External Reference' : k, from: d.values[k] || '—', to: val || '—' }));
+      return {
+        ...d,
+        values: { ...d.values, ...fields },
+        activity: [log('Adjusted', { changes, note: [reason, comment].filter(Boolean).join(': ') || undefined }), ...d.activity],
+      };
+    });
+  },
+  // Manage service › Part Liquidation: part of the balance is paid back early; the deal stays Activated
+  partLiquidate(ref, amount, { date = todayIso(), reason, comment } = {}) {
+    patch(ref, (d) => {
+      if (amount >= d.balance) return d;
+      const balance = Math.round((d.balance - amount) * 100) / 100;
+      return {
+        ...d,
+        balance,
+        liquidations: [...d.liquidations, { id: uid('l'), date, amount, by: ME, partial: true }],
+        activity: [log('Part liquidated', { note: [reason, comment].filter(Boolean).join(': ') || undefined, changes: [{ field: 'Balance', from: formatAmount(d.balance), to: formatAmount(balance) }] }), ...d.activity],
+      };
+    });
+  },
+  // Manage service › Liquidate › Full (and the Settlement tab's Liquidate): the whole balance, today
+  liquidate(ref, { reason, comment } = {}) {
     patch(ref, (d) => ({
       ...d,
       status: 'Liquidated',
       balance: 0,
       liquidations: [...d.liquidations, { id: uid('l'), date: todayIso(), amount: d.balance, by: ME }],
-      activity: [log('Liquidated', { changes: [{ field: 'Status', from: d.status, to: 'Liquidated' }] }), ...d.activity],
+      activity: [log('Liquidated', { note: [reason, comment].filter(Boolean).join(': ') || undefined, changes: [{ field: 'Status', from: d.status, to: 'Liquidated' }] }), ...d.activity],
+    }));
+  },
+  // Manage service › Revaluate: the deal marked to the market rate; the gain or loss joins Service History
+  revaluate(ref, { rate, booked, result, ccy, reason, comment }) {
+    const at = now();
+    patch(ref, (d) => ({
+      ...d,
+      services: [...(d.services ?? []), { id: uid('s'), kind: 'Revaluation', amount: Math.abs(result), currency: ccy, at, channel: 'Egora web', by: ME }],
+      activity: [log('Revalued', { note: [reason, comment].filter(Boolean).join(': ') || undefined, changes: [{ field: 'Rate', from: String(booked), to: String(rate) }, { field: result < 0 ? 'Revaluation loss' : 'Revaluation gain', from: '—', to: `${ccy} ${formatAmount(Math.abs(result))}` }] }), ...d.activity],
+    }));
+  },
+  // Manage service › Confirm: the counterparty's confirmation recorded; it joins Service History
+  confirm(ref, { method, theirRef, person, comment }) {
+    const at = now();
+    patch(ref, (d) => ({
+      ...d,
+      confirmedAt: at,
+      services: [...(d.services ?? []), { id: uid('s'), kind: 'Deal Confirmation', amount: d.start ?? 0, currency: d.currency, at, channel: method, msg: theirRef, by: ME }],
+      activity: [log('Confirmed by the counterparty', { note: [`${method} · ref ${theirRef}`, person && `with ${person}`, comment].filter(Boolean).join(' · ') }), ...d.activity],
     }));
   },
   // Service History › Reverse Deal: a liquidated deal gets its balance back (Activated again); an Activated one is deactivated as Reversed
@@ -546,7 +642,9 @@ export const dealsStore = {
       .filter((r) => r.ref && !known.has(r.ref) && (known.add(r.ref), true))
       .map((r) => {
         const entity = entitiesStore.getAll().find((e) => e.fullName === r.counterparty);
-        const values = {
+        const values = isNewFamily(batch.productId)
+          ? withListFacts(batch.productId, blankValues(batch.productId, batch.subTypeId), { counterparty: entity?.id, trade: r.tradeDate, settlement: r.settlementDate, currency: r.currency, amount: r.startAmount })
+          : {
           ...blankValues(batch.productId, batch.subTypeId),
           counterparty: entity?.id ?? r.counterparty,
           tradeDate: r.tradeDate,
@@ -554,7 +652,7 @@ export const dealsStore = {
           currency: r.currency,
           faceValue: formatAmount(r.startAmount),
           dealNotes: `Booked from batch ${batch.ref}.`,
-        };
+          };
         return {
           id: r.ref,
           ref: r.ref,

@@ -182,48 +182,10 @@
   align-items: stretch;
 }
 
-.acct-cols > .panel .detail-section {
-  padding: 12px 14px;
-}
-
-.acct-cols > .panel:nth-child(n + 2) .detail-section__fields {
-  grid-template-columns: 1fr;
-}
-
 @media (max-width: 1150px) {
   .acct-cols {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.acct-cols > .panel .detail-section {
-  padding: 10px 14px 4px;
-}
-
-.acct-cols .detail-section__head {
-  padding-bottom: 8px;
-}
-
-.acct-cols .detail-section__head h2 {
-  margin: 0;
-  font-size: 13.5px;
-}
-
-.acct-cols .detail-section__fields {
-  column-gap: 24px;
-}
-
-.acct-cols .detail-section__fields > div {
-  padding: 7px 0;
-}
-
-.acct-cols .detail-section__fields dt {
-  margin-bottom: 2px;
-  font-size: 10.5px;
-}
-
-.acct-cols .detail-section__fields dd {
-  font-size: 13px;
 }
 
 /* ---------- Version 1 "Account": mini list + details ---------- */
@@ -324,40 +286,6 @@
 
 .acct-mini .picker__item.is-current::before {
   width: 3px;
-}
-
-/* account details: three fields per row, tighter rows */
-.acct-main .detail-section__fields {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 28px;
-}
-
-.acct-main .detail-section__fields > div {
-  padding: 12px 0;
-}
-
-.acct-main .detail-section__fields > div.is-wide {
-  grid-column: 1 / -1;
-}
-
-.acct-main .detail-section__fields > div:nth-last-child(-n + 3) {
-  border-bottom: 0;
-}
-
-.acct-main .detail-section__fields dd {
-  font-size: 13.5px;
-}
-
-@media (max-width: 1100px) {
-  .acct-main .detail-section__fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .acct-main .detail-section__fields {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* view-page actions: small buttons, most important first */

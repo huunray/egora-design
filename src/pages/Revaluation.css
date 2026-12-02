@@ -1,0 +1,18 @@
+/* Configuration › Market Risks › Revaluation Monitor (rv-); shares the Workbench's toolbar, filters and tiles (mdg-) */
+.rv-tiles { grid-template-columns: 1.6fr repeat(6, minmax(0, 1fr)); }
+.rv-tile--run { cursor: default; }
+.rv-tile--run:hover { border-color: var(--line-2, #ece9f0); }
+.rv-tile--run small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-tile--run b { color: var(--purple-600, #6d3fb0); font-size: 17px; }
+.rv-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ink-3, #6b6680); font-size: 12px; font-weight: 500; }
+.rv-steps span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.rv-steps svg { color: var(--green, #1f9d55); }
+.rv-summary { padding: 0 0 6px; }
+.rv-summary .prd-table td.is-num, .rv-summary .prd-table th.is-num { font-variant-numeric: tabular-nums; }
+.rv-wide { grid-column: 1 / -1; }
+.rv-drawer .drawer__panel { width: min(980px, 96vw); }
+.rv-drawer .rv-view .panel { box-shadow: none; }
+
+@media (max-width: 1100px) {
+  .rv-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -49,6 +49,10 @@ import { formatCompactMoney, initials, timeAgo } from '../utils/format.js';
 import { liveVersion, pendingVersions, useBrRules } from '../data/businessRules.js';
 import { useAlerts, useLimits } from '../data/limits.js';
 import { useRuns } from '../data/bpRuns.js';
+import { grouped, isOverdue, useNotify } from '../data/notifications/store.js';
+import { channelLabel } from '../data/notifications/config.js';
+import { BUSINESS_DATE } from '../data/marketData/ops.js';
+import { rowsOn, tilesOn, useRv } from '../data/revaluation/ops.js';
 import './DashboardCards.css';
 
 /* ---------- data the cards read ---------- */
@@ -911,6 +915,38 @@ function BatchFigure() {
   return <Figure value={waiting.length} note={`${waiting.reduce((t, b) => t + b.dealCount, 0)} deals awaiting approval`} seed={10} kind="bars" tint="pastel-3" />;
 }
 
+// Notifications: delivered on at least one channel, and acknowledgements awaited
+function NotifyFigure() {
+  const s = useNotify();
+  const sent = grouped(s.log);
+  const ok = sent.filter((n) => n.ms.some((m) => ['Delivered', 'Printed'].includes(m.status))).length;
+  const waiting = s.acks.filter((a) => a.status === 'Pending' || isOverdue(a)).length;
+  return <Figure value={`${sent.length ? Math.round((ok / sent.length) * 1000) / 10 : 0}%`} note={`delivered · ${waiting} acknowledgement${waiting === 1 ? '' : 's'} awaited`} seed={11} kind="ring" tint="pastel-2" ring={{ value: ok, total: sent.length || 1, caption: 'delivered' }} />;
+}
+
+function NotifyChannels() {
+  const s = useNotify();
+  const by = {};
+  s.log.forEach((m) => (by[m.method] = (by[m.method] ?? 0) + 1));
+  return <PastelBars data={Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: channelLabel(k), value: v }))} />;
+}
+
+// Configuration › Market Risks › Revaluation: today's run, valued against flagged
+function RevalFigure() {
+  useRv();
+  const t = tilesOn(BUSINESS_DATE);
+  const flagged = t.last + t.prev + t.rejected;
+  return <Figure value={`${t.items ? Math.round((t.valued / t.items) * 1000) / 10 : 0}%`} note={`valued · ${flagged} flagged · ${t.accepted} accepted`} seed={12} kind="ring" tint="pastel-0" ring={{ value: t.valued, total: t.items || 1, caption: 'valued' }} />;
+}
+
+// today's fair values by IFRS 13 level (absolute values, so liabilities count too)
+function FairValueLevels() {
+  useRv();
+  const by = [0, 0, 0];
+  rowsOn(BUSINESS_DATE).forEach((r) => (by[r.snap.level - 1] += Math.abs(r.snap.fvBase)));
+  return <HalfDonut data={['Level 1 · market price', 'Level 2 · from curves', 'Level 3 · manual'].map((label, i) => ({ label, value: by[i] }))} format={(v) => formatCompactMoney(v, 'NGN')} caption="fair value · today" />;
+}
+
 function BatchStatus() {
   return <StatusRings data={countBy(useBatches(), 'status')} />;
 }
@@ -1025,6 +1061,14 @@ export function CardBody({ type }) {
     case 'kpi-batches': {
       return <BatchFigure />;
     }
+    case 'kpi-ntf-delivery':
+      return <NotifyFigure />;
+    case 'chart-ntf-channels':
+      return <NotifyChannels />;
+    case 'kpi-reval-run':
+      return <RevalFigure />;
+    case 'chart-fv-levels':
+      return <FairValueLevels />;
     case 'kpi-yield':
       return <Figure value={`${portfolioYield().toFixed(1)}%`} trend="+0.3 pts" seed={9} tint="pastel-0" note="weighted, vs last month" />;
     case 'chart-tenor':

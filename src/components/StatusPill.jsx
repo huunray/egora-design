@@ -13,6 +13,16 @@ const TONES = {
   Active: 'green',
   Inactive: 'slate',
   'Pending approval': 'amber',
+  // front office tools: deal and settlement status, rates, rate sheets
+  Captured: 'slate',
+  Returned: 'red',
+  Confirmed: 'green',
+  Instructed: 'blue',
+  Matched: 'amber',
+  Live: 'green',
+  Stale: 'amber',
+  'Pending Approval': 'amber',
+  Withdrawn: 'slate',
   Reconciled: 'green',
   Deprecated: 'slate',
   Applied: 'green',
@@ -72,13 +82,45 @@ const TONES = {
   'Covered by override': 'blue',
   Resolved: 'green',
   Closed: 'slate',
+  // Operation › Deals › view tabs: postings, charges, SWIFT, cashflows, liquidation quotes
+  Posted: 'green',
+  Collected: 'green',
+  Due: 'amber',
+  Waived: 'slate',
+  Sent: 'blue',
+  Delivered: 'green',
+  'In progress': 'blue',
+  Received: 'blue',
+  Projected: 'slate',
+  Executed: 'green',
+  Quoted: 'blue',
+  // Messaging (Financial Messages): outgoing, incoming, product map, gpi payments and recalls
+  Released: 'blue',
+  ACK: 'green',
+  NAK: 'red',
+  'Waiting for approval': 'amber',
+  'Not matched': 'amber',
+  'Technical issue': 'red',
+  'Failed at intake': 'red',
+  Linked: 'green',
+  'Needs action': 'amber',
+  Done: 'slate',
+  Credited: 'green',
+  'Recall requested': 'purple',
+  'Awaiting approval': 'amber',
+  'Awaiting response': 'blue',
+  'Waiting for answer': 'blue',
+  Declined: 'slate',
+  'Declined by supervisor': 'slate',
+  Accepted: 'green',
 };
 
-export default function StatusPill({ status }) {
+// tone and label override the colour and the text (e.g. "Matched" in green on Messaging, "1 of 2 approvals")
+export default function StatusPill({ status, tone, label }) {
   return (
-    <span className={`pill pill--${TONES[status] ?? 'slate'}`}>
+    <span className={`pill pill--${tone ?? TONES[status] ?? 'slate'}`}>
       <span className="pill__dot" />
-      {status}
+      {label ?? status}
     </span>
   );
 }

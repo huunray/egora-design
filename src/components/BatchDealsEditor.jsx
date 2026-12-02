@@ -1,6 +1,7 @@
 import { Plus, RotateCcw, Trash2 } from 'lucide-react';
 import Button from './Button.jsx';
 import { BATCH_COLUMNS, amountText, blankRow, cellProblem, currencyText, rowProblems } from '../utils/batchFile.js';
+import { Input } from './DatePicker.jsx';
 
 /**
  * Deals in the File: the uploaded deals, editable in place before submitting. Problems in rows read from the file
@@ -60,7 +61,7 @@ export default function BatchDealsEditor({ rows, setRows, showAll, onReupload })
                   const problem = (showAll || !r.added) && cellProblem(c, r[c.key]);
                   return (
                     <td key={c.key}>
-                      <input
+                      <Input
                         className={`batch-cell batch-cell--${c.type}${problem ? ' is-invalid' : ''}`}
                         type={c.type === 'date' ? 'date' : 'text'}
                         inputMode={c.type === 'amount' ? 'decimal' : undefined}

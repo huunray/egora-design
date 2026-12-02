@@ -25,7 +25,7 @@ const REFERENCE = [
   ['sidebar.generalservice', 'General Service', 'Sidebar', '/configuration/general-service'],
   ['sidebar.workflow', 'Workflow', 'Sidebar', '/configuration/workflows'],
   ['sidebar.deal', 'Deal', 'Sidebar', '/operation/my-deals'],
-  ['sidebar.marketrisk', 'Market Risk', 'Sidebar', '/market-risk'],
+  ['sidebar.marketrisk', 'Market Risk', 'Sidebar', '/configuration/market-risks'],
   ['sidebar.dashboard', 'Dashboard', 'Sidebar', '/dashboard'],
   ['sidebar.auxilliaryservice', 'Auxilliary Service', 'Sidebar', '/operation/auxiliary-services'],
   ['sidebar.message', 'Message', 'Sidebar', null],

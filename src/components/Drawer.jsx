@@ -6,7 +6,8 @@ import { ICON } from '../config/icons.js';
 import './Drawer.css';
 
 // Slide-over panel (right by default, or side="left"). Stays mounted so it can animate in and out.
-export default function Drawer({ open, onClose, title, subtitle, children, footer, side = 'right' }) {
+// className goes on the outer element so a page can size or restyle its panel (e.g. a wide record viewer).
+export default function Drawer({ open, onClose, title, subtitle, children, footer, side = 'right', className = '' }) {
   const titleId = useId();
   const closeRef = useRef(null);
 
@@ -24,7 +25,7 @@ export default function Drawer({ open, onClose, title, subtitle, children, foote
   }, [open, onClose]);
 
   return createPortal(
-    <div className={`drawer drawer--${side}${open ? ' is-open' : ''}`} aria-hidden={!open}>
+    <div className={`drawer drawer--${side}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} aria-hidden={!open}>
       <div className="drawer__scrim" onClick={onClose} />
       <aside className="drawer__panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="drawer__head">

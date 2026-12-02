@@ -3,6 +3,13 @@ import { DEALS, INSTRUMENT_RATES, MARKET_RATES, WORKFLOW_TASKS } from './mockDat
 import { dealWorkflowTasks, useDeals } from './deals.js';
 import { batchWorkflowTasks, useBatches } from './batchDeals.js';
 import { limitWatch, limitWorkflowTasks, useLimitRequests } from './limits.js';
+import { frontOfficeWorkflowTasks, useFoSettingsState, useRateSheets } from './frontOffice.js';
+import { useMessagingTasks } from './messaging/tasks.js';
+import { useAccrualTasks } from './accruals/store.js';
+import { useNotifyTasks } from './notifications/store.js';
+import { useProductTasks } from './products/index.js';
+import { useMdTasks } from './marketData/ops.js';
+import { useCalTasks } from './calendars/store.js';
 
 /*
  * The numbers behind the Configuration › Dashboards cards, shared by each card and its expanded view.
@@ -42,9 +49,17 @@ export function useWorkflowTasks() {
   const deals = useDeals();
   const batches = useBatches();
   const limitRequests = useLimitRequests();
+  const sheets = useRateSheets();
+  const foSettings = useFoSettingsState();
+  const accruals = useAccrualTasks(); // Accrual Engine: amendments, suspensions and reinstatements for the Head of Finance
+  const notify = useNotifyTasks(); // Notifications: templates, rules, campaigns, bulk resends, brand kit, acknowledgements on behalf
+  const calendars = useCalTasks(); // Configuration › Calendars: setup changes
+  const products = useProductTasks(); // Configuration › Products: new products, changes and retirements
+  const marketData = useMdTasks(); // Market Data Governance: day set sign-offs, overrides, code links, corrections, history loads
+  const messaging = useMessagingTasks(); // Messaging: outgoing message releases, product map changes, gpi recalls and returns
   return useMemo(
-    () => [...dealWorkflowTasks(deals), ...batchWorkflowTasks(batches), ...limitWorkflowTasks(limitRequests), ...WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type }))],
-    [deals, batches, limitRequests]
+    () => [...dealWorkflowTasks(deals), ...batchWorkflowTasks(batches), ...limitWorkflowTasks(limitRequests), ...frontOfficeWorkflowTasks(sheets, foSettings), ...messaging, ...accruals, ...notify, ...calendars, ...products, ...marketData, ...WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type }))],
+    [deals, batches, limitRequests, sheets, foSettings, messaging, accruals, notify, calendars, products, marketData]
   );
 }
 export const isWaiting = (t) => ['Submitted', 'Pending'].includes(t.status);

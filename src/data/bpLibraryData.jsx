@@ -408,7 +408,7 @@ export const BP_MODULES = {
             ['Item ID', r.id],
             ['How it’s checked', r.method],
             ...(r.method === 'Person' ? [['Can attach evidence', r.evidence ? 'Yes' : 'No']] : []),
-            ...(r.method === 'Rule' ? [['Decision rule', itemLink('decisionRule', r.rule)], ['Passes when the answer is', dash(r.passValue)]] : []),
+            ...(r.method === 'Rule' ? [['Decision rule', nameOf('decisionRule', r.rule)], ['Passes when the answer is', dash(r.passValue)]] : []),
             ...(r.method === 'API' ? [['API', itemLink('api', r.api)], ['Passes when', dash(r.passWhen)]] : []),
             ['Applies to', list(r.appliesTo)],
             ['If it fails', r.onFail],

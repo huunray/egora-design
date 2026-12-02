@@ -24,23 +24,41 @@ import {
   UsersRound,
   Workflow,
   Inbox,
-  GitBranch,
   Shuffle,
   Plug,
   ClipboardCheck,
   Sparkles,
   LayoutTemplate,
-  Scale,
-  CandlestickChart,
+  ScanEye,
   TrendingUp,
   RefreshCw,
+  MessagesSquare,
+  Hourglass,
+  BellRing,
+  AlertOctagon,
+  Settings2,
+  SendToBack,
+  FileStack,
+  Library,
+  Radar,
+  Route,
+  MailOpen,
+  Send,
+  LayoutGrid,
+  CalendarRange,
 } from 'lucide-react';
 import { BP_SECTIONS } from './businessProcess.js';
+import { DEALING_SECTIONS, dealingSectionAt } from './dealingTools.js';
 import { MARKET_RISK_SECTIONS } from './marketRisk.js';
 import { LIMIT_BASE, LIMIT_SECTIONS, limitSectionAt } from './limits.js';
 import { STATIC_DATA_GROUPS } from './staticData.js';
+import { MESSAGING_SHOWN } from './messaging.js';
+import { ACCRUAL_SECTIONS } from './accruals.js';
+import { NOTIFY_SECTIONS } from './notifications.js';
+import { AUDIT_SECTIONS } from './audit.js';
 import { ACCOUNTING_ENABLED } from './features.js';
 import { BR_BASE, BR_SECTIONS, brSectionAt } from './businessRules.js';
+import { CAL_BASE, CAL_SECTIONS, calSectionAt } from '../data/calendars/config.js';
 import { useBrApprovals, waitingCount } from '../data/businessRules.js';
 
 // the Approvals sub-menu item's badge: how many changes are waiting
@@ -65,10 +83,12 @@ export const accountingSectionAt = (pathname, search) => {
 };
 
 // Configuration › Settlement's sections (EGR-BRD-SET-001), the same way: a `?tab=` each, records under /configuration/settlement/<seg>/:id.
-// Agents (Legal Entity framework), Settlement Methods (Domain Data) and Message Config (SWIFT message module, later) were taken off on 16 Nov 2026.
+// Agents (Legal Entity framework) and Settlement Methods (Domain Data) were taken off on 16 Nov 2026; Message Config was parked then and came back on 24 Nov 2026.
 export const SETTLEMENT_BASE = '/configuration/settlement';
 export const SETTLEMENT_SECTIONS = [
   { tab: 'ssi', label: 'SSI', seg: 'ssi' },
+  // back from parking (24 Nov 2026): Message Config lives in Settlement again
+  { tab: 'messages', label: 'Message Config', seg: 'messages' },
   { tab: 'transfers', label: 'Transfer Workbench', seg: 'transfers' },
   { tab: 'netting', label: 'Netting Rules', seg: 'netting' },
   { tab: 'controls', label: 'Settlement Controls', seg: 'controls' },
@@ -84,12 +104,13 @@ export const settlementSectionAt = (pathname, search) => {
 // Configuration › Products: one page per product family (empty for now), each at /configuration/products/<seg>
 export const PRODUCTS_BASE = '/configuration/products';
 export const PRODUCTS_SECTIONS = [
-  { seg: 'fx', label: 'FX Products' },
+  { seg: 'fx', label: 'Foreign Exchange' },
   { seg: 'repo', label: 'Repo and Reverse Repo', short: 'Repurchase' },
   { seg: 'cashflow-engine', label: 'Cashflow' },
-  { seg: 'charges', label: 'Charges' },
+  // Charges off the menu after the FX product review, 1 Dec 2026: not a product (its page and route are kept)
+  { seg: 'charges', label: 'Charges', hidden: true },
   { seg: 'collateral-management', label: 'Collateral Management', short: 'Collateral MGT' },
-  { seg: 'debt-instruments', label: 'Debts Instruments' },
+  { seg: 'debt-instruments', label: 'Debt Instruments' },
   { seg: 'money-market-placement', label: 'Money Market Placement', short: 'Money Market' },
 ].map((s) => ({ ...s, tab: s.seg, to: `${PRODUCTS_BASE}/${s.seg}` })); // `short`: the sidebar's one-line name; pages keep `label`
 export const productsSectionAt = (pathname) =>
@@ -98,7 +119,6 @@ export const productsSectionAt = (pathname) =>
 const BP_ICONS = {
   workflows: Workflow,
   queues: Inbox,
-  'decision-rules': GitBranch,
   'transformation-rules': Shuffle,
   integrations: Plug,
   'checklist-items': ClipboardCheck,
@@ -106,14 +126,14 @@ const BP_ICONS = {
   templates: LayoutTemplate,
   'workflow-history': History,
 };
+export const marketRiskSectionAt = (pathname) => MARKET_RISK_SECTIONS.find((s) => pathname === s.to || pathname.startsWith(`${s.to}/`)) ?? null;
 const MR_ICONS = {
-  valuation: Scale,
-  limit: Gauge,
-  'market-quotes': CandlestickChart,
   'market-data-governance': ShieldCheck,
   'yield-curves-and-pricing': TrendingUp,
   revaluation: RefreshCw,
 };
+
+const MESSAGING_ICONS = { 'gpi-tracker': Radar, 'product-map': Route, incoming: MailOpen, outgoing: Send, exceptions: AlertOctagon, setup: Settings2, senders: SendToBack, templates: FileStack, catalogue: Library };
 
 // Items with `children` render as collapsible groups; everything else is a direct link.
 // Child icons aren't shown in the sidebar — they're used for page-level visuals (e.g. empty states).
@@ -128,7 +148,7 @@ export const NAVIGATION = [
       { label: 'Authority', to: '/administration/authorities', icon: KeyRound },
       { label: 'Roles', to: '/administration/system-roles', icon: ShieldCheck },
       { label: 'Users', to: '/administration/users', icon: Users },
-      { label: 'Teams', to: '/administration/teams', icon: UsersRound },
+      { label: 'Desks', to: '/administration/desks', icon: UsersRound },
       { label: 'Security Policy', to: '/administration/policies', icon: ScrollText },
       { label: 'Audits', to: '/administration/manage-audit-trail', icon: History },
     ],
@@ -147,12 +167,20 @@ export const NAVIGATION = [
         sectionAt: brSectionAt,
         children: BR_SECTIONS.map((s) => ({ label: s.navLabel ?? s.label, to: s.to, tab: s.tab, ...(s.tab === 'approvals' ? { useBadge: useBrWaiting } : {}) })),
       },
+      // Market Risks (1 Dec 2026): three sub-modules, before Products
+      {
+        label: 'Market Risks',
+        to: MARKET_RISK_SECTIONS[0].to,
+        icon: ShieldAlert,
+        sectionAt: marketRiskSectionAt,
+        children: MARKET_RISK_SECTIONS.map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab, icon: MR_ICONS[s.seg] })),
+      },
       {
         label: 'Products',
         to: PRODUCTS_BASE,
         icon: Package,
         sectionAt: productsSectionAt,
-        children: PRODUCTS_SECTIONS.map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab })),
+        children: PRODUCTS_SECTIONS.filter((s) => !s.hidden).map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab })),
       },
       // Processes is off the menu (18 Nov 2026); its page and route are kept at /configuration/processes
       // Limits folds out into its five pages; Limit Types are kept in Static Data › Domain Data
@@ -183,6 +211,8 @@ export const NAVIGATION = [
         children: SETTLEMENT_SECTIONS.map((s) => ({ label: s.label, to: `${SETTLEMENT_BASE}?tab=${s.tab}`, tab: s.tab })),
       },
       { label: 'Processing Cycle Setup', to: '/configuration/eod-setup', icon: CalendarClock },
+      // Calendars folds out into its seven pages (Front Office Tools was taken off the menu on 30 Nov 2026)
+      { label: 'Calendars', to: CAL_BASE, icon: CalendarRange, sectionAt: calSectionAt, children: CAL_SECTIONS.map(({ label, to, tab }) => ({ label, to, tab })) },
       { label: 'Dashboards', to: '/configuration/dashboards', icon: LayoutDashboard },
     ],
   },
@@ -199,14 +229,41 @@ export const NAVIGATION = [
     children: [
       // the Deals entry also owns the batch upload under /operation/batch-deals
       { label: 'Deals', to: '/operation/my-deals', icon: Briefcase },
+      // Dealing Tools folds out into the front office tools (EGORA-BRD-FOT-001)
+      {
+        label: 'Dealing Tools',
+        to: DEALING_SECTIONS[0].to,
+        match: '/operation/',
+        icon: LayoutGrid,
+        sectionAt: dealingSectionAt,
+        children: DEALING_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab })),
+      },
       { label: 'Processing Cycle', to: '/operation/eod-operations', icon: Activity },
     ],
   },
+  // Messaging: Financial Messages (Kachasi spec v103) — the landing page, then its four screens
   {
-    id: 'market-risk',
-    label: 'Market Risk',
-    icon: ShieldAlert,
-    children: MARKET_RISK_SECTIONS.map((s) => ({ label: s.label, to: s.to, icon: MR_ICONS[s.seg] })),
+    id: 'messaging',
+    label: 'Messaging',
+    icon: MessagesSquare,
+    children: [
+      // Overview, GPI Tracker and Incoming Product Map parked 24 Nov 2026 (hidden; code kept)
+      ...MESSAGING_SHOWN.map((s) => ({ label: s.navLabel ?? s.label, to: s.to, icon: MESSAGING_ICONS[s.seg] })),
+    ],
+  },
+  // Accrual Engine (Kachasi Accrual Engine spec + Build Blueprint, 25 Nov 2026); approvals go to Home › My Work
+  {
+    id: 'accruals',
+    label: 'Accrual Engine',
+    icon: Hourglass,
+    children: ACCRUAL_SECTIONS.map((s) => ({ label: s.label, to: s.to, icon: s.icon })),
+  },
+  // Notifications (Kachasi Notification Engine design KCH-DES-NTF-001 v1.1, in Egora terms, 26 Nov 2026); approvals go to Home › My Work
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    icon: BellRing,
+    children: NOTIFY_SECTIONS.map((s) => ({ label: s.label, to: s.to, icon: s.icon })),
   },
   {
     id: 'insights',
@@ -217,10 +274,25 @@ export const NAVIGATION = [
       { label: 'Analysis', to: '/insights/analysis', icon: ChartLine },
     ],
   },
+  // Audit (AUDIT.md, 30 Nov 2026): one page per entry
+  {
+    id: 'audit',
+    label: 'Audit',
+    icon: ScanEye,
+    children: AUDIT_SECTIONS.map((s) => ({ label: s.label, to: s.to, icon: s.icon })),
+  },
 ];
 
 // Static Data is a submenu whose entries are the data categories (each opens straight into its
 // first table, or — for a category with several tables — the tabbed list page for that category).
+// does the page on screen belong to this menu entry? Its own address, a fold-out's resolver, or any of its pages
+const bare = (to) => (to ?? '').split('?')[0];
+export const entryHolds = (c, pathname, search = '') =>
+  pathname.startsWith(bare(c.match ?? c.to)) || Boolean(c.sectionAt?.(pathname, search)) || Boolean(c.children?.some((g) => pathname.startsWith(bare(g.match ?? g.to))));
+// the entry of a sidebar group that holds the page (Configuration › Limits…), or null
+export const entryAt = (group, pathname, search = '') => group?.children?.find((c) => entryHolds(c, pathname, search)) ?? null;
+export const groupHolds = (group, pathname, search = '') => Boolean(entryAt(group, pathname, search));
+
 export const navigationFor = () =>
   NAVIGATION.map((item) =>
     item.id === 'static-data'
@@ -232,11 +304,13 @@ export const navigationFor = () =>
 export const NAV_ROUTES = [
   ...NAVIGATION.flatMap((item) =>
     item.children
-      ? item.children.filter((child) => child.to !== PRODUCTS_BASE).map((child) => ({ ...child, icon: child.icon ?? item.icon, group: item.label }))
+      ? item.children.filter((child) => child.to !== PRODUCTS_BASE && child.label !== 'Dealing Tools').map((child) => ({ ...child, icon: child.icon ?? item.icon, group: item.label }))
       : [{ label: item.label, to: item.to, icon: item.icon }]
   ),
-  // Configuration › Products' pages (each an empty state for now)
+  // Configuration › Products' pages (Cashflow is an empty state)
   ...PRODUCTS_SECTIONS.map(({ label, to }) => ({ label, to, icon: Package, group: 'Configuration', parent: { label: 'Products', to: PRODUCTS_SECTIONS[0].to } })),
+  // Operation › Dealing Tools' pages
+  ...DEALING_SECTIONS.map(({ label, to }) => ({ label, to, icon: LayoutGrid, group: 'Operation', parent: { label: 'Dealing Tools', to: DEALING_SECTIONS[0].to } })),
   // Static Data tables are opened from cards on the Static Data page, not the sidebar.
   ...STATIC_DATA_GROUPS.flatMap((g) =>
     g.tables.map(({ label, to }) => ({ label, to, icon: g.icon, group: `Static Data · ${g.label}` }))

@@ -112,7 +112,6 @@ function tagged(text, maxLength) {
 // sample names for Business Process items, by the page they're created on
 const BP_NAMES = {
   queues: 'FX deals input queue',
-  'decision-rules': 'Deal approval level',
   'transformation-rules': 'SWIFT MT320 confirmation',
   'checklist-items': 'Counterparty limit confirmed',
   apis: 'Fetch FX reference rates',

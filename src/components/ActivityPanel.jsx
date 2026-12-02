@@ -46,7 +46,8 @@ export function when(iso) {
 }
 
 // "Created and submitted…" → "created and submitted…", but leave "OCI…" or "Authorities — …" alone
-const sentence = (t) => (/^[A-Z][a-z]/.test(t) && !t.includes(' — ') ? t[0].toLowerCase() + t.slice(1) : t);
+// …and leave a name alone ("Barclays Bank plc reported…", "Deutsche Bank AG passed it on"): two capitalised words in a row
+const sentence = (t) => (/^[A-Z][a-z]/.test(t) && !/^[A-Z][a-z]+ [A-Z]/.test(t) && !t.includes(' — ') ? t[0].toLowerCase() + t.slice(1) : t);
 
 function seededFollowUps(path, start) {
   const h = hash(path);
@@ -82,7 +83,8 @@ function withMentions(text, names) {
  * Items marked fresh put a red count on the activity icon until the panel is first opened, and are highlighted then.
  */
 // `step`: show that many entries, then "Load N earlier" adds that many more (a person's long feed)
-export default function RecordActivity({ items, seeded = true, step }) {
+// `extraTab` (optional): a third composer tab, { key, label, render(path) } — e.g. the SWIFT query on a gpi payment
+export default function RecordActivity({ items, seeded = true, step, extraTab }) {
   const open = useActivityOpen();
   const { pathname } = useLocation();
   const fresh = items.filter((i) => i.fresh).length;
@@ -91,7 +93,7 @@ export default function RecordActivity({ items, seeded = true, step }) {
     setActivityBadge(pathname, fresh);
     return () => setActivityBadge(null, 0);
   }, [pathname, fresh]);
-  return open ? createPortal(<ActivityPanel items={items} seeded={seeded} step={step} />, document.body) : null;
+  return open ? createPortal(<ActivityPanel items={items} seeded={seeded} step={step} extraTab={extraTab} />, document.body) : null;
 }
 
 // The icon in a view page's header, right after its action buttons; it opens and closes the panel
@@ -113,7 +115,7 @@ export function ActivityButton() {
   );
 }
 
-function ActivityPanel({ items, seeded, step }) {
+function ActivityPanel({ items, seeded, step, extraTab }) {
   const { pathname } = useLocation();
   const added = useActivityEntries(pathname);
   const users = useUsers();
@@ -225,7 +227,7 @@ function ActivityPanel({ items, seeded, step }) {
         </ul>
       </div>
 
-      <Composer path={pathname} users={users} names={names} />
+      <Composer path={pathname} users={users} names={names} extraTab={extraTab} />
     </aside>
   );
 }
@@ -252,7 +254,7 @@ function Suggestions({ options, onPick }) {
   );
 }
 
-function Composer({ path, users, names }) {
+function Composer({ path, users, names, extraTab }) {
   const [tab, setTab] = useState('comment');
   const [comment, setComment] = useState('');
   const [to, setTo] = useState([]);
@@ -305,14 +307,16 @@ function Composer({ path, users, names }) {
   return (
     <div className="act-compose">
       <div className="act-compose__tabs" role="tablist">
-        {['comment', 'email'].map((t) => (
+        {['comment', 'email', ...(extraTab ? [extraTab.key] : [])].map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'is-active' : undefined} onClick={() => setTab(t)}>
-            {t === 'comment' ? 'Comment' : 'Email'}
+            {t === 'comment' ? 'Comment' : t === 'email' ? 'Email' : extraTab.label}
           </button>
         ))}
       </div>
 
-      {tab === 'comment' ? (
+      {extraTab && tab === extraTab.key ? (
+        extraTab.render(path)
+      ) : tab === 'comment' ? (
         <div className="act-compose__box">
           <textarea
             rows={2}

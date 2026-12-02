@@ -47,7 +47,7 @@ const teamPath = (id) => `${TEAMS_BASE}/${id}`;
 function NewTeamDialog({ open, onClose, onCreated }) {
   const [form, setForm] = useState(null);
   useEffect(() => {
-    if (open) setForm({ name: 'Liquidity Desk', description: 'Manages daily liquidity and funding with the money market dealers.', memberIds: userOptions().slice(0, 3).map((o) => o.value), tried: false });
+    if (open) setForm({ name: 'Liquidity Desk', email: 'liquidity-desk@meristem.com', description: 'Manages daily liquidity and funding with the money market dealers.', memberIds: userOptions().slice(0, 3).map((o) => o.value), tried: false });
   }, [open]);
   const errors = form ? validateTeam(form) : {};
   const create = () => {
@@ -59,7 +59,7 @@ function NewTeamDialog({ open, onClose, onCreated }) {
       open={open}
       onClose={onClose}
       icon={Users}
-      title="New team"
+      title="New desk"
       size="md"
       actions={
         <>
@@ -74,10 +74,11 @@ function NewTeamDialog({ open, onClose, onCreated }) {
     >
       {form && (
         <div className="team-form">
-          <TextField label="Team Name" required maxLength={60} value={form.name} error={form.tried ? errors.name : undefined} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+          <TextField label="Desk Name" required maxLength={60} value={form.name} error={form.tried ? errors.name : undefined} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
           <p className="team-form__alias">
             Alias <span className="team-alias">{aliasFor(form.name) === '@' ? '@…' : aliasFor(form.name)}</span>
           </p>
+          <TextField label="Desk Email" type="email" required maxLength={120} placeholder="desk@meristem.com" value={form.email} error={form.tried ? errors.email : undefined} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
           <TextAreaField label="Description" rows={3} maxLength={200} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
           <MultiSelectField label="Members" options={userOptions()} value={form.memberIds} placeholder="Select people…" searchPlaceholder="Search people…" onChange={(ids) => setForm((f) => ({ ...f, memberIds: ids }))} />
         </div>
@@ -123,7 +124,7 @@ export default function TeamsPage() {
     { key: 'sn', header: 'S/N', width: 56, render: (_t, i) => <span className="muted num">{i + 1}</span> },
     {
       key: 'name',
-      header: 'Team',
+      header: 'Desk',
       sortable: true,
       render: (t) => (
         <span className="team-cell">
@@ -162,26 +163,26 @@ export default function TeamsPage() {
       <PageHeader
         title={
           <span className="page-header__title-combo">
-            Teams
+            Desks
             <span className="panel__count">{teams.length}</span>
           </span>
         }
         actions={
           <Button block={false} onClick={() => setParams({ new: '1' }, { replace: true })}>
             <Plus size={16} />
-            New Team
+            New Desk
           </Button>
         }
       />
       <Panel>
-        <TableToolbar search={query} onSearch={setQuery} searchPlaceholder="Search team, alias or member…" filters={[]} />
+        <TableToolbar search={query} onSearch={setQuery} searchPlaceholder="Search desk, alias or member…" filters={[]} />
         <DataTable
           columns={columns}
           rows={rows}
           pageSize={10}
           compact
           onRowClick={(t) => navigate(teamPath(t.id))}
-          empty={<EmptyState icon={SearchX} title="No teams match" description="Try a different word, or clear the search." />}
+          empty={<EmptyState icon={SearchX} title="No desks match" description="Try a different word, or clear the search." />}
         />
       </Panel>
       <NewTeamDialog
@@ -228,9 +229,9 @@ export function TeamViewPage() {
   if (!team) {
     return (
       <div className="country-page team-page">
-        <PageHeader backTo={TEAMS_BASE} title="Teams" />
+        <PageHeader backTo={TEAMS_BASE} title="Desks" />
         <Panel>
-          <EmptyState icon={SearchX} title="Team not found" description="It may have been recycled. Go back to Teams to pick another." />
+          <EmptyState icon={SearchX} title="Desk not found" description="It may have been recycled. Go back to Desks to pick another." />
         </Panel>
       </div>
     );
@@ -270,7 +271,7 @@ export function TeamViewPage() {
           type="button"
           className="team-list__remove"
           aria-label={`Remove ${fullName(u)}`}
-          title="Remove from team"
+          title="Remove from desk"
           onClick={(e) => {
             e.stopPropagation();
             removeMember(team.id, u.id);
@@ -289,9 +290,9 @@ export function TeamViewPage() {
         backTo={TEAMS_BASE}
         title={
           <span className="page-header__title-combo">
-            Teams
+            Desks
             {!form && (
-              <IconButton label="New team" variant="ghost" className="page-header__title-add" onClick={() => navigate(`${TEAMS_BASE}?new=1`)}>
+              <IconButton label="New desk" variant="ghost" className="page-header__title-add" onClick={() => navigate(`${TEAMS_BASE}?new=1`)}>
                 <Plus size={16} />
               </IconButton>
             )}
@@ -309,7 +310,7 @@ export function TeamViewPage() {
             </div>
           ) : (
             <div className="country-actions">
-              <Button block={false} className="btn--sm" onClick={() => setForm({ name: team.name, description: team.description, tried: false })}>
+              <Button block={false} className="btn--sm" onClick={() => setForm({ name: team.name, email: team.email ?? '', description: team.description, tried: false })}>
                 <Pencil size={14} />
                 Edit
               </Button>
@@ -319,9 +320,9 @@ export function TeamViewPage() {
       />
 
       <div className="country-split">
-        <aside className="country-mini" aria-label="Teams">
+        <aside className="country-mini" aria-label="Desks">
           <div className="country-mini__search">
-            <SearchField value={q} onChange={setQ} placeholder="Search team or alias…" className="picker__search" />
+            <SearchField value={q} onChange={setQ} placeholder="Search desk or alias…" className="picker__search" />
           </div>
           <ul className="country-mini__list">
             {list.map((t) => {
@@ -352,6 +353,10 @@ export function TeamViewPage() {
                 <dd className="team-alias">{team.alias}</dd>
               </div>
               <div>
+                <dt>Desk Email</dt>
+                <dd className="team-strip__email" title={team.email || undefined}>{team.email ? <a className="cell-link" href={`mailto:${team.email}`}>{team.email}</a> : '—'}</dd>
+              </div>
+              <div>
                 <dt>Members</dt>
                 <dd>{members.length}</dd>
               </div>
@@ -371,10 +376,11 @@ export function TeamViewPage() {
           <DetailSection title="Overview">
             {form && (
               <div className="team-form team-form--inline">
-                <TextField label="Team Name" required maxLength={60} value={form.name} error={form.tried ? errors.name : undefined} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+                <TextField label="Desk Name" required maxLength={60} value={form.name} error={form.tried ? errors.name : undefined} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
                 <p className="team-form__alias">
                   Alias <span className="team-alias">{aliasFor(form.name) === '@' ? '@…' : aliasFor(form.name)}</span>
                 </p>
+                <TextField label="Desk Email" type="email" required maxLength={120} placeholder="desk@meristem.com" value={form.email} error={form.tried ? errors.email : undefined} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
                 <TextAreaField label="Description" rows={3} maxLength={200} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
               </div>
             )}
@@ -394,14 +400,14 @@ export function TeamViewPage() {
               rows={members}
               pageSize={10}
               compact
-              empty={<EmptyState icon={Users} title="No members yet" description="Use Add member to bring people into this team." />}
+              empty={<EmptyState icon={Users} title="No members yet" description="Use Add member to bring people into this desk." />}
             />
           </DetailSection>
           <RecordActivity items={toTimelineItems(team.activity ?? [], formatDateTime)} />
           {!form && (
             <section className="country-danger">
               <div>
-                <b>Recycle this team</b>
+                <b>Recycle this desk</b>
                 <small>The people stay as users. This can’t be undone.</small>
               </div>
               <Button block={false} variant="neutral" className="btn--sm btn--sm-danger" onClick={() => setRecycling(team)}>

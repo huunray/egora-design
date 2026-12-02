@@ -347,3 +347,5 @@
 .lookup-field__control .field__input:not([readonly]) {
   cursor: text;
 }
+
+.lookup-chips__more { height: 24px; padding: 0 9px; border: 1px dashed var(--purple-200, #d9c8ee); border-radius: 999px; background: none; color: var(--purple-700, #643a93); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }

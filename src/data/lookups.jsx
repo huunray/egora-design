@@ -422,7 +422,8 @@ Object.assign(LOOKUPS, {
   // individuals, banks and corporate organizations that are Enabled (config/dealProducts.js)
   counterparty: {
     ...entity('Select Counterparty', () => activeEntities().filter(isCounterparty)),
-    label: (e) => (e ? e.fullName : ''),
+    // code and full name (deal screen specifications)
+    label: (e) => (e ? `${e.shortName}: ${e.fullName}` : ''),
   },
   // Cashflow › Charge / Settlement Account; the form narrows it with `filter` (currency and trading book owner)
   dealAccount: {

@@ -70,6 +70,7 @@ import {
   monitoringOf,
   newRulePrefill,
   ruleKeyFor,
+  moduleSample,
   outputsText,
   plainOf,
   productOf,
@@ -369,6 +370,13 @@ export function NewRuleModal({ onClose, initial, onCreate, title = 'New rule', l
   const put = (k) => (e) =>
     setForm((f) => {
       const next = { ...f, [k]: e.target.value };
+      // a new calling module brings its own sample, as long as the sample text hasn't been changed by hand
+      if (k === 'module') {
+        const was = moduleSample(f.module);
+        const now = moduleSample(next.module);
+        const untouched = !was || ['domain', 'question', 'outputs'].every((x) => f[x] === was[x]);
+        if (now && untouched) Object.assign(next, { name: now.name, domain: now.domain, question: now.question, outputs: now.outputs });
+      }
       if (k === 'name' || k === 'module') next.key = ruleKeyFor(next.name, next.module);
       return next;
     });
@@ -381,7 +389,8 @@ export function NewRuleModal({ onClose, initial, onCreate, title = 'New rule', l
     const res = createRule(form);
     if (!res.ok) return setError(res.error);
     onClose();
-    navigate(`${rulePath(res.key)}?add=1`);
+    // Basic Information first; Tier 3 hands the build to the AI, the others get a first decision waiting under Next
+    navigate(`${rulePath(res.key)}?tab=basic&${Number(form.tier) === 3 ? 'auto=1' : 'add=1'}`);
   };
   return (
     <Modal

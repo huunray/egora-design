@@ -6,8 +6,9 @@ import { ActivityButton } from './ActivityPanel.jsx';
 import './PageHeader.css';
 
 // Standard page title block, used at the top of every page.
+// `status` is a pill right after the title.
 // `onBack` turns the back arrow into a button (for screens shown in place, with no URL of their own)
-export default function PageHeader({ title, subtitle, actions, backTo, onBack }) {
+export default function PageHeader({ title, subtitle, actions, backTo, onBack, status }) {
   const version = useAppVersion();
   // a view page with a record's activity gets the activity icon after its own action buttons
   const withActivity = useHasActivity();
@@ -27,6 +28,7 @@ export default function PageHeader({ title, subtitle, actions, backTo, onBack })
             )
           )}
           <h1 className="page-header__title">{title}</h1>
+          {status}
         </div>
         {subtitle && <div className={`page-header__subtitle${typeof subtitle === 'string' ? ' page-header__subtitle--text' : ''}`}>{subtitle}</div>}
       </div>
