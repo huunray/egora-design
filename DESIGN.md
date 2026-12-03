@@ -4988,6 +4988,158 @@ Derived from the product's type and subtype, never chosen: Foreign Exchange → 
 
 ---
 
+## 18V. Static Data → Rate Engine
+
+**Built 3 Dec 2026 from the user's *Rate Engine Build Blueprint*, in Egora terms.** It is the single source of every rate. It defines each rate once (a *rate type*), fixes it from market sources into one official value per date, and serves it with a status. Nothing was added beyond the blueprint.
+
+### 18V.1 Menu and addresses
+Static Data › **Rate Engine** (`Percent` icon, listed alphabetically among the Static Data entries) folds out into six pages under `/static-data/rate-engine/<seg>`. There are no tabs and no Approvals page.
+
+| Page | Address | Badge |
+|---|---|---|
+| Fixings (page "Fixing Desk") | `fixings` (`?fixing=<id>` opens the fixing view) | Count waiting for review |
+| Rate Types | `rate-types`, `rate-types/new`, `rate-types/<key>` | — |
+| Sources | `sources` | — |
+| Board Rates (page "Board Rates & Quotes") | `board-rates` (`?version=<id>`) | — |
+| History & Lookup | `history` (`?inst=<instrument>`) | — |
+| Exceptions | `exceptions` (`?exception=<id>`) | Count open |
+
+Breadcrumbs read Home › Static Data › Rate Engine › <page> › <record> (`hooks/useRateCrumbs.js`).
+
+### 18V.2 Review without an Approvals screen
+- **Who acts** is the signed-in user.
+- **Where review happens:** every list shows a **Status**. The record's view carries an amber **review panel** with the proposal, the evidence, and **Approve / Decline**. For fixings the buttons read **Approve and publish / Reject and collect again**.
+- **The preparer cannot approve.** They see *You entered this value, so you cannot approve it* (or *You requested / proposed this…*).
+- **My Work:** each waiting item is also a task in **Home › My Work** (`useRateTasks`) that opens the same view.
+- **Until approved, nothing is used:**
+  - a pending fixing is PROVISIONAL;
+  - a pending rate-type change leaves the active version in force;
+  - a pending board rate leaves the current one in force.
+- **Seeded item:** the seed holds one change prepared by a colleague (Chinedu Okafor: Term SOFR source agreement 0.5 → 0.75), so a reviewer has something to decide.
+
+### 18V.3 Screens
+- **Every page header** has the rates clock chip (*Thu 3 Dec · 10:30 WAT*). Its menu holds the demonstration controls:
+  - **+30 min** collects every expected fixing whose time has passed, and expires quotes;
+  - **Next business day** moves to 08:30 with today's fixings expected;
+  - **Reset**.
+
+  The plain-words help for each page sits behind the ⓘ beside its title.
+- **Fixing Desk:** the header button is **Collect everything due now**. Below it:
+  - an amber *Source conditions* banner when a source is not healthy;
+  - a red banner naming fixings from earlier days that are still expected, missing or pending;
+  - five tiles: Published · Waiting for their time · Awaiting approval · Carried · Missing (red above zero);
+  - **the day's fixings:**
+    - Rate, with the key beneath;
+    - Fixing time: "in 1 h 30 min", or a red "due now". Derived rates show "when inputs publish";
+    - Status · Value · Previous;
+    - Change, red beyond the move tolerance;
+    - Source used;
+    - **Collect now** on expected and missing rows;
+  - *Rates fixed on announcement*: Rate · Current value · Published · Source · **Enter new rate**.
+- **Fixing view** (slide-out from the right):
+  - value, how it was chosen, and the previous fixing;
+  - a *Derived from* line for derived rates;
+  - *Quotes collected*: Source · Instrument code · Quote · Time · Result (a discarded quote shows why);
+  - *Checks*, each marked ✅, ⚠️ or ❌;
+  - the manual or correction note, then the review panel;
+  - Collected · Published · By.
+
+  MISSING and CARRIED fixings show their banners. The footer actions depend on the status: Collect now · Carry previous (needs approval) · Manual fixing · Collect again · Correct this fixing · History · Close.
+- **Manual fixing / Enter new rate** (pop-up):
+  - fields: Value (unit), Evidence, and Reason (*Sources unavailable at the fixing time* / *Announced by the Central Bank*);
+  - the amber note *A manual rate always needs a second person…*;
+  - a value and evidence are both required.
+- **Correct a published fixing** (pop-up):
+  - the note *A fixing is never edited…*;
+  - Published value (read-only);
+  - Corrected value, proposed as the published value × 1.002;
+  - Reason;
+  - *What used this fixing*.
+- **Rate Types:**
+  - **List columns:** Rate type · Family · Unit · Tenors · Fixes at · Sources, in order (the formula for derived rates) · Method · Tolerances · If missing (a red *block*, or *carry n d*) · Version · Status.
+  - **New form:** **Define a new rate type** opens it with the two-column layout toggle, filled with the blueprint's defaults.
+  - **A rate type's page:** four sections as facts: *What the rate is · When it fixes · Where it comes from · Checks and governance*. Derived types show *How it is derived* instead.
+  - **Editing:** **Edit** turns the facts into the form in place, under the note *Changes create version n and need a second person's approval*. Sources are picked as numbered chips; the order is the priority.
+  - **Review panel:** each changed field, old → new, with the tolerance warning when a tolerance changes.
+- **Sources:**
+  - **Four cards:** FMDQ, Refinitiv, Bloomberg, Central Bank of Nigeria. Each has a health pill, what it provides, *Primary for*, *Fallback or cross-check for*, and a *Condition (demonstration)* dropdown: Healthy · Down · Sending stale quotes · Sending a wrong value.
+  - ***Instrument mapping*:** each Egora instrument against each source's code. A dash means the source is not permitted; an amber *(to be mapped)* means it is permitted but has no code.
+  - ***Collection log*:** the latest 12, green when every quote arrived.
+- **Board Rates & Quotes:**
+  - ***Current board rate*:**
+    - the mid and its basis;
+    - Segment · Margin · We buy USD at · We sell USD at;
+    - three margin inputs;
+    - the latest market rate;
+    - **Propose a new board rate**.
+  - ***Quote for a transaction*,** beside it:
+    - Counterparty wants to Buy / Sell USD;
+    - Segment, Amount (USD);
+    - the live Rate and NGN;
+    - **Issue quote**.
+  - ***Quotes issued*:** **Use on a deal** on a valid quote.
+  - ***Board-rate versions*:** a Status column. A row opens its view with the review panel.
+- **History & Lookup:**
+  - an instrument picker in the header;
+  - the last 14 fixings as bars (carried days in amber), with low and high;
+  - *What would a module get?*: pick a date to see the value, unit, answer status and its sentence;
+  - the latest 30 fixings, all versions, with superseded values struck through. A row opens the fixing view.
+- **Exceptions:**
+  - **Tiles:** Open · Blocking (red above zero) · Waiting for review · Resolved today.
+  - **Filters:** search; Status (Open means not resolved, the default) · Class · Type · Rate or source; and a date.
+  - **Columns:** Exception (id beneath) · Class · Rate or source · Raised · What happened · What it blocks · Age (red past the type's limit) · Status. Blocking exceptions come first, then the oldest.
+  - **The exception view** (opened from a row):
+    - what happened and what it blocks;
+    - what to do next (by type), with **Open the fixing** / **Open sources**;
+    - the resolution and the history;
+    - actions: **Acknowledge**, **Take ownership**, **Add note**.
+
+    Exceptions the service resolves cannot be closed by hand. RATE_CORRECTED closes on acknowledgement.
+
+### 18V.4 Engine (`data/rates/engine.js`, pure)
+**Blueprint §7, exactly:**
+- expect (§7.1);
+- fetch, with staleness (§7.2);
+- collect (§7.3), with the PRIMARY / MEDIAN / AVERAGE methods and the five checks. Check 2 is a warning only, and the exception takes the type of the first failing check;
+- missing / carry, with `carryDays` enforced (§7.4);
+- publish (§7.5);
+- derived rates: CROSS / ADD_SPREAD / INVERSE recompute and supersede (§7.7);
+- corrections (§7.8);
+- serving: FINAL / CARRIED / PROVISIONAL / PREVIOUS / MISSING (§7.9);
+- board rates and 5-minute quotes (§7.10).
+
+**Open blueprint points, decided:**
+- an on-announcement rate answers **FINAL** ("in force since …") until the next announcement;
+- a newly approved announced rate supersedes the earlier one for that date;
+- an approved carry becomes CARRIED.
+
+RATE_STALE and RATE_MAPPING_MISSING are in the catalogue (filters, guidance) but are not raised yet, as in the prototype.
+
+**Seed** (`seedState`):
+- the business date (top bar) at 10:30;
+- ten earlier business days, published from the market value;
+- the two announced rates, once, on the first of those days;
+- today's nine daily instruments, expected;
+- the board rate, based on the previous close.
+
+With a start of Thu 26 Nov 2026 it reproduces every Blueprint §16 figure (scratchpad test `ratetest.mjs`).
+
+**Egora terms:**
+- consumers → modules (Accrual Engine, Revaluation, Charges, Board Rates);
+- customer → counterparty;
+- "Use on a payment" → **Use on a deal**;
+- the accrual run → the Accrual Engine run;
+- workflow → Home › My Work;
+- Kachasi instrument → Egora instrument.
+
+**Files:**
+- data: `data/rates/config.js` (addresses, wording, formatting), `engine.js`, `store.js` (actions, badges, My Work tasks);
+- components: `components/RateBits.jsx` (pills, clock, fixing view, review panel, pop-ups);
+- pages: `RateFixingPages.jsx`, `RateTypePages.jsx`, `RateDeskPages.jsx`;
+- styles: `RateEngine.css` (prefix `rte-`).
+
+Rate types are in the global search.
+
 ## 19. Administration
 
 > **As built in this project (12 Nov 2026).** The authority registry is built from the menu (`NAVIGATION`) and the Static Data tables: the §6.1 reference list first, then every menu page, then every table, so new Business Process and Market Risk pages appear automatically (Products, Settlement and Configuration › Limits count once each; Business Process › Integrations is the reference `sidebar.integrations`). Pages not in the menu (Applications, Book/Workflow Authority, Batch Deals, the hidden Accounting) are no longer authorities. Configure › Books lives in `SystemRoleBooksConfigPage.jsx` and saves through `submitBookAuthority`. The user view's ⋯ menu keeps Block User and Save as New. Any module records audit rows with `createApprovalStore({ …, audit: { object, id?, name? } })` or `recordChange({ objectType, objectId, name, user, changes })` (`data/auditTrail.js`).

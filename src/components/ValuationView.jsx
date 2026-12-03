@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, LineChart } from 'lucide-react';
 import Panel from './Panel.jsx';
 import Button from './Button.jsx';
 import SelectField from './SelectField.jsx';
@@ -42,7 +42,7 @@ export default function ValuationView({ itemId, dealRef }) {
   if (!item || !history.length)
     return (
       <Panel className="deal-tab-table" title="Revaluation">
-        <EmptyState title="Not revalued" description="Only open deals are revalued, every business day after the official curves are built." />
+        <EmptyState icon={LineChart} title="Not revalued" description="Only open deals are revalued, every business day after the official curves are built." />
       </Panel>
     );
   const snap = history.find((s) => s.id === pick) ?? history[0];

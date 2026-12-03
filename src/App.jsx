@@ -124,6 +124,10 @@ import { CAL_BASE, CAL_SECTIONS } from './data/calendars/config.js';
 import FoCalendarsPage from './pages/FoCalendarsPage.jsx';
 import FoCalendarPage from './pages/FoCalendarPage.jsx';
 import FoCalendarApprovalPage from './pages/FoCalendarApprovalPage.jsx';
+import { RATE_BASE } from './data/rates/config.js';
+import { FixingDeskPage } from './pages/RateFixingPages.jsx';
+import { RateTypePage, RateTypesPage } from './pages/RateTypePages.jsx';
+import { BoardRatesPage, ExceptionsPage, HistoryPage, SourcesPage } from './pages/RateDeskPages.jsx';
 import { CalendarFormPage as FoCalendarFormPage, CutoffAddPage, CutoffChangePage, FeedPage, HolidayFormPage, LoadYearPage, LockPage, PlaceFormPage, PolicyPage, RetirePage, RuleFormPage } from './pages/FoCalendarForms.jsx';
 import { MARKET_RISK_BASE, MARKET_RISK_SECTIONS } from './config/marketRisk.js';
 import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
@@ -132,7 +136,7 @@ import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
 const BUILT_ROUTES = new Set([CAL_BASE, ...FO_ROUTE_LIST.map(([seg]) => `/operation/${seg}`), '/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
 const isBuilt = (path) =>
   BUILT_ROUTES.has(path) || path === CHARGES_BASE || path === CASH_FLOW_BASE || path === COLLATERAL_BASE || path === DEBT_BASE ||
-  path.startsWith('/administration/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/'].some((p) => path.startsWith(p));
+  path.startsWith('/administration/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/', `${RATE_BASE}/`].some((p) => path.startsWith(p));
 
 // old System Role Authorities addresses open the matching role
 function OldRoleAuthorities() {
@@ -166,6 +170,15 @@ export default function App() {
           <Route path="/home" element={<HomePage />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/static-data" element={<StaticDataPage />} />
+          {/* Static Data › Rate Engine (Rate Engine Build Blueprint, 3 Dec 2026) */}
+          <Route path={RATE_BASE} element={<Navigate to={`${RATE_BASE}/fixings`} replace />} />
+          <Route path={`${RATE_BASE}/fixings`} element={<FixingDeskPage />} />
+          <Route path={`${RATE_BASE}/rate-types`} element={<RateTypesPage />} />
+          <Route path={`${RATE_BASE}/rate-types/:key`} element={<RateTypePage />} />
+          <Route path={`${RATE_BASE}/sources`} element={<SourcesPage />} />
+          <Route path={`${RATE_BASE}/board-rates`} element={<BoardRatesPage />} />
+          <Route path={`${RATE_BASE}/history`} element={<HistoryPage />} />
+          <Route path={`${RATE_BASE}/exceptions`} element={<ExceptionsPage />} />
           <Route path="/static-data/account/accounts" element={<AccountsListPage />} />
           <Route path="/static-data/account/accounts/new" element={<AccountFormPage />} />
           <Route path="/static-data/account/accounts/:id/edit" element={<AccountFormPage />} />

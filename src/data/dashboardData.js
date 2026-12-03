@@ -10,6 +10,7 @@ import { useNotifyTasks } from './notifications/store.js';
 import { useProductTasks } from './products/index.js';
 import { useMdTasks } from './marketData/ops.js';
 import { useCalTasks } from './calendars/store.js';
+import { useRateTasks } from './rates/store.js';
 
 /*
  * The numbers behind the Configuration › Dashboards cards, shared by each card and its expanded view.
@@ -54,12 +55,13 @@ export function useWorkflowTasks() {
   const accruals = useAccrualTasks(); // Accrual Engine: amendments, suspensions and reinstatements for the Head of Finance
   const notify = useNotifyTasks(); // Notifications: templates, rules, campaigns, bulk resends, brand kit, acknowledgements on behalf
   const calendars = useCalTasks(); // Configuration › Calendars: setup changes
+  const rateEngine = useRateTasks(); // Static Data › Rate Engine: fixings, corrections, rate types and board rates waiting for a second person
   const products = useProductTasks(); // Configuration › Products: new products, changes and retirements
   const marketData = useMdTasks(); // Market Data Governance: day set sign-offs, overrides, code links, corrections, history loads
   const messaging = useMessagingTasks(); // Messaging: outgoing message releases, product map changes, gpi recalls and returns
   return useMemo(
-    () => [...dealWorkflowTasks(deals), ...batchWorkflowTasks(batches), ...limitWorkflowTasks(limitRequests), ...frontOfficeWorkflowTasks(sheets, foSettings), ...messaging, ...accruals, ...notify, ...calendars, ...products, ...marketData, ...WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type }))],
-    [deals, batches, limitRequests, sheets, foSettings, messaging, accruals, notify, calendars, products, marketData]
+    () => [...dealWorkflowTasks(deals), ...batchWorkflowTasks(batches), ...limitWorkflowTasks(limitRequests), ...frontOfficeWorkflowTasks(sheets, foSettings), ...messaging, ...accruals, ...notify, ...calendars, ...rateEngine, ...products, ...marketData, ...WORKFLOW_TASKS.map((t) => ({ ...t, product: t.type }))],
+    [deals, batches, limitRequests, sheets, foSettings, messaging, accruals, notify, calendars, rateEngine, products, marketData]
   );
 }
 export const isWaiting = (t) => ['Submitted', 'Pending'].includes(t.status);

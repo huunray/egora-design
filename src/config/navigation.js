@@ -49,12 +49,15 @@ import {
   Send,
   LayoutGrid,
   CalendarRange,
+  Percent,
 } from 'lucide-react';
 import { BP_SECTIONS } from './businessProcess.js';
 import { DEALING_SECTIONS, dealingSectionAt } from './dealingTools.js';
 import { MARKET_RISK_SECTIONS } from './marketRisk.js';
 import { LIMIT_BASE, LIMIT_SECTIONS, limitSectionAt } from './limits.js';
 import { STATIC_DATA_GROUPS } from './staticData.js';
+import { RATE_BASE, RATE_SECTIONS, rateSectionAt } from '../data/rates/config.js';
+import { useExceptionBadge, useFixingBadge } from '../data/rates/store.js';
 import { MESSAGING_SHOWN } from './messaging.js';
 import { ACCRUAL_SECTIONS } from './accruals.js';
 import { NOTIFY_SECTIONS } from './notifications.js';
@@ -292,6 +295,11 @@ export const NAVIGATION = [
   },
 ];
 
+// Static Data › Rate Engine (Rate Engine Build Blueprint, 3 Dec 2026) folds out into its six pages; Fixings and
+// Exceptions carry the counts waiting for review and still open
+const RATE_BADGES = { fixings: useFixingBadge, exceptions: useExceptionBadge };
+const RATE_ENGINE_ENTRY = { label: 'Rate Engine', to: RATE_BASE, icon: Percent, sectionAt: rateSectionAt, children: RATE_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(RATE_BADGES[s.tab] ? { useBadge: RATE_BADGES[s.tab] } : {}) })) };
+
 // Static Data is a submenu whose entries are the data categories (each opens straight into its
 // first table, or — for a category with several tables — the tabbed list page for that category).
 // does the page on screen belong to this menu entry? Its own address, a fold-out's resolver, or any of its pages
@@ -305,7 +313,7 @@ export const groupHolds = (group, pathname, search = '') => Boolean(entryAt(grou
 export const navigationFor = () =>
   NAVIGATION.map((item) =>
     item.id === 'static-data'
-      ? { ...item, to: undefined, children: STATIC_DATA_GROUPS.map((g) => ({ label: g.label, icon: g.icon, to: g.tables[0].to, match: `/static-data/${g.slug}/` })) }
+      ? { ...item, to: undefined, children: [...STATIC_DATA_GROUPS.map((g) => ({ label: g.label, icon: g.icon, to: g.tables[0].to, match: `/static-data/${g.slug}/` })), RATE_ENGINE_ENTRY].sort((a, b) => a.label.localeCompare(b.label)) }
       : item
   );
 

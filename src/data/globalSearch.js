@@ -32,6 +32,8 @@ import { isSetUp, workflowName, workflowPath, workflowStatus, workflowsSnapshot 
 import { getBrRules, liveVersion } from './businessRules.js';
 import { calPath } from './calendars/config.js';
 import { calStore } from './calendars/store.js';
+import { ratePath } from './rates/config.js';
+import { rateStore } from './rates/store.js';
 import { allContacts } from './contacts.js';
 import { countriesStore } from './countries.js';
 import { currenciesStore } from './currencies.js';
@@ -139,6 +141,7 @@ export function buildIndex({ teams = [], dashboards = [], transfers = [] }) {
   from(() => live(allContacts()).forEach((c) => add('entity', [c.firstName, c.lastName].filter(Boolean).join(' ') || c.id, ['Contact', c.contactType, findEntity(c.entityId)?.fullName], `${CONTACT_BASE}/${c.id}`, c.id, c.email)));
   from(() => allAttributes().forEach((a) => add('entity', a.attributeValue, [a.attributeType, findEntity(a.entityId)?.fullName], `${AI_BASE}/${a.id}`, a.id)));
   from(() => live(accountsStore.getAll()).forEach((a) => add('account', a.name, [a.accountId, a.number, a.currency], `${ACCOUNTS_BASE}/${a.id}`, a.glAccount, a.accountType)));
+  from(() => rateStore.get().types.forEach((t) => add('static', t.name || t.key, ['Rate type', t.key, t.family], ratePath.type(t.key), t.unit, t.owner)));
   from(() => limitStore.getAll().forEach((l) => add('limit', l.name || l.id, [l.id, l.currency, l.control], `${LIMIT_BASE}/${l.id}`, l.counterparty, l.owner)));
   from(() =>
     getBrRules().forEach((r) => {

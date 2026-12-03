@@ -5,6 +5,14 @@ Full details for every item are in [DESIGN.md](DESIGN.md). The section numbers i
 
 ---
 
+## Since the 3 Dec push
+
+- **Static Data › Rate Engine (3 Dec 2026)** (§18V): a new Static Data entry, built from the Rate Engine Build Blueprint in Egora terms.
+  - **Six pages:** **Fixings** (the fixing desk and the fixing view), **Rate Types** (list, view with in-place edit, new), **Sources**, **Board Rates & Quotes**, **History & Lookup** and **Exceptions**.
+  - **Review:** it happens on each record's own view, in a review panel, and through Home › My Work. The preparer cannot approve. There is no Approvals page and no role switch.
+  - **Engine:** reproduces every figure in the blueprint's acceptance tests.
+- **Deals › Revaluation tab no longer blank (3 Dec 2026):** a deal that had not been revalued yet showed a blank page. It now shows "Not revalued". `EmptyState` also falls back to an icon when a page passes none.
+
 ## Since the 2 Dec push
 
 A short area-by-area summary of this push, with a note to the dev team, is in [UPDATE-NOTES-03-DEC-2026.md](UPDATE-NOTES-03-DEC-2026.md).

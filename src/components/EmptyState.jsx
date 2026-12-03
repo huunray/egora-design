@@ -1,6 +1,8 @@
+import { Inbox } from 'lucide-react';
 import './EmptyState.css';
 
-export default function EmptyState({ icon: Icon, title, description, action }) {
+// a page that passes no icon gets the inbox one, so it never renders an undefined component
+export default function EmptyState({ icon: Icon = Inbox, title, description, action }) {
   return (
     <div className="empty">
       <div className="empty__art" aria-hidden="true">

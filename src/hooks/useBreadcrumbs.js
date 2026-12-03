@@ -43,6 +43,7 @@ import useMessagingCrumbs from './useMessagingCrumbs.js';
 import useAccrualCrumbs from './useAccrualCrumbs.js';
 import useNotifyCrumbs from './useNotifyCrumbs.js';
 import useFoCalendarCrumbs from './useFoCalendarCrumbs.js';
+import useRateCrumbs from './useRateCrumbs.js';
 import useAuditCrumbs from './useAuditCrumbs.js';
 import useProductCrumbs from './useProductCrumbs.js';
 
@@ -101,6 +102,7 @@ export default function useBreadcrumbs() {
   const accrualTrail = useAccrualCrumbs();
   const notifyTrail = useNotifyCrumbs();
   const calendarTrail = useFoCalendarCrumbs();
+  const rateTrail = useRateCrumbs();
   const auditTrail = useAuditCrumbs();
   const productTrail = useProductCrumbs();
   if (bpTrail) return bpTrail;
@@ -110,6 +112,7 @@ export default function useBreadcrumbs() {
   if (accrualTrail) return accrualTrail;
   if (notifyTrail) return notifyTrail;
   if (calendarTrail) return calendarTrail;
+  if (rateTrail) return rateTrail;
   if (auditTrail) return auditTrail;
   if (productTrail) return productTrail;
 
