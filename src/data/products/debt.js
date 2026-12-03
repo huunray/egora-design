@@ -1,13 +1,14 @@
 // Configuration › Products › Debt Instruments: debt products and the instruments (issues) built on them
 import { FileText, ScrollText } from 'lucide-react';
 import { addDays, addMonths, daysBetween } from '../dealMath.js';
-import { PRODUCTS_BASE, createProductStore, f, isBlank, lk, money, nextId, num, refStatus, round, seeded, today } from './core.js';
+import { PRODUCTS_BASE, allProductsPath, createProductStore, f, isBlank, lk, productTypeField, money, nextId, num, refStatus, round, seeded, today } from './core.js';
+import { cashflowLayoutField } from '../cashflow.js';
 import { CP_TYPES, LK_BOOKS, LK_CCY, LK_ENTITY, LK_TEAM, LK_WHT, METHOD_INFO_SEC, REGIMES, TEMPLATES, WHT_CODES, bankEntities, calendarOf, currencyCodes, secMethods, template, wholeError } from './refs.js';
 import { allTradingBooks } from '../tradingBooks.js';
 import { calendarsStore } from '../holidayCalendars.js';
 import { DEBT_HOLDINGS } from '../../config/dealFamilies.js';
 
-export const DEBT_BASE = `${PRODUCTS_BASE}/debt-instruments`;
+export const DEBT_BASE = '/configuration/debt-instruments'; // its own entry under Configuration since 3 Dec 2026
 const R = (id, name, o = {}) => ({ id, name, status: 'Active', ...o });
 export const ISSUERS = [R('FGN', 'Federal Government of Nigeria', { country: 'NG' }), R('CBN', 'Central Bank of Nigeria', { country: 'NG' }), R('CORP_A', 'Corporate A Plc', { country: 'NG' }), R('DANGOTE', 'Dangote Cement Plc', { country: 'NG' }), R('BLOCKED_01', 'Blocked issuer', { country: 'RU', sanctioned: true })];
 export const CSDS = [R('CSD_LOCAL_01', 'Local central securities depository'), R('CSD_INTL_01', 'International central securities depository')];
@@ -24,8 +25,8 @@ const COUPON_OPTS = ['Fixed', 'Floating', 'Zero coupon', 'Discount'];
 /* ---------- products ---------- */
 export const debtProductDef = {
   key: 'debtProduct',
-  base: `${DEBT_BASE}/products`,
-  listTo: DEBT_BASE,
+  base: `${PRODUCTS_BASE}/debt-products`,
+  listTo: allProductsPath('debtProduct'),
   title: 'Debt Products',
   one: 'Debt product',
   icon: ScrollText,
@@ -39,9 +40,11 @@ export const debtProductDef = {
         {
           title: 'Product',
           fields: [
+            productTypeField('Debt Products'),
             f.text('code', 'Product Code', { req: true, disabled: (v) => v._approved, info: 'Locked after approval (DIC-001)' }),
             f.text('name', 'Product Name', { req: true }),
-            f.sel('type', 'Product Type', PRODUCT_TYPES, { req: true, disabled: (v) => v._used, info: 'Locked once a deal uses the code (DIC-003)' }),
+            f.sel('type', 'Product Subtype', PRODUCT_TYPES, { req: true, disabled: (v) => v._used, info: 'Locked once a deal uses the code (DIC-003)' }),
+            cashflowLayoutField('debtProduct'),
             f.multi('coupons', 'Coupon Allowed', (v) => (v.type === 'Treasury bill' ? ['None'] : ['Fixed', 'Floating', 'Zero coupon', 'None']), { req: true, disabled: (v) => v._used || v.type === 'Treasury bill', info: 'A treasury bill has no coupons' }),
             f.multi('directions', 'Directions', ['Buy', 'Sell'], { req: true, info: 'Issue comes later' }),
             f.sel('regime', 'Banking Regime', REGIMES, { req: true }),
@@ -210,7 +213,7 @@ const years = (v) => (v.issue && v.maturity ? daysBetween(v.issue, v.maturity) /
 export const instrumentDef = {
   key: 'instrument',
   base: `${DEBT_BASE}/instruments`,
-  listTo: `${DEBT_BASE}?tab=instruments`,
+  listTo: DEBT_BASE,
   title: 'Debt Instruments',
   one: 'Debt instrument',
   icon: FileText,

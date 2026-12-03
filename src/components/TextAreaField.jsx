@@ -1,6 +1,7 @@
 import { forwardRef, useId } from 'react';
-import { Info } from 'lucide-react';
+
 import './TextField.css';
+import InfoTip from './InfoTip.jsx';
 
 // Multi-line field styled like TextField (shares its stylesheet).
 const TextAreaField = forwardRef(function TextAreaField({ label, required, error, rows = 4, info, ...props }, ref) {
@@ -12,9 +13,7 @@ const TextAreaField = forwardRef(function TextAreaField({ label, required, error
           {label}
           {required && <span className="field__req">*</span>}
         {info && (
-          <span className="field__info" title={info} aria-label={info} tabIndex={0}>
-            <Info size={13} />
-          </span>
+          <InfoTip text={info} label={label} />
         )}
         </label>
       )}

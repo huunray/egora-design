@@ -523,7 +523,7 @@ Effective collapsed state passed to the Sidebar: `(collapsed || Boolean(panelId)
 | Home | `Home` | `/home` |
 | **Administration** | `UserCog` | group, in this order: **Authority** (`KeyRound`) → `/administration/authorities`; **Roles** (`ShieldCheck`) → `/administration/system-roles`; **Users** (`Users`) → `/administration/users`; **Desks** (`UsersRound`) → `/administration/desks`; **Security Policy** (`ScrollText`) → `/administration/policies`; **Audits** (`History`) → `/administration/manage-audit-trail`. Book Authority and Workflow Authority are still routed but off the menu (book access is set from Roles › Configure › Books); Applications is gone. |
 | **Static Data** | `Database` | declared as a link `to: '/static-data'`, but `navigationFor()` turns it into a group whose children are the eight categories (below) |
-| **Configuration** | `Settings` | group, in this order: **Business Rules** (`ListChecks`) — a fold-out: Rules catalog · Templates (the Use cases page) · Approvals (with a waiting-count badge) · Explain a result · Vocabulary · AI governance, under `/configuration/business-rules` (§18R); **Products** (`Package`) — a fold-out of six pages at `/configuration/products/<seg>` (§18T; Cashflow is an empty state): Foreign Exchange (`fx`), Repurchase (`repo`, page title "Repo and Reverse Repo"), Cashflow (`cashflow-engine`), Collateral MGT (`collateral-management`, page "Collateral Management"), Debt Instruments (`debt-instruments`), Money Market (`money-market-placement`, page "Money Market Placement"); `/configuration/products` opens the first; Charges (`charges`) is off the menu since 1 Dec 2026 (`hidden: true`, page and route kept); **Limits** (`Gauge`) — a fold-out: Limit Definitions · Limit Monitoring (Limit Hierarchy is `hidden: true`) (§18H); **Accounting** (`BookOpen`) — *hidden* while `ACCOUNTING_ENABLED` is `false` (`config/features.js`); when on, a fold-out with four pages (below); **Settlement** (`ArrowLeftRight`) — a fold-out: SSI · Transfer Workbench · Netting Rules · Settlement Controls (§18A2); **Processing Cycle Setup** (`CalendarClock`) → `/configuration/eod-setup`; **Calendars** (`CalendarRange`) — a fold-out: All Calendars · Holidays · Cut-offs · Places · Dates and Periods · Date Checker · Change History, under `/configuration/calendars` (§18P); **Dashboards** (`LayoutDashboard`) → `/configuration/dashboards`. Processes is off the menu since 18 Nov 2026 (its placeholder still opens at `/configuration/processes`). |
+| **Configuration** | `Settings` | group, in this order: **Business Rules** (`ListChecks`) — a fold-out: Rules catalog · Templates (the Use cases page) · Approvals (with a waiting-count badge) · Explain a result · Vocabulary · AI governance, under `/configuration/business-rules` (§18R); **Products** (`Package`) — a plain link (no fold-out, 3 Dec 2026) to `/configuration/products`, which opens All Products (§18T); **Collateral Mgt** (`ShieldCheck`; page and breadcrumbs "Collateral Management") → `/configuration/collateral-management` and **Debt Instruments** (`Landmark`) → `/configuration/debt-instruments`, their own entries under Configuration since 3 Dec 2026; **Charges** (`Receipt`) → `/configuration/charges` and **Cash Flow** (`Waves`, read-only, §18U) → `/configuration/cash-flow`, both directly under Configuration since 2 Dec 2026; **Limits** (`Gauge`) — a fold-out: Limit Definitions · Limit Monitoring (Limit Hierarchy is `hidden: true`) (§18H); **Accounting** (`BookOpen`) — *hidden* while `ACCOUNTING_ENABLED` is `false` (`config/features.js`); when on, a fold-out with four pages (below); **Settlement** (`ArrowLeftRight`) — a fold-out: SSI · Transfer Workbench · Netting Rules · Settlement Controls (§18A2); **Processing Cycle Setup** (`CalendarClock`) → `/configuration/eod-setup`; **Calendars** (`CalendarRange`) — a fold-out: All Calendars · Holidays · Cut-offs · Places · Dates and Periods · Date Checker · Change History, under `/configuration/calendars` (§18P); **Dashboards** (`LayoutDashboard`) → `/configuration/dashboards`. Processes is off the menu since 18 Nov 2026 (its placeholder still opens at `/configuration/processes`). |
 | **Business Process** | `Workflow` | group (`BP_SECTIONS`, `/business-process/<seg>`): Workflows (`Workflow`), Queues (`Inbox`), Transformation Rules (`Shuffle`), Integrations (`Plug`), Checklist Items (`ClipboardCheck`), AI Skills (`Sparkles`), Templates (`LayoutTemplate`), Workflow History (`History`) (§18G) |
 | **Operation** | `Briefcase` | group: **Deals** (`Briefcase`) → `/operation/my-deals` (the page is titled All Deals; batch uploads start from it and are listed in Business Process › Workflow History); then **Dealing Tools** (`LayoutGrid`) — a fold-out of the front office tools (§18C.4), `DEALING_SECTIONS` in `config/dealingTools.js`: Dealer → `/operation/dealer`, Deal Blotter → `/operation/deal-blotter`, FX Position → `/operation/fx-position`, Securities Position → `/operation/securities-position`, Money Market Position → `/operation/money-market-position`, Dealer P&L → `/operation/dealer-pnl`, Rate Board → `/operation/rate-board` (breadcrumb `Home › Operation › Dealing Tools › <page>`); then **Processing Cycle** (`Activity`) → `/operation/eod-operations`. There is no Deal Capture or Batch Deals entry. |
 | **Messaging** | `MessagesSquare` | group (`config/messaging.js`, after Operation): **Incoming Messages** (`MailOpen`, `incoming`), **Outgoing Messages** (`Send`, `outgoing`), **Exception Workbench** (`AlertOctagon`, `exceptions`), **Message Set-up** (`Settings2`, `setup`), **Sender Set-up** (`SendToBack`, `senders`), **Template Library** (`FileStack`, `templates`), **Catalogue & Gateways** (`Library`, `catalogue`) → `/messaging/<seg>` (`MESSAGING_SHOWN`; `/messaging` opens Incoming). Overview (`MessagesSquare`), GPI Tracker (`Radar`) and Incoming Product Map (`Route`) are parked since 24 Nov 2026 (`hidden: true`, code kept, §18M.1) |
@@ -1150,7 +1150,7 @@ Unauthenticated: `/login`, `/login/verify`. `/` redirects to `/login`. Authentic
 | `/administration/policies` | Policies |
 | `/administration/manage-audit-trail` · `/:id` | Audits list / details |
 | `/administration/*` (anything else) | `NotFoundPage` inside `AdminLayout` |
-| every other nav route (`/configuration/processes`, Products › Cashflow, Market Risk sections, `/insights/*`) | `PlaceholderPage` |
+| every other nav route (`/configuration/processes`, `/insights/*`) | `PlaceholderPage` |
 | anything else inside the shell | `NotFoundPage` |
 
 Static Data categories (`config/staticData.js`, sorted alphabetically by label; each table gets an icon from `TABLE_ICONS`):
@@ -3067,7 +3067,7 @@ New AI skill → fill the form → add tests (sample deal + what a correct resul
 | `/configuration/limits/monitoring` (`?limit=`) | Limit Monitoring, with the deals of the picked limit |
 | `/configuration/limits/alerts` (`?alert=`) | Opens Limit Monitoring with that alert's limit and the alert picked |
 
-Breadcrumbs: *Home › Configuration › Limits › Limit Definitions › LIM-000311*, *… › Limits › Limit Monitoring*.
+Menu (3 Dec 2026): Limit Definitions · Limit Monitoring · **Check Transaction** · **Day End**. Breadcrumbs: *Home › Configuration › Limits › Limit Definitions › LIM-000311*, *… › Limits › Limit Monitoring*, *… › Limits › Check Transaction*, *… › Limits › Day End*.
 
 ### 18H.3 Limit Definitions
 
@@ -3080,8 +3080,11 @@ Breadcrumbs: *Home › Configuration › Limits › Limit Definitions › LIM-00
 ### 18H.4 Hierarchy, Monitoring, Alerts, Approvals
 
 * **Limit Hierarchy:** a hierarchy picker (HIER-LE_001-CREDIT / -MARKET) and the tree on the left. On the right: a pending-change callout (Approve / Reject), Node Details (node limit, parent, Sharing Mode, Max Over-allocation %, parent amount, sum of children with LMT-008), Child Limits with a parent row, and **Room for a New Deal** (the smallest availability up the path is binding). Add Child, Move Node (never under itself or its child, LMT-009) and Save all go for approval.
-* **Limit Monitoring, with Breach & Alerts inside** (17 Nov 2026, tidied the same day): no fact cards above the list. Each list row is just the name, the limit type and the usage bar (*All / Warning+ / Breached / Alerts* filter on top). On the right: hero (a breached limit shows a larger red **Breached** badge whose alert icon blinks; still for reduced motion), the **Usage** strip (one compact line: % used and the amounts, a small Warning / Limit legend, the bar under it; no Open limit link), eight compact fact cards (the limit: Limit · Used · Available · Usage; all limits: Active · In warning · Breached · Reviews due), then for a limit with alerts **Breach & Alerts** (alert pills when there are several; details; Acknowledge, Escalate and **Resolution** in its header — Resolution slides in from the right with Root Cause, Action Taken, Resolve By and Comment, and Cancel · Save · Resolve), then Limit and Deals. No alert history on the page: who raised, acknowledged, escalated, saved and resolved each alert is in the **Activity** panel (the icon in the header), with the limit's own history. Earlier layout, for reference: as-of time with Refresh (amber after 10 minutes, LMT-027) and Export in the header; fact cards Active · In warning · Breached · Reviews due in 30 days. Under them, **the limits on the left** (search, *All / Warning+ / Breached*, each row the object, "LIM-… · type" and its usage bar; highest usage first) and **the picked limit on the right** (`?limit=`, else the top one): hero with the usage status, fact cards Limit · Used · Available · Usage, a **Usage** meter (filled to the usage, the warning and limit levels marked; *Open limit*), the **Limit** details (name, type, entity, owner, control, warning, level, temporary excess, next review, open alerts), then **Deals Using This Limit** with a total that equals Used.
+* **Limit Monitoring, with Breach & Alerts inside** (17 Nov 2026, tidied the same day): no fact cards above the list. Each list row is just the name, the limit type and the usage bar (*All / Warning+ / Breached / Alerts* filter on top). On the right: hero (a breached limit shows a larger red **Breached** badge whose alert icon blinks; still for reduced motion), the **Usage** strip (one compact line: % used and the amounts, a small Warning / Limit legend, the bar under it; no Open limit link), eight compact fact cards (the limit: Limit · Used · Available · Usage; all limits: Active · In warning · Breached · Reviews due), then for a limit with alerts **Breach & Alerts** as **amber banners** (3 Dec 2026), one per alert, most urgent first: amber fill with a 4px amber left edge and a round amber icon (siren for a breach, triangle for a warning); top line the alert ID (mono), the type in bold, its status pill and an "escalated to …" chip; on the right the raised time · usage at alert · owner; under it what happened; the actions at the bottom right: Acknowledge (open only), Escalate (until escalated) and **Resolution** (*View resolution* once resolved) — Resolution slides in from the right with Root Cause, Action Taken, Resolve By and Comment, and Cancel · Save · Resolve. A resolved alert turns grey. `?alert=` rings its banner. Then Limit and Deals. No alert history on the page: who raised, acknowledged, escalated, saved and resolved each alert is in the **Activity** panel (the icon in the header), with the limit's own history. Earlier layout, for reference: as-of time with Refresh (amber after 10 minutes, LMT-027) and Export in the header; fact cards Active · In warning · Breached · Reviews due in 30 days. Under them, **the limits on the left** (search, *All / Warning+ / Breached*, each row the object, "LIM-… · type" and its usage bar; highest usage first) and **the picked limit on the right** (`?limit=`, else the top one): hero with the usage status, fact cards Limit · Used · Available · Usage, a **Usage** meter (filled to the usage, the warning and limit levels marked; *Open limit*), the **Limit** details (name, type, entity, owner, control, warning, level, temporary excess, next review, open alerts), then **Deals Using This Limit** with a total that equals Used.
 * **Breach & Alerts** (its own page until 17 Nov 2026, now inside Limit Monitoring): Export in the header; **the alerts on the left** (search, *Not resolved / All*, each row the object, "ALT-… · type", the usage and status), **the picked alert on the right** (`?alert=`): hero, fact cards Usage at alert · Usage now · Limit · Escalated to, **Alert** details (raised, limit, type, owner, object; *Monitor usage*), **Resolution** with Acknowledge, Escalate (to Head of Risk), Save and Resolve in its header (Resolve needs root cause, action, resolve-by date and comment; a breach still over its limit can only be closed as *Accepted by Risk Officer*, LMT-017), and the **History**.
+* **Check Transaction** (3 Dec 2026, `/configuration/limits/check-transaction`, `pages/LimitToolPages.jsx`, logic `data/limitCheck.js`): what the deal screen asks the Limit Service before anything is saved; nothing is stored. **Top:** one compact line (two at most on narrow screens) — Product · Counterparty · Amount (m) · Currency · Tenor (days) · Dealer · **Check**, opening filled (MM Placement, Bank A Plc, 5,000, NGN, 30, Chinedu Okafor); each has an ⓘ. **Below:** *Result for MM-2026-000508* with the count of limits that apply and the verdict pill on the right (Stopped — not saved / Goes ahead — with alerts / Passes — with warnings / Passes / No limit applies); the table Limit (name; ID · type · Hard/Soft) · How it counts · Before · This · After · Line (m, with currency) · Usage after (bar) · Outcome (pill Pass / Pass — warning / Over — soft limit / Stopped, the code, one line why); the verdict sentence under it. Which limits apply: counterparty (product in scope), its group, settlement (currency among payment currencies; value date = business date + 2, before 0), country (counterparty's country and kind), tenor (by counterparty or product), dealer (per deal and per day), dealer group (the dealer's team), product (product and the dealer's desk). Over the limit level: hard → Stopped (LMT-014), soft → Over — soft limit (LMT-013); from the warning % → Pass — warning; a dealer's per-deal maximum stops a single larger deal. **A row opens its detail from the right:** the outcome box, The transaction, Usage (before, this — with the conversion when the currency differs — after, line, available or over, and the bar), The limit (control, currency, warning, level, temporary excess, expiry); Close · **Open limit**.
+* **Day End** (3 Dec 2026, `/configuration/limits/day-end`): what the service does on its own at each business-date roll; a preview, nothing is stored. An info callout *A limit can be passed without a new deal* explains it; then one line: USD/NGN rate at the close (1,500) · Market value move, trading books % (0) · Advance the business date by (1, 7, 14 or 35 days) · **Run day end**, each with an ⓘ explaining it (try 1,650; try +6; 35 days passes the issuer limit's expiry). **What will be checked** (every active limit with a line: Limit · Expires with "in N d" · Review · Excess until · Usage) loads first; Run day end opens a **pop-up that plays the run**: *Running day end for <date>…* with the rate, market move, roll and run time under the title, a progress bar with the % and the seven steps as tiles (Waiting → spinner with what it is doing → tick with its count, amber when limits expire or alerts are raised), about 0.65 s a step; the button reads *Running…* meanwhile and *Run in background* closes the pop-up without stopping the run. When the last step ends the title becomes *Day end result for <date>*, the result table appears under the steps and the button reads Close; and the same result stays at the bottom of the page as **Last run result** (kept while the app is open): seven step tiles (Revalued, Daily measures reset, Limits expired, Review warnings, Excesses ended, Stale reservations released, Alerts raised — amber when any) and the changed limits: Limit · Usage before · Usage after · Used (m) · What happens (pills: Revalued, Daily measure reset, Expired, Review due / overdue, Excess ended (over limit), Breach (passive), Still over, Warning, each with one line). Revaluation: USD usage on NGN limits (FX deals) moves by rate / 1,500, NGN usage on foreign-currency limits (40% of usage) by 1,500 / rate; market-value measures move by the %; dealer, dealer group, settlement, "amount dealt today" product and daily stop-loss measures reset to zero.
+* **Field ⓘ tooltips** (3 Dec 2026, `components/InfoTip.jsx`): every field's ⓘ (TextField, SelectField, LookupField, MultiSelectField, TextAreaField, product fields) opens a designed dark tooltip on hover or focus — the field name, then what it is for and where it is used — in a portal so nothing clips it, flipping below near the top. The limit form's important fields carry these texts (`data/limitInfo.js`).
 * **Approvals:** no Approval Queue page. Requests (new limits, limit changes, hierarchy changes) reach the Risk Officer as items in **Home › My Work**; the decision is made on the record (maker ≠ checker, LMT-020).
 
 ### 18H.5 Where things live in the code
@@ -3092,7 +3095,7 @@ Breadcrumbs: *Home › Configuration › Limits › Limit Definitions › LIM-00
 | Data: reference lists, panels, validation, seeds, usage, deals, hierarchy, alerts, requests, summary | `src/data/limits.js` |
 | Limit types | `src/data/domains.js` (`limitType`), `src/pages/DomainsValuesPage.jsx` |
 | Form fields | `src/components/LimitFields.jsx`; usage bar `src/components/LimitBits.jsx` |
-| Pages | `src/pages/LimitPages.jsx` (definitions, summary, new, view), `src/pages/LimitOpsPages.jsx` (hierarchy, monitoring, alerts, approvals), `src/pages/LimitPages.css` |
+| Pages | `src/pages/LimitPages.jsx` (definitions, summary, new, view), `src/pages/LimitOpsPages.jsx` (hierarchy, monitoring, alerts, approvals), `src/pages/LimitToolPages.jsx` (Check Transaction, Day End; logic `src/data/limitCheck.js`), `src/pages/LimitPages.css` |
 | Lookups | `limitType`, `limitCounterparty`, `limitGroup`, `limitCountry`, `limitIssuer`, `limitDealer`, `limitBook`, `limitParent` in `src/data/lookups.jsx` |
 | Breadcrumbs | `src/hooks/useLimitCrumbs.js` |
 | Home and dashboards | `useWorkflowTasks` in `src/data/dashboardData.js`; cards Limit Utilisation, Limit Watch, Limit Alerts, Limits by Status |
@@ -3901,27 +3904,26 @@ Built 30 Nov 2026 from **AUDIT.md**, in Egora terms. Letter of credit → deal (
 
 ## 18T. Configuration → Products
 
-> **As built in this project (30 Nov 2026).** Built from the Products module document below, in this app's components and tokens. Differences: the menu keeps its seven items, so **Cashflow stays as an empty state** (the document leaves it out); every record kind runs on one shared engine. **Files:** `src/data/products/` (`core.js` field language, bank policy, store, lifecycle; `refs.js` reference records; one file per kind: `fx`, `mm`, `repo`, `charges`, `collateral`, `debt`; `readiness.js` the Configuration Summary checks; `link.js` the deal screens; `index.js` all kinds and the My Work tasks), `src/pages/ProductRoutes.jsx` (addresses, Collateral and Debt pages), `ProductPages.jsx` (list, form, view), `ProductSimPages.jsx` (simulation, summary), `Products.css`, and `src/components/` `SetupLayout`, `ProductFields`, `RecordTabs`, `ReadinessPanel`, `RunProgress`; `src/utils/overviewPdf.js`; `src/hooks/useProductCrumbs.js`. File names in the text below are the document's own; the list above is where things live here. Edit opens the form in place of the view (`?edit=1`); `/:id/edit` forwards to it. Deal screens read products through the `PRODUCT_LISTS`, `PRODUCT_FINDERS` and `PRODUCT_LINK` registries in `config/dealProducts.js`, filled by `link.js` when it loads (no import cycle).
+> **As built in this project (30 Nov 2026).** Built from the Products module document below, in this app's components and tokens. Differences: every record kind runs on one shared engine. **Since 2 Dec 2026** the product types are consolidated into **All Products** (one table, one New Product form, §18T.2); Charges and Cash Flow sit directly under Configuration. **Files:** `src/data/products/` (`core.js` field language, bank policy, store, lifecycle; `refs.js` reference records; one file per kind: `fx`, `mm`, `repo`, `charges`, `collateral`, `debt`; `readiness.js` the Configuration Summary checks; `link.js` the deal screens; `index.js` all kinds and the My Work tasks), `src/pages/ProductRoutes.jsx` (addresses, Collateral and Debt pages), `ProductPages.jsx` (list, form, view), `ProductSimPages.jsx` (simulation, summary), `Products.css`, and `src/components/` `SetupLayout`, `ProductFields`, `RecordTabs`, `ReadinessPanel`, `RunProgress`; `src/utils/overviewPdf.js`; `src/hooks/useProductCrumbs.js`. File names in the text below are the document's own; the list above is where things live here. Edit opens the form in place of the view (`?edit=1`); `/:id/edit` forwards to it. Deal screens read products through the `PRODUCT_LISTS`, `PRODUCT_FINDERS` and `PRODUCT_LINK` registries in `config/dealProducts.js`, filled by `link.js` when it loads (no import cycle).
 
 ### 18T.1 What the Products submodule is
 
 Configuration › Products is where the bank defines **what can be traded and on what terms**. Each product is set up once, tested, checked for readiness, approved by a second person and only then offered on the deal screens in Operation › Deals.
 
-There are six pages:
+**Consolidated 2 Dec 2026; split 3 Dec 2026.** Products holds one page, **All Products**. Collateral Management and Debt Instruments (3 Dec 2026), Charges and Cash Flow (2 Dec 2026) are their own entries directly under Configuration, in the order Products · Collateral Management · Debt Instruments · Charges · Cash Flow. They still run on the same product engine:
 
 | Page | What it defines | Used by |
 |---|---|---|
-| **Foreign Exchange** | FX products of the bank's FX Types (Spot, Forward, Swap, NDF, NDS engines): pairs, counterparty types, pricing and optional margin tiers, tenor range, settlement, accounting, lifecycle | FX deal screens (Spot, Outright Forwards, Swap, NDF, NDS) |
-| **Repo and Reverse Repo** | Classic and buy/sell-back repos, term or open: rate bands, collateral rules, tenor, settlement, accounting, lifecycle | Repurchase Agreement deal screen |
-| **Charges** | Fees, charges, commissions and taxes on deals: when they apply, how they are calculated, dated, shared and taxed | The charge engine (deal-side screens not built yet) |
+| **All Products** | Every product of the four **Product Types** in one table, and one **New Product** form: **Foreign Exchange** (FX products of the bank's FX Types: Spot, Outright Forward, FX Swap, NDF, NDS), **Repurchase** (classic and buy/sell-back repos, term or open), **Debt Products** (bond, treasury bill, commercial paper, promissory note) and **Money Market** (term, call, secured and non-interest placements and takings) | The deal screens of each family |
 | **Collateral Management** | Collateral agreements per counterparty, haircut schedules, bank policy defaults and a configuration summary | Secured Money Market and Repo products and deals |
-| **Debt Instruments** | Debt **products** (bond, treasury bill, commercial paper, promissory note) and the **instruments** (issues, by ISIN) built on them | Bond, T-bill and promissory note deal screens |
-| **Money Market Placement** | Placement and taking products: term, call, secured and non-interest types, rate bands, tenor and schedule, trading rules, accounting, lifecycle | Deposit/Placement/Taking, Lending, Call Account Trade, Call Deposit deal screens |
+| **Debt Instruments** | The **instruments** (issues, by ISIN) built on the debt products | Bond, T-bill and promissory note deal screens |
 
-What is **not** a product and is not in this menu:
+Each product type keeps everything it had: its own steps, fields, bank policy, rules, simulation, Configuration Summary, readiness, approval and its records' addresses. All Products only lists them together and starts the form.
 
-* **Cashflow Engine.** It works out a deal's cash flows; it is not a product. It was removed from the Products menu on 30 Nov 2026. (Product forms keep their *Cash Flow Template* field, which is how a product tells the engine which template to use.)
-* **Charges** is, by its own BRD, a shared service rather than a product (the BRD lists products as a prerequisite and calls the engine "one shared service"). The FX product review (1 Dec 2026) took it off the Products menu (`hidden: true`; page and route kept). Where it lives next is not decided; see §20.
+Directly under Configuration (not Products):
+
+* **Charges** (`/configuration/charges`): fees, charges, commissions and taxes on deals, on the same engine as before (list, New, view, simulation, summary, approval). By its own BRD it is a shared service rather than a product.
+* **Cash Flow** (`/configuration/cash-flow`): read-only, §18U. Products no longer pick a cash flow template; each shows its derived **Cash Flow Layout** (3 Dec 2026).
 
 ---
 
@@ -3929,37 +3931,39 @@ What is **not** a product and is not in this menu:
 
 #### 18T.2.1 Menu
 
-Configuration › **Products** (`Package` icon) is a fold-out of six pages (`PRODUCTS_SECTIONS` in `config/navigation.js`). The sidebar uses a short one-line name; the page keeps its full title.
+Configuration › **Products** (`Package` icon) is a **plain link** to `/configuration/products`, which opens **All Products** (`/configuration/products/all`); one page needs no fold-out. `PRODUCTS_SECTIONS` in `config/navigation.js` keeps All Products and the four product types' own addresses (`hidden: true`, `under: 'all'`), so their records light up Products in the sidebar and read "… › Products › All Products › <code>" in the breadcrumbs. Then, as direct links under Configuration: **Collateral Management** (`ShieldCheck`, `/configuration/collateral-management`), **Debt Instruments** (`Landmark`, `/configuration/debt-instruments`), **Charges** (`Receipt`) and **Cash Flow** (`Waves`). Their routes are `CollateralRoutes`, `DebtRoutes` and `ChargeRoutes` in `pages/ProductRoutes.jsx`; the old `/configuration/products/collateral-management/*` and `/configuration/products/debt-instruments/*` addresses redirect to the same page at the new address, keeping the rest of the path and the query.
 
-| Sidebar | Page title | Route |
-|---|---|---|
-| Foreign Exchange | Foreign Exchange | `/configuration/products/fx` |
-| Repurchase | Repo and Reverse Repo | `/configuration/products/repo` |
-| Charges (off the menu) | Charges | `/configuration/products/charges` |
-| Collateral MGT | Collateral Management | `/configuration/products/collateral-management` |
-| Debt Instruments | Debt Instruments | `/configuration/products/debt-instruments` |
-| Money Market | Money Market Placement | `/configuration/products/money-market-placement` |
+#### 18T.2.2 All Products (`AllProductsPage` in `pages/AllProductsPages.jsx`; the types are `PRODUCT_FAMILIES` in `data/products/catalog.js`)
 
-`/configuration/products` opens the first page. Only one fold-out in the Configuration sub-panel is open at a time.
+* **Page:** title *All Products*; one panel with the table toolbar (search "Search name, code or subtype"; **Product Type** filter: All Products · Foreign Exchange · Repurchase · Debt Products · Money Market, kept in `?type=fx|repo|debtProduct|mm`; **+ New Product** at the top right) and the table, 10 a page.
+* **Columns:** S/N · Product Type · Product Subtype · Name (bold) · Effective From · Version · Status · Actions (⋯ View, Edit). Product Subtype is the record's own subtype field as its form shows it (`subtypeOf`): FX the FX Type's name (Static Data › Domain Data › FX Type: Spot, Outright Forward, FX Swap, Non-Deliverable Forward (NDF), Non-Deliverable Swap (NDS)); Repurchase Classic repo or Buy/sell-back; Debt Products Bond, Treasury bill, Commercial paper or Promissory note; Money Market Term, Call, Secured, Mudarabah, Wakalah or Commodity murabaha. A row opens the record's view.
+* **Sample data:** 30 products: 8 FX, 6 Repurchase, 4 Debt Products and 12 Money Market, in every status.
 
-#### 18T.2.2 Routes
+#### 18T.2.3 New Product (`/configuration/products/all/new`, `AllProductsNewPage`)
 
-| Product | List | New | View (Edit in place with `?edit=1`) | Old edit address | Simulation | Summary |
+* The first step is always **General**, and its first field is **Product Type** (a dropdown: Foreign Exchange · Repurchase · Debt Products · Money Market). It opens with **Foreign Exchange** selected, so all of FX's steps and fields show at once.
+* Choosing a type loads that type's own form (`ProductForm` with `lead` = the dropdown and title *New Product*): its steps in the Setup menu, its fields (the subtype field reads **Product Subtype** and offers that type's subtypes), its bank policy, rules, Back · Next and Submit. Changing the type starts that type's form afresh. The choice is kept in `?type=`, so `/all/new?type=mm` opens Money Market directly; Tab once fills the type's sample, as before.
+* Each type's own form shows **Product Type** first as a read-only field (`productTypeField` in `core.js`), so Edit and the view page show it too; on New Product the dropdown takes its place.
+* Saving opens the new record's view at its type's address; Cancel and Back return to All Products.
+
+#### 18T.2.4 Routes (under `/configuration/products` unless shown)
+
+| Record | List | New | View (Edit in place with `?edit=1`) | Old edit address | Simulation | Summary |
 |---|---|---|---|---|---|---|
-| FX | `/fx` | `/fx/new` | `/fx/:id` | `/fx/:id/edit` → redirects to `?edit=1` | `/fx/:id/simulation` | `/fx/:id/summary` |
-| Money Market | `/money-market-placement` | `…/new` | `…/:id` | `…/:id/edit` | `…/:id/simulation` | `…/:id/summary` |
-| Repo | `/repo` | `/repo/new` | `/repo/:id` | `/repo/:id/edit` | `/repo/:id/simulation` | `/repo/:id/summary` |
-| Charges | `/charges` | `/charges/new` | `/charges/:id` | `/charges/:id/edit` | `/charges/:id/simulation` | `/charges/:id/summary` |
-| Collateral agreement | `/collateral-management` (tab Agreements) | `…/agreements/new` | `…/agreements/:id` | `…/agreements/:id/edit` | — | Configuration Summary tab |
+| FX | `/all?type=fx` (`/fx` redirects) | `/all/new?type=fx` (`/fx/new` redirects) | `/fx/:id` | `/fx/:id/edit` → `?edit=1` | `/fx/:id/simulation` | `/fx/:id/summary` |
+| Money Market | `/all?type=mm` | `/all/new?type=mm` | `/money-market-placement/:id` | `…/:id/edit` | `…/:id/simulation` | `…/:id/summary` |
+| Repurchase | `/all?type=repo` | `/all/new?type=repo` | `/repo/:id` | `/repo/:id/edit` | `/repo/:id/simulation` | `/repo/:id/summary` |
+| Debt product | `/all?type=debtProduct` | `/all/new?type=debtProduct` | `/debt-products/:id` (old `/debt-instruments/products/:id` redirects) | `…/:id/edit` | — | — |
+| Debt instrument | `/configuration/debt-instruments` (`?product=` pre-filters) | `…/instruments/new` | `…/instruments/:id` | `…/instruments/:id/edit` | — | — |
+| Collateral agreement | `/configuration/collateral-management` (tab Agreements) | `…/agreements/new` | `…/agreements/:id` | `…/agreements/:id/edit` | — | Configuration Summary tab |
 | Haircut schedule | `/collateral-management?tab=schedules` | `…/schedules/new` | `…/schedules/:id` | `…/schedules/:id/edit` | — | — |
-| Debt product | `/debt-instruments` (tab Debt Products) | `…/products/new` | `…/products/:id` | `…/products/:id/edit` | — | — |
-| Debt instrument | `/debt-instruments?tab=instruments` (`&product=` pre-filters) | `…/instruments/new` | `…/instruments/:id` | `…/instruments/:id/edit` | — | — |
+| Charge | `/configuration/charges` | `/configuration/charges/new` | `/configuration/charges/:id` | `…/:id/edit` | `…/:id/simulation` | `…/:id/summary` |
 
-All routes are under `/configuration/products`.
+Old addresses `/configuration/products/charges/*` open Configuration › Charges, and `/configuration/products/cashflow-engine` opens Configuration › Cash Flow.
 
-#### 18T.2.3 Breadcrumbs
+#### 18T.2.5 Breadcrumbs
 
-`Home › Configuration › Products › <page> › <record>` (`… › New` on create pages, `… › Simulation` and `… › Configuration summary` on those pages). "Configuration" is never a link.
+`Home › Configuration › Products › <page> › <record>`; a product type's records read `… › Products › All Products › <code>`, and New Product `… › All Products › New Product`. Charges: `Home › Configuration › Charges › <charge>`. "Configuration" is never a link.
 
 ---
 
@@ -4006,6 +4010,8 @@ All routes are under `/configuration/products`.
 #### 18T.4.1 List pages
 
 Every product page starts with a list (`DataTable`) with search, filters, a **New** button and a row menu. Rows open the record's view page.
+
+> **2 Dec 2026:** Foreign Exchange, Repurchase, Money Market and Debt Products no longer have list pages of their own; they are listed together in **All Products** (§18T.2.2). Their rows below describe the columns each type still keeps in its definition (used by the record view's side list and search). Charges' list is at Configuration › Charges; Debt Instruments lists only instruments, with no tabs.
 
 | Page | Columns | Filters |
 |---|---|---|
@@ -4281,7 +4287,7 @@ Route `/configuration/products/fx` · menu, page title and breadcrumb **Foreign 
 | FX_NDF | NDF | NDF | Non-deliverable; liquidated by cash settlement only |
 | FX_NDS | NDS | NDS | Non-deliverable swap (was FX_SWAP + Settlement Form *Non-deliverable*) |
 
-The deal screens take the live products whose type runs on their engine (Spot → Spot, Outright Forwards → Forward, Swap → Swap, NDF → NDF, NDS → NDS). Accounting and cash flow templates fit an engine, not a type code.
+The deal screens take the live products whose type runs on their engine (Spot → Spot, Outright Forwards → Forward, Swap → Swap, NDF → NDF, NDS → NDS). Accounting templates fit an engine, not a type code.
 
 #### 18T.6.2 Form (SCR-01) — six areas
 
@@ -4322,7 +4328,7 @@ Off the form: Date Convention, End-of-month Rule, Back-dated Booking, Deal Cut-o
 **Settlement and Confirmation** (optional): Settlement Methods (Domain Data, §5.3; the channel is picked on the deal), SSI Selection, Payment Message (*MT202 / MT203 / pacs.009*); **Confirmation** — Confirmation Method (*MT300 / ISO 20022 fxtr.014 / Email*, empty on a new product); **NDF Settings** (NDF and NDS engines only): Fixing Source (blank uses the pair's default fixing), Settlement Currency.
 Off the form: Settle on Holiday, Matching Mode, Chase After, If Unconfirmed, Fixing Lag, Fixing Calendar.
 
-**Accounting** (optional): Accounting Template (must fit the engine), Revaluation Method, Revaluation Frequency, Revaluation Curve, Realised P&L, Profit Centre (lookup), Cash Flow Template (FXC-011).
+**Accounting** (optional): Accounting Template (must fit the engine), Revaluation Method, Revaluation Frequency, Revaluation Curve, Realised P&L, Profit Centre (lookup).
 Off the form: Accounting Books, Event to Posting Rule Mapping.
 
 **Lifecycle** (optional): Liquidation Methods (an NDF only by cash settlement), Minimum Liquidation, Extension Rate Basis, Maximum Extensions, Amendable Fields, Change After Confirm.
@@ -4390,7 +4396,7 @@ Non-interest types add the **Advisory Board** sign-off automatically and move th
 
 **Trading Rules** (optional): Deal Cut-off Time, Back-dated Booking (ⓘ "Whether a deal can have a past start date, up to the bank policy window. (MMD-009)"), Approval Rule, Maturity Instruction, **Amount Rules per Currency**.
 
-**Accounting and Tax** (optional): Accounting Template (matching type and direction), Accounting Books, IFRS 9 Classification, Accrual Frequency, Income Recognition, Cash Flow Template (MMC-011), Profit Centre, WHT Applies, WHT Code, Exemption by Counterparty, Event to Posting Rule Mapping (MMC-007).
+**Accounting and Tax** (optional): Accounting Template (matching type and direction), Accounting Books, IFRS 9 Classification, Accrual Frequency, Income Recognition, Profit Centre, WHT Applies, WHT Code, Exemption by Counterparty, Event to Posting Rule Mapping (MMC-007).
 
 **Lifecycle** (optional): Rollover Options (not for call or commodity murabaha), Default at Maturity, Rollover Rate, Liquidation By, Break Cost Method (*Placement:* Replacement cost / Fixed fee / None; *Taking:* Reduced rate / Fixed penalty rate / No interest), Minimum Liquidation, Amendable Fields, Change After Confirm.
 
@@ -4436,7 +4442,7 @@ Route `/configuration/products/repo` · Repo BRD · data `data/repoProducts.js`,
 
 **Settlement:** Settlement Method (Domain Data, securities), Cash SSI Selection, Securities Account, Payment Message, Securities Messages, Settle on Holiday, Confirmation Method, Matching Mode, Chase After, If Unconfirmed.
 
-**Accounting and Tax:** Accounting Template (matching the direction, RPC-007), Accounting Books, IFRS 9, Accrual Frequency, Cash Flow Template (matching the type, RPC-011), collateral recognition (read-only from the direction), WHT Applies / Code, Profit Centre, Event to Posting Rule Mapping.
+**Accounting and Tax:** Accounting Template (matching the direction, RPC-007), Accounting Books, IFRS 9, Accrual Frequency, collateral recognition (read-only from the direction), WHT Applies / Code, Profit Centre, Event to Posting Rule Mapping.
 
 **Lifecycle:** Rollover Options and Substitution Approval (classic only), Default at Maturity, Termination By, Break Cost Method, Minimum Liquidation, Amendable Fields, Change After Confirm.
 
@@ -4472,7 +4478,7 @@ Only **General** is required. **Calculation** is hidden for taxes; **Commission 
 
 **Dates:** Frequency, Currency Rule (fixed currency not allowed when included in settlement, CHC-008) and Fixed Currency, Anchor Date + Lag + Lag Unit, Business Day Convention (calendar days), Calendar, Accrual Start / End (periodic charges).
 
-**Treatment and Accounting:** Settlement Treatment (Own transfer / Include in settlement / No cash), Price Treatment (Gross / Net; included in settlement needs net, except tax, CHC-009), Accounting Nature, Accounting Template and Cash Flow Template (active, CHC-011), Linked Taxes, Waivable + Waive Without Approval (%), Allow Override on Deal + Override Tolerance (%), Disclose to Client.
+**Treatment and Accounting:** Settlement Treatment (Own transfer / Include in settlement / No cash), Price Treatment (Gross / Net; included in settlement needs net, except tax, CHC-009), Accounting Nature, Accounting Template (active, CHC-011), Linked Taxes, Waivable + Waive Without Approval (%), Allow Override on Deal + Override Tolerance (%), Disclose to Client.
 
 **Commission Sharing** (commissions): **Beneficiaries** (rows: beneficiary, paid as cash or sales credit, share %, tax; must total 100.00%, CHC-010), Payment Timing (With deal settlement / Monthly in arrears / At maturity), Clawback on Early End, Payout Approval Threshold.
 
@@ -4506,7 +4512,7 @@ Parties: CPTY_BROKER_A (resident company with TIN), CPTY_BROKER_B (no TIN), AGEN
 
 ### 18T.10 Collateral Management
 
-Route `/configuration/products/collateral-management` · Collateral BRD · data `data/collateral.js`, `data/collateralOverview.js`.
+Route `/configuration/collateral-management` (its own Configuration entry since 3 Dec 2026) · Collateral BRD · data `data/collateral.js`, `data/collateralOverview.js`.
 
 One page with tabs **Agreements | Eligibility and Haircut | Configuration Summary**.
 
@@ -4583,7 +4589,7 @@ Policy version 1, approved 20/10/2026.
 
 ### 18T.11 Debt Instruments
 
-Route `/configuration/products/debt-instruments` · Debt Instruments BRD Part 2 · data `data/debtProducts.js`, `data/debtInstruments.js`, `data/debtOverview.js`, `data/debtSchedule.js`, references `data/debtRefs.js` (issuers, CSDs, agents, rate indices, books, templates, tax codes).
+Route `/configuration/debt-instruments` (its own Configuration entry since 3 Dec 2026) · Debt Instruments BRD Part 2 · data `data/debtProducts.js`, `data/debtInstruments.js`, `data/debtOverview.js`, `data/debtSchedule.js`, references `data/debtRefs.js` (issuers, CSDs, agents, rate indices, books, templates, tax codes).
 
 One page with tabs **Debt Products | Debt Instruments** (`?tab=instruments`, `&product=` pre-filters). Classic flow: Cancel · Save as draft · Submit for approval; Deactivate (second user); Recycle only a draft.
 
@@ -4955,6 +4961,32 @@ Messages as shown under fields (codes in brackets). Required-field messages (*En
 | SSI | Standing settlement instruction |
 | CSD | Central securities depository |
 | BRD codes | FXC/FXD (FX), MMC/MMD (Money Market), RPC/RPD (Repo), CHC/CHD (Charges), COL (Collateral), DIC (Debt) — C = configuration, D = deal |
+
+## 18U. Configuration → Cash Flow
+
+Built 3 Dec 2026 from **EGORA-BRD-CF-001 v2.0 (Cashflow Engine)**, its **configuration parts only**. The BRD's principle is *derive, not configure*: there are no templates, mappings or column designers, and a product trades as soon as it is approved (FR-CF-04). So this page is **read-only**: it shows what the engine works from. The schedules themselves (Cashflows and Cashflow Versions tabs, booking, after-deal events, API) belong to the deals and are not part of this page.
+
+**Files:** `src/data/cashflow.js` (layouts, common columns and rules, prerequisites, `layoutOfProduct`, `cashflowLayoutField`), `src/pages/CashFlowPage.jsx`, `src/pages/CashFlow.css` (prefix `cf-`). Route `/configuration/cash-flow` (`CASH_FLOW_BASE`); crumbs Home › Configuration › Cash Flow.
+
+### 18U.1 Page
+
+Title *Cash Flow*; three small tabs (`?tab=`): **Layouts** (default) · **Rules** · **Prerequisites**. No New, Edit or Delete anywhere.
+
+* **Layouts** (`?layout=bond|discount|mm|repo|fx`): list left, layout right. The list holds the five layouts, each with its BRD code chip in its own soft tint (SCR-01 Bond blue, SCR-02 Discount amber, SCR-03 Money market green, SCR-04 Repo purple, SCR-05 FX delivery teal), what it is used by, and a count of the products on it. The right side shows: a facts card (Used by, Rows produced, How it is built, Amount formula, Worked example); **Layout columns** (Column · Meaning and rule · Downstream impact, from BRD tables 11, 12, 13, 15, 16); for Money market, **Variants on this layout** (BRD table 14); **Products on this layout** (Code · Name · Product Type · Product Subtype · Status; a row opens the product).
+* **Rules:** **Common columns** (BRD table 9) and **Common rules** (table 10: Dates, Business days, Rounding, Tie-out, Fixings, Tax and fees, Non-interest deals), both fixed in Egora, not settings.
+* **Prerequisites:** the eight prerequisites of Part 1 (# · Prerequisite · Owner · What the schedule takes from it); Owner links to the module that holds it (All Products, Debt Instruments, Calendars, Market Data Governance, Charges, Trading Books, Settlement › SSI). Below, **Prerequisite rules** FR-CF-01 to FR-CF-03.
+
+### 18U.2 Which layout a product gets (`layoutOfProduct`)
+
+Derived from the product's type and subtype, never chosen: Foreign Exchange → FX delivery (Swap and NDS: "near and far legs"); Repurchase → Repo (Open maturity: "open"); Money Market → Money market (Call: "call"; Secured: "secured"; non-interest types or regime: "Profit labels"); Debt Products → Treasury bill, Commercial paper, Promissory note → Discount; Bond → Bond, or Discount when only zero coupons are allowed; a bond allowing both coupons and zero coupons shows "Bond (Discount for zero-coupon issues)" and counts under both layouts.
+
+### 18U.3 What changed on the products
+
+* The **Cash Flow Template** field, its checks (FXC-011, MMC-011, RPC-011, CHC-011 on the template), its dependency rows and the seeded template list (`CASHFLOW_TEMPLATES`) are removed from FX, Money Market, Repurchase and Charges. The readiness line reads "Accounting template is active".
+* Every product (FX, Money Market, Repurchase, Debt Products) shows a read-only **Cash Flow Layout** right after **Product Subtype** in General › Product, on New, Edit and the view.
+* Deal screens are unchanged.
+
+---
 
 ## 19. Administration
 

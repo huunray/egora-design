@@ -2,8 +2,9 @@
 import { Landmark } from 'lucide-react';
 import { addDays, daysBetween, rollDate, tenorDays } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
-import { CODE_RE, PRODUCTS_BASE, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { ACCRUAL_FREQ, AMENDABLE_FIELDS, AMOUNT_COLUMNS, APPROVAL_RULE, BACKDATED, BLOCK_OR, BOOKS, BUSINESS_DAYS, CASHFLOW_TEMPLATES, CHANGE_AFTER, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, EVENT_COLUMNS, IFRS9, INDICES, LK_CCY, LK_CFT, LK_INDEX, LK_PC, LK_POOL, LK_SIGN, LK_TEMPLATE, LK_WHT, POSTING_RULES, REGIMES, ROUNDING, TEMPLATES, WHT_CODES, calendarOf, cashflowTemplate, cpShort, cpTypeOf, currencyError, eventRows, postingError, template, timeError, wholeError } from './refs.js';
+import { CODE_RE, PRODUCTS_BASE, allProductsPath, productTypeField, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
+import { cashflowLayoutField } from '../cashflow.js';
+import { ACCRUAL_FREQ, AMENDABLE_FIELDS, AMOUNT_COLUMNS, APPROVAL_RULE, BACKDATED, BLOCK_OR, BOOKS, BUSINESS_DAYS, CHANGE_AFTER, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, EVENT_COLUMNS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_PC, LK_POOL, LK_SIGN, LK_TEMPLATE, LK_WHT, POSTING_RULES, REGIMES, ROUNDING, TEMPLATES, WHT_CODES, calendarOf, cpShort, cpTypeOf, currencyError, eventRows, postingError, template, timeError, wholeError } from './refs.js';
 import { agreementForDeal, agreementStore, LK_AGREEMENT } from './collateral.js';
 import { cpId, workday } from './fx.js';
 
@@ -22,6 +23,7 @@ const floatNa = (v) => (floating(v) ? null : 'n/a: not floating');
 export const mmDef = {
   key: 'mm',
   base: `${PRODUCTS_BASE}/money-market-placement`,
+  listTo: allProductsPath('mm'),
   title: 'Money Market Placement',
   one: 'Money market product',
   icon: Landmark,
@@ -67,9 +69,11 @@ export const mmDef = {
         {
           title: 'Product',
           fields: [
+            productTypeField('Money Market'),
             f.text('code', 'Product Code', { req: true, info: 'Capitals, digits and underscores (MMC-001)' }),
             f.text('name', 'Product Name', { req: true }),
-            f.sel('type', 'Product Type', Object.keys(MM_TYPES).map((value) => ({ value, label: value })), { req: true }),
+            f.sel('type', 'Product Subtype', Object.entries(MM_TYPES).map(([value, label]) => ({ value, label })), { req: true }),
+            cashflowLayoutField('mm'),
             f.radio('direction', 'Direction', ['Placement', 'Taking'], { req: true }),
             f.sel('regime', 'Banking Regime', REGIMES, { req: true, info: 'Must suit the product type (MMC-002)' }),
             f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }),
@@ -177,7 +181,6 @@ export const mmDef = {
             f.sel('ifrs9', 'IFRS 9 Classification', IFRS9),
             f.sel('accrual', 'Accrual Frequency', ACCRUAL_FREQ),
             f.sel('income', 'Income Recognition', ['Effective interest', 'Straight line']),
-            f.look('cft', 'Cash Flow Template', LK_CFT('mm'), { info: 'Which template the cash flow engine uses (MMC-011)' }),
             f.look('pc', 'Profit Centre', LK_PC),
           ],
         },
@@ -230,8 +233,8 @@ export const mmDef = {
       ],
     },
   ],
-  blank: () => fillPolicy(mmDef, { code: '', name: '', type: 'MM_TERM', direction: 'Placement', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: 'Fixed', dayCount: 'ACT/365 Fixed', index: '', spread: '', method: 'Simple', rounding: ROUNDING[0], pool: '', share: '', indicative: '', markup: '', bands: [{ ccy: '', min: '', max: '', action: 'Block' }], minTenor: '', maxTenor: '', maturityEntry: '', notice: '', startRule: '', forwardStart: '', bdc: '', calendar: '', payOptions: [], defaultPay: '', capital: '', payDateRule: '', resetFreq: '', fixLag: '', cutoff: '', backdated: '', approval: '', instruction: '', amounts: [], actTemplate: '', books: [], ifrs9: '', accrual: '', income: '', cft: '', pc: '', whtApplies: false, wht: '', whtExempt: false, events: eventRows(EVENTS({ type: 'MM_TERM' })), rollover: [], atMaturity: '', rolloverRate: '', liqBy: '', breakCost: '', minLiq: '', amendable: [], changeAfter: '', agreement: '', cover: '', pledge: '', release: '' }, mmDef.policyNew),
-  sample: () => ({ code: 'MM_PLC_FIXED_CORP', name: 'Corporate Fixed Placement', cpTypes: ['Corporate'], currencies: ['NGN'], signs: ['Treasury'], description: 'Fixed placements with corporates', bands: [{ ccy: 'NGN', min: '10', max: '30', action: 'Block' }], amounts: [{ ccy: 'NGN', min: '1000000', max: '20000000000', senior: '5000000000' }], actTemplate: 'ACT_MM_PLC_01', cft: 'CFT_MM_TERM', minLiq: '1000000', capital: 'None', amendable: ['Maturity instruction', 'Deal notes'], changeAfter: 'New confirmation' }),
+  blank: () => fillPolicy(mmDef, { code: '', name: '', type: 'MM_TERM', direction: 'Placement', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: 'Fixed', dayCount: 'ACT/365 Fixed', index: '', spread: '', method: 'Simple', rounding: ROUNDING[0], pool: '', share: '', indicative: '', markup: '', bands: [{ ccy: '', min: '', max: '', action: 'Block' }], minTenor: '', maxTenor: '', maturityEntry: '', notice: '', startRule: '', forwardStart: '', bdc: '', calendar: '', payOptions: [], defaultPay: '', capital: '', payDateRule: '', resetFreq: '', fixLag: '', cutoff: '', backdated: '', approval: '', instruction: '', amounts: [], actTemplate: '', books: [], ifrs9: '', accrual: '', income: '', pc: '', whtApplies: false, wht: '', whtExempt: false, events: eventRows(EVENTS({ type: 'MM_TERM' })), rollover: [], atMaturity: '', rolloverRate: '', liqBy: '', breakCost: '', minLiq: '', amendable: [], changeAfter: '', agreement: '', cover: '', pledge: '', release: '' }, mmDef.policyNew),
+  sample: () => ({ code: 'MM_PLC_FIXED_CORP', name: 'Corporate Fixed Placement', cpTypes: ['Corporate'], currencies: ['NGN'], signs: ['Treasury'], description: 'Fixed placements with corporates', bands: [{ ccy: 'NGN', min: '10', max: '30', action: 'Block' }], amounts: [{ ccy: 'NGN', min: '1000000', max: '20000000000', senior: '5000000000' }], actTemplate: 'ACT_MM_PLC_01', minLiq: '1000000', capital: 'None', amendable: ['Maturity instruction', 'Deal notes'], changeAfter: 'New confirmation' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
@@ -245,8 +248,6 @@ export const mmDef = {
       if (val === 'MM_CALL') Object.assign(p, { minTenor: '', maxTenor: '', notice: v.notice || '2' });
       else Object.assign(p, { notice: '', minTenor: v.minTenor || '1 day', maxTenor: v.maxTenor || '365 days' });
       if (val === 'MM_SECURED') Object.assign(p, { cover: v.cover || 'Principal' });
-      const c = cashflowTemplate(v.cft);
-      if (c && (c.fits === 'call') !== (val === 'MM_CALL')) p.cft = '';
     }
     if (key === 'direction') {
       p.breakCost = val === 'Taking' ? 'Reduced rate' : 'Replacement cost';
@@ -282,8 +283,6 @@ export const mmDef = {
     const t = template(v.actTemplate);
     if (t && t.status !== 'Active') e.actTemplate = 'Accounting template is inactive';
     else if (t && t.fits !== v.direction) e.actTemplate = 'Accounting template does not match the type and direction';
-    const c = cashflowTemplate(v.cft);
-    if (c && (c.status !== 'Active' || (c.fits === 'call') !== call(v))) e.cft = 'Cash flow template inactive or not matching type and direction (MMC-011)';
     e.events = postingError(v.events, 'MMC-007');
     if (v.whtApplies && v.wht && refStatus(WHT_CODES, v.wht) !== 'Active') e.wht = 'WHT code is not active';
     if (v.type === 'MM_SECURED' && v.agreement && agreementStore.get(v.agreement)?.status !== 'Active') e.agreement = 'Collateral agreement is inactive in Collateral Management (MMC-013)';
@@ -316,7 +315,6 @@ export const mmDef = {
     ...v.currencies.flatMap((c) => [{ name: `Currency ${c}`, status: 'Active' }, { name: `${c} calendar`, status: calendarOf(c) ? 'Active' : 'Missing' }]),
     ...(v.index ? [{ name: `Reference index ${v.index}`, status: refStatus(INDICES, v.index) }] : []),
     ...(v.actTemplate ? [{ name: `Accounting template ${v.actTemplate}`, status: refStatus(TEMPLATES, v.actTemplate) }] : []),
-    ...(v.cft ? [{ name: `Cash flow template ${v.cft}`, status: refStatus(CASHFLOW_TEMPLATES, v.cft) }] : []),
     ...(v.wht ? [{ name: `WHT code ${v.wht}`, status: refStatus(WHT_CODES, v.wht) }] : []),
     ...(v.type === 'MM_SECURED' && v.agreement ? [{ name: `Collateral agreement ${v.agreement}`, status: agreementStore.get(v.agreement)?.status ?? 'Missing' }] : []),
     ...v.events.filter((x) => x.rule).map((x) => ({ name: `Posting rule ${x.rule} (${x.event})`, status: refStatus(POSTING_RULES, x.rule) })),
@@ -385,9 +383,8 @@ mmDef.sim = {
       c('Collateral', a.ok, a.ok ? `${a.id}: ${std ? 'the standard agreement' : 'the bank’s own signed agreement'}` : a.why, std ? 'MMC-013' : 'MMD-023', 'Set up or activate the agreement, with its signed contract, in Collateral Management.');
     }
     const t = template(v.actTemplate);
-    const ct = cashflowTemplate(v.cft);
-    const tOk = (!t || t.status === 'Active') && (!ct || ct.status === 'Active');
-    c('Accounting', tOk, tOk ? 'Accounting and cash flow templates are active' : 'A template is inactive', 'MMC-011', 'Pick an active template.');
+    const tOk = !t || t.status === 'Active';
+    c('Accounting', tOk, tOk ? 'Accounting template is active' : 'A template is inactive', 'MMC-011', 'Pick an active template.');
     const bad = postingError(v.events, 'MMC-007');
     c('Accounting', !bad, bad ? 'A posting rule is inactive' : 'Posting rules are active', 'MMC-007', 'Activate those posting rules.');
 
@@ -423,7 +420,7 @@ const S = (id, status, o, more) => {
   const nib = NIB.includes(o.type);
   const v = fillPolicy(mmDef, {
     ...mmDef.blank(), from: '2026-01-05', signs: nib ? ['Treasury', 'Advisory Board'] : ['Treasury', 'Finance'], regime: nib ? 'Full non-interest' : 'Conventional', rateType: RATES[o.type][0], currencies: ['NGN'], bands: [{ ccy: 'NGN', min: '5', max: '35', action: 'Block' }],
-    amounts: [{ ccy: 'NGN', min: '1000000', max: '50000000000', senior: '10000000000' }], actTemplate: nib ? 'ACT_MM_NIB_01' : c ? (o.direction === 'Taking' ? 'ACT_MM_CALL_TKG' : 'ACT_MM_CALL_PLC') : o.direction === 'Taking' ? 'ACT_MM_TKG_01' : 'ACT_MM_PLC_01', cft: c ? 'CFT_MM_CALL' : 'CFT_MM_TERM', events: eventRows(EVENTS(o)), minLiq: '1000000', capital: 'None', amendable: ['Maturity instruction', 'Deal notes'], changeAfter: 'New confirmation',
+    amounts: [{ ccy: 'NGN', min: '1000000', max: '50000000000', senior: '10000000000' }], actTemplate: nib ? 'ACT_MM_NIB_01' : c ? (o.direction === 'Taking' ? 'ACT_MM_CALL_TKG' : 'ACT_MM_CALL_PLC') : o.direction === 'Taking' ? 'ACT_MM_TKG_01' : 'ACT_MM_PLC_01', events: eventRows(EVENTS(o)), minLiq: '1000000', capital: 'None', amendable: ['Maturity instruction', 'Deal notes'], changeAfter: 'New confirmation',
     ...(c ? { notice: '2', minTenor: '', maxTenor: '', maturityEntry: '', instruction: '', rollover: [], atMaturity: '', rolloverRate: '' } : {}), ...(o.type === 'MM_SECURED' ? { cover: 'Principal' } : {}), breakCost: '', ...o,
   });
   return seeded(id, status, v, { signs: v.signs, ...more });

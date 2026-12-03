@@ -331,7 +331,7 @@ export default function useBreadcrumbs() {
   }
 
   const route = NAV_ROUTES.find((r) => r.to === pathname);
-  if (route) return [HOME, ...(route.group ? [{ label: route.group }] : []), ...(route.parent ? [route.parent] : []), { label: route.label }];
+  if (route) return [HOME, ...(route.group ? [{ label: route.group }] : []), ...(route.parent ? [route.parent] : []), { label: route.title ?? route.label }];
 
   return [HOME];
 }

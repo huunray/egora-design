@@ -1,8 +1,8 @@
 // Configuration › Products › Charges: fees, charges, commissions and taxes
 import { Receipt } from 'lucide-react';
 import { addBusinessDays, addDays, addMonths, daysBetween, rollDate, tenorDays } from '../dealMath.js';
-import { PRODUCTS_BASE, configOf, createProductStore, f, fillPolicy, isBlank, isLive, lk, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { BUSINESS_DAYS, CASHFLOW_TEMPLATES, CP_TYPES, DAY_COUNTS, LK_CCY, LK_CFT, LK_CPTY, LK_ENTITY, LK_TEMPLATE, TEMPLATES, calendarOf, cashflowTemplate, cpShort, template, wholeError } from './refs.js';
+import { CHARGES_BASE, configOf, createProductStore, f, fillPolicy, isBlank, isLive, lk, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
+import { BUSINESS_DAYS, CP_TYPES, DAY_COUNTS, LK_CCY, LK_CPTY, LK_ENTITY, LK_TEMPLATE, TEMPLATES, calendarOf, cpShort, template, wholeError } from './refs.js';
 import { fxStore, workday } from './fx.js';
 import { mmStore } from './mm.js';
 import { repoStore } from './repo.js';
@@ -47,7 +47,7 @@ const naBut = (test, why) => (v) => (test(v) ? null : `n/a: ${why}`);
 
 export const chargeDef = {
   key: 'charge',
-  base: `${PRODUCTS_BASE}/charges`,
+  base: CHARGES_BASE,
   title: 'Charges',
   one: 'Charge',
   icon: Receipt,
@@ -156,7 +156,6 @@ export const chargeDef = {
             f.sel('price', 'Price Treatment', ['Gross', 'Net'], { info: 'Included in settlement needs net, except tax (CHC-009)' }),
             f.sel('nature', 'Accounting Nature', ['Transaction cost', 'Service fee now', 'Service fee over time', 'Tax pass-through']),
             f.look('actTemplate', 'Accounting Template', LK_TEMPLATE('charge'), { info: 'CHC-011' }),
-            f.look('cft', 'Cash Flow Template', LK_CFT('charge'), { info: 'CHC-011' }),
             f.looks('taxes', 'Linked Taxes', LK_TAX, { na: (v) => (tax(v) ? 'n/a: a tax' : null) }),
             f.tick('waivable', 'Waivable'),
             f.num('waiveFree', 'Waive Without Approval (%)', { na: naBut((v) => v.waivable, 'not waivable') }),
@@ -199,8 +198,8 @@ export const chargeDef = {
       ],
     },
   ],
-  blank: () => fillPolicy(chargeDef, { ruleType: 'Fee', chargeType: '', name: '', direction: 'We receive', role: 'Counterparty', trigger: 'Deal booked', mode: 'Automatic', products: [], entity: '', ccy: '', cpty: '', agreement: '', precedence: '50', from: today(), to: '', calc: '', baseOn: '', rate: '', rateUnit: '', flat: '', dayCount: '', parents: [], bands: [], min: '', max: '', rounding: '', frequency: '', ccyRule: '', fixedCcy: '', anchor: '', lag: '', lagUnit: '', bdc: '', calendar: '', accrualStart: '', accrualEnd: '', treatment: '', price: '', nature: '', actTemplate: '', cft: '', taxes: [], waivable: true, waiveFree: '', override: true, tolerance: '', disclose: false, payTiming: '', shares: [], clawback: false, payoutLimit: '', taxType: '', authority: '', legal: '', taxed: [], taxTreat: '', final: '', rates: [], exempt: [], remit: '', dueDay: '', creditNote: false }, chargeDef.policyNew),
-  sample: () => ({ chargeType: 'ARRANGEMENT', name: 'Arrangement fee', products: ['MM_LND_TERM_CORP'], calc: 'Rate on base', baseOn: 'Principal', rate: '0.25', rateUnit: '% of base', min: '50,000.00', max: '5,000,000.00', actTemplate: 'ACT_CHG_01', cft: 'CFT_CHG_ONEOFF', taxes: ['VAT'], disclose: true }),
+  blank: () => fillPolicy(chargeDef, { ruleType: 'Fee', chargeType: '', name: '', direction: 'We receive', role: 'Counterparty', trigger: 'Deal booked', mode: 'Automatic', products: [], entity: '', ccy: '', cpty: '', agreement: '', precedence: '50', from: today(), to: '', calc: '', baseOn: '', rate: '', rateUnit: '', flat: '', dayCount: '', parents: [], bands: [], min: '', max: '', rounding: '', frequency: '', ccyRule: '', fixedCcy: '', anchor: '', lag: '', lagUnit: '', bdc: '', calendar: '', accrualStart: '', accrualEnd: '', treatment: '', price: '', nature: '', actTemplate: '', taxes: [], waivable: true, waiveFree: '', override: true, tolerance: '', disclose: false, payTiming: '', shares: [], clawback: false, payoutLimit: '', taxType: '', authority: '', legal: '', taxed: [], taxTreat: '', final: '', rates: [], exempt: [], remit: '', dueDay: '', creditNote: false }, chargeDef.policyNew),
+  sample: () => ({ chargeType: 'ARRANGEMENT', name: 'Arrangement fee', products: ['MM_LND_TERM_CORP'], calc: 'Rate on base', baseOn: 'Principal', rate: '0.25', rateUnit: '% of base', min: '50,000.00', max: '5,000,000.00', actTemplate: 'ACT_CHG_01', taxes: ['VAT'], disclose: true }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'ruleType') {
@@ -237,7 +236,6 @@ export const chargeDef = {
       if ((v.shares ?? []).some((x) => !x.who) || total !== 100) e.shares = 'Commission shares must total 100.00% (CHC-010)';
     }
     if (v.actTemplate && refStatus(TEMPLATES, v.actTemplate) !== 'Active') e.actTemplate = 'Template inactive (CHC-011)';
-    if (v.cft && refStatus(CASHFLOW_TEMPLATES, v.cft) !== 'Active') e.cft = 'Template inactive (CHC-011)';
     if (v.cpty && !v.agreement) e.agreement = 'Agreement reference required for a named counterparty (CHC-015)';
     else if (v.agreement && refStatus(AGREEMENTS, v.agreement) !== 'Active') e.agreement = 'Agreement is not active';
     if (v.baseOn && !chargeDef.tabs[1].sections[0].fields[1].na(v)) {
@@ -284,7 +282,6 @@ export const chargeDef = {
     ...(v.cpty ? [{ name: `Counterparty ${v.cpty}`, status: refStatus(PARTIES, v.cpty) }] : []),
     ...(v.agreement ? [{ name: `Agreement ${v.agreement}`, status: refStatus(AGREEMENTS, v.agreement) }] : []),
     ...(v.actTemplate ? [{ name: `Accounting template ${v.actTemplate}`, status: template(v.actTemplate)?.status ?? 'Missing' }] : []),
-    ...(v.cft ? [{ name: `Cash flow template ${v.cft}`, status: cashflowTemplate(v.cft)?.status ?? 'Missing' }] : []),
     ...(v.taxes ?? []).map((t) => ({ name: `Linked tax ${t}`, status: chargeStore.getAll().find((r) => r.v.chargeType === t && isLive(r)) ? 'Active' : 'Missing' })),
     ...(v.authority ? [{ name: `Tax authority ${v.authority}`, status: refStatus(AUTHORITIES, v.authority) }] : []),
   ],
@@ -450,7 +447,7 @@ chargeDef.sim = {
     const noTax = (v.taxes ?? []).filter((t) => !taxOf(t));
     c('Tax', !noTax.length, noTax.length ? `Linked tax not live: ${noTax.join(', ')}` : 'The linked taxes are live', 'CHD-002', 'Activate the linked tax.');
     const t = template(v.actTemplate);
-    c('Accounting', !t || t.status === 'Active', t && t.status !== 'Active' ? 'Accounting template is inactive' : 'Accounting and cash flow templates are active', 'CHC-011', 'Pick an active template.');
+    c('Accounting', !t || t.status === 'Active', t && t.status !== 'Active' ? 'Accounting template is inactive' : 'Accounting template is active', 'CHC-011', 'Pick an active template.');
     return { checks, previews: [{ title: 'Charges on this deal', columns: ['Definition', 'Charge', 'Amount', 'Paid or received', 'Date', 'How'], rows }, { title: 'Tax payables', columns: ['Tax', 'Amount', 'Due', 'How'], rows: payables }] };
   },
 };
@@ -458,7 +455,7 @@ chargeDef.sim = {
 /* ---------- seeds ---------- */
 const ALL_MM = ['MM_PLC_FIXED_INTERBANK', 'MM_TKG_FIXED_CORP', 'MM_PLC_SECURED_INST', 'MM_TKG_SECURED_INST'];
 const S = (id, status, o, more) => {
-  const v = fillPolicy(chargeDef, { ...chargeDef.blank(), from: '2026-01-05', direction: 'We pay', actTemplate: o.ruleType === 'Tax' ? 'ACT_TAX_01' : o.ruleType === 'Commission' ? 'ACT_COM_01' : 'ACT_CHG_01', cft: o.frequency ? 'CFT_CHG_PERIODIC' : 'CFT_CHG_ONEOFF', nature: '', trigger: TRIGGERS[o.ruleType][0], ...o });
+  const v = fillPolicy(chargeDef, { ...chargeDef.blank(), from: '2026-01-05', direction: 'We pay', actTemplate: o.ruleType === 'Tax' ? 'ACT_TAX_01' : o.ruleType === 'Commission' ? 'ACT_COM_01' : 'ACT_CHG_01', nature: '', trigger: TRIGGERS[o.ruleType][0], ...o });
   return seeded(id, status, v, { signs: [o.ruleType === 'Tax' ? 'Tax' : 'Finance'], ...more });
 };
 export const chargeStore = createProductStore({

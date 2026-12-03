@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, CheckCircle2, Clock, FileDown, Plus, TriangleAlert } from 'lucide-react';
 import Button from '../components/Button.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -11,16 +11,19 @@ import { useToast } from '../components/Toast.jsx';
 import { useDeals } from '../data/deals.js';
 import { findEntity } from '../data/legalEntities.js';
 import { membersOfTeam, findTeam, useTeams } from '../data/teams.js';
-import { day, isLive, plural } from '../data/products/core.js';
+import { PRODUCTS_BASE, allProductsPath, day, isLive, plural } from '../data/products/core.js';
 import { DEFS, recordPath } from '../data/products/index.js';
 import { COLLATERAL_BASE, COLLATERAL_POLICY, agreementDef, agreementForDeal, agreementStatus, agreementStore, agreementsOn, daysTo, hasContract, haircutDef, haircutStore } from '../data/products/collateral.js';
 import { debtProductDef, instrumentDef } from '../data/products/debt.js';
+import { CASH_FLOW_BASE, CHARGES_BASE } from '../config/navigation.js';
+import { DEBT_BASE } from '../data/products/debt.js';
+import { AllProductsNewPage, AllProductsPage } from './AllProductsPages.jsx';
 import { printOverview } from '../utils/overviewPdf.js';
 import { ProductList, ProductListPage, ProductNewPage, ProductViewPage } from './ProductPages.jsx';
 import { ProductSimulationPage, ProductSummaryPage } from './ProductSimPages.jsx';
 import './Products.css';
 
-/* Configuration › Products: its addresses, and the two pages with tabs (Collateral Management, Debt Instruments). */
+/* Configuration › Products, Collateral Management, Debt Instruments and Charges: their addresses and pages. */
 
 function TabbedPage({ title, tabs, children }) {
   const [params, setParams] = useSearchParams();
@@ -143,23 +146,16 @@ function CollateralSummary() {
   );
 }
 
-/* ---------- debt ---------- */
+/* ---------- debt: the instruments (debt products are in All Products since 2 Dec 2026) ---------- */
 function DebtPage() {
   const [params] = useSearchParams();
   return (
-    <TabbedPage
-      title="Debt Instruments"
-      tabs={[
-        { value: 'products', label: 'Debt Products', def: debtProductDef },
-        { value: 'instruments', label: 'Debt Instruments', def: instrumentDef },
-      ]}
-    >
-      {(tab) => (
-        <Panel>
-          <ProductList key={`${tab.value}-${params.get('product') ?? ''}`} def={tab.def} />
-        </Panel>
-      )}
-    </TabbedPage>
+    <div className="prd-page">
+      <PageHeader title="Debt Instruments" />
+      <Panel>
+        <ProductList key={params.get('product') ?? ''} def={instrumentDef} newButton="New instrument" />
+      </Panel>
+    </div>
   );
 }
 
@@ -168,35 +164,91 @@ function EditAddress({ family }) {
   const { id } = useParams();
   return <Navigate to={`${recordPath(DEFS[family], id)}?edit=1`} replace />;
 }
-const record = (path, family, summary) => [
-  <Route key={`${path}-new`} path={`${path}/new`} element={<ProductNewPage family={family} />} />,
-  <Route key={`${path}-view`} path={`${path}/:id`} element={<ProductViewPage family={family} />} />,
-  <Route key={`${path}-edit`} path={`${path}/:id/edit`} element={<EditAddress family={family} />} />,
-  ...(summary
-    ? [
-        <Route key={`${path}-sim`} path={`${path}/:id/simulation`} element={<ProductSimulationPage family={family} />} />,
-        <Route key={`${path}-sum`} path={`${path}/:id/summary`} element={<ProductSummaryPage family={family} />} />,
-      ]
-    : []),
-];
+// newPage: false where New opens All Products' New Product form instead
+const record = (path, family, summary, newPage = true) => {
+  const p = (x) => (path ? `${path}/${x}` : x);
+  return [
+    newPage && <Route key={`${path}-new`} path={p('new')} element={<ProductNewPage family={family} />} />,
+    <Route key={`${path}-view`} path={p(':id')} element={<ProductViewPage family={family} />} />,
+    <Route key={`${path}-edit`} path={p(':id/edit')} element={<EditAddress family={family} />} />,
+    ...(summary
+      ? [
+          <Route key={`${path}-sim`} path={p(':id/simulation')} element={<ProductSimulationPage family={family} />} />,
+          <Route key={`${path}-sum`} path={p(':id/summary')} element={<ProductSummaryPage family={family} />} />,
+        ]
+      : []),
+  ].filter(Boolean);
+};
+// an old address of a debt product (under Debt Instruments until 2 Dec 2026)
+function OldDebtProduct() {
+  const { id } = useParams();
+  return <Navigate to={recordPath(debtProductDef, id)} replace />;
+}
+
+// an old address under Products (before 3 Dec 2026) opens the same page at its new home, keeping the rest and ?query
+function Moved({ to }) {
+  const rest = useParams()['*'];
+  const { search } = useLocation();
+  return <Navigate to={`${to}${rest ? `/${rest}` : ''}${search}`} replace />;
+}
+
+// Configuration › Collateral Management (/configuration/collateral-management/*): its own entry since 3 Dec 2026
+export function CollateralRoutes() {
+  return (
+    <Routes>
+      <Route index element={<CollateralPage />} />
+      {record('agreements', 'agreement')}
+      {record('schedules', 'haircut')}
+    </Routes>
+  );
+}
+
+// Configuration › Debt Instruments (/configuration/debt-instruments/*): its own entry since 3 Dec 2026
+export function DebtRoutes() {
+  return (
+    <Routes>
+      <Route index element={<DebtPage />} />
+      <Route path="products" element={<Navigate to={allProductsPath('debtProduct')} replace />} />
+      <Route path="products/:id/*" element={<OldDebtProduct />} />
+      {record('instruments', 'instrument')}
+    </Routes>
+  );
+}
+
+// Configuration › Charges (/configuration/charges/*): its own sub-module since 2 Dec 2026
+export function ChargeRoutes() {
+  return (
+    <Routes>
+      <Route index element={<ProductListPage family="charge" />} />
+      {record('', 'charge', true)}
+    </Routes>
+  );
+}
 
 // every address under /configuration/products/*
 export default function ProductRoutes() {
   return (
     <Routes>
-      <Route index element={<Navigate to="fx" replace />} />
+      <Route index element={<Navigate to="all" replace />} />
+      <Route path="all" element={<AllProductsPage />} />
+      <Route path="all/new" element={<AllProductsNewPage />} />
+      {/* each product type keeps its records' addresses; its list and New are All Products' */}
       {[
-        ['fx', 'fx'],
-        ['money-market-placement', 'mm'],
-        ['repo', 'repo'],
-        ['charges', 'charge'],
-      ].flatMap(([path, family]) => [<Route key={path} path={path} element={<ProductListPage key={family} family={family} />} />, ...record(path, family, true)])}
-      <Route path="collateral-management" element={<CollateralPage />} />
-      {record('collateral-management/agreements', 'agreement')}
-      {record('collateral-management/schedules', 'haircut')}
-      <Route path="debt-instruments" element={<DebtPage />} />
-      {record('debt-instruments/products', 'debtProduct')}
-      {record('debt-instruments/instruments', 'instrument')}
+        ['fx', 'fx', true],
+        ['money-market-placement', 'mm', true],
+        ['repo', 'repo', true],
+        ['debt-products', 'debtProduct', false],
+      ].flatMap(([path, family, summary]) => [
+        <Route key={path} path={path} element={<Navigate to={allProductsPath(family)} replace />} />,
+        <Route key={`${path}-new`} path={`${path}/new`} element={<Navigate to={`${PRODUCTS_BASE}/all/new?type=${family}`} replace />} />,
+        ...record(path, family, summary, false),
+      ])}
+      {/* Charges and Cash Flow moved directly under Configuration (2 Dec 2026) */}
+      <Route path="charges/*" element={<Navigate to={CHARGES_BASE} replace />} />
+      <Route path="cashflow-engine" element={<Navigate to={CASH_FLOW_BASE} replace />} />
+      {/* Collateral Management and Debt Instruments moved directly under Configuration (3 Dec 2026) */}
+      <Route path="collateral-management/*" element={<Moved to={COLLATERAL_BASE} />} />
+      <Route path="debt-instruments/*" element={<Moved to={DEBT_BASE} />} />
       <Route path="*" element={<PlaceholderPage />} />
     </Routes>
   );

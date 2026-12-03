@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Info, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import Checkbox from './Checkbox.jsx';
 import LookupField from './LookupField.jsx';
 import MultiSelectField from './MultiSelectField.jsx';
@@ -12,6 +12,7 @@ import { isBlank, lookupOf, naText, optsOf, policyText, required, rowsOf, show }
 import '../pages/Products.css';
 import { Select } from './Dropdown.jsx';
 import { Input } from './DatePicker.jsx';
+import InfoTip from './InfoTip.jsx';
 
 /* Products: one field of a product form, by its type (text, choice, lookup, tick, rows…). */
 
@@ -21,9 +22,7 @@ export const FieldInfo = ({ label, info, req }) => (
     {label}
     {req && <span className="field__req">*</span>}
     {info && (
-      <span className="field__info" title={info} aria-label={info} tabIndex={0}>
-        <Info size={13} />
-      </span>
+      <InfoTip text={info} label={label} />
     )}
   </span>
 );

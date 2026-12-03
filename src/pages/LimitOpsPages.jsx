@@ -522,58 +522,60 @@ function ResolutionDrawer({ alert, open, onClose }) {
   );
 }
 
-// the picked limit's alerts: the one being worked (chosen with the pills when there are several), then its resolution
-function LimitAlerts({ alerts, alertId, onAlert }) {
+// the picked limit's breach and alerts as amber banners (most urgent first): id, type, status and escalation on top, when,
+// usage and owner to the right, what happened under them, and the actions at the bottom right; a resolved one goes grey
+function LimitAlerts({ alerts, alertId }) {
   const toast = useToast();
-  const [resolving, setResolving] = useState(false);
-  const current = alerts.find((a) => a.id === alertId) ?? alerts[0];
-  const done = current.status === 'Resolved';
+  const [resolving, setResolving] = useState(null);
+  const current = alerts.find((a) => a.id === resolving);
   return (
-    <>
-      <DetailSection
-        title="Breach & Alerts"
-        actions={
-          <div className="country-actions">
-            {alerts.length > 1 && (
-              <div className="limit-alert-pick" role="tablist" aria-label="Alerts on this limit">
-                {alerts.map((a) => (
-                  <button key={a.id} type="button" role="tab" aria-selected={a.id === current.id} className={`limit-alert-pick__item${a.id === current.id ? ' is-on' : ''}${a.status === 'Resolved' ? ' is-muted' : ''}`} onClick={() => onAlert(a.id)}>
-                    {a.id}
-                  </button>
-                ))}
+    <section className="limit-banners" aria-label="Breach and alerts">
+      {alerts.map((a) => {
+        const done = a.status === 'Resolved';
+        const breach = ['Hard limit stop', 'Breach (passive)', 'Soft limit exceeded', 'Excess ended over limit'].includes(a.type);
+        return (
+          <article key={a.id} className={`limit-banner${done ? ' is-done' : ''}${a.id === alertId ? ' is-focus' : ''}`}>
+            <span className="limit-banner__icon" aria-hidden="true">
+              {breach ? <Siren size={18} /> : <AlertTriangle size={18} />}
+            </span>
+            <div className="limit-banner__body">
+              <header className="limit-banner__head">
+                <span className="limit-banner__title">
+                  <code>{a.id}</code>
+                  <b>{a.type}</b>
+                  <StatusPill status={a.status} />
+                  {a.escalatedTo && <span className="limit-banner__chip">escalated to {a.escalatedTo}</span>}
+                </span>
+                <span className="limit-banner__meta">
+                  {formatDateTime(a.at)} · usage at alert {fmtPct(a.usage)} · owner {ownerText(a.owner)}
+                </span>
+              </header>
+              {a.detail && <p className="limit-banner__text">{a.detail}</p>}
+              <div className="limit-banner__actions">
+                {a.status === 'Open' && (
+                  <Button block={false} variant="neutral" className="btn--sm" onClick={() => (alertStore.acknowledge(a.id), toast(`${a.id} acknowledged`))}>
+                    <CheckCheck size={14} />
+                    Acknowledge
+                  </Button>
+                )}
+                {!done && !a.escalatedTo && (
+                  <Button block={false} variant="neutral" className="btn--sm" onClick={() => (alertStore.escalate(a.id), toast(`${a.id} escalated to ${BANK_POLICY.escalateTo}`))}>
+                    <BellRing size={14} />
+                    Escalate
+                  </Button>
+                )}
+                <Button block={false} variant={done ? 'neutral' : undefined} className="btn--sm" onClick={() => setResolving(a.id)}>
+                  <ClipboardCheck size={14} />
+                  {done ? 'View resolution' : 'Resolution'}
+                </Button>
               </div>
-            )}
-            {current.status === 'Open' && (
-              <Button block={false} variant="neutral" className="btn--sm" onClick={() => (alertStore.acknowledge(current.id), toast(`${current.id} acknowledged`))}>
-                <CheckCheck size={14} />
-                Acknowledge
-              </Button>
-            )}
-            {!done && !current.escalatedTo && (
-              <Button block={false} variant="neutral" className="btn--sm" onClick={() => (alertStore.escalate(current.id), toast(`${current.id} escalated to ${BANK_POLICY.escalateTo}`))}>
-                <BellRing size={14} />
-                Escalate
-              </Button>
-            )}
-            <Button block={false} variant={done ? 'neutral' : undefined} className="btn--sm" onClick={() => setResolving(true)}>
-              <ClipboardCheck size={14} />
-              {done ? 'View resolution' : 'Resolution'}
-            </Button>
-          </div>
-        }
-        fields={[
-          ['Alert', <span className="limit-alert-id"><b>{current.id}</b> <StatusPill status={current.status} /></span>],
-          ['Alert type', current.type],
-          ['Raised', formatDateTime(current.at)],
-          ['Usage at alert', fmtPct(current.usage)],
-          ['Owner', ownerText(current.owner)],
-          ['Escalated to', current.escalatedTo || 'Not escalated'],
-          ...(current.detail ? [['What happened', current.detail]] : []),
-        ]}
-      />
+            </div>
+          </article>
+        );
+      })}
       {/* remounted each time it opens, so it starts from the alert's saved values */}
-      <ResolutionDrawer key={`${current.id}-${resolving}`} alert={current} open={resolving} onClose={() => setResolving(false)} />
-    </>
+      {current && <ResolutionDrawer key={current.id} alert={current} open onClose={() => setResolving(null)} />}
+    </section>
   );
 }
 
@@ -613,7 +615,7 @@ function MonitorDetail({ r, alerts, alertId, onAlert, portfolio }) {
         ]}
       />
       </div>
-      {alerts.length > 0 && <LimitAlerts alerts={alerts} alertId={alertId} onAlert={onAlert} />}
+      {alerts.length > 0 && <LimitAlerts alerts={alerts} alertId={alertId} />}
       <DetailSection
         title="Limit"
         fields={[

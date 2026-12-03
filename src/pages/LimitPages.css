@@ -756,3 +756,92 @@ a.limit-id:hover {
   white-space: normal;
   text-overflow: clip;
 }
+
+/* Limit Monitoring: each breach or alert as an amber banner, actions at the bottom right; a resolved one goes grey */
+.limit-banners { display: flex; flex-direction: column; gap: 10px; }
+.limit-banner { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid var(--amber-200, #f3d9a4); border-left: 4px solid var(--amber-500, #e0a526); border-radius: 12px; background: var(--amber-50, #fdf6e7); }
+.limit-banner.is-focus { box-shadow: 0 0 0 3px var(--amber-100, #fbe9c6); }
+.limit-banner__icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--amber-100, #fbe9c6); color: var(--amber-ink, #8a5a00); }
+.limit-banner__body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.limit-banner__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+.limit-banner__title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.limit-banner__title code { font-size: 12px; color: var(--ink-2, #4a4656); }
+.limit-banner__title b { font-size: 14px; font-weight: 600; color: var(--ink, #1c1b22); }
+.limit-banner__chip { padding: 2px 9px; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--amber-200, #f3d9a4); color: var(--ink-2, #4a4656); font-size: 11.5px; font-weight: 500; }
+.limit-banner__meta { color: var(--ink-3, #6b6680); font-size: 12px; }
+.limit-banner__text { margin: 0; color: var(--ink-2, #38383f); font-size: 13px; line-height: 1.5; }
+.limit-banner__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.limit-banner__actions .btn--neutral { background: var(--surface, #fff); }
+.limit-banner.is-done { border-color: var(--line-2, #ece9f0); border-left-color: var(--ink-4, #b8b3c4); background: var(--surface-2, #f8f8fa); }
+.limit-banner.is-done .limit-banner__icon { background: var(--surface-3, #eeedf2); color: var(--ink-3, #6b6680); }
+.limit-banner.is-done .limit-banner__chip { border-color: var(--line-2, #ece9f0); }
+
+/* Check Transaction and Day End: the inputs on one compact line, the result under it */
+.lim-tool { display: flex; flex-direction: column; gap: 16px; }
+.panel.lim-bar { padding: 12px 16px 14px; }
+.lim-bar__form { display: grid; gap: 10px 12px; align-items: end; }
+.lim-bar__form--check { grid-template-columns: 1.15fr 1.2fr 0.8fr 0.7fr 0.7fr 1.1fr auto; }
+.lim-bar__form--day { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+.lim-bar__form .field { margin: 0; min-width: 0; }
+.lim-bar__form .field__label { font-size: 12px; margin-bottom: 4px; white-space: nowrap; }
+.lim-bar__form .field__input { height: 36px; }
+.lim-bar__go.btn { height: 36px; gap: 6px; }
+@media (max-width: 1180px) {
+  .lim-bar__form--check { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .lim-bar__form--check, .lim-bar__form--day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.lim-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lim-pill--green { background: var(--green-50, #ecf8f1); color: var(--green-ink, #17693d); }
+.lim-pill--amber { background: var(--amber-50, #fdf3dc); color: var(--amber-ink, #8a5a00); }
+.lim-pill--red { background: var(--red-50, #fdeceb); color: var(--red-ink, #b42318); }
+.lim-pill--blue { background: var(--blue-50, #eef4fd); color: var(--blue-ink, #2b5cb8); }
+.lim-pill--purple { background: var(--purple-50, #f4eefc); color: var(--purple-700, #643a93); }
+.lim-pill--slate { background: var(--surface-3, #eeedf2); color: var(--ink-2, #4a4656); }
+
+.lim-muted { color: var(--ink-3, #6b6680); font-size: 12px; }
+.lim-muted.is-hot { color: var(--red-ink, #b42318); font-weight: 600; }
+.lim-limit { display: flex; flex-direction: column; gap: 2px; }
+.lim-limit small { color: var(--ink-3, #6b6680); font-size: 11.5px; }
+.lim-outcome { min-width: 200px; max-width: 280px; white-space: normal; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.lim-outcome code { font-size: 11px; color: var(--ink-3, #6b6680); }
+.lim-outcome small { flex-basis: 100%; color: var(--ink-2, #4a4656); font-size: 12px; line-height: 1.4; }
+.lim-verdict { margin: 0; padding: 12px 20px 16px; font-size: 13px; color: var(--ink-2, #4a4656); }
+.lim-verdict--red { color: var(--red-ink, #b42318); }
+
+/* the result's detail drawer */
+.lim-drawer { display: flex; flex-direction: column; gap: 18px; padding: 4px 24px 20px; }
+.lim-drawer h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink, #1c1b22); }
+.lim-drawer__verdict { padding: 12px 14px; border-radius: 10px; border: 1px solid transparent; }
+.lim-drawer__verdict--red { background: var(--red-50, #fdeceb); border-color: var(--red-100, #f8d3cf); }
+.lim-drawer__verdict--amber { background: var(--amber-50, #fdf6e7); border-color: var(--amber-200, #f3d9a4); }
+.lim-drawer__verdict--green { background: var(--green-50, #ecf8f1); border-color: var(--green-100, #cfeedd); }
+.lim-calc { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--line-2, #ece9f0); border-radius: 10px; font-size: 13px; }
+.lim-calc span { color: var(--ink-3, #6b6680); }
+.lim-calc b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lim-calc b small { display: block; font-weight: 400; font-size: 11.5px; color: var(--ink-3, #6b6680); }
+.lim-calc .is-total { padding-top: 0; color: var(--purple-700, #643a93); }
+.lim-calc .is-over { color: var(--red-ink, #b42318); }
+.lim-drawer__bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--ink-3, #6b6680); font-size: 12px; }
+.lim-drawer__bar .limit-usage__track { width: 160px; }
+
+/* Day End: the steps it ran, then what happens to each limit */
+.lim-steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; padding: 0 20px 14px; }
+.lim-step { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line-2, #ece9f0); border-radius: 10px; background: var(--surface-2, #f8f8fa); }
+.lim-step b { font-size: 18px; font-weight: 600; color: var(--ink-3, #6b6680); }
+.lim-step small { font-size: 11.5px; color: var(--ink-3, #6b6680); line-height: 1.3; }
+.lim-step.is-on { background: var(--blue-50, #eef4fd); border-color: var(--blue-100, #d8e6fb); }
+.lim-step.is-on b { color: var(--blue-ink, #2b5cb8); }
+.lim-step.is-alert { background: var(--amber-50, #fdf6e7); border-color: var(--amber-200, #f3d9a4); }
+.lim-step.is-alert b { color: var(--amber-ink, #8a5a00); }
+@media (max-width: 1100px) { .lim-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lim-events { display: flex; flex-direction: column; gap: 6px; }
+.lim-event { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.lim-event small { color: var(--ink-2, #4a4656); font-size: 12px; }
+.lim-anchor { scroll-margin-top: 80px; }
+.lim-modal { margin: 0 -24px -8px; }
+.lim-modal .lim-steps { padding-top: 4px; }
+.lim-modal .acr-run > .acr-run__bar, .lim-modal .acr-run > .acr-run__stages { margin: 0 24px; }
+.lim-modal__result { margin-top: 16px; animation: modal-fade 0.25s ease; }

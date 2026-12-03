@@ -142,7 +142,8 @@ export function ProductListPage({ family }) {
 }
 
 /* ---------- form ---------- */
-export function ProductForm({ def, rec, onDone, children }) {
+// lead: a control that takes the place of the read-only Product Type (the New Product form's Product Type dropdown)
+export function ProductForm({ def, rec, onDone, children, lead, title }) {
   const navigate = useNavigate();
   const toast = useToast();
   const deals = useDeals();
@@ -218,7 +219,7 @@ export function ProductForm({ def, rec, onDone, children }) {
   const canDraft = classic && (!rec || ['Draft', 'Rejected'].includes(rec.status));
   const field = (x) => (
     <div key={x.key} className={x.full || x.type === 'area' ? 'form-section__full' : undefined}>
-      <ProductField def={def} field={x} v={ctx} onChange={set} error={err(x.key)} />
+      {lead && x.key === 'productType' ? lead : <ProductField def={def} field={x} v={ctx} onChange={set} error={err(x.key)} />}
     </div>
   );
   return (
@@ -226,7 +227,7 @@ export function ProductForm({ def, rec, onDone, children }) {
       <PageHeader
         backTo={rec ? undefined : listPath(def)}
         onBack={rec ? () => leave(recordPath(def, rec.id)) : undefined}
-        title={rec ? `Edit ${rec.id}` : `New ${def.one}`}
+        title={title ?? (rec ? `Edit ${rec.id}` : `New ${def.one}`)}
         status={rec ? <ProductStatus def={def} r={rec} /> : <StatusPill tone="slate" label="Draft" />}
         actions={<div className="deal-actions">{toggle}</div>}
       />

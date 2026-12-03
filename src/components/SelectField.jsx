@@ -1,7 +1,8 @@
 import { useId } from 'react';
-import { Info } from 'lucide-react';
+
 import Dropdown from './Dropdown.jsx';
 import './TextField.css';
+import InfoTip from './InfoTip.jsx';
 
 // A dropdown field styled like TextField (shares its stylesheet). options: strings or { value, label }.
 // clearable: the empty option can be picked again (e.g. "Bank policy: …"); info: an ⓘ by the label whose tooltip explains the field.
@@ -15,9 +16,7 @@ export default function SelectField({ label, options, placeholder = 'Select…',
         {label}
         {required && <span className="field__req">*</span>}
         {info && (
-          <span className="field__info" title={info} aria-label={info} tabIndex={0}>
-            <Info size={13} />
-          </span>
+          <InfoTip text={info} label={label} />
         )}
       </label>
       <div className="field__control">

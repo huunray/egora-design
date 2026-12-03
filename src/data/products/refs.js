@@ -80,25 +80,9 @@ export const TEMPLATES = [
   R('ACT_DI_FVTPL_01', 'Debt at FVTPL', { family: 'debt', fits: 'FVTPL' }),
   R('ACT_DI_AC_00', 'Debt at amortised cost (old)', { family: 'debt', fits: 'AC', status: 'Inactive' }),
 ];
-export const CASHFLOW_TEMPLATES = [
-  R('CFT_FX_SPOT', 'FX spot', { family: 'fx', fits: 'Spot' }),
-  R('CFT_FX_FWD', 'FX forward', { family: 'fx', fits: 'Forward' }),
-  R('CFT_FX_SWAP', 'FX swap', { family: 'fx', fits: 'Swap' }),
-  R('CFT_FX_NDF', 'NDF', { family: 'fx', fits: 'NDF' }),
-  R('CFT_FX_NDS', 'NDS', { family: 'fx', fits: 'NDS' }),
-  R('CFT_MM_TERM', 'Term', { family: 'mm', fits: 'term' }),
-  R('CFT_MM_CALL', 'Call', { family: 'mm', fits: 'call' }),
-  R('CFT_MM_OLD', 'Term (old)', { family: 'mm', fits: 'term', status: 'Inactive' }),
-  R('CFT_REPO_CLASSIC', 'Classic repo', { family: 'repo', fits: 'REPO_CLASSIC' }),
-  R('CFT_REPO_BSB', 'Buy/sell-back', { family: 'repo', fits: 'REPO_BSB' }),
-  R('CFT_CHG_ONEOFF', 'One-off charge', { family: 'charge' }),
-  R('CFT_CHG_PERIODIC', 'Periodic charge', { family: 'charge' }),
-];
 export const POSTING_RULES = [R('PR_STD_A', 'Standard set A'), R('PR_STD_B', 'Standard set B'), R('PR_CUSTOM_01', 'Custom 01'), R('PR_OLD_01', 'Old 01', { status: 'Inactive' })];
 export const LK_TEMPLATE = (family) => lk('Accounting Template', () => TEMPLATES.filter((t) => t.family === family));
-export const LK_CFT = (family) => lk('Cash Flow Template', () => CASHFLOW_TEMPLATES.filter((t) => t.family === family));
 export const template = (id) => TEMPLATES.find((t) => t.id === id);
-export const cashflowTemplate = (id) => CASHFLOW_TEMPLATES.find((t) => t.id === id);
 export const postingOptions = [{ value: '', label: 'Standard rule' }, ...POSTING_RULES.map((r) => ({ value: r.id, label: `${r.id} ${r.name}` }))];
 // one row per posting event of the type
 export const eventRows = (events, had = []) => events.map(([code, name]) => ({ event: code, name, rule: had.find((x) => x.event === code)?.rule ?? '' }));

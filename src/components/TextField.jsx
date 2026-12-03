@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
-import { Info } from 'lucide-react';
+
 import DatePicker from './DatePicker.jsx';
 import './TextField.css';
+import InfoTip from './InfoTip.jsx';
 
 export default function TextField({ label, type = 'text', required, error, inputRef, info, ...props }) {
   const id = useId();
@@ -14,9 +15,7 @@ export default function TextField({ label, type = 'text', required, error, input
         {label}
         {required && <span className="field__req">*</span>}
         {info && (
-          <span className="field__info" title={info} aria-label={info} tabIndex={0}>
-            <Info size={13} />
-          </span>
+          <InfoTip text={info} label={label} />
         )}
       </label>
       <div className="field__control">

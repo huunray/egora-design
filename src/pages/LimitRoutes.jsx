@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 import { LIMIT_BASE } from '../config/limits.js';
 import { LimitDefinitionsPage, LimitNewPage, LimitViewPage } from './LimitPages.jsx';
 import { LimitHierarchyPage, LimitMonitoringPage } from './LimitOpsPages.jsx';
+import { CheckTransactionPage, DayEndPage } from './LimitToolPages.jsx';
 
 // Every address under /configuration/limits/* : the sub-menu pages, and a limit's New and view pages
 export default function LimitRoutes() {
@@ -11,6 +12,8 @@ export default function LimitRoutes() {
       <Route path="new" element={<LimitNewPage />} />
       <Route path="hierarchy" element={<LimitHierarchyPage />} />
       <Route path="monitoring" element={<LimitMonitoringPage />} />
+      <Route path="check-transaction" element={<CheckTransactionPage />} />
+      <Route path="day-end" element={<DayEndPage />} />
       {/* Breach & Alerts now lives inside Limit Monitoring; old links (?alert=ALT-…) open the alert there */}
       <Route path="alerts" element={<AlertsAddress />} />
       {/* the Approval Queue was removed: requests reach the approver through Home › My Work */}

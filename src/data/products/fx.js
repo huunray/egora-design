@@ -4,8 +4,9 @@ import { ArrowLeftRight } from 'lucide-react';
 import { addBusinessDays, addMonths, rollDate } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
 import { domainById } from '../domains.js';
-import { CODE_RE, PRODUCTS_BASE, allFields, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, tierClash, today } from './core.js';
-import { AMENDABLE_FIELDS, CASHFLOW_TEMPLATES, CHANGE_AFTER, CP_TYPES, FIXING_SOURCES, LK_CFT, LK_FIXING, LK_PAIRS, LK_PC, LK_RATE_SOURCE, LK_SIGN, LK_TEMPLATE, METHOD_INFO_CASH, RATE_SOURCES, TEMPLATES, calendarOf, cashMethods, cashflowTemplate, cpByShort, cpShort, cpTypeOf, pairOk, pairOf, template } from './refs.js';
+import { CODE_RE, PRODUCTS_BASE, allProductsPath, productTypeField, allFields, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, tierClash, today } from './core.js';
+import { cashflowLayoutField } from '../cashflow.js';
+import { AMENDABLE_FIELDS, CHANGE_AFTER, CP_TYPES, FIXING_SOURCES, LK_FIXING, LK_PAIRS, LK_PC, LK_RATE_SOURCE, LK_SIGN, LK_TEMPLATE, METHOD_INFO_CASH, RATE_SOURCES, TEMPLATES, calendarOf, cashMethods, cpByShort, cpShort, cpTypeOf, pairOk, pairOf, template } from './refs.js';
 
 /* ---------- FX Type: the bank's own list (Static Data › Domain Data › fxType), each mapped to one of Egora's engines ---------- */
 export const fxTypes = () => (domainById('fxType')?.values ?? []).filter((x) => x.fields).map((x) => ({ code: x.fields.code, name: x.fields.name, engine: x.fields.engine, status: x.status }));
@@ -29,6 +30,7 @@ const tiersOf = (v) => (v.tiers ?? []).filter((t) => !blankTier(t));
 export const fxDef = {
   key: 'fx',
   base: `${PRODUCTS_BASE}/fx`,
+  listTo: allProductsPath('fx'),
   title: 'Foreign Exchange',
   one: 'FX product',
   typeLabel: 'FX Type',
@@ -57,9 +59,11 @@ export const fxDef = {
         {
           title: 'Product',
           fields: [
+            productTypeField('Foreign Exchange'),
             f.text('code', 'Product Code', { req: true, info: 'Capitals, digits and underscores. Locked once a deal has been booked on it. (FXC-001)', disabled: (v) => v._codeLocked }),
             f.text('name', 'Product Name', { req: true }),
-            f.sel('type', 'FX Type', (v) => fxTypes().filter((t) => t.status === 'Active' || t.code === v.type).map((t) => ({ value: t.code, label: t.name })), { req: true, info: 'From Static Data › Domain Data › FX Type' }),
+            f.sel('type', 'Product Subtype', (v) => fxTypes().filter((t) => t.status === 'Active' || t.code === v.type).map((t) => ({ value: t.code, label: t.name })), { req: true, info: 'From Static Data › Domain Data › FX Type' }),
+            cashflowLayoutField('fx', (v) => ({ ...v, engine: engineOf(v) })),
             f.switch('nonInterest', 'Non-Interest Window', { info: 'On: the product generates no interest. Only Spot is allowed. (FXC-002)' }),
             f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }),
             f.looks('pairs', 'Currency Pairs', LK_PAIRS, { req: true, info: 'Active pairs with spot lag and calendars (FXC-003)' }),
@@ -156,7 +160,6 @@ export const fxDef = {
             f.sel('revalCurve', 'Revaluation Curve', ['Pair forward points curve', 'Discount curve']),
             f.sel('realised', 'Realised P&L', ['At settlement', 'At trade date']),
             f.look('pc', 'Profit Centre', LK_PC),
-            f.look('cft', 'Cash Flow Template', LK_CFT('fx'), { info: 'Which template the cash flow engine uses (FXC-011)' }),
           ],
         },
       ],
@@ -180,10 +183,10 @@ export const fxDef = {
     },
   ],
   blank: () => {
-    const v = { code: '', name: '', type: 'FX_SPOT', nonInterest: false, cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refSide: 'Mid', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', rateRounding: 'Half up', tiers: [], minTenor: '', maxTenor: '', brokenAllowed: false, methods: [], ssi: '', payMsg: '', confirm: '', fixSource: '', settleCcy: '', actTemplate: '', revalMethod: '', revalFreq: '', revalCurve: '', realised: '', pc: '', cft: '', liquidation: [], minLiq: '', extRate: '', maxExt: '', amendable: [], changeAfter: '' };
+    const v = { code: '', name: '', type: 'FX_SPOT', nonInterest: false, cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refSide: 'Mid', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', rateRounding: 'Half up', tiers: [], minTenor: '', maxTenor: '', brokenAllowed: false, methods: [], ssi: '', payMsg: '', confirm: '', fixSource: '', settleCcy: '', actTemplate: '', revalMethod: '', revalFreq: '', revalCurve: '', realised: '', pc: '', liquidation: [], minLiq: '', extRate: '', maxExt: '', amendable: [], changeAfter: '' };
     return fillPolicy(fxDef, v, fxDef.policyNew);
   },
-  sample: () => ({ code: 'FX_SPOT_SME', name: 'SME Spot', cpTypes: ['SME'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals with SME customers', rateSource: 'MKT_FX_RATES_01', tiers: [{ cpType: 'SME', pair: 'USD/NGN', from: '0', to: '500000', margin: '3.00', max: '4.00' }, { cpType: 'SME', pair: 'USD/NGN', from: '500000', to: '', margin: '2.00', max: '3.00' }], actTemplate: 'ACT_FX_SPOT_01', cft: 'CFT_FX_SPOT', liquidation: ['Offsetting deal'], minLiq: '1000', amendable: ['Counterparty SSI', 'Deal notes'], changeAfter: 'New confirmation' }),
+  sample: () => ({ code: 'FX_SPOT_SME', name: 'SME Spot', cpTypes: ['SME'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals with SME customers', rateSource: 'MKT_FX_RATES_01', tiers: [{ cpType: 'SME', pair: 'USD/NGN', from: '0', to: '500000', margin: '3.00', max: '4.00' }, { cpType: 'SME', pair: 'USD/NGN', from: '500000', to: '', margin: '2.00', max: '3.00' }], actTemplate: 'ACT_FX_SPOT_01', liquidation: ['Offsetting deal'], minLiq: '1000', amendable: ['Counterparty SSI', 'Deal notes'], changeAfter: 'New confirmation' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
@@ -192,7 +195,6 @@ export const fxDef = {
       p.minTenor = tenorsOf(next).includes(v.minTenor) ? v.minTenor : '';
       p.maxTenor = tenorsOf(next).includes(v.maxTenor) ? v.maxTenor : '';
       if (template(v.actTemplate)?.fits !== engine) p.actTemplate = '';
-      if (cashflowTemplate(v.cft)?.fits !== engine) p.cft = '';
       if (engine === 'NDF') p.liquidation = (v.liquidation ?? []).filter((x) => x === 'Cash settlement');
       if (engine === 'Spot') Object.assign(p, { brokenAllowed: false, maxExt: '', extRate: '' });
     }
@@ -221,8 +223,6 @@ export const fxDef = {
     const t = template(v.actTemplate);
     if (t && t.status !== 'Active') e.actTemplate = 'Accounting template is inactive';
     else if (t && t.fits !== engineOf(v)) e.actTemplate = 'Accounting template does not match the FX Type';
-    const c = cashflowTemplate(v.cft);
-    if (c && (c.status !== 'Active' || c.fits !== engineOf(v))) e.cft = 'Cash flow template selected is inactive or does not match the FX Type (FXC-011)';
     return e;
   },
   list: {
@@ -251,7 +251,6 @@ export const fxDef = {
     ...(spot(v) ? [] : v.pairs.map((p) => ({ name: `Forward points curve ${p}`, status: 'Active' }))),
     ...(ndf(v) ? [{ name: `Fixing source ${v.fixSource || `${fixDefaults.source} (pair default)`}`, status: refStatus(FIXING_SOURCES, v.fixSource || fixDefaults.source) }] : []),
     ...(v.actTemplate ? [{ name: `Accounting template ${v.actTemplate}`, status: refStatus(TEMPLATES, v.actTemplate) }] : []),
-    ...(v.cft ? [{ name: `Cash flow template ${v.cft}`, status: refStatus(CASHFLOW_TEMPLATES, v.cft) }] : []),
   ],
   readiness: (v) => (ndf(v) ? [{ text: v.fixSource ? `NDF settings: fixing source ${v.fixSource}` : 'NDF settings: the pair’s default fixing', ok: true }] : []),
   submitCode: 'FXC-008',
@@ -335,7 +334,7 @@ fxDef.sim = {
       c('Pricing', refStatus(FIXING_SOURCES, src) === 'Active', `Fixing source ${src}`, 'FXC-005', 'Pick an active fixing source.');
     }
     const t = template(v.actTemplate);
-    c('Accounting', !t || t.status === 'Active', t && t.status !== 'Active' ? 'Accounting template is inactive' : 'Accounting and cash flow templates are active', 'FXC-011', 'Pick an active template.');
+    c('Accounting', !t || t.status === 'Active', t && t.status !== 'Active' ? 'Accounting template is inactive' : 'Accounting template is active', 'FXC-011', 'Pick an active template.');
 
     const dp = quote === 'NGN' ? 2 : 4;
     const [mid, perMonth] = m ?? [0, 0];
@@ -388,10 +387,9 @@ export const cpId = cpByShort;
 const tiers = (...list) => list.map(([cpType, pair, from, to, margin, max]) => ({ cpType, pair, from, to, margin, max }));
 const FI = 'Financial Institution';
 const ACT = { FX_SPOT: 'ACT_FX_SPOT_01', FX_FORWARD: 'ACT_FX_FWD_01', FX_SWAP: 'ACT_FX_SWAP_01', FX_NDF: 'ACT_FX_NDF_01', FX_NDS: 'ACT_FX_NDS_01' };
-const CFT = { FX_SPOT: 'CFT_FX_SPOT', FX_FORWARD: 'CFT_FX_FWD', FX_SWAP: 'CFT_FX_SWAP', FX_NDF: 'CFT_FX_NDF', FX_NDS: 'CFT_FX_NDS' };
 const S = (id, status, o, more) => {
   const type = o.type;
-  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'MKT_FX_RATES_01', signs: ['Treasury', 'Finance'], confirm: 'MT300', actTemplate: ACT[type], cft: CFT[type], liquidation: type === 'FX_NDF' ? ['Cash settlement'] : ['Offsetting deal'], minLiq: '100000', amendable: ['Counterparty SSI', 'Deal notes'], changeAfter: 'New confirmation', ...o });
+  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'MKT_FX_RATES_01', signs: ['Treasury', 'Finance'], confirm: 'MT300', actTemplate: ACT[type], liquidation: type === 'FX_NDF' ? ['Cash settlement'] : ['Offsetting deal'], minLiq: '100000', amendable: ['Counterparty SSI', 'Deal notes'], changeAfter: 'New confirmation', ...o });
   return seeded(id, status, v, { signs: v.signs, ...more });
 };
 const seed = () => [

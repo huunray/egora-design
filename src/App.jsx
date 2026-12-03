@@ -83,7 +83,7 @@ import WorkflowAuthorityListPage from './pages/WorkflowAuthorityListPage.jsx';
 import WorkflowAuthorityDetailsPage from './pages/WorkflowAuthorityDetailsPage.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import { SuccessProvider } from './components/SuccessDialog.jsx';
-import { NAV_ROUTES, PRODUCTS_BASE } from './config/navigation.js';
+import { CASH_FLOW_BASE, CHARGES_BASE, COLLATERAL_BASE, DEBT_BASE, NAV_ROUTES, PRODUCTS_BASE } from './config/navigation.js';
 import { ACCOUNTING_ENABLED } from './config/features.js';
 import { DashboardNewPage, DashboardTemplatesPage, DashboardViewPage, DashboardsListPage } from './pages/DashboardPages.jsx';
 import { BR_BASE } from './config/businessRules.js';
@@ -113,7 +113,8 @@ import { AccrualComponentsPage, AccrualComponentPage, AccrualNewComponentPage, A
 import { BrAiGovernancePage, BrExplainPage, BrVocabularyPage } from './pages/BrInsightPages.jsx';
 import BusinessProcessRoutes from './pages/BusinessProcessRoutes.jsx';
 import LimitRoutes from './pages/LimitRoutes.jsx';
-import ProductRoutes from './pages/ProductRoutes.jsx';
+import ProductRoutes, { ChargeRoutes, CollateralRoutes, DebtRoutes } from './pages/ProductRoutes.jsx';
+import CashFlowPage from './pages/CashFlowPage.jsx';
 import MarketRiskRoutes from './pages/MarketDataPages.jsx';
 import { AUDIT_BASE } from './data/audit/config.js';
 import { AuditActorsPage, AuditControlsPage, AuditEntitiesPage, AuditEntityPage, AuditExplorerPage, AuditOverviewPage } from './pages/AuditPages.jsx';
@@ -130,7 +131,7 @@ import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
 // Routes with a real page; every other nav route falls back to the placeholder.
 const BUILT_ROUTES = new Set([CAL_BASE, ...FO_ROUTE_LIST.map(([seg]) => `/operation/${seg}`), '/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
 const isBuilt = (path) =>
-  BUILT_ROUTES.has(path) ||
+  BUILT_ROUTES.has(path) || path === CHARGES_BASE || path === CASH_FLOW_BASE || path === COLLATERAL_BASE || path === DEBT_BASE ||
   path.startsWith('/administration/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/'].some((p) => path.startsWith(p));
 
 // old System Role Authorities addresses open the matching role
@@ -445,6 +446,10 @@ export default function App() {
           </Route>
           {/* Configuration › Products */}
           <Route path={`${PRODUCTS_BASE}/*`} element={<ProductRoutes />} />
+          <Route path={`${CHARGES_BASE}/*`} element={<ChargeRoutes />} />
+          <Route path={`${COLLATERAL_BASE}/*`} element={<CollateralRoutes />} />
+          <Route path={`${DEBT_BASE}/*`} element={<DebtRoutes />} />
+          <Route path={CASH_FLOW_BASE} element={<CashFlowPage />} />
           {NAV_ROUTES.filter((r) => !isBuilt(r.to)).map((r) => (
             <Route key={r.to} path={r.to} element={<PlaceholderPage />} />
           ))}

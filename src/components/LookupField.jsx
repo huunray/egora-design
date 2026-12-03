@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Info, Plus, Search, X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import FilterSelect, { ALL } from './FilterSelect.jsx';
 import Button from './Button.jsx';
 import EmptyState from './EmptyState.jsx';
 import { LOOKUPS } from '../data/lookups.jsx';
 import './LookupField.css';
+import InfoTip from './InfoTip.jsx';
 
 /**
  * Reference field used instead of a dropdown: a read-only input with a "+" that opens a lookup pop-up
@@ -42,9 +43,7 @@ export default function LookupField({ label, tag, required, error, lookup, value
         {tag && <span className="field__tag">{tag}</span>}
         {required && <span className="field__req">*</span>}
         {info && (
-          <span className="lookup-field__info" title={info} aria-label={info} tabIndex={0}>
-            <Info size={13} />
-          </span>
+          <InfoTip text={info} label={label} className="lookup-field__info" />
         )}
       </label>
       <div className="field__control lookup-field__control">

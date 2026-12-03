@@ -2,7 +2,7 @@
 
 **Location in the app:** Configuration › Limits
 **Base address:** `/configuration/limits`
-**Describes:** the front end as built on 25 Nov 2026 (code is the source of truth; `DESIGN.md` §18H is the rebuild spec)
+**Describes:** the front end as built on 25 Nov 2026, updated 3 Dec 2026 (Check Transaction, Day End, alert banners, field tooltips) (code is the source of truth; `DESIGN.md` §18H is the rebuild spec)
 **Source BRD:** EGORA-BRD-LIM-002 v1.1 (Limit Configuration). Screen codes (SCR-xx), requirement codes (FR-LM-xx) and message codes (LMT-0xx) below come from it.
 **Audience:** product and engineering people who will rebuild or extend the module
 
@@ -52,10 +52,12 @@ Everything runs in the browser on sample data. There is no limit engine or API y
 |---|---|---|
 | Limit Definitions | Limit Definitions | `/configuration/limits` |
 | Limit Monitoring | Limit Monitoring | `/configuration/limits/monitoring` |
+| Check Transaction (3 Dec 2026) | Check Transaction | `/configuration/limits/check-transaction` |
+| Day End (3 Dec 2026) | Day End | `/configuration/limits/day-end` |
 
 **Limit Hierarchy** (`/configuration/limits/hierarchy`) is in `LIMIT_SECTIONS` with `hidden: true`, so it is not on the menu, but its page still opens at that address.
 
-Limits sits between **Products** and **Settlement** in the Configuration fold-out. **Accounting**, which would sit between Limits and Settlement, is hidden by a feature flag. A limit's own pages (New, view) light up the *Limit Definitions* entry (`limitSectionAt` in `config/limits.js`).
+Limits sits after **Cash Flow** and before **Settlement** in the Configuration fold-out. **Accounting**, which would sit between Limits and Settlement, is hidden by a feature flag. A limit's own pages (New, view) light up the *Limit Definitions* entry (`limitSectionAt` in `config/limits.js`).
 
 ### 2.2 All addresses
 
@@ -71,6 +73,8 @@ Limits sits between **Products** and **Settlement** in the Configuration fold-ou
 | `/configuration/limits/monitoring?limit=LIM-…` | Limit Monitoring, with that limit picked |
 | `/configuration/limits/monitoring?limit=…&alert=ALT-…` | …with that alert picked in Breach & Alerts |
 | `/configuration/limits/alerts?alert=ALT-…` | Old Breach & Alerts address: redirects to Monitoring and keeps `?alert=`, which picks the alert's limit |
+| `/configuration/limits/check-transaction` | Check Transaction (§6.8) |
+| `/configuration/limits/day-end` | Day End (§6.9) |
 | `/configuration/limits/approvals` | Old Approval Queue address: redirects to `/home` |
 | `/configuration/limits/hierarchy` (`?h=HIER-…`, `?node=N-…`) | Limit Hierarchy (parked) |
 | `/configuration/limits/*` (anything else) | Redirects to `/configuration/limits` |
@@ -588,9 +592,12 @@ DetailSection facts render in the app's four-per-row grid of faint grey stroked 
   3. **Eight compact fact cards:**
      * this limit: Limit · Used · Available (red when negative) · Usage (green / amber / red)
      * all limits: Active limits · In warning · Breached · Reviews due in 30 days
-  4. **Breach & Alerts** (only when the limit has alerts; sorted Open → Acknowledged → Covered by override → Resolved, newest first):
-     * Header actions: alert pills (when there are several; resolved ones are muted) · **Acknowledge** · **Escalate** · **Resolution** / **View resolution**.
-     * Facts: Alert (ID + status pill), Alert type, Raised, Usage at alert, Owner, Escalated to ("Not escalated"), and What happened.
+  4. **Breach & Alerts** as **amber banners** (3 Dec 2026), only when the limit has alerts. There is one banner per alert, sorted Open → Acknowledged → Covered by override → Resolved, newest first. Each banner:
+     * **Look:** amber fill with a 4px amber left edge, and a round amber icon (a siren for a breach, a triangle for a warning).
+     * **Top line:** the alert ID (mono), the alert type in bold, its status pill, and an "escalated to …" chip. On the right: raised time · usage at alert · owner.
+     * **Body:** what happened.
+     * **Actions at the bottom right:** **Acknowledge** (Open only) · **Escalate** (until escalated) · **Resolution** (**View resolution** once resolved).
+     * **Resolved alerts** turn grey. `?alert=` rings its banner.
      * **Resolution drawer** (from the right): subtitle "ALT-… · {type} · {usage%}", fields as in §4.5, footer **Cancel · Save · Resolve** (or **Close** when resolved).
   5. **Limit** section: Limit Name, Limit Type, Legal Entity, Limit Owner, Warning at, Temporary excess ("Up to 10.00%" / "Not allowed"), Next review.
   6. **Deals Using This Limit** (count): Deal · Product Type · Maturity · Amount · How it counts · Used ({ccy} m) · Deal Status (Verified / Pending verification), with a **Total** row equal to Used. Empty: "No deals use this limit · Usage appears here as deals are saved."
@@ -614,6 +621,84 @@ The standard Domain Data values page for the `limitType` domain:
 * The table shows Code, Name, Group (Yes / No) and Limit Object, plus Measure.
 * The edit pop-up adds the Group switch and the default fields (§3.1).
 * Its *Used in* entry reads "Configuration › Limits › Limit Definitions › Limit Type".
+
+### 6.8 Check Transaction (`CheckTransactionPage`, 3 Dec 2026)
+
+What Egora's deal screen asks the Limit Service before anything is saved: which limits apply, how full each would be, and whether the transaction may go ahead. **Nothing is stored.** The logic is `checkTransaction` in `data/limitCheck.js`.
+
+* **Top, one compact line** (two at most on narrow screens): Product · Counterparty · Amount (m) · Currency · Tenor (days) · Dealer · **Check**.
+  * It opens filled: MM Placement, Bank A Plc, 5,000, NGN, 30, Chinedu Okafor.
+  * Every input has an ⓘ tooltip.
+* **Result panel:** *Result for MM-2026-000508*, with the count of limits that apply and the **verdict pill** on the right: Stopped — not saved / Goes ahead — with alerts / Passes — with warnings / Passes / No limit applies.
+* **Columns:** Limit (name; ID · type · Hard/Soft) · How it counts · Before · This · After · Line (m, with currency) · Usage after (bar) · Outcome (pill, code, one line why).
+* **Under the table:** the verdict sentence, for example "A hard limit stops this transaction. It can go ahead only with an approved override."
+* **Which limits apply:**
+
+  | Limit | Applies when |
+  |---|---|
+  | Counterparty | The product is in its scope |
+  | Counterparty group | The counterparty belongs to the group |
+  | Settlement | The currency is among its payment currencies. Value date = business date + 2; before = 0 |
+  | Country | The counterparty's country and kind match |
+  | Tenor | Set on the counterparty or on the product |
+  | Dealer | Per deal and per day |
+  | Dealer group | The dealer's team |
+  | Product | The product and the dealer's desk |
+
+* **Outcomes:**
+  - over the limit level on a hard limit → **Stopped** (LMT-014);
+  - over the limit level on a soft limit → **Over — soft limit** (LMT-013);
+  - from the warning % → **Pass — warning**;
+  - a dealer's per-deal maximum stops a single larger deal.
+* **A row opens its detail from the right:**
+  - the outcome box;
+  - *The transaction*;
+  - *Usage*: before, this (with the conversion when the currency differs), after, line, available or over, and the bar;
+  - *The limit*: control, currency, warning, level, temporary excess, expiry;
+  - footer: Close · **Open limit**.
+* **Worked example (the defaults):**
+
+  | Limit | Result |
+  |---|---|
+  | Bank A Plc counterparty | 41,495 / 40,000 = 103.74% → **Stopped** |
+  | Bank A Group | 94.99% → Pass — warning |
+  | Settlement | 33.33% → Pass |
+  | Tenor | 30 of 365 days → Pass |
+  | Dealer | 90.00% → Pass — warning |
+  | Product | 81.33% → Pass — warning |
+
+  Verdict: **Stopped — not saved**.
+
+### 6.9 Day End (`DayEndPage`, 3 Dec 2026)
+
+What the service does on its own at each business-date roll. **A preview: nothing is stored.** The logic is `dayEnd` and `dayEndWatch` in `data/limitCheck.js`.
+
+* **Callout:** *A limit can be passed without a new deal*. It explains revaluation, the passive breach, and how to try it.
+* **One line of inputs:** USD/NGN rate at the close (1,500) · Market value move, trading books % (0) · Advance the business date by (1, 7, 14 or 35 days) · **Run day end**.
+  * Each input has an ⓘ: "Try 1,650", "Try +6", "35 days passes the issuer limit's expiry".
+* **What will be checked** loads first. It lists every active limit with a line: Limit · Expires ("in N d") · Review · Excess until · Usage.
+* **Run day end opens a pop-up that plays the run:**
+  * The title reads *Running day end for <date>…*, with the rate, move, roll and run time under it.
+  * A progress bar shows the %, and the seven steps are tiles: Revalued, Daily measures reset, Limits expired, Review warnings, Excesses ended, Stale reservations released, Alerts raised.
+  * Each step goes Waiting → spinner with what it is doing → tick with its count. Steps that expire limits or raise alerts turn amber.
+  * Each step takes about 0.65 s. The button reads *Running…* meanwhile. **Run in background** closes the pop-up without stopping the run.
+  * When the run ends, the title becomes *Day end result for <date>*, the result table appears under the steps, and the button reads Close.
+* **Last run result** stays at the bottom of the page (kept while the app is open): the step tiles, then the changed limits with Limit · Usage before · Usage after · Used (m) · What happens.
+* **What happens** uses these pills: Revalued, Daily measure reset, Expired, Review due / overdue, Excess ended (over limit), Breach (passive), Still over, Warning.
+* **The rules:**
+  - USD usage on NGN limits (their FX deals) moves by rate ÷ 1,500.
+  - NGN usage on foreign-currency limits (40% of usage) moves by 1,500 ÷ rate.
+  - Market-value measures move by the %.
+  - Dealer, dealer group, settlement, "amount dealt today" product and daily stop-loss measures reset to zero.
+  - Expiry and review are checked against the new date; a review due within 30 days counts.
+* **Try it:** a 1,650 rate with a +6% move takes the FX trading book from 95.00% to 100.70%, which raises a **Breach (passive)** alert.
+
+### 6.10 Field ⓘ tooltips (3 Dec 2026)
+
+* **Every field type uses it.** TextField, SelectField, LookupField, MultiSelectField, TextAreaField and the product fields all route their `info` through `components/InfoTip.jsx`.
+* **What it looks like:** a designed dark tooltip on hover or focus. It shows the field name, then what the field is for and where it is used.
+* **Never clipped:** it renders in a portal and flips below the icon near the top of the window.
+* **The limit form's important fields** carry these texts (`data/limitInfo.js`): name, type, dates, on expiry, warning %, temporary excess, review date, and every Limit Details field.
 
 ---
 
@@ -642,7 +727,7 @@ The standard Domain Data values page for the `limitType` domain:
 | **Breach & Alerts page** (SCR-07) | Merged into Limit Monitoring on 17 Nov 2026. The old address redirects |
 | **Approval Queue** (SCR-08) | Removed 16 Nov 2026. Approvals go through Home › My Work. The old address redirects to `/home` |
 | SCR-05 Deal Workflow Limit Rules | Belongs to Business Rules; not built here |
-| SCR-06 Pre-Deal Limit Check, SCR-09 Deal Override | Deal capture; not built |
+| SCR-06 Pre-Deal Limit Check, SCR-09 Deal Override | **Check Transaction** (§6.8) previews the pre-deal check; the deal screen does not call it yet, and there is no override request |
 | SCR-10 Limit Change Request | Changes go through Edit |
 | SCR-11 Limit Reports | Meant for Insights › Reports; not built |
 | Fields no longer asked | Legal Entity and Limit Owner (18 Nov); Control Type, Limit Level % and Approval Reference (17 Nov). They are still stored, and Entity and Owner show on the view |
@@ -681,7 +766,10 @@ The standard Domain Data values page for the `limitType` domain:
 | Base path, menu sections (`LIMIT_SECTIONS`, Hierarchy `hidden`), path helpers, old Market Risk base | `src/config/limits.js` |
 | Sidebar entry (Configuration › Limits fold-out) | `src/config/navigation.js` |
 | Top-level routes (`/configuration/limits/*`, `/market-risk/limit/*` redirect) | `src/App.jsx` |
-| Sub-routes and redirects (`new`, `:id`, `:id/edit`, `monitoring`, `hierarchy`, `alerts`, `approvals`) | `src/pages/LimitRoutes.jsx` |
+| Sub-routes and redirects (`new`, `:id`, `:id/edit`, `monitoring`, `check-transaction`, `day-end`, `hierarchy`, `alerts`, `approvals`) | `src/pages/LimitRoutes.jsx` |
+| Check Transaction and Day End pages | `src/pages/LimitToolPages.jsx` |
+| Check and day-end logic (`checkTransaction`, `dayEnd`, `dayEndWatch`) | `src/data/limitCheck.js` |
+| Field tooltip texts / component | `src/data/limitInfo.js` / `src/components/InfoTip.jsx` |
 | Data: reference lists, panels, `panelKeyOf`, usage maths, form defaults, `validateLimit`, seeds, `limitStore`, `dealsOf`, refresh stamp, hierarchy store, alert store, requests and My Work tasks, summary and readiness, dashboard feed | `src/data/limits.js` |
 | Generic maker-checker store (submitCreate / submitEdit / approve / reject / remove / amend) | `src/data/approvalStore.js` |
 | Limit types domain (`limitType`, categories, objects, measures, type validation) | `src/data/domains.js` |

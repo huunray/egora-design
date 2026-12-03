@@ -2,8 +2,9 @@
 import { Repeat } from 'lucide-react';
 import { addDays, daysBetween, rollDate, tenorDays } from '../dealMath.js';
 import { SECURITIES, cptySsis, findSecurity, freeHolding } from './deal-refs.js';
-import { CODE_RE, PRODUCTS_BASE, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { ACCRUAL_FREQ, AMENDABLE_FIELDS, BLOCK_OR, BOOKS, BUSINESS_DAYS, CASHFLOW_TEMPLATES, CHANGE_AFTER, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, EVENT_COLUMNS, IFRS9, INDICES, LK_CCY, LK_CFT, LK_INDEX, LK_PC, LK_SIGN, LK_TEMPLATE, LK_WHT, METHOD_INFO_SEC, POSTING_RULES, PRICE_SOURCES, REGIMES, ROUNDING, TEMPLATES, WHT_CODES, calendarOf, cashflowTemplate, cpByShort, cpShort, cpTypeOf, currencyError, eventRows, postingError, secMethods, template, wholeError } from './refs.js';
+import { CODE_RE, PRODUCTS_BASE, allProductsPath, productTypeField, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
+import { cashflowLayoutField } from '../cashflow.js';
+import { ACCRUAL_FREQ, AMENDABLE_FIELDS, BLOCK_OR, BOOKS, BUSINESS_DAYS, CHANGE_AFTER, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, EVENT_COLUMNS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_PC, LK_SIGN, LK_TEMPLATE, LK_WHT, METHOD_INFO_SEC, POSTING_RULES, PRICE_SOURCES, REGIMES, ROUNDING, TEMPLATES, WHT_CODES, calendarOf, cpByShort, cpShort, cpTypeOf, currencyError, eventRows, postingError, secMethods, template, wholeError } from './refs.js';
 import { agreementForDeal, agreementStore, haircutFor, haircutStore, LK_AGREEMENT } from './collateral.js';
 import { workday } from './fx.js';
 
@@ -19,6 +20,7 @@ const ag = (v) => agreementStore.get(v.agreement || 'COL-AGR-000402')?.v;
 export const repoDef = {
   key: 'repo',
   base: `${PRODUCTS_BASE}/repo`,
+  listTo: allProductsPath('repo'),
   title: 'Repo and Reverse Repo',
   one: 'Repo product',
   icon: Repeat,
@@ -68,9 +70,11 @@ export const repoDef = {
         {
           title: 'Product',
           fields: [
+            productTypeField('Repurchase'),
             f.text('code', 'Product Code', { req: true, info: 'Capitals, digits and underscores (RPC-001)' }),
             f.text('name', 'Product Name', { req: true }),
-            f.sel('type', 'Product Type', ['REPO_CLASSIC', 'REPO_BSB'], { req: true }),
+            f.sel('type', 'Product Subtype', [{ value: 'REPO_CLASSIC', label: 'Classic repo' }, { value: 'REPO_BSB', label: 'Buy/sell-back' }], { req: true }),
+            cashflowLayoutField('repo'),
             f.radio('direction', 'Direction', ['Repo', 'Reverse repo'], { req: true }),
             f.radio('maturity', 'Maturity', ['Term', 'Open'], { req: true, disabled: bsb, info: 'A buy/sell-back is always term' }),
             f.sel('regime', 'Banking Regime', REGIMES, { req: true, info: 'Repos only in Conventional, by bank policy (RPC-002)' }),
@@ -177,7 +181,6 @@ export const repoDef = {
             f.multi('books', 'Accounting Books', BOOKS),
             f.sel('ifrs9', 'IFRS 9', IFRS9),
             f.sel('accrual', 'Accrual Frequency', ACCRUAL_FREQ),
-            f.look('cft', 'Cash Flow Template', LK_CFT('repo'), { info: 'Must match the type (RPC-011)' }),
             f.ro('recognition', 'Collateral Recognition', (v) => (v.direction === 'Repo' ? 'Stays on the bank’s balance sheet' : 'Off balance sheet, held as collateral')),
             f.look('pc', 'Profit Centre', LK_PC),
           ],
@@ -206,15 +209,14 @@ export const repoDef = {
       ],
     },
   ],
-  blank: () => fillPolicy(repoDef, { code: '', name: '', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: '', dayCount: '', index: '', spread: '', rounding: '', bands: [], agreement: '', heldIn: '', allocation: '', minTenor: '', maxTenor: '', notice: '', startRule: '', bdc: '', calendar: '', interestPay: '', resetFreq: '', method: '', cashSsi: '', secAccount: '', payMsg: '', secMsg: '', holiday: '', confirm: '', matching: '', chase: '', unconfirmed: '', actTemplate: '', books: [], ifrs9: '', accrual: '', cft: '', pc: '', whtApplies: false, wht: '', events: eventRows(EVENTS({})), rollover: [], subApproval: '', atMaturity: '', termBy: '', breakCost: '', minLiq: '', amendable: [], changeAfter: '' }, repoDef.policyNew),
-  sample: () => ({ code: 'RR_CLASSIC_SME', name: 'SME Reverse Repo', cpTypes: ['SME'], currencies: ['NGN'], signs: ['Treasury'], description: 'Reverse repos with SME customers', bands: [{ ccy: 'NGN', min: '10', max: '30', action: 'Block' }], actTemplate: 'ACT_RREPO_01', cft: 'CFT_REPO_CLASSIC', minLiq: '10000000', amendable: ['Deal notes'], changeAfter: 'New confirmation' }),
+  blank: () => fillPolicy(repoDef, { code: '', name: '', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: '', dayCount: '', index: '', spread: '', rounding: '', bands: [], agreement: '', heldIn: '', allocation: '', minTenor: '', maxTenor: '', notice: '', startRule: '', bdc: '', calendar: '', interestPay: '', resetFreq: '', method: '', cashSsi: '', secAccount: '', payMsg: '', secMsg: '', holiday: '', confirm: '', matching: '', chase: '', unconfirmed: '', actTemplate: '', books: [], ifrs9: '', accrual: '', pc: '', whtApplies: false, wht: '', events: eventRows(EVENTS({})), rollover: [], subApproval: '', atMaturity: '', termBy: '', breakCost: '', minLiq: '', amendable: [], changeAfter: '' }, repoDef.policyNew),
+  sample: () => ({ code: 'RR_CLASSIC_SME', name: 'SME Reverse Repo', cpTypes: ['SME'], currencies: ['NGN'], signs: ['Treasury'], description: 'Reverse repos with SME customers', bands: [{ ccy: 'NGN', min: '10', max: '30', action: 'Block' }], actTemplate: 'ACT_RREPO_01', minLiq: '10000000', amendable: ['Deal notes'], changeAfter: 'New confirmation' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
       const next = { ...v, type: val };
       p.events = eventRows(EVENTS(next), v.events);
       if (val === 'REPO_BSB') Object.assign(p, { maturity: 'Term', rollover: [], subApproval: '', notice: '' });
-      if (cashflowTemplate(v.cft) && cashflowTemplate(v.cft).fits !== val) p.cft = '';
     }
     if (key === 'maturity') Object.assign(p, val === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: v.notice || '1' } : { notice: '', interestPay: 'At maturity', minTenor: '1 day', maxTenor: '365 days' });
     if (key === 'direction' && template(v.actTemplate)?.fits !== val) p.actTemplate = '';
@@ -240,8 +242,6 @@ export const repoDef = {
     const t = template(v.actTemplate);
     if (t && (t.status !== 'Active' || t.fits !== v.direction)) e.actTemplate = 'Posting rule or template inactive or not matching the direction (RPC-007)';
     e.events = postingError(v.events, 'RPC-007');
-    const c = cashflowTemplate(v.cft);
-    if (c && (c.status !== 'Active' || c.fits !== v.type)) e.cft = 'Cash flow template does not match the type and direction (RPC-011)';
     if (v.whtApplies && v.wht && refStatus(WHT_CODES, v.wht) !== 'Active') e.wht = 'WHT code is not active';
     return e;
   },
@@ -278,7 +278,6 @@ export const repoDef = {
       { name: `Price source ${a?.v.priceSource || 'FMDQ_LIST'}`, status: refStatus(PRICE_SOURCES, a?.v.priceSource || 'FMDQ_LIST') },
       ...(v.index ? [{ name: `Reference index ${v.index}`, status: refStatus(INDICES, v.index) }] : []),
       ...(v.actTemplate ? [{ name: `Accounting template ${v.actTemplate}`, status: refStatus(TEMPLATES, v.actTemplate) }] : []),
-      ...(v.cft ? [{ name: `Cash flow template ${v.cft}`, status: refStatus(CASHFLOW_TEMPLATES, v.cft) }] : []),
       ...(v.wht ? [{ name: `WHT code ${v.wht}`, status: refStatus(WHT_CODES, v.wht) }] : []),
       ...v.events.filter((x) => x.rule).map((x) => ({ name: `Posting rule ${x.rule} (${x.event})`, status: refStatus(POSTING_RULES, x.rule) })),
     ];
@@ -345,7 +344,7 @@ repoDef.sim = {
     const ssi = cptySsis(d.cpty, 'NGN').length > 0;
     c('Counterparty', ssi, ssi ? 'The counterparty has its SSIs' : 'No SSI for the counterparty', 'RPD-007', 'Add an SSI for this counterparty and currency in Configuration › Settlement › SSI.');
     const t = template(v.actTemplate);
-    c('Accounting', !t || t.status === 'Active', t && t.status !== 'Active' ? 'A template is inactive' : 'Accounting and cash flow templates are active', 'RPC-011', 'Pick an active template.');
+    c('Accounting', !t || t.status === 'Active', t && t.status !== 'Active' ? 'A template is inactive' : 'Accounting template is active', 'RPC-011', 'Pick an active template.');
     const bad = postingError(v.events, 'RPC-007');
     c('Accounting', !bad, bad ? 'A posting rule is inactive' : 'Posting rules are active', 'RPC-007', 'Activate those posting rules.');
 
@@ -380,7 +379,7 @@ repoDef.sim = {
 /* ---------- seeds ---------- */
 const FI = 'Financial Institution';
 const S = (id, status, o) => {
-  const v = fillPolicy(repoDef, { ...repoDef.blank(), from: '2026-01-05', signs: ['Treasury', 'Finance'], currencies: ['NGN'], bands: [{ ccy: 'NGN', min: '5', max: '35', action: 'Block' }], actTemplate: o.direction === 'Repo' ? 'ACT_REPO_01' : 'ACT_RREPO_01', cft: o.type === 'REPO_BSB' ? 'CFT_REPO_BSB' : 'CFT_REPO_CLASSIC', events: eventRows(EVENTS(o)), minLiq: '10000000', amendable: ['Deal notes'], changeAfter: 'New confirmation', ...(o.maturity === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: '1' } : {}), ...(o.type === 'REPO_BSB' ? { rollover: [], subApproval: '' } : {}), ...o });
+  const v = fillPolicy(repoDef, { ...repoDef.blank(), from: '2026-01-05', signs: ['Treasury', 'Finance'], currencies: ['NGN'], bands: [{ ccy: 'NGN', min: '5', max: '35', action: 'Block' }], actTemplate: o.direction === 'Repo' ? 'ACT_REPO_01' : 'ACT_RREPO_01', events: eventRows(EVENTS(o)), minLiq: '10000000', amendable: ['Deal notes'], changeAfter: 'New confirmation', ...(o.maturity === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: '1' } : {}), ...(o.type === 'REPO_BSB' ? { rollover: [], subApproval: '' } : {}), ...o });
   return seeded(id, status, v, { signs: v.signs });
 };
 export const repoStore = createProductStore({

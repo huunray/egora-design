@@ -5,6 +5,34 @@ Full details for every item are in [DESIGN.md](DESIGN.md). The section numbers i
 
 ---
 
+## Since the 2 Dec push
+
+A short area-by-area summary of this push, with a note to the dev team, is in [UPDATE-NOTES-03-DEC-2026.md](UPDATE-NOTES-03-DEC-2026.md).
+
+- **Products consolidated into one module (2 Dec 2026)** (§18T.1–18T.2):
+  - **Menu:** Configuration › Products now has three pages: **All Products**, **Collateral Management** and **Debt Instruments**. The separate Foreign Exchange, Repurchase and Money Market pages are gone; their products live in All Products.
+  - **All Products:** one table of every product (30 samples: 8 FX, 6 Repurchase, 4 Debt Products, 12 Money Market).
+    - Columns: S/N, Product Type, Product Subtype, Name, Effective From, Version, Status, Actions.
+    - **Product Type** filter: All Products, Foreign Exchange, Repurchase, Debt Products or Money Market.
+  - **New Product:** opens on **General** with **Product Type** as the first field. Choosing a type loads that type's own steps, fields, rules and subtypes (the old type field now reads **Product Subtype**).
+  - **Nothing removed:** every type keeps its simulation, Configuration Summary, readiness, approval and record pages. Edit and the view show Product Type read-only.
+  - **Debt Instruments** now lists only the instruments (debt products moved to All Products), with no tab bar.
+  - **FX Type names** read Spot, Outright Forward, FX Swap, Non-Deliverable Forward (NDF) and Non-Deliverable Swap (NDS).
+- **Charges and Cash Flow (2 Dec 2026):** both left Products and are now their own entries directly under Configuration.
+  - **Charges** (`/configuration/charges`) is visible again, with its list, records, simulation and summary.
+  - Old addresses redirect.
+- **New Product opens on Foreign Exchange (2 Dec 2026):** the whole FX form shows at once; changing Product Type loads that type's form.
+- **Collateral Management and Debt Instruments left Products (3 Dec 2026)** (§18T.2.1): both are now their own entries directly under Configuration (`/configuration/collateral-management`, `/configuration/debt-instruments`), after Products. Products is a plain link to All Products. The sidebar reads **Collateral Mgt**; the page and breadcrumbs keep "Collateral Management". Old addresses under `/configuration/products/…` redirect.
+- **Limits (3 Dec 2026)** (§18H.4):
+  - **Breach & Alerts** in Limit Monitoring are now amber banners, one per alert, with Acknowledge, Escalate and Resolution at the bottom right; resolved ones turn grey.
+  - **Check Transaction** (new): the transaction on one compact line, the limits it touches below with before, this, after, line, usage and outcome, and an overall verdict. A row opens its detail from the right.
+  - **Day End** (new): closing rate, market move and date roll on one line. Run day end opens a pop-up that shows the progress, step by step, then the result. The same result stays at the bottom of the page as **Last run result**.
+- **Info tooltips (3 Dec 2026):** every field's ⓘ now opens a designed tooltip on hover (field name, what it is for, where it is used) instead of the browser's plain title. The limit form's important fields have them.
+- **Docs (3 Dec 2026):** new [docs/Deals-Module.md](docs/Deals-Module.md) (every deal flow); [docs/Limits-Module.md](docs/Limits-Module.md) updated with Check Transaction, Day End, the alert banners and the tooltips.
+- **Configuration › Cash Flow (3 Dec 2026)** (§18U), from the Cashflow Engine BRD v2.0, configuration parts only:
+  - A read-only page with three small tabs: **Layouts** (the five layouts with their columns, formulas, worked examples and the products on each), **Rules** (common columns and rules) and **Prerequisites** (what the engine reads and which module owns it).
+  - Following the BRD's "derive, not configure", the **Cash Flow Template** field is gone from FX, Money Market, Repurchase and Charges. Each product shows its derived **Cash Flow Layout** after Product Subtype instead.
+
 ## Since the 18 Nov push
 
 - **Revaluation (2 Dec 2026)** (§18H.000): Configuration › Market Risks › Revaluation is built from the Revaluation BRD as the **Revaluation Monitor** with two small tabs. **Run** shows today's end-of-day run (1,284 items: 214 securities positions, 386 FX deals, 684 money market and repo deals, 31 of them translated at the official USD/NGN close), seven tiles, a **Run Summary** per revaluation type with the amounts posted to IFRS P&L, IFRS OCI and management P&L, and only the items needing action: the corporate bond kept on its last price and the twelve NIBOR deals valued on the previous curve (because the NIBOR curve failed in Yield Curves and Pricing). **Rerun** (selected items or the whole run, with an input check) makes new snapshot versions and reverses and re-posts; **Accept** takes a reason and keeps the flag; **View Deal** opens the deal's valuation; **Show = All** lists every item with what it posted and its journal; **Export** goes to Excel; the four business days before today can be looked back on. **Settings** holds one record per legal entity (run trigger, latest start, what happens when a deal can't be valued, escalation, FX revaluation and its rate, level for manual prices, snapshot history), approved by a second person in Home › My Work. The deal page's **Revaluation** tab now shows the deal's fair value, level, carrying amount, difference, PV01, method, flags and inputs for any date, its share of the position (securities), the postings per accounting book with the journal, and the valuation history. The BRD's examples come out to the cent (MM-000208 +4,140,763.85 to management P&L; the bill −5,351,422.36 to OCI; FX-000412 +34,582,537.22; MM-000215 FX gain 44,600,000.00; the bond kept at 486,250,000.00 and shared 291,750,000.00 / 194,500,000.00). Two new Dashboard cards: **Revaluation Run** and **Fair Value by Level**.

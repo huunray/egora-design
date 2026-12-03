@@ -568,10 +568,10 @@ const STRUCTURED_DOMAINS = [
     ],
     rows: [
       fxTypeRow('FX_SPOT', 'Spot', 'Spot', 2),
-      fxTypeRow('FX_FORWARD', 'Outright forward', 'Forward', 3),
-      fxTypeRow('FX_SWAP', 'FX swap', 'Swap', 1),
-      fxTypeRow('FX_NDF', 'NDF', 'NDF', 1),
-      fxTypeRow('FX_NDS', 'NDS', 'NDS', 1),
+      fxTypeRow('FX_FORWARD', 'Outright Forward', 'Forward', 3),
+      fxTypeRow('FX_SWAP', 'FX Swap', 'Swap', 1),
+      fxTypeRow('FX_NDF', 'Non-Deliverable Forward (NDF)', 'NDF', 1),
+      fxTypeRow('FX_NDS', 'Non-Deliverable Swap (NDS)', 'NDS', 1),
     ],
   }),
 ];

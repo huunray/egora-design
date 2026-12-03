@@ -5,6 +5,11 @@ import { CURRENT_USER } from '../mockData.js';
 import { formatDay, todayIso } from '../../utils/format.js';
 
 export const PRODUCTS_BASE = '/configuration/products';
+export const CHARGES_BASE = '/configuration/charges'; // Charges sits directly under Configuration (2 Dec 2026)
+// All Products: every product type in one table, filtered by ?type=<def key>
+export const allProductsPath = (key) => `${PRODUCTS_BASE}/all${key ? `?type=${key}` : ''}`;
+// the read-only Product Type each product type shows first (the New Product form puts its dropdown there)
+export const productTypeField = (label) => ({ type: 'ro', key: 'productType', label: 'Product Type', value: () => label });
 
 /* ---------- describing fields ---------- */
 // key, label and: req, info (ⓘ tooltip), when(v) → shown, na(v) → "n/a: …" text (greyed), disabled(v), policy handled by the product

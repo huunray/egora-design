@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Info, X } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import SearchField from './SearchField.jsx';
 import './TextField.css';
 import './MultiSelectField.css';
+import InfoTip from './InfoTip.jsx';
 
 const SHOWN = 5;
 
@@ -50,9 +51,7 @@ export default function MultiSelectField({ label, options, value = [], onChange,
         {label}
         {required && <span className="field__req">*</span>}
         {info && (
-          <span className="field__info" title={info} aria-label={info} tabIndex={0}>
-            <Info size={13} />
-          </span>
+          <InfoTip text={info} label={label} />
         )}
       </label>
       <div className="field__control">

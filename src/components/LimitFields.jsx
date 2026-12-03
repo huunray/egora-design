@@ -6,6 +6,8 @@ import MultiSelectField from './MultiSelectField.jsx';
 import LookupField from './LookupField.jsx';
 import Checkbox from './Checkbox.jsx';
 import IconButton from './IconButton.jsx';
+import InfoTip from './InfoTip.jsx';
+import { LIMIT_INFO } from '../data/limitInfo.js';
 import {
   ON_EXPIRY,
   PANELS,
@@ -58,13 +60,14 @@ const digitsOnly = (v) => v.replace(/[^\d]/g, '');
 const decimal = (v) => v.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
 
 // an either/or choice as plain radio buttons (a panel's Applies To)
-function Choice({ label, required, options, value, onChange, disabled }) {
+function Choice({ label, required, options, value, onChange, disabled, info }) {
   const name = useId();
   return (
     <div className="field limit-choice" role="radiogroup" aria-label={label}>
       <span className="field__label">
         {label}
         {required && <span className="field__req">*</span>}
+        <InfoTip text={info} label={label} />
       </span>
       <div className="limit-radios">
         {options.map((o) => (
@@ -87,6 +90,7 @@ function ExcessField({ form, set, err, allowed }) {
       <div className="field__label limit-excess__label">
         <Checkbox label="Allow temporary excess, max %" checked={Boolean(form.allowExcess)} disabled={!allowed} onChange={(e) => set({ allowExcess: e.target.checked })} />
         {form.allowExcess && <span className="field__req">*</span>}
+        <InfoTip text={LIMIT_INFO.maxExcessPct} label="Temporary excess" />
       </div>
       <div className="field__control">
         <input id={id} className="field__input" aria-label="Max Excess %" inputMode="decimal" disabled={!form.allowExcess} value={form.maxExcessPct ?? ''} aria-invalid={error ? true : undefined} onChange={(e) => set({ maxExcessPct: decimal(e.target.value) })} />
@@ -99,7 +103,7 @@ function ExcessField({ form, set, err, allowed }) {
 // one field of a panel
 function Field({ x, form, set, err }) {
   const required = x.required || x.requiredWhen?.(form);
-  const common = { label: x.label, required, error: err(x.key) };
+  const common = { label: x.label, required, error: err(x.key), info: LIMIT_INFO[x.key] };
   const v = form[x.key];
   switch (x.type) {
     case 'read':
@@ -131,7 +135,7 @@ function Field({ x, form, set, err }) {
         </div>
       );
     case 'radio':
-      return <Choice label={x.label} required={required} options={x.options()} value={v} onChange={(val) => set({ [x.key]: val })} />;
+      return <Choice label={x.label} info={LIMIT_INFO[x.key]} required={required} options={x.options()} value={v} onChange={(val) => set({ [x.key]: val })} />;
     default:
       return null;
   }
@@ -236,18 +240,18 @@ export function limitFieldGroups({ form, set, err, editing = false }) {
   // read in pairs: Name | Type, Warning | Excess, Effective | Review, Expiry | On Expiry. Legal Entity and Limit Owner
   // are not asked for (17 Nov 2026): a new limit keeps the defaults (LE_001, RISK_01) and the view still shows them
   const general = [
-    <TextField key="name" label="Limit Name" required maxLength={80} value={form.name} error={err('name')} onChange={(e) => set({ name: e.target.value })} />,
+    <TextField key="name" info={LIMIT_INFO.name} label="Limit Name" required maxLength={80} value={form.name} error={err('name')} onChange={(e) => set({ name: e.target.value })} />,
     editing ? (
       <TextField key="typeCode" label="Limit Type" required value={type ? type.name : form.typeCode} readOnly tabIndex={-1} />
     ) : (
-      <LookupField key="typeCode" label="Limit Type" required lookup="limitType" value={form.typeCode} error={err('typeCode')} onChange={(code) => code && set({ typeCode: code })} />
+      <LookupField key="typeCode" info={LIMIT_INFO.typeCode} label="Limit Type" required lookup="limitType" value={form.typeCode} error={err('typeCode')} onChange={(code) => code && set({ typeCode: code })} />
     ),
-    <TextField key="effectiveDate" label="Effective Date" required type="date" value={form.effectiveDate} error={err('effectiveDate')} onChange={(e) => set({ effectiveDate: e.target.value })} />,
-    <TextField key="expiryDate" label="Expiry Date" required type="date" value={form.expiryDate} error={err('expiryDate')} onChange={(e) => set({ expiryDate: e.target.value })} />,
-    <SelectField key="onExpiry" label="On Expiry" required value={form.onExpiry} error={err('onExpiry')} options={ON_EXPIRY} onChange={(e) => set({ onExpiry: e.target.value })} />,
-    <TextField key="warningPct" label="Warning %" required inputMode="decimal" value={form.warningPct} error={err('warningPct')} onChange={(e) => set({ warningPct: decimal(e.target.value) })} />,
+    <TextField key="effectiveDate" info={LIMIT_INFO.effectiveDate} label="Effective Date" required type="date" value={form.effectiveDate} error={err('effectiveDate')} onChange={(e) => set({ effectiveDate: e.target.value })} />,
+    <TextField key="expiryDate" info={LIMIT_INFO.expiryDate} label="Expiry Date" required type="date" value={form.expiryDate} error={err('expiryDate')} onChange={(e) => set({ expiryDate: e.target.value })} />,
+    <SelectField key="onExpiry" info={LIMIT_INFO.onExpiry} label="On Expiry" required value={form.onExpiry} error={err('onExpiry')} options={ON_EXPIRY} onChange={(e) => set({ onExpiry: e.target.value })} />,
+    <TextField key="warningPct" info={LIMIT_INFO.warningPct} label="Warning %" required inputMode="decimal" value={form.warningPct} error={err('warningPct')} onChange={(e) => set({ warningPct: decimal(e.target.value) })} />,
     <ExcessField key="excess" form={form} set={set} err={err} allowed={excessAllowed} />,
-    <TextField key="reviewDate" label="Next Review Date" required type="date" value={form.reviewDate} error={err('reviewDate')} onChange={(e) => set({ reviewDate: e.target.value })} />,
+    <TextField key="reviewDate" info={LIMIT_INFO.reviewDate} label="Next Review Date" required type="date" value={form.reviewDate} error={err('reviewDate')} onChange={(e) => set({ reviewDate: e.target.value })} />,
   ];
 
   return [

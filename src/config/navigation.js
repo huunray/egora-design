@@ -14,7 +14,10 @@ import {
   KeyRound,
   LayoutDashboard,
   ListChecks,
+  Landmark,
   Package,
+  Receipt,
+  Waves,
   ScrollText,
   Settings,
   ShieldAlert,
@@ -101,20 +104,27 @@ export const settlementSectionAt = (pathname, search) => {
   return SETTLEMENT_SECTIONS.find((s) => pathname.startsWith(`${SETTLEMENT_BASE}/${s.seg}/`)) ?? null;
 };
 
-// Configuration › Products: one page per product family (empty for now), each at /configuration/products/<seg>
+// Configuration › Products (2 Dec 2026): All Products (every product type in one table, one New Product form). Each product
+// type keeps its own address for its records (`under: 'all'`). Collateral Management and Debt Instruments left Products on
+// 3 Dec 2026 and are their own entries under Configuration.
 export const PRODUCTS_BASE = '/configuration/products';
 export const PRODUCTS_SECTIONS = [
-  { seg: 'fx', label: 'Foreign Exchange' },
-  { seg: 'repo', label: 'Repo and Reverse Repo', short: 'Repurchase' },
-  { seg: 'cashflow-engine', label: 'Cashflow' },
-  // Charges off the menu after the FX product review, 1 Dec 2026: not a product (its page and route are kept)
-  { seg: 'charges', label: 'Charges', hidden: true },
-  { seg: 'collateral-management', label: 'Collateral Management', short: 'Collateral MGT' },
-  { seg: 'debt-instruments', label: 'Debt Instruments' },
-  { seg: 'money-market-placement', label: 'Money Market Placement', short: 'Money Market' },
+  { seg: 'all', label: 'All Products' },
+  { seg: 'fx', label: 'Foreign Exchange', hidden: true, under: 'all' },
+  { seg: 'repo', label: 'Repurchase', hidden: true, under: 'all' },
+  { seg: 'debt-products', label: 'Debt Products', hidden: true, under: 'all' },
+  { seg: 'money-market-placement', label: 'Money Market', hidden: true, under: 'all' },
 ].map((s) => ({ ...s, tab: s.seg, to: `${PRODUCTS_BASE}/${s.seg}` })); // `short`: the sidebar's one-line name; pages keep `label`
-export const productsSectionAt = (pathname) =>
-  PRODUCTS_SECTIONS.find((s) => pathname === s.to || pathname.startsWith(`${s.to}/`)) ?? null;
+export const productsSectionAt = (pathname) => {
+  const s = PRODUCTS_SECTIONS.find((x) => pathname === x.to || pathname.startsWith(`${x.to}/`)) ?? null;
+  return s?.under ? PRODUCTS_SECTIONS.find((x) => x.seg === s.under) : s;
+};
+// Charges and Cash Flow sit directly under Configuration (2 Dec 2026), no longer under Products
+export const CHARGES_BASE = '/configuration/charges';
+export const CASH_FLOW_BASE = '/configuration/cash-flow';
+// Collateral Management and Debt Instruments sit directly under Configuration (3 Dec 2026)
+export const COLLATERAL_BASE = '/configuration/collateral-management';
+export const DEBT_BASE = '/configuration/debt-instruments';
 
 const BP_ICONS = {
   workflows: Workflow,
@@ -175,13 +185,12 @@ export const NAVIGATION = [
         sectionAt: marketRiskSectionAt,
         children: MARKET_RISK_SECTIONS.map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab, icon: MR_ICONS[s.seg] })),
       },
-      {
-        label: 'Products',
-        to: PRODUCTS_BASE,
-        icon: Package,
-        sectionAt: productsSectionAt,
-        children: PRODUCTS_SECTIONS.filter((s) => !s.hidden).map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab })),
-      },
+      // Products holds one page now (All Products), so it is a plain link: no fold-out for one entry
+      { label: 'Products', to: PRODUCTS_BASE, icon: Package },
+      { label: 'Collateral Mgt', to: COLLATERAL_BASE, icon: ShieldCheck, title: 'Collateral Management' },
+      { label: 'Debt Instruments', to: DEBT_BASE, icon: Landmark },
+      { label: 'Charges', to: CHARGES_BASE, icon: Receipt },
+      { label: 'Cash Flow', to: CASH_FLOW_BASE, icon: Waves },
       // Processes is off the menu (18 Nov 2026); its page and route are kept at /configuration/processes
       // Limits folds out into its five pages; Limit Types are kept in Static Data › Domain Data
       {
@@ -307,8 +316,8 @@ export const NAV_ROUTES = [
       ? item.children.filter((child) => child.to !== PRODUCTS_BASE && child.label !== 'Dealing Tools').map((child) => ({ ...child, icon: child.icon ?? item.icon, group: item.label }))
       : [{ label: item.label, to: item.to, icon: item.icon }]
   ),
-  // Configuration › Products' pages (Cashflow is an empty state)
-  ...PRODUCTS_SECTIONS.map(({ label, to }) => ({ label, to, icon: Package, group: 'Configuration', parent: { label: 'Products', to: PRODUCTS_SECTIONS[0].to } })),
+  // Configuration › Products' pages
+  ...PRODUCTS_SECTIONS.filter((s) => !s.hidden).map(({ label, to }) => ({ label, to, icon: Package, group: 'Configuration', parent: { label: 'Products', to: PRODUCTS_SECTIONS[0].to } })),
   // Operation › Dealing Tools' pages
   ...DEALING_SECTIONS.map(({ label, to }) => ({ label, to, icon: LayoutGrid, group: 'Operation', parent: { label: 'Dealing Tools', to: DEALING_SECTIONS[0].to } })),
   // Static Data tables are opened from cards on the Static Data page, not the sidebar.

@@ -1,9 +1,9 @@
 // Configuration › Products › Collateral Management: agreements, haircut schedules and bank policy
 import { FileSignature, Percent } from 'lucide-react';
-import { PRODUCTS_BASE, createProductStore, f, fillPolicy, isBlank, isLive, lk, nextId, num, seeded, tierClash, today } from './core.js';
+import { createProductStore, f, fillPolicy, isBlank, isLive, lk, nextId, num, seeded, tierClash, today } from './core.js';
 import { LK_BANKS, LK_ENTITY, LK_TEAM, PRICE_SOURCES, bankEntities, cpByShort, cpShort, cpTypeOf } from './refs.js';
 
-export const COLLATERAL_BASE = `${PRODUCTS_BASE}/collateral-management`;
+export const COLLATERAL_BASE = '/configuration/collateral-management'; // its own entry under Configuration since 3 Dec 2026
 // type → scope, margin by default, swap, directions
 export const AGREEMENT_TYPES = {
   'Interbank (NMRA)': ['Bank-specific', 'Yes', 'Optional', ['Pledged From', 'Pledged To']],
