@@ -15,7 +15,7 @@ import { CHANGE_BASE } from './ChangeDetailsPage.jsx';
 import './DomainPages.css';
 import { DateInput } from '../components/DatePicker.jsx';
 
-const ACTIONS = ['Created', 'Edited', 'Deprecated', 'Recycled', 'Constraint changed', 'Imported'];
+const ACTIONS = ['Created', 'Edited', 'Activated', 'Deactivated', 'Deprecated', 'Recycled', 'Constraint changed', 'Imported'];
 const APPROVAL = ['Applied', 'Pending approval', 'Rejected'];
 const dash = (v) => (v && v !== '—' ? v : <span className="muted">—</span>);
 

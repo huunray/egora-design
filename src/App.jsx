@@ -19,13 +19,6 @@ import PairListPage from './pages/PairListPage.jsx';
 import PairFormPage from './pages/PairFormPage.jsx';
 import PairDetailsPage from './pages/PairDetailsPage.jsx';
 import DomainsValuesPage from './pages/DomainsValuesPage.jsx';
-import DomainRegistryPage from './pages/DomainRegistryPage.jsx';
-import DomainFormPage from './pages/DomainFormPage.jsx';
-import ConstraintsPage from './pages/ConstraintsPage.jsx';
-import ConstraintFormPage from './pages/ConstraintFormPage.jsx';
-import ImportExportPage from './pages/ImportExportPage.jsx';
-import ImportFormPage from './pages/ImportFormPage.jsx';
-import ExportFormPage from './pages/ExportFormPage.jsx';
 import ChangeHistoryPage from './pages/ChangeHistoryPage.jsx';
 import ChangeDetailsPage from './pages/ChangeDetailsPage.jsx';
 import CalendarListPage from './pages/CalendarListPage.jsx';
@@ -411,15 +404,10 @@ export default function App() {
           <Route path="/static-data/holiday-calendar/holiday-calendars/:id/edit" element={<CalendarFormPage />} />
           <Route path="/static-data/holiday-calendar/holiday-calendars/:id" element={<CalendarDetailsPage />} />
           <Route path="/static-data/domain-manager/domains-values" element={<DomainsValuesPage />} />
-          <Route path="/static-data/domain-manager/domain-registry" element={<DomainRegistryPage />} />
-          <Route path="/static-data/domain-manager/domain-registry/new" element={<DomainFormPage />} />
-          <Route path="/static-data/domain-manager/domain-registry/:id/edit" element={<DomainFormPage />} />
-          <Route path="/static-data/domain-manager/constraints" element={<ConstraintsPage />} />
-          <Route path="/static-data/domain-manager/constraints/new" element={<ConstraintFormPage />} />
-          <Route path="/static-data/domain-manager/constraints/:id/edit" element={<ConstraintFormPage />} />
-          <Route path="/static-data/domain-manager/import-export" element={<ImportExportPage />} />
-          <Route path="/static-data/domain-manager/import-export/new-import" element={<ImportFormPage />} />
-          <Route path="/static-data/domain-manager/import-export/new-export" element={<ExportFormPage />} />
+          {/* Domain Registry, Constraints and Import / Export folded into Domains (3 Dec 2026) */}
+          {["domain-registry", "constraints", "import-export"].map((t) => (
+            <Route key={t} path={`/static-data/domain-manager/${t}/*`} element={<Navigate to="/static-data/domain-manager/domains-values" replace />} />
+          ))}
           <Route path="/static-data/domain-manager/change-history" element={<ChangeHistoryPage />} />
           <Route path="/static-data/domain-manager/change-history/:id" element={<ChangeDetailsPage />} />
           {/* Basis, Position, Position Account and Position Account Balance were removed from Currency */}
