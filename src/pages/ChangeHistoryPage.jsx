@@ -58,6 +58,7 @@ export default function ChangeHistoryPage() {
     { key: 'action', header: 'Action', sortable: true, wrap: true },
     { key: 'before', header: 'Before', wrap: true, render: (h) => dash(h.before) },
     { key: 'after', header: 'After', wrap: true, render: (h) => dash(h.after) },
+    { key: 'reason', header: 'Reason', wrap: true, render: (h) => dash(h.reason) },
     { key: 'madeBy', header: 'User', headerWrap: true, sortable: true, wrap: true },
     { key: 'approvedBy', header: 'Approved By', headerWrap: true, wrap: true, render: (h) => dash(h.approvedBy) },
     { key: 'status', header: 'Status', sortable: true, render: (h) => <StatusPill status={h.status} /> },

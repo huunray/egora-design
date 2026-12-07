@@ -1,9 +1,8 @@
 // Configuration › Products › Debt Instruments: debt products and the instruments (issues) built on them
 import { FileText, ScrollText } from 'lucide-react';
 import { addDays, addMonths, daysBetween } from '../dealMath.js';
-import { PRODUCTS_BASE, allProductsPath, createProductStore, f, isBlank, lk, productTypeField, money, nextId, num, refStatus, round, seeded, today } from './core.js';
-import { cashflowLayoutField } from '../cashflow.js';
-import { CP_TYPES, LK_BOOKS, LK_CCY, LK_ENTITY, LK_TEAM, LK_WHT, METHOD_INFO_SEC, REGIMES, TEMPLATES, WHT_CODES, bankEntities, calendarOf, currencyCodes, secMethods, template, wholeError } from './refs.js';
+import { PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, createProductStore, whoseSsiField, f, isBlank, lk, money, nextId, num, refStatus, round, seeded, today } from './core.js';
+import { CP_TYPES, LK_BOOKS, LK_CCY, LK_ENTITY, LK_TEAM, LK_WHT, METHOD_INFO_SEC, WHT_CODES, bankEntities, calendarOf, currencyCodes, secMethods, wholeError } from './refs.js';
 import { allTradingBooks } from '../tradingBooks.js';
 import { calendarsStore } from '../holidayCalendars.js';
 import { DEBT_HOLDINGS } from '../../config/dealFamilies.js';
@@ -32,6 +31,9 @@ export const debtProductDef = {
   icon: ScrollText,
   flow: 'classic',
   retire: 'Deactivate',
+  // Three tabs since the 3 Dec 2026 review (7 Dec 2026 clean-up, as FX): General holds the product, scope, dates and
+  // trading rules; Pricing; Settlement and Lifecycle the rest. Off the product: Banking Regime, Rounding Method,
+  // Settlement Message, Accounting Templates and Revaluation Source (posting engine).
   tabs: [
     {
       id: 'general',
@@ -39,23 +41,46 @@ export const debtProductDef = {
       sections: [
         {
           title: 'Product',
+          whole: true,
           fields: [
-            productTypeField('Debt Products'),
+            f.sel('type', 'Product Type', categoryTypeOptions('DEBT', { valueAs: 'label' }), { req: true, disabled: (v) => v._used, info: `${TYPE_INFO}. Locked once a deal uses the code (DIC-003)` }),
             f.text('code', 'Product Code', { req: true, disabled: (v) => v._approved, info: 'Locked after approval (DIC-001)' }),
             f.text('name', 'Product Name', { req: true }),
-            f.sel('type', 'Product Subtype', PRODUCT_TYPES, { req: true, disabled: (v) => v._used, info: 'Locked once a deal uses the code (DIC-003)' }),
-            cashflowLayoutField('debtProduct'),
-            f.multi('coupons', 'Coupon Allowed', (v) => (v.type === 'Treasury bill' ? ['None'] : ['Fixed', 'Floating', 'Zero coupon', 'None']), { req: true, disabled: (v) => v._used || v.type === 'Treasury bill', info: 'A treasury bill has no coupons' }),
+            f.area('description', 'Description'),
+          ],
+        },
+        {
+          title: 'Scope',
+          whole: true,
+          fields: [
+            // hidden for a treasury bill: it is sold at a discount and repaid at face value, with no coupons (set to None)
+            f.multi('coupons', 'Coupon Allowed', ['Fixed', 'Floating', 'Zero coupon', 'None'], { req: true, disabled: (v) => v._used, when: (v) => v.type !== 'Treasury bill' }),
             f.multi('directions', 'Directions', ['Buy', 'Sell'], { req: true, info: 'Issue comes later' }),
-            f.sel('regime', 'Banking Regime', REGIMES, { req: true }),
             f.looks('entities', 'Legal Entities', LK_ENTITY, { req: true, info: 'Active entities (DIC-005)' }),
             f.multi('markets', 'Markets', ['Primary', 'Secondary'], { req: true }),
+          ],
+        },
+        {
+          title: 'Dates',
+          whole: true,
+          fields: [
             f.date('from', 'Effective From', { req: true }),
             f.date('to', 'Effective To', { info: 'DIC-006' }),
-            f.area('description', 'Description'),
             f.ro('version', 'Version', (v) => `v${v._version ?? 1}`),
           ],
         },
+        {
+          title: 'Trading Rules',
+          whole: true,
+          fields: [
+            f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }),
+            f.looks('desks', 'Desks', LK_TEAM, { req: true, message: 'Choose at least one desk.' }),
+            f.looks('books', 'Trading Books', LK_BOOKS, { req: true, message: 'Choose at least one trading book.' }),
+            f.tick('short', 'Allow Short Sale'),
+            f.num('backValue', 'Back-Value Days', { info: '0 to 30' }),
+          ],
+        },
+        { title: 'Currencies', fields: [f.rows('ccys', 'Per-Currency Settings', [{ type: 'sel', key: 'ccy', label: 'Currency', options: currencyCodes }, { type: 'num', key: 'min', label: 'Minimum' }, { type: 'num', key: 'max', label: 'Maximum' }, { type: 'num', key: 'lag', label: 'Settlement Lag (days)' }], { req: true, message: 'Add at least one currency.' })] },
       ],
     },
     {
@@ -64,6 +89,7 @@ export const debtProductDef = {
       sections: [
         {
           title: 'Pricing',
+          whole: true,
           fields: [
             f.sel('quote', 'Quote Type', ['Clean price', 'Yield', 'Discount rate', 'Simple yield'], { req: true }),
             f.sel('discountBasis', 'Discount Pricing Basis', ['Discount rate', 'Simple yield'], { req: (v) => (v.coupons ?? []).some((c) => ['None', 'Zero coupon'].includes(c)), message: 'Discount Pricing Basis required for issues without coupons (DIC-007)' }),
@@ -73,41 +99,57 @@ export const debtProductDef = {
             f.num('yieldDp', 'Yield Decimals', { req: true, info: '0 to 12 (DIC-008)' }),
             f.num('amountDp', 'Amount Decimals', { req: true, info: '0 to 12 (DIC-008)' }),
             f.num('tick', 'Price Tick'),
-            f.sel('rounding', 'Rounding Method', ['Half up', 'Down', 'Up'], { req: true }),
             f.tick('negative', 'Allow Negative Rates'),
           ],
         },
       ],
     },
     {
-      id: 'trading',
-      label: 'Trading Rules',
-      sections: [
-        { title: 'Trading Rules', fields: [f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }), f.looks('desks', 'Desks', LK_TEAM, { req: true, message: 'Choose at least one desk.' }), f.looks('books', 'Trading Books', LK_BOOKS, { req: true, message: 'Choose at least one trading book.' }), f.tick('short', 'Allow Short Sale'), f.num('backValue', 'Back-Value Days', { info: '0 to 30' })] },
-        { title: 'Currencies', fields: [f.rows('ccys', 'Per-Currency Settings', [{ type: 'sel', key: 'ccy', label: 'Currency', options: currencyCodes }, { type: 'num', key: 'min', label: 'Minimum' }, { type: 'num', key: 'max', label: 'Maximum' }, { type: 'num', key: 'lag', label: 'Settlement Lag (days)' }], { req: true, message: 'Add at least one currency.' })] },
-      ],
-    },
-    {
       id: 'settlement',
-      label: 'Settlement',
-      sections: [{ title: 'Settlement', fields: [f.sel('method', 'Settlement Method', (v) => secMethods([v.method]), { req: true, info: METHOD_INFO_SEC }), f.look('csd', 'Default CSD', LK_CSD, { req: true }), f.sel('message', 'Settlement Message', ['MT540 to MT543', 'sese.023'], { req: true }), f.sel('ssi', 'SSI Selection', ['Counterparty default SSI', 'Dealer chooses'], { req: true }), f.tick('autoConfirm', 'Auto-Confirmation'), f.sel('confirm', 'Confirmation Method', ['SWIFT MT515', 'E-mail', 'Platform'], { req: true })] }],
-    },
-    {
-      id: 'accounting',
-      label: 'Accounting and Tax',
+      label: 'Settlement and Lifecycle',
       sections: [
-        { title: 'Templates', fields: [f.rows('templates', 'Accounting Templates', [{ type: 'ro', key: 'measurement', label: 'Measurement' }, { type: 'sel', key: 'template', label: 'Accounting Template', options: (_v, r) => [{ value: '', label: 'None' }, ...TEMPLATES.filter((t) => t.family === 'debt' && t.fits === r?.measurement).map((t) => ({ value: t.id, label: `${t.id}${t.status === 'Active' ? '' : ' (inactive)'}` }))] }], { fixed: true, info: 'Only active templates (DIC-012)' })] },
-        { title: 'Accounting', fields: [f.sel('premium', 'Premium / Discount Method', ['Effective interest', 'Straight line'], { req: true }), f.sel('accrual', 'Accrual Posting', ['Daily', 'Monthly'], { req: true }), f.sel('reval', 'Revaluation Source', ['FMDQ quotations list', 'Model'], { req: true }), f.sel('asset', 'Regulatory Asset Class', ['Sovereign', 'Central bank', 'Bank', 'Corporate'], { req: true }), f.sel('tax', 'Tax Treatment', ['Exempt', 'Taxable'], { req: true }), f.look('wht', 'Withholding Tax Code', LK_WHT, { req: (v) => v.tax === 'Taxable', na: (v) => (v.tax === 'Taxable' ? null : 'n/a: exempt'), message: 'Withholding tax code required when Taxable' })] },
+        {
+          title: 'Settlement and Confirmation',
+          whole: true,
+          fields: [
+            f.sel('method', 'Settlement Method', (v) => secMethods([v.method]), { req: true, info: METHOD_INFO_SEC }),
+            f.look('csd', 'Default CSD', LK_CSD, { req: true }),
+            whoseSsiField(), // Counterparty is selected by default
+            f.tick('autoConfirm', 'Auto-Confirmation'),
+            confirmField('DEBT', { req: true }),
+          ],
+        },
+        {
+          title: 'Accounting and Tax',
+          whole: true,
+          fields: [
+            f.sel('premium', 'Premium / Discount Method', ['Effective interest', 'Straight line'], { req: true }),
+            f.sel('accrual', 'Accrual Posting', ['Daily', 'Monthly'], { req: true }),
+            f.sel('asset', 'Regulatory Asset Class', ['Sovereign', 'Central bank', 'Bank', 'Corporate'], { req: true }),
+            f.sel('tax', 'Tax Treatment', ['Exempt', 'Taxable'], { req: true }),
+            f.look('wht', 'Withholding Tax Code', LK_WHT, { req: (v) => v.tax === 'Taxable', na: (v) => (v.tax === 'Taxable' ? null : 'n/a: exempt'), message: 'Withholding tax code required when Taxable' }),
+          ],
+        },
+        {
+          title: 'Lifecycle',
+          whole: true,
+          fields: [
+            f.sel('coupon', 'Coupon Processing', ['Automatic', 'Manual'], { req: true }),
+            f.sel('fixing', 'FRN Rate Fixing', ['Automatic', 'Manual'], { na: (v) => ((v.coupons ?? []).includes('Floating') ? null : 'n/a: no floating issues') }),
+            f.sel('maturity', 'Maturity Processing', ['Automatic', 'Manual'], { req: true }),
+            f.sel('option', 'Call / Put Exercise', ['Approver decides', 'Not allowed'], { req: true }),
+            f.sel('sale', 'Sale Before Maturity', ['Allowed', 'Allowed with approval', 'Not allowed'], { req: true }),
+            f.sel('reclass', 'Reclassification', ['Not allowed', 'Allowed with approval'], { req: true }),
+            f.sel('pledge', 'Pledge as Collateral', ['Allowed', 'Not allowed'], { req: true }),
+            f.sel('amend', 'Amendment Approval', ['Always', 'Above threshold'], { req: true }),
+            f.sel('cancel', 'Cancellation Window', ['Same day', 'Until settlement', 'Not allowed'], { req: true }),
+          ],
+        },
       ],
-    },
-    {
-      id: 'lifecycle',
-      label: 'Lifecycle',
-      sections: [{ title: 'Lifecycle', fields: [f.sel('coupon', 'Coupon Processing', ['Automatic', 'Manual'], { req: true }), f.sel('fixing', 'FRN Rate Fixing', ['Automatic', 'Manual'], { na: (v) => ((v.coupons ?? []).includes('Floating') ? null : 'n/a: no floating issues') }), f.sel('maturity', 'Maturity Processing', ['Automatic', 'Manual'], { req: true }), f.sel('option', 'Call / Put Exercise', ['Approver decides', 'Not allowed'], { req: true }), f.sel('sale', 'Sale Before Maturity', ['Allowed', 'Allowed with approval', 'Not allowed'], { req: true }), f.sel('reclass', 'Reclassification', ['Not allowed', 'Allowed with approval'], { req: true }), f.sel('pledge', 'Pledge as Collateral', ['Allowed', 'Not allowed'], { req: true }), f.sel('amend', 'Amendment Approval', ['Always', 'Above threshold'], { req: true }), f.sel('cancel', 'Cancellation Window', ['Same day', 'Until settlement', 'Not allowed'], { req: true })] }],
     },
   ],
-  blank: () => ({ code: '', name: '', type: 'Bond', coupons: [], directions: ['Buy', 'Sell'], regime: 'Conventional', entities: [], markets: [], from: today(), to: '', description: '', quote: 'Clean price', discountBasis: '', yieldConv: 'Street', priceDp: '6', yieldDp: '4', amountDp: '2', tick: '', rounding: 'Half up', negative: false, cpTypes: [], desks: [], books: [], short: false, backValue: '', ccys: [], method: 'CSD', csd: '', message: 'MT540 to MT543', ssi: 'Counterparty default SSI', autoConfirm: false, confirm: 'SWIFT MT515', templates: ['AC', 'FVOCI', 'FVTPL'].map((measurement) => ({ measurement, template: '' })), premium: 'Effective interest', accrual: 'Daily', reval: 'FMDQ quotations list', asset: '', tax: 'Exempt', wht: '', coupon: 'Automatic', fixing: '', maturity: 'Automatic', option: 'Approver decides', sale: 'Allowed', reclass: 'Not allowed', pledge: 'Allowed', amend: 'Always', cancel: 'Same day' }),
-  sample: () => ({ code: 'DI_STATE_BOND', name: 'State Government Bond', coupons: ['Fixed'], entities: [bankEntities()[0]?.id].filter(Boolean), markets: ['Primary', 'Secondary'], description: 'Bonds of state governments', cpTypes: ['Financial Institution'], desks: ['TEAM-001'], books: ['TBK000120'], ccys: [{ ccy: 'NGN', min: '1000', max: '5000000000', lag: '2' }], csd: 'CSD_LOCAL_01', asset: 'Corporate', backValue: '2', templates: [{ measurement: 'AC', template: 'ACT_DI_AC_01' }, { measurement: 'FVOCI', template: 'ACT_DI_FVOCI_01' }, { measurement: 'FVTPL', template: 'ACT_DI_FVTPL_01' }] }),
+  blank: () => ({ code: '', name: '', type: 'Bond', coupons: [], directions: ['Buy', 'Sell'], entities: [], markets: [], from: today(), to: '', description: '', quote: 'Clean price', discountBasis: '', yieldConv: 'Street', priceDp: '6', yieldDp: '4', amountDp: '2', tick: '', negative: false, cpTypes: [], desks: [], books: [], short: false, backValue: '', ccys: [], method: 'CSD', csd: '', ssi: 'Counterparty', autoConfirm: false, confirm: 'MT515', premium: 'Effective interest', accrual: 'Daily', asset: '', tax: 'Exempt', wht: '', coupon: 'Automatic', fixing: '', maturity: 'Automatic', option: 'Approver decides', sale: 'Allowed', reclass: 'Not allowed', pledge: 'Allowed', amend: 'Always', cancel: 'Same day' }),
+  sample: () => ({ code: 'DI_STATE_BOND', name: 'State Government Bond', coupons: ['Fixed'], entities: [bankEntities()[0]?.id].filter(Boolean), markets: ['Primary', 'Secondary'], description: 'Bonds of state governments', cpTypes: ['Financial Institution'], desks: ['TEAM-001'], books: ['TBK000120'], ccys: [{ ccy: 'NGN', min: '1000', max: '5000000000', lag: '2' }], csd: 'CSD_LOCAL_01', asset: 'Corporate', backValue: '2'}),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') Object.assign(p, val === 'Treasury bill' ? { coupons: ['None'], quote: 'Discount rate', discountBasis: 'Discount rate' } : v.type === 'Treasury bill' ? { coupons: [] } : {});
@@ -122,8 +164,6 @@ export const debtProductDef = {
     if (v.to && v.from && v.to <= v.from) e.to = 'Effective To after From (DIC-006)';
     ['priceDp', 'yieldDp', 'amountDp'].forEach((k) => (e[k] = wholeError(v[k], 0, 12, 'Decimals 0 to 12 (DIC-008)')));
     e.backValue = wholeError(v.backValue, 0, 30, 'Back-value 0 to 30');
-    const bad = (v.templates ?? []).find((t) => t.template && template(t.template)?.status !== 'Active');
-    if (bad) e.templates = `Template not active: deals in ${bad.measurement} books would be refused (DIC-012)`;
     if ((v.ccys ?? []).some((c) => !c.ccy)) e.ccys = 'Choose the currency on every row';
     return e;
   },
@@ -142,22 +182,17 @@ export const debtProductDef = {
     ],
     filters: [{ key: 'type', label: 'Type', get: (r) => r.v.type }],
   },
-  hero: (r) => ({ tag: r.v.code, title: r.v.name, subtitle: `${r.v.type} · ${r.v.coupons.join(', ')}` }),
+  hero: (r) => ({ tag: r.v.code, title: r.v.name, subtitle: r.v.type === 'Treasury bill' ? r.v.type : `${r.v.type} · ${r.v.coupons.join(', ')}` }),
   facts: (r, deals) => [['Instruments', instrumentsOf(r.id).length], ['Effective from', r.v.from, 'date'], ['Version', `v${r.version} · ${deals} ${deals === 1 ? 'deal' : 'deals'}`], ['Last updated', r.updatedAt, 'date']],
   retireMsg: (r) => `${r.v.code} will no longer be available for new instruments or deals.`,
   // what must be right before deals can use it
   readinessOf(v) {
     const books = v.books.map((id) => allTradingBooks().find((b) => b.id === id)).filter(Boolean);
-    const need = [...new Set(books.map((b) => b.accountingCategory))];
     const items = [];
     const add = (ok, text) => items.push({ ok, text });
     add(v.entities.every((id) => bankEntities().some((x) => x.id === id)), 'Legal entities are active');
     add(v.ccys.every((c) => calendarOf(c.ccy)), 'Every currency has an active calendar');
     add(books.length === v.books.length && books.length > 0, `${books.length} trading ${books.length === 1 ? 'book' : 'books'} set`);
-    need.forEach((m) => {
-      const t = v.templates.find((x) => x.measurement === m)?.template;
-      add(Boolean(t) && template(t)?.status === 'Active', t ? `Accounting template for ${m} books: ${t}` : `No accounting template for ${m} books`);
-    });
     add(refStatus(CSDS, v.csd) === 'Active', `Default CSD ${v.csd || 'not set'}`);
     if (v.tax === 'Taxable') add(refStatus(WHT_CODES, v.wht) === 'Active', `Withholding tax code ${v.wht || 'not set'}`);
     add(!(v.directions.includes('Sell') && v.sale === 'Not allowed'), v.directions.includes('Sell') && v.sale === 'Not allowed' ? 'Sell is allowed but Sale Before Maturity is not' : 'Sell and Sale Before Maturity agree');
@@ -165,7 +200,7 @@ export const debtProductDef = {
   },
   task: { subject: 'Debt product', from: 'Product Manager' },
 };
-const P = (id, status, o) => seeded(id, status, { ...debtProductDef.blank(), from: '2026-01-02', entities: [bankEntities()[0]?.id].filter(Boolean), markets: ['Primary', 'Secondary'], cpTypes: ['Financial Institution', 'Central Bank'], desks: ['TEAM-001'], books: ['TBK000120', 'TBK000125'], ccys: [{ ccy: 'NGN', min: '1000', max: '50000000000', lag: '2' }], csd: 'CSD_LOCAL_01', asset: 'Sovereign', backValue: '2', templates: [{ measurement: 'AC', template: 'ACT_DI_AC_01' }, { measurement: 'FVOCI', template: 'ACT_DI_FVOCI_01' }, { measurement: 'FVTPL', template: 'ACT_DI_FVTPL_01' }], ...o });
+const P = (id, status, o) => seeded(id, status, { ...debtProductDef.blank(), from: '2026-01-02', entities: [bankEntities()[0]?.id].filter(Boolean), markets: ['Primary', 'Secondary'], cpTypes: ['Financial Institution', 'Central Bank'], desks: ['TEAM-001'], books: ['TBK000120', 'TBK000125'], ccys: [{ ccy: 'NGN', min: '1000', max: '50000000000', lag: '2' }], csd: 'CSD_LOCAL_01', asset: 'Sovereign', backValue: '2', ...o });
 export const debtProductStore = createProductStore({
   seed: () => [
     P('PRD-000401', 'Active', { code: 'DI_BOND', name: 'Bonds', type: 'Bond', coupons: ['Fixed', 'Floating', 'Zero coupon'], discountBasis: 'Discount rate', fixing: 'Automatic', cpTypes: ['Financial Institution', 'Central Bank', 'Corporate'], ccys: [{ ccy: 'NGN', min: '1000', max: '50000000000', lag: '2' }, { ccy: 'USD', min: '1000', max: '100000000', lag: '2' }], tax: 'Taxable', wht: 'WHT_CPN_10' }),

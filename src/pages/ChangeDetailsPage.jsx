@@ -61,7 +61,7 @@ export default function ChangeDetailsPage() {
   const activity = [
     change.status === 'Applied' && decided && { key: 'decided', icon: CheckCircle2, tone: 'success', title: 'Approved', at: decidedAt, time: formatDateTime(decidedAt), by: change.approvedBy, note: change.comment || undefined },
     change.status === 'Rejected' && { key: 'decided', icon: XCircle, tone: 'danger', title: 'Rejected', at: decidedAt, time: formatDateTime(decidedAt), by: change.approvedBy, note: change.comment || undefined },
-    { key: 'made', icon: PlusCircle, tone: 'neutral', title: pending || decided ? 'Submitted for approval' : 'Change made', at: change.at, time: formatDateTime(change.at), by: change.madeBy },
+    { key: 'made', icon: PlusCircle, tone: 'neutral', title: pending || decided ? 'Submitted for approval' : 'Change made', at: change.at, time: formatDateTime(change.at), by: change.madeBy, note: change.reason || undefined },
   ].filter(Boolean);
 
   return (
@@ -113,6 +113,7 @@ export default function ChangeDetailsPage() {
                 ['User', change.madeBy],
                 ['Date & time', formatDateTime(change.at)],
                 ['Approved by', dash(change.approvedBy)],
+                ...(change.reason ? [['Reason for the change', change.reason, { wide: true }]] : []),
                 [change.status === 'Rejected' ? 'Reason for rejection' : 'Approver’s comment', change.comment || (pending ? 'Not reviewed yet.' : 'No comment.'), { wide: true }],
               ]}
             />

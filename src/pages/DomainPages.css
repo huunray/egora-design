@@ -813,7 +813,7 @@ mark {
   background: var(--surface-2, #f6f5f9);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
-  color: var(--ink-1, inherit);
+  color: var(--ink);
 }
 
 .dm-head__meta span {
@@ -852,4 +852,266 @@ mark {
 }
 .modal-form > .dm-meta-field {
   grid-column: 1 / -1;
+}
+/* domain page: key, items and last modified as a strip of labelled facts under the title */
+.dm-facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 20px;
+  padding: 14px 0;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: fit-content;
+  max-width: 100%;
+}
+.dm-facts > div {
+  display: grid;
+  gap: 4px;
+  padding: 0 28px;
+  min-width: 140px;
+}
+.dm-facts > div + div {
+  border-left: 1px solid var(--line);
+}
+.dm-facts dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.dm-facts dd {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.dm-facts__key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+.dm-facts__sub {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.dm-facts__copy {
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.dm-facts__copy:hover {
+  background: var(--slate-bg);
+  color: var(--ink);
+}
+
+/* add / edit item panel and item details panel */
+.dm-drawer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dm-drawer .drawer__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dm-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dm-details__hero h3 {
+  margin: 6px 0 4px;
+  font-size: 20px;
+}
+.dm-details__hero p {
+  margin: 0;
+}
+.dm-details__code {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--slate-bg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dm-details__card {
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dm-details__label {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+.dm-details__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dm-details__why {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dm-details__list {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.dm-details__list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dm-details__list dt {
+  font-weight: 600;
+}
+.dm-details__list dd {
+  margin: 0;
+  text-align: right;
+}
+.dm-details__modified {
+  margin: 0;
+  font-size: 13px;
+}
+.dm-drawer .drawer__body {
+  padding: 20px 24px 28px;
+}
+.dm-details__status .toggle-field {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+/* metadata / details in the item panel: a two-column list with a header row and row lines */
+.dm-details__card--list {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.dm-details__cardhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dm-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--slate-bg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.dm-kv__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 40%) 1fr;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.dm-kv__row--head {
+  padding-block: 8px;
+  background: var(--slate-bg);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.dm-kv__key {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.dm-kv__empty {
+  margin: 0;
+  padding: 0 16px 14px;
+}
+/* workflow approval: a pending activate / deactivate request */
+.dm-status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.dm-status__pending {
+  font-size: 11.5px;
+  color: var(--amber-ink);
+  white-space: nowrap;
+}
+.dm-details__request {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--amber-bg);
+}
+.dm-details__request a {
+  color: var(--purple, #6a3db0);
+}
+.dm-pairs {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--slate-bg);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* two fields side by side in a slide-in form (Value | Display text) */
+.dm-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+/* domain page header: Edit and Activate/Deactivate as icon buttons beside Add Item */
+.dm-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.dm-icon-btn:hover:not(:disabled) {
+  border-color: var(--purple-200);
+  background: var(--purple-50);
+  color: var(--purple-700);
+}
+.dm-icon-btn--danger:hover:not(:disabled) {
+  border-color: var(--red-bg);
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+.dm-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

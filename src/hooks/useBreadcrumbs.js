@@ -1,4 +1,5 @@
 import { matchPath, useLocation } from 'react-router-dom';
+import { domainTitleById } from '../data/domains.js';
 import { NAV_ROUTES, SETTLEMENT_BASE, SETTLEMENT_SECTIONS, accountingSectionAt, settlementSectionAt } from '../config/navigation.js';
 import { SETTLEMENT_ENTITIES } from '../config/settlementEntities.jsx';
 import { useTransfers } from '../data/settlement.js';
@@ -313,7 +314,7 @@ export default function useBreadcrumbs() {
       if (id === 'new') return [...trail, list, { label: 'New' }];
       if (id === 'new-import' || id === 'new-export') return [...trail, list, { label: id === 'new-import' ? 'New import' : 'New export' }];
       if (t.slug === 'change-history') return [...trail, list, { label: 'Change details' }];
-      return [...trail, list, { label: decodeURIComponent(id) }, ...(action === 'edit' ? [{ label: 'Edit' }] : [])];
+      return [...trail, list, { label: domainTitleById(decodeURIComponent(id)) }, ...(action === 'edit' ? [{ label: 'Edit' }] : [])];
     }
   }
 

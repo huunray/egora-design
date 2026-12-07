@@ -77,7 +77,7 @@ import WorkflowAuthorityDetailsPage from './pages/WorkflowAuthorityDetailsPage.j
 import { ToastProvider } from './components/Toast.jsx';
 import { SuccessProvider } from './components/SuccessDialog.jsx';
 import { CASH_FLOW_BASE, CHARGES_BASE, COLLATERAL_BASE, DEBT_BASE, NAV_ROUTES, PRODUCTS_BASE } from './config/navigation.js';
-import { ACCOUNTING_ENABLED } from './config/features.js';
+import { ACCOUNTING_ENABLED, ACCOUNTING_EVENTS_ENABLED } from './config/features.js';
 import { DashboardNewPage, DashboardTemplatesPage, DashboardViewPage, DashboardsListPage } from './pages/DashboardPages.jsx';
 import { BR_BASE } from './config/businessRules.js';
 import { BrApprovalsPage, BrCatalogPage, BrDecisionViewPage, BrReviewPage, BrRuleSummaryPage } from './pages/BrCatalogPages.jsx';
@@ -330,13 +330,18 @@ export default function App() {
           <Route path="/configuration/limits/*" element={<LimitRoutes />} />
           <Route path="/workflow/batch-deals/:ref" element={<BatchDealDetailsPage mode="review" />} />
           {/* Configuration › Accounting: hidden for now (config/features.js) */}
-          {ACCOUNTING_ENABLED && (
+          {/* Configuration › Accounting: Accounting Events back on 7 Dec 2026; the other sections stay hidden (config/features.js) */}
+          {(ACCOUNTING_ENABLED || ACCOUNTING_EVENTS_ENABLED) && (
             <>
               <Route path="/configuration/accounting" element={<AccountingPage />} />
-              <Route path="/configuration/accounting/books/new" element={<AccBookFormPage />} />
-              <Route path="/configuration/accounting/books/:id" element={<AccBookDetailsPage />} />
               <Route path="/configuration/accounting/events/new" element={<AccEventFormPage />} />
               <Route path="/configuration/accounting/events/:id" element={<AccEventDetailsPage />} />
+            </>
+          )}
+          {ACCOUNTING_ENABLED && (
+            <>
+              <Route path="/configuration/accounting/books/new" element={<AccBookFormPage />} />
+              <Route path="/configuration/accounting/books/:id" element={<AccBookDetailsPage />} />
               <Route path="/configuration/accounting/rules/new" element={<RuleDefinitionNewPage />} />
               <Route path="/configuration/accounting/rules/mapping/new" element={<RuleMappingNewPage />} />
               <Route path="/configuration/accounting/rules/book-mapping/new" element={<BookMappingNewPage />} />
@@ -404,6 +409,7 @@ export default function App() {
           <Route path="/static-data/holiday-calendar/holiday-calendars/:id/edit" element={<CalendarFormPage />} />
           <Route path="/static-data/holiday-calendar/holiday-calendars/:id" element={<CalendarDetailsPage />} />
           <Route path="/static-data/domain-manager/domains-values" element={<DomainsValuesPage />} />
+          <Route path="/static-data/domain-manager/domains-values/:domainId" element={<DomainsValuesPage />} />
           {/* Domain Registry, Constraints and Import / Export folded into Domains (3 Dec 2026) */}
           {["domain-registry", "constraints", "import-export"].map((t) => (
             <Route key={t} path={`/static-data/domain-manager/${t}/*`} element={<Navigate to="/static-data/domain-manager/domains-values" replace />} />

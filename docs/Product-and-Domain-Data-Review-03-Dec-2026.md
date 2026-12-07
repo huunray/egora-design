@@ -111,8 +111,10 @@ Needed elsewhere: a **Global Parameters** (system / control parameters) screen, 
 2. **Domain Data:** rework it on the Optimus pick-list idea (code/key, name, description, active, dependent values; drop the extras), and add the Product Category → Product Type domains.
 3. **Domain Data — rename "Metadata":** the item form copies Optimus's "Metadata" label with Key / Value columns. That's developer wording Mr. Emma won't accept, and Key / Value clash with the domain Key and the item Value. Rename the section to **Sub-values** (or **Types**, if it only ever holds product types), its columns to **Code** and **Display text**, and the items-table column to **Sub-values**. Labels only; how it works stays the same. **Check** the word with Mr. Emma.
 4. **Products:** apply sections 2–8 to the All Products form (FX and Repo, then the others).
-5. **Show Mr. Emma:** a screen recording of the flow, or a **deployed link** he can open anywhere without VPN (Vercel).
-6. **User guide:** start one; check that every page (front office and back office, every process) is in the design.
+5. **User guide:** start one; check that every page (front office and back office, every process) is in the design.
+
+**Later (reminder)**
+- **Limit Type in Domain Data:** Mr. Emma said limits don't belong in Domain Data. Moving limit types out isn't Daniel's task; raise it with whoever owns Limits.
 
 **Mr. Emma**
 - Works on the Rules Engine and its documentation, once the list is in.

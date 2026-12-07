@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Eye, ListTree, Lock, MoreVertical, Pencil, Plus, Power } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Copy, Eye, ListTree, Lock, MoreVertical, Pencil, Plus, Power } from 'lucide-react';
 import GroupSection from '../components/GroupSection.jsx';
+import PageHeader from '../components/PageHeader.jsx';
 import DataTable from '../components/DataTable.jsx';
 import TableToolbar from '../components/TableToolbar.jsx';
 import { ALL } from '../components/FilterSelect.jsx';
@@ -9,102 +11,117 @@ import EmptyState from '../components/EmptyState.jsx';
 import Button from '../components/Button.jsx';
 import Menu from '../components/Menu.jsx';
 import Modal from '../components/Modal.jsx';
-import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import Drawer from '../components/Drawer.jsx';
+import TextAreaField from '../components/TextAreaField.jsx';
 import TextField from '../components/TextField.jsx';
-import SelectField from '../components/SelectField.jsx';
 import ToggleField from '../components/ToggleField.jsx';
-import MultiSelectField from '../components/MultiSelectField.jsx';
 import KeyValueEditor from '../components/KeyValueEditor.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { domainNameError, domainStore, metadataError, useDomainState, valueError } from '../data/domains.js';
+import { domainNameError, domainStore, domainTitle, metadataError, useDomainState, valueError } from '../data/domains.js';
 import { formatDate, formatDateTime } from '../utils/format.js';
 import './DomainPages.css';
 
 /*
  * Static Data › Domain Data, matching the Optimus Code List flow (Administration › Code List):
  * - a table of domains (code list types): Name, Description, the random Key the system makes, Last Modified;
- * - each row's menu: Edit Domain, View Items (a pop-up with the items), Add Item;
+ * - each row's menu: Edit Domain, View Items, Add Item. View Items opens the domain's own page (not a pop-up, so
+ *   adding or editing an item is the only dialog on screen);
  * - an item has a Value, a Display text, a Description and Metadata (key/value pairs, e.g. FX → SPOT: FX Spot).
  * Egora adds Activate (3 Dec 2026 review): a new item is Inactive until it is activated; domains and items are
- * deactivated, not deleted.
+ * deactivated, not deleted. Activating or deactivating needs a reason and goes through workflow approval: the request
+ * waits in Audit until another user approves it (maker-checker); until then the item keeps its status.
+ * Items are added and edited in a slide-in panel; clicking an item opens its details panel (as in the 5 Dec prototype).
  */
 const STATUSES = ['Active', 'Inactive'];
 const LOCKED = 'System value · can’t be edited';
-const META_SHOWN = 2;
+export const DOMAINS_BASE = '/static-data/domain-manager/domains-values';
 
+// a pending activate / deactivate request (workflow approval) on an item or a domain
+const PENDING_REASON = 'Waiting for approval';
+function StatusCell({ status, pendingTo }) {
+  return (
+    <span className="dm-status">
+      <StatusPill status={status} />
+      {pendingTo && <small className="dm-status__pending">{pendingTo === 'Active' ? 'Activation' : 'Deactivation'} pending approval</small>}
+    </span>
+  );
+}
 const activeCount = (d) => d.values.filter((v) => v.status === 'Active').length;
 const matchesItem = (v, needle) =>
   v.value.toLowerCase().includes(needle) || (v.name ?? '').toLowerCase().includes(needle) || (v.metadata ?? []).some((m) => `${m.key} ${m.value}`.toLowerCase().includes(needle));
 
-// metadata in a cell: the first two pairs, then "+N more"
+// metadata in a cell: a count ("5 pairs"), as in the 5 Dec prototype; the pairs show on hover and in the item's details
 function MetadataCell({ list = [] }) {
   if (!list.length) return <span className="muted">—</span>;
-  const rest = list.length - META_SHOWN;
   return (
-    <span className="dm-meta" title={list.map((m) => `${m.key}: ${m.value}`).join('\n')}>
-      {list.slice(0, rest === 1 ? list.length : META_SHOWN).map((m) => (
-        <span key={m.key} className="dm-meta__pair">
-          <b>{m.key}</b> {m.value}
-        </span>
-      ))}
-      {rest > 1 && <span className="dm-meta__more">+{rest} more</span>}
+    <span className="dm-pairs" title={list.map((m) => `${m.key}: ${m.value}`).join('\n')}>
+      {list.length} {list.length === 1 ? 'pair' : 'pairs'}
     </span>
   );
 }
 
 export default function DomainsValuesPage() {
   const toast = useToast();
-  const { domains: all } = useDomainState();
+  const navigate = useNavigate();
+  const { domainId } = useParams();
+  const [params] = useSearchParams();
+  const { domains: all, history } = useDomainState();
   // domainName was the old registry list; domains are created from this page now
   const domains = useMemo(() => all.filter((d) => d.id !== 'domainName'), [all]);
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(ALL);
-  const [itemsFor, setItemsFor] = useState(null); // id of the domain whose items pop-up is open
   const [itemQuery, setItemQuery] = useState('');
   const [itemModal, setItemModal] = useState(null); // plain domains: { domainId, id?, value, name, description, metadata }
-  const [recordModal, setRecordModal] = useState(null); // structured domains: { domainId, id?, values }
   const [domainModal, setDomainModal] = useState(null); // { id?, key?, name, description }
   const [statusChange, setStatusChange] = useState(null); // { kind: 'item' | 'domain', domainId, row?, to }
+  const [reason, setReason] = useState('');
+  const [reasonTried, setReasonTried] = useState(false);
+  const [details, setDetails] = useState(null); // { domainId, id } of the item whose details panel is open
+  const [lastDetails, setLastDetails] = useState(null); // kept while the panel slides out
   const [submitted, setSubmitted] = useState(false);
 
   const byId = (id) => domains.find((d) => d.id === id);
-  const viewing = itemsFor ? byId(itemsFor) : null;
+  const viewing = domainId ? byId(domainId) : null;
 
   /* ---------- domains table ---------- */
   const needle = query.trim().toLowerCase();
   const rows = domains.filter(
     (d) =>
       (status === ALL || d.status === status) &&
-      (!needle || d.name.toLowerCase().includes(needle) || d.key.toLowerCase().includes(needle) || (d.description ?? '').toLowerCase().includes(needle) || d.values.some((v) => matchesItem(v, needle)))
+      (!needle || d.name.toLowerCase().includes(needle) || domainTitle(d).toLowerCase().includes(needle) || d.key.toLowerCase().includes(needle) || (d.description ?? '').toLowerCase().includes(needle) || d.values.some((v) => matchesItem(v, needle)))
   );
 
-  const openItems = (d) => {
-    setItemQuery('');
-    setItemsFor(d.id);
-  };
+  const openItems = (d) => navigate(`${DOMAINS_BASE}/${encodeURIComponent(d.id)}`);
   const openNewItem = (d) => {
     setSubmitted(false);
-    if (d.columns) setRecordModal({ domainId: d.id, values: { ...Object.fromEntries(d.columns.map((c) => [c.key, c.type === 'switch' ? 'No' : ''])), ...(d.sample?.() ?? {}) } });
-    else setItemModal({ domainId: d.id, value: '', name: '', description: '', metadata: [] });
+    setItemModal({ domainId: d.id, value: '', name: '', description: '', metadata: [] });
   };
   const openEditItem = (d, r) => {
     setSubmitted(false);
-    if (d.columns) setRecordModal({ domainId: d.id, id: r.id, values: { ...r.fields } });
-    else setItemModal({ domainId: d.id, id: r.id, value: r.value, name: r.name ?? '', description: r.description ?? '', metadata: r.metadata ?? [] });
+    setItemModal({ domainId: d.id, id: r.id, value: r.value, name: r.name ?? '', description: r.description ?? '', metadata: r.metadata ?? [] });
+  };
+  const askStatus = (change) => {
+    setReason('');
+    setReasonTried(false);
+    setStatusChange(change);
+  };
+  const openDetails = (d, r) => {
+    setDetails({ domainId: d.id, id: r.id });
+    setLastDetails({ domainId: d.id, id: r.id });
   };
   const openDomain = (d) => {
     setSubmitted(false);
-    setDomainModal(d ? { id: d.id, key: d.key, name: d.name, description: d.description ?? '' } : { name: '', description: '' });
+    setDomainModal(d ? { id: d.id, key: d.key, name: domainTitle(d), description: d.description ?? '' } : { name: '', description: '' });
   };
 
   const domainColumns = [
     { key: 'sn', header: 'S/N', width: 48, render: (_, i) => <span className="muted">{i + 1}</span> },
-    { key: 'name', header: 'Name', sortable: true, render: (d) => <b>{d.name}</b> },
+    { key: 'name', header: 'Name', sortable: true, sortValue: (d) => domainTitle(d), render: (d) => <b>{domainTitle(d)}</b> },
     { key: 'description', header: 'Description', wrap: true, render: (d) => <span className="muted">{d.description || '—'}</span> },
     { key: 'key', header: 'Key', sortable: true, render: (d) => <code className="dm-key">{d.key}</code> },
     { key: 'items', header: 'Items', align: 'right', sortable: true, sortValue: (d) => d.values.length, render: (d) => <span title={`${activeCount(d)} active`}>{d.values.length.toLocaleString('en-US')}</span> },
-    { key: 'status', header: 'Status', sortable: true, render: (d) => <StatusPill status={d.status} /> },
+    { key: 'status', header: 'Status', sortable: true, render: (d) => <StatusCell status={d.status} pendingTo={d.pendingStatus?.to} /> },
     { key: 'updatedAt', header: 'Last Modified', headerWrap: true, sortable: true, render: (d) => <span className="muted">{formatDateTime(d.updatedAt)}</span> },
     {
       key: 'actions',
@@ -114,7 +131,7 @@ export default function DomainsValuesPage() {
       render: (d) => (
         <span onClick={(e) => e.stopPropagation()}>
           <Menu
-            label={`Actions for ${d.name}`}
+            label={`Actions for ${domainTitle(d)}`}
             triggerClassName="row-action"
             trigger={<MoreVertical size={16} />}
             items={[
@@ -122,8 +139,8 @@ export default function DomainsValuesPage() {
               { label: 'View Items', icon: Eye, onClick: () => openItems(d) },
               { label: 'Add Item', icon: Plus, disabled: d.status !== 'Active', disabledReason: 'Activate the domain first', onClick: () => openNewItem(d) },
               d.status === 'Active'
-                ? { label: 'Deactivate', icon: Power, danger: true, divider: true, onClick: () => setStatusChange({ kind: 'domain', domainId: d.id, to: 'Inactive' }) }
-                : { label: 'Activate', icon: Power, divider: true, onClick: () => setStatusChange({ kind: 'domain', domainId: d.id, to: 'Active' }) },
+                ? { label: 'Deactivate', icon: Power, danger: true, divider: true, disabled: Boolean(d.pendingStatus), disabledReason: PENDING_REASON, onClick: () => askStatus({ kind: 'domain', domainId: d.id, to: 'Inactive' }) }
+                : { label: 'Activate', icon: Power, divider: true, disabled: Boolean(d.pendingStatus), disabledReason: PENDING_REASON, onClick: () => askStatus({ kind: 'domain', domainId: d.id, to: 'Active' }) },
             ]}
           />
         </span>
@@ -134,7 +151,7 @@ export default function DomainsValuesPage() {
   /* ---------- items pop-up ---------- */
   const inUseLock = (d, r) => Boolean(d.lockWhenUsed && r.usage > 0);
   const itemColumns = (d) => {
-    const statusCol = { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill status={r.status} /> };
+    const statusCol = { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusCell status={r.status} pendingTo={r.pending?.op === 'status' ? r.pending.to : null} /> };
     const modifiedCol = { key: 'updatedAt', header: 'Last Modified', headerWrap: true, sortable: true, render: (r) => <span className="muted">{formatDateTime(r.updatedAt)}</span> };
     const actionsCol = {
       key: 'actions',
@@ -148,35 +165,22 @@ export default function DomainsValuesPage() {
             triggerClassName="row-action"
             trigger={<MoreVertical size={16} />}
             items={[
+              { label: 'View', icon: Eye, onClick: () => openDetails(d, r) },
               { label: 'Edit', icon: Pencil, disabled: r.locked, disabledReason: LOCKED, onClick: () => openEditItem(d, r) },
               r.status === 'Active'
                 ? {
                     label: 'Deactivate',
                     icon: Power,
-                    disabled: inUseLock(d, r) && !d.deactivateWhenUsed,
-                    disabledReason: `Used by ${r.usage} ${d.usageLabel}; it can’t be deactivated`,
-                    onClick: () => setStatusChange({ kind: 'item', domainId: d.id, row: r, to: 'Inactive' }),
+                    disabled: Boolean(r.pending) || (inUseLock(d, r) && !d.deactivateWhenUsed),
+                    disabledReason: r.pending ? PENDING_REASON : `Used by ${r.usage} ${d.usageLabel}; it can’t be deactivated`,
+                    onClick: () => askStatus({ kind: 'item', domainId: d.id, row: r, to: 'Inactive' }),
                   }
-                : { label: 'Activate', icon: Power, onClick: () => setStatusChange({ kind: 'item', domainId: d.id, row: r, to: 'Active' }) },
+                : { label: 'Activate', icon: Power, disabled: Boolean(r.pending), disabledReason: PENDING_REASON, onClick: () => askStatus({ kind: 'item', domainId: d.id, row: r, to: 'Active' }) },
             ]}
           />
         </span>
       ),
     };
-    if (d.columns)
-      return [
-        ...d.columns
-          .filter((c) => c.table !== false)
-          .map((c) => ({
-            key: c.key,
-            header: c.label,
-            sortable: true,
-            align: c.type === 'number' ? 'right' : undefined,
-            render: (r) => (c.type === 'date' ? formatDate(r.fields[c.key]) : r.fields[c.key] || c.empty || '—'),
-          })),
-        statusCol,
-        actionsCol,
-      ];
     return [
       {
         key: 'value',
@@ -203,7 +207,6 @@ export default function DomainsValuesPage() {
   };
   const itemNeedle = itemQuery.trim().toLowerCase();
   const itemRows = viewing ? viewing.values.filter((v) => !itemNeedle || matchesItem(v, itemNeedle)) : [];
-  const itemWord = (d) => (d?.columns ? d.recordLabel.toLowerCase() : 'item');
 
   /* ---------- add / edit item ---------- */
   const itemDomain = itemModal ? byId(itemModal.domainId) : null;
@@ -216,7 +219,7 @@ export default function DomainsValuesPage() {
         }).filter(([, e]) => e)
       )
     : {};
-  const saveItem = () => {
+  const saveItem = (another = false) => {
     setSubmitted(true);
     if (Object.keys(itemErrors).length) return;
     const item = { value: itemModal.value.trim(), name: itemModal.name, description: itemModal.description, metadata: itemModal.metadata };
@@ -225,43 +228,19 @@ export default function DomainsValuesPage() {
       toast(`${item.value} updated`);
     } else {
       domainStore.addValues(itemDomain.id, [item]);
-      toast(`${item.value} added to ${itemDomain.name}. Activate it to use it.`);
+      toast(`${item.value} added to ${domainTitle(itemDomain)}. Activate it to use it.`);
     }
-    setItemModal(null);
-  };
-
-  // structured domains: one record (a row of its declared columns) at a time
-  const recordDomain = recordModal ? byId(recordModal.domainId) : null;
-  const recordErrors = recordModal
-    ? {
-        ...recordDomain.validate?.(recordModal.values, { id: recordModal.id }),
-        ...Object.fromEntries(recordDomain.columns.filter((c) => !c.optional && c.type !== 'switch' && c.type !== 'multi' && !String(recordModal.values[c.key] ?? '').trim()).map((c) => [c.key, `Enter ${c.label.toLowerCase()}.`])),
-      }
-    : {};
-  const editedRecord = recordModal?.id ? recordDomain.values.find((v) => v.id === recordModal.id) : null;
-  const lockedColumn = (key) => Boolean(editedRecord && inUseLock(recordDomain, editedRecord) && recordDomain.lockWhenUsed.includes(key));
-  const saveRecord = () => {
-    setSubmitted(true);
-    if (Object.keys(recordErrors).length) return;
-    const d = recordDomain;
-    const fields = recordModal.values;
-    const value = String(fields[d.columns[0].key]);
-    const extra = { name: fields.name ?? fields.description ?? '', description: fields.description ?? '' };
-    if (recordModal.id) {
-      domainStore.editValue(d.id, recordModal.id, { value, ...extra, fields });
-      toast(`${d.recordLabel} updated`);
-    } else {
-      domainStore.addValues(d.id, [{ value, ...extra, fields }]);
-      toast(`${d.recordLabel} added. Activate it to use it.`);
-    }
-    setRecordModal(null);
+    if (another) {
+      setSubmitted(false);
+      setItemModal({ domainId: itemDomain.id, value: '', name: '', description: '', metadata: [] });
+    } else setItemModal(null);
   };
 
   /* ---------- new / edit domain ---------- */
   const domainErrors = domainModal
     ? Object.fromEntries(
         Object.entries({
-          name: domainNameError(domainModal.name, domainModal.id),
+          name: domainModal.id && domainModal.name.trim() === domainTitle(byId(domainModal.id)) ? null : domainNameError(domainModal.name, domainModal.id),
           description: domainModal.description.trim() ? null : 'Enter a description.',
         }).filter(([, e]) => e)
       )
@@ -270,20 +249,116 @@ export default function DomainsValuesPage() {
     setSubmitted(true);
     if (Object.keys(domainErrors).length) return;
     if (domainModal.id) {
-      domainStore.editDomain(domainModal.id, domainModal);
+      // other screens find seeded domains by their name (bondStatus…), so a title left as shown keeps the stored name
+      const original = byId(domainModal.id);
+      domainStore.editDomain(domainModal.id, { ...domainModal, name: domainModal.name.trim() === domainTitle(original) ? original.name : domainModal.name });
       toast(`${domainModal.name.trim()} updated`);
     } else {
       const d = domainStore.createDomain(domainModal);
-      toast(`${d.name} created with key ${d.key}. Add its items.`);
+      toast(`${domainTitle(d)} created with key ${d.key}. Add its items.`);
     }
     setDomainModal(null);
   };
 
   const changing = statusChange ? byId(statusChange.domainId) : null;
-  // Escape closes only the top dialog
-  const childOpen = Boolean(itemModal || recordModal || statusChange || domainModal);
+  const shownRef = details ?? lastDetails;
+  const shownDomain = shownRef ? byId(shownRef.domainId) : null;
+  const shown = shownDomain?.values.find((v) => v.id === shownRef.id) ?? null;
+  // the Audit entry of the item's pending activate / deactivate request
+  const shownRequest = shown?.pending?.op === 'status' ? history.find((h) => h.status === 'Pending approval' && h.payload?.valueIds?.includes(shown.id)) : null;
 
-  return (
+  // old links (?domain=accountType) open that domain's page
+  const linked = params.get('domain');
+  if (!domainId && linked && byId(linked)) return <Navigate to={`${DOMAINS_BASE}/${encodeURIComponent(linked)}`} replace />;
+
+  const addLabel = 'Add Item';
+  const body = domainId ? (
+    !viewing ? (
+      <div className="section-page">
+        <PageHeader backTo={DOMAINS_BASE} title="Domain" />
+        <EmptyState icon={ListTree} title="Domain not found" description="Go back to Domains to pick another." />
+      </div>
+    ) : (
+      <div className="section-page">
+        <PageHeader
+          backTo={DOMAINS_BASE}
+          title={domainTitle(viewing)}
+          subtitle={viewing.description}
+          status={<StatusCell status={viewing.status} pendingTo={viewing.pendingStatus?.to} />}
+          actions={
+            <>
+              <button type="button" className="dm-icon-btn" title="Edit domain" aria-label="Edit domain" onClick={() => openDomain(viewing)}>
+                <Pencil size={17} />
+              </button>
+              {(() => {
+                const on = viewing.status === 'Active';
+                const label = viewing.pendingStatus ? PENDING_REASON : on ? 'Deactivate domain' : 'Activate domain';
+                return (
+                  <button
+                    type="button"
+                    className={`dm-icon-btn${on ? ' dm-icon-btn--danger' : ''}`}
+                    title={label}
+                    aria-label={label}
+                    disabled={Boolean(viewing.pendingStatus)}
+                    onClick={() => askStatus({ kind: 'domain', domainId: viewing.id, to: on ? 'Inactive' : 'Active' })}
+                  >
+                    <Power size={17} />
+                  </button>
+                );
+              })()}
+              <Button block={false} onClick={() => openNewItem(viewing)} disabled={viewing.status !== 'Active'}>
+                <Plus size={16} />
+                {addLabel}
+              </Button>
+            </>
+          }
+        />
+        <dl className="dm-facts">
+          <div>
+            <dt>Key</dt>
+            <dd>
+              <span className="dm-facts__key">{viewing.key}</span>
+              <button
+                type="button"
+                className="dm-facts__copy"
+                aria-label="Copy key"
+                title="Copy key"
+                onClick={() => {
+                  navigator.clipboard?.writeText(viewing.key).catch(() => {});
+                  toast('Key copied');
+                }}
+              >
+                <Copy size={14} />
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt>Items</dt>
+            <dd>
+              {viewing.values.length}
+              <span className="dm-facts__sub">{activeCount(viewing) === viewing.values.length ? 'all active' : `${activeCount(viewing)} active · ${viewing.values.length - activeCount(viewing)} inactive`}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Last modified</dt>
+            <dd>
+              {formatDate(String(viewing.updatedAt).slice(0, 10))}
+              <span className="dm-facts__sub">{formatDateTime(viewing.updatedAt).split('·')[1]?.trim()}</span>
+            </dd>
+          </div>
+        </dl>
+        <TableToolbar search={itemQuery} onSearch={setItemQuery} searchPlaceholder={`Search items…`} />
+        <DataTable
+          columns={itemColumns(viewing)}
+          rows={itemRows}
+          pageSize={10}
+          onRowClick={(r) => openDetails(viewing, r)}
+          rowClass={(r) => (r.status !== 'Active' ? 'row-muted' : '')}
+          empty={<EmptyState icon={ListTree} title={itemNeedle ? `No items match` : `No items yet`} description={itemNeedle ? 'Try another search.' : `Add the first one with ${addLabel}.`} />}
+        />
+      </div>
+    )
+  ) : (
     <GroupSection
       group="domain-manager"
       table="domains-values"
@@ -308,143 +383,162 @@ export default function DomainsValuesPage() {
         rowClass={(d) => (d.status !== 'Active' ? 'row-muted' : '')}
         empty={<EmptyState icon={ListTree} title="No domains match" description="Try another name, key or item." />}
       />
+    </GroupSection>
+  );
 
-      {/* View Items */}
-      <Modal
-        open={Boolean(viewing)}
-        onClose={() => !childOpen && setItemsFor(null)}
-        size="xl"
-        icon={Eye}
-        title={viewing ? `${viewing.name} items` : ''}
-        description={viewing ? `Key ${viewing.key} · ${activeCount(viewing)} of ${viewing.values.length} active` : undefined}
-        actions={
-          <Button variant="neutral" block={false} onClick={() => setItemsFor(null)}>
-            Close
-          </Button>
-        }
-      >
-        {viewing && (
-          <div className="dm-items">
-            <TableToolbar
-              search={itemQuery}
-              onSearch={setItemQuery}
-              searchPlaceholder={`Search ${itemWord(viewing)}s…`}
-              actions={
-                <Button block={false} onClick={() => openNewItem(viewing)} disabled={viewing.status !== 'Active'}>
-                  <Plus size={16} />
-                  Add {viewing.columns ? viewing.recordLabel : 'Item'}
-                </Button>
-              }
-            />
-            <DataTable
-              columns={itemColumns(viewing)}
-              rows={itemRows}
-              pageSize={8}
-              compact
-              rowClass={(r) => (r.status !== 'Active' ? 'row-muted' : '')}
-              empty={<EmptyState icon={ListTree} title={itemNeedle ? `No ${itemWord(viewing)}s match` : `No ${itemWord(viewing)}s yet`} description={itemNeedle ? 'Try another search.' : `Add the first one with Add ${viewing.columns ? viewing.recordLabel : 'Item'}.`} />}
-            />
-          </div>
-        )}
-      </Modal>
+  return (
+    <>
+      {body}
 
       {/* Add / Edit Item */}
-      <Modal
+      <Drawer
         open={Boolean(itemModal)}
-        onClose={() => !statusChange && setItemModal(null)}
-        size="md"
-        icon={itemModal?.id ? Pencil : Plus}
-        title={itemModal ? (itemModal.id ? `Edit ${itemModal.value}` : `Add Item to ${itemDomain?.name}`) : ''}
-        description={itemModal && !itemModal.id ? 'A new item is Inactive until it is activated.' : undefined}
-        actions={
-          <>
-            <Button variant="neutral" block={false} onClick={() => setItemModal(null)}>
-              Cancel
-            </Button>
-            <Button block={false} onClick={saveItem}>
-              Save
-            </Button>
-          </>
+        onClose={() => setItemModal(null)}
+        className="dm-drawer"
+        title={itemModal ? (itemModal.id ? `Edit ${itemModal.value}` : 'Add Item') : ''}
+        subtitle={itemModal ? (itemModal.id ? domainTitle(itemDomain) : `${domainTitle(itemDomain)} · a new item is Inactive until it is activated`) : ''}
+        footer={
+          itemModal && (
+            <>
+              <Button variant="neutral" block={false} onClick={() => setItemModal(null)}>
+                Cancel
+              </Button>
+              {!itemModal.id && (
+                <Button variant="neutral" block={false} onClick={() => saveItem(true)}>
+                  Save and add another
+                </Button>
+              )}
+              <Button block={false} onClick={() => saveItem()}>
+                Save
+              </Button>
+            </>
+          )
         }
       >
         {itemModal && (
-          <div className="modal-form">
-            <TextField
-              label="Value"
-              required
-              info="What is saved on records. No spaces."
-              value={itemModal.value}
-              readOnly={Boolean(itemModal.id && itemDomain.values.find((v) => v.id === itemModal.id)?.usage)}
-              onChange={(e) => setItemModal((m) => ({ ...m, value: e.target.value.toUpperCase().replace(/\s/g, '_') }))}
-              error={submitted ? itemErrors.value : undefined}
-              placeholder="e.g. FX"
-            />
-            <TextField label="Display text" required info="What dropdowns show." value={itemModal.name} onChange={(e) => setItemModal((m) => ({ ...m, name: e.target.value }))} error={submitted ? itemErrors.name : undefined} placeholder="e.g. Foreign Exchange" />
-            <TextField label="Description" value={itemModal.description} onChange={(e) => setItemModal((m) => ({ ...m, description: e.target.value }))} placeholder="Optional" />
+          <div className="dm-drawer-form">
+            <div className="dm-form-row">
+              <TextField
+                label="Value"
+                required
+                info="What is saved on records. No spaces."
+                value={itemModal.value}
+                readOnly={Boolean(itemModal.id && itemDomain.values.find((v) => v.id === itemModal.id)?.usage)}
+                onChange={(e) => setItemModal((m) => ({ ...m, value: e.target.value.toUpperCase().replace(/\s/g, '_') }))}
+                error={submitted ? itemErrors.value : undefined}
+                placeholder="e.g. FX"
+              />
+              <TextField label="Display text" required info="What dropdowns show." value={itemModal.name} onChange={(e) => setItemModal((m) => ({ ...m, name: e.target.value }))} error={submitted ? itemErrors.name : undefined} placeholder="e.g. Foreign Exchange" />
+            </div>
+            <TextAreaField label="Description" rows={3} value={itemModal.description} onChange={(e) => setItemModal((m) => ({ ...m, description: e.target.value }))} placeholder="Optional" />
             <div className="field dm-meta-field">
               <span className="field__label">Metadata</span>
-              <p className="muted dm-meta-field__hint">Extra key/value pairs, e.g. SPOT → FX Spot.</p>
+              <p className="muted dm-meta-field__hint">Key/value pairs, e.g. a category’s product types (SPOT → FX Spot).</p>
               <KeyValueEditor rows={itemModal.metadata} onChange={(metadata) => setItemModal((m) => ({ ...m, metadata }))} addLabel="Add metadata" keyPlaceholder="Key" valuePlaceholder="Value" />
               {submitted && itemErrors.metadata && <p className="field__error">{itemErrors.metadata}</p>}
             </div>
           </div>
         )}
-      </Modal>
+      </Drawer>
 
-      {/* structured domains: add / edit one record */}
-      <Modal
-        open={Boolean(recordModal)}
-        onClose={() => setRecordModal(null)}
-        size="md"
-        icon={recordModal?.id ? Pencil : Plus}
-        title={recordModal ? `${recordModal.id ? 'Edit' : 'Add'} ${recordDomain.recordLabel}` : ''}
-        description={recordModal && !recordModal.id ? 'A new record is Inactive until it is activated.' : undefined}
-        actions={
-          <>
-            <Button variant="neutral" block={false} onClick={() => setRecordModal(null)}>
-              Cancel
-            </Button>
-            <Button block={false} onClick={saveRecord}>
-              Save
-            </Button>
-          </>
+      {/* Item details */}
+      <Drawer
+        open={Boolean(details) && !statusChange}
+        onClose={() => setDetails(null)}
+        className="dm-drawer"
+        title="Item details"
+        subtitle={shown ? domainTitle(shownDomain) : ''}
+        footer={
+          shown && (
+            <>
+              <Button variant="neutral" block={false} onClick={() => setDetails(null)}>
+                Close
+              </Button>
+              <Button
+                block={false}
+                disabled={shown.locked}
+                title={shown.locked ? LOCKED : undefined}
+                onClick={() => {
+                  setDetails(null);
+                  openEditItem(shownDomain, shown);
+                }}
+              >
+                <Pencil size={16} />
+                Edit
+              </Button>
+            </>
+          )
         }
       >
-        {recordModal && (
-          <div className="dm-record-form">
-            {recordDomain.columns.map((c) => {
-              const v = recordModal.values[c.key] ?? '';
-              const err = submitted ? recordErrors[c.key] : undefined;
-              const set = (val) => setRecordModal((m) => ({ ...m, values: { ...m.values, [c.key]: val } }));
-              const locked = lockedColumn(c.key);
-              if (c.type === 'switch')
-                return (
-                  <div key={c.key} className="dm-record-switch">
-                    <ToggleField label={c.label} checked={v === 'Yes'} disabled={locked} onChange={(on) => set(on ? 'Yes' : 'No')} />
-                    {err && <p className="field__error">{err}</p>}
-                  </div>
-                );
-              if (c.type === 'multi') return <MultiSelectField key={c.key} label={c.label} value={v ? String(v).split(', ') : []} options={c.options} placeholder={c.empty ?? 'Select…'} error={err} onChange={(list) => set(list.join(', '))} />;
-              return c.type === 'select' ? (
-                <SelectField key={c.key} label={c.label} required={!c.optional} disabled={locked} value={v} onChange={(e) => set(e.target.value)} options={c.options} error={err} placeholder={`Select ${c.label.toLowerCase()}`} />
-              ) : (
-                <TextField
-                  key={c.key}
-                  label={c.label}
-                  required={!c.optional}
-                  readOnly={locked}
-                  type={c.type === 'date' ? 'date' : 'text'}
-                  inputMode={c.type === 'number' ? 'decimal' : undefined}
-                  value={v}
-                  onChange={(e) => set(c.type === 'number' ? e.target.value.replace(/[^\d.]/g, '') : e.target.value)}
-                  error={err}
-                  placeholder={c.placeholder}
+        {shown && (
+          <div className="dm-details">
+            <div className="dm-details__hero">
+              <code className="dm-details__code">{shown.value}</code>
+              <h3>{shown.name || shown.value}</h3>
+              {shown.description && <p className="muted">{shown.description}</p>}
+            </div>
+
+            <section className="dm-details__card">
+              <div className="dm-details__status">
+                <div>
+                  <span className="dm-details__label">Status</span>
+                  <StatusPill status={shown.status} />
+                </div>
+                <ToggleField
+                  label={shown.status === 'Active' ? 'Active' : 'Inactive'}
+                  checked={shown.status === 'Active'}
+                  disabled={Boolean(shown.pending) || (shown.status === 'Active' && inUseLock(shownDomain, shown) && !shownDomain.deactivateWhenUsed)}
+                  onChange={(on) => askStatus({ kind: 'item', domainId: shownDomain.id, row: shown, to: on ? 'Active' : 'Inactive', fromDetails: true })}
                 />
-              );
-            })}
+              </div>
+              {shownRequest && (
+                <div className="dm-details__request">
+                  <span className="dm-details__label">{shown.pending.to === 'Active' ? 'Activation' : 'Deactivation'} waiting for approval</span>
+                  {shown.pending.reason}
+                  <small className="muted">
+                    Asked by {shown.pending.by} · {formatDateTime(shown.pending.at)} ·{' '}
+                    <Link to={`/static-data/domain-manager/change-history/${shownRequest.id}`}>Open in Audit</Link>
+                  </small>
+                </div>
+              )}
+              {shown.why?.note ? (
+                <p className="dm-details__why">
+                  <span className="dm-details__label">Last reason</span>
+                  {shown.why.note}
+                  <small className="muted">{formatDateTime(shown.why.at)}</small>
+                </p>
+              ) : (
+                <p className="muted dm-details__why">{shown.status === 'Active' ? 'Offered in dropdowns.' : 'Not offered in dropdowns until it is activated.'}</p>
+              )}
+            </section>
+
+            <section className="dm-details__card dm-details__card--list">
+              <header className="dm-details__cardhead">
+                Metadata
+                {shown.metadata?.length > 0 && <span className="dm-count">{shown.metadata.length}</span>}
+              </header>
+              {shown.metadata?.length ? (
+                <div className="dm-kv">
+                  <div className="dm-kv__row dm-kv__row--head">
+                    <span>Key</span>
+                    <span>Value</span>
+                  </div>
+                  {shown.metadata.map((m) => (
+                    <div key={m.key} className="dm-kv__row">
+                      <span className="dm-kv__key">{m.key}</span>
+                      <span>{m.value || '—'}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted dm-kv__empty">No metadata on this item.</p>
+              )}
+            </section>
+
+            <p className="muted dm-details__modified">Last modified {formatDateTime(shown.updatedAt)}</p>
           </div>
         )}
-      </Modal>
+      </Drawer>
 
       {/* New / Edit Domain */}
       <Modal
@@ -466,43 +560,72 @@ export default function DomainsValuesPage() {
         }
       >
         {domainModal && (
-          <div className="modal-form">
+          <div className="dm-drawer-form">
             <TextField label="Name" required value={domainModal.name} onChange={(e) => setDomainModal((m) => ({ ...m, name: e.target.value }))} error={submitted ? domainErrors.name : undefined} placeholder="e.g. Product" />
-            <TextField label="Description" required value={domainModal.description} onChange={(e) => setDomainModal((m) => ({ ...m, description: e.target.value }))} error={submitted ? domainErrors.description : undefined} placeholder="e.g. Egora’s products" />
+            <TextAreaField label="Description" required rows={4} value={domainModal.description} onChange={(e) => setDomainModal((m) => ({ ...m, description: e.target.value }))} error={submitted ? domainErrors.description : undefined} placeholder="e.g. Egora’s products" />
             {domainModal.id && <TextField label="Key" value={domainModal.key} readOnly info="Made by the system. Screens link this domain by it." />}
           </div>
         )}
       </Modal>
 
-      {/* activate / deactivate */}
-      <ConfirmDialog
+      {/* activate / deactivate: a reason is required and goes to the audit trail */}
+      <Modal
         open={Boolean(statusChange)}
-        tone={statusChange?.to === 'Inactive' ? 'danger' : 'primary'}
-        title={statusChange ? `${statusChange.to === 'Active' ? 'Activate' : 'Deactivate'} ${statusChange.kind === 'domain' ? changing.name : statusChange.row.value}?` : ''}
-        message={
+        onClose={() => setStatusChange(null)}
+        size="md"
+        icon={Power}
+        tone={statusChange?.to === 'Inactive' ? 'danger' : undefined}
+        title={statusChange ? `${statusChange.to === 'Active' ? 'Activate' : 'Deactivate'} ${statusChange.kind === 'domain' ? domainTitle(changing) : statusChange.row.value}?` : ''}
+        description={
           statusChange &&
           (statusChange.to === 'Active'
             ? statusChange.kind === 'domain'
-              ? 'Its active items become available again.'
-              : 'Dropdowns will offer it from now on.'
+              ? 'Its active items become available again once another user approves this.'
+              : 'Dropdowns will offer it once another user approves this.'
             : statusChange.kind === 'domain'
-              ? 'None of its items will be offered in dropdowns. Existing records keep theirs.'
-              : 'It won’t be offered for new records. Existing records keep it.')
+              ? 'Once approved, none of its items will be offered in dropdowns. Existing records keep theirs.'
+              : 'Once approved, it won’t be offered for new records. Existing records keep it.')
         }
-        confirmLabel={statusChange?.to === 'Active' ? 'Activate' : 'Deactivate'}
-        onCancel={() => setStatusChange(null)}
-        onConfirm={() => {
-          const word = statusChange.to === 'Active' ? 'activated' : 'deactivated';
-          if (statusChange.kind === 'domain') {
-            domainStore.setDomainStatus(changing.id, statusChange.to);
-            toast(`${changing.name} ${word}`);
-          } else {
-            domainStore.setValueStatus(changing.id, statusChange.row.id, statusChange.to);
-            toast(`${statusChange.row.value} ${word}`);
-          }
-          setStatusChange(null);
-        }}
-      />
-    </GroupSection>
+        actions={
+          <>
+            <Button variant="neutral" block={false} onClick={() => setStatusChange(null)}>
+              Cancel
+            </Button>
+            <Button
+              block={false}
+              variant={statusChange?.to === 'Inactive' ? 'danger' : undefined}
+              onClick={() => {
+                setReasonTried(true);
+                if (!reason.trim()) return;
+                const what = statusChange.to === 'Active' ? 'Activation' : 'Deactivation';
+                if (statusChange.kind === 'domain') {
+                  domainStore.setDomainStatus(changing.id, statusChange.to, reason);
+                  toast(`${what} of ${domainTitle(changing)} sent for approval`);
+                } else {
+                  domainStore.setValueStatus(changing.id, statusChange.row.id, statusChange.to, reason);
+                  toast(`${what} of ${statusChange.row.value} sent for approval`);
+                }
+                setStatusChange(null);
+              }}
+            >
+              Send for approval
+            </Button>
+          </>
+        }
+      >
+        {statusChange && (
+          <TextAreaField
+            label="Reason"
+            required
+            rows={3}
+            autoFocus
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            error={reasonTried && !reason.trim() ? 'Enter a reason. The approver sees it, and it is kept in Audit.' : undefined}
+            placeholder={statusChange.to === 'Active' ? 'e.g. Approved for use from today' : 'e.g. No longer offered by the bank'}
+          />
+        )}
+      </Modal>
+    </>
   );
 }

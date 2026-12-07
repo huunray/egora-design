@@ -12,7 +12,7 @@ import './AccountingPages.css';
 export default function AccountingPage() {
   useAccounting();
   const { pathname, search } = useLocation();
-  const { tab } = accountingSectionAt(pathname, search);
+  const { tab } = accountingSectionAt(pathname, search) ?? { tab: 'events' };
 
   return (
     <div className="acc-page">

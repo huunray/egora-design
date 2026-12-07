@@ -3,13 +3,36 @@
 import { useSyncExternalStore } from 'react';
 import { CURRENT_USER } from '../mockData.js';
 import { formatDay, todayIso } from '../../utils/format.js';
+import { valuesOf } from '../domains.js';
 
 export const PRODUCTS_BASE = '/configuration/products';
 export const CHARGES_BASE = '/configuration/charges'; // Charges sits directly under Configuration (2 Dec 2026)
 // All Products: every product type in one table, filtered by ?type=<def key>
 export const allProductsPath = (key) => `${PRODUCTS_BASE}/all${key ? `?type=${key}` : ''}`;
-// the read-only Product Type each product type shows first (the New Product form puts its dropdown there)
-export const productTypeField = (label) => ({ type: 'ro', key: 'productType', label: 'Product Type', value: () => label });
+// Product Category (3 Dec 2026 review): the read-only first field of every product form (the New Product form puts its dropdown
+// there). Categories come from Static Data › Domain Data › Product Category (FX, MM, REPO, DEBT).
+export const productTypeField = (label) => ({ type: 'ro', key: 'productType', label: 'Product Category', value: () => label });
+export const categoryItem = (code) => valuesOf('productCategory', { all: true }).find((c) => c.value === code) ?? null;
+// Product Type: the category's metadata (FX → FX_SPOT: Spot, FX_FORWARD: Outright Forward…). `valueAs: 'label'` keeps a
+// product type that still saves the display text (Debt: 'Treasury bill'); the value the record already has stays offered.
+export const categoryTypeOptions = (code, { valueAs = 'key' } = {}) => (v) => {
+  const list = (categoryItem(code)?.metadata ?? []).map((m) => ({ value: valueAs === 'label' ? m.value : m.key, label: m.value || m.key }));
+  return v?.type && !list.some((o) => o.value === v.type) ? [...list, { value: v.type, label: v.type }] : list;
+};
+export const TYPE_INFO = 'From Static Data › Domain Data › Product Category (the category’s metadata)';
+
+/* ---------- settlement fields every product shares (3 Dec 2026 review) ---------- */
+// Whose SSI: the counterparty's or the dealer's; Counterparty is the default
+export const whoseSsiField = (key = 'ssi') => ({ type: 'radio', key, label: 'Whose SSI', options: ['Counterparty', 'Dealer'], info: 'Whose standing settlement instructions a deal uses. Counterparty is the default.' });
+// Confirmation Method: Static Data › Domain Data › Confirmation Method, the methods whose Categories metadata lists this category
+export const confirmOptions = (category) => (v) => {
+  const list = valuesOf('confirmationMethod')
+    .filter((x) => (x.metadata?.find((m) => m.key === 'Categories')?.value ?? '').split(',').map((c) => c.trim()).includes(category))
+    .map((x) => ({ value: x.value, label: x.name }));
+  const all = valuesOf('confirmationMethod', { all: true });
+  return v?.confirm && !list.some((o) => o.value === v.confirm) ? [...list, { value: v.confirm, label: all.find((x) => x.value === v.confirm)?.name ?? v.confirm }] : list;
+};
+export const confirmField = (category, o = {}) => ({ type: 'sel', key: 'confirm', label: 'Confirmation Method', options: confirmOptions(category), info: 'From Static Data › Domain Data › Confirmation Method', ...o });
 
 /* ---------- describing fields ---------- */
 // key, label and: req, info (ⓘ tooltip), when(v) → shown, na(v) → "n/a: …" text (greyed), disabled(v), policy handled by the product

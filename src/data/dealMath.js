@@ -824,12 +824,12 @@ export function familySample(productId, subId) {
     const cpty = entityIdOf(p.cpty);
     const cash = p.id === 'rr-classic-interbank' ? 1_000_000_000 : p.id === 'rr-bsb-interbank' ? 250_000_000 : p.id === 'cbn-slf' ? 200_000_000 : 500_000_000;
     const collateral =
-      p.direction === 'Reverse repo'
+      p.direction !== 'Repo'
         ? [{ security: 'SEC-GB-2031', nominal: fmt(p.id === 'rr-classic-interbank' ? 1_150_000_000 : Math.round((cash * 1.2) / 1e6) * 1e6, 0) }]
         : [{ security: p.id === 'cbn-slf' ? 'SEC-TB-0327' : 'SEC-TB-0627', nominal: fmt(Math.round((cash * 1.05) / 1e6) * 1e6, 0) }];
     return {
       ...common,
-      productCode: p.code, kind: p.kind, term: p.term, direction: p.direction, dayCount: p.dayCount, subProduct: p.id,
+      productCode: p.code, kind: p.kind, term: p.term, direction: p.direction === 'Both' ? 'Reverse repo' : p.direction, dayCount: p.dayCount, subProduct: p.id,
       counterparty: cpty, tradeDate: trade, startDate: trade, currency: p.currency, cashAmount: fmt(cash), tenor: p.term === 'open' ? '' : p.tenor, investmentType: p.investmentType,
       rate: fmt(p.rate, 4), dealNotes: 'Surplus naira placed against government bond; terms agreed on recorded line 3.',
       maturityInstruction: 'Repurchase and return collateral', settlementMethod: 'DVP (from product)', custodian: 'CUST_NGN_01',

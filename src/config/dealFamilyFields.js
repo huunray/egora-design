@@ -26,7 +26,7 @@ import {
   ourSsis,
 } from './dealFamilies.js';
 import { TRADING_BOOKS } from './dealProducts.js';
-import { addDays, dayText, directionLabel, fmt, mmProduct, num, pairsOf } from '../data/dealMath.js';
+import { addDays, dayText, directionLabel, fmt, mmProduct, num, pairsOf, repoProduct } from '../data/dealMath.js';
 
 // working days from trade to settlement (T+n)
 const businessDaysBetween = (a, b) => {
@@ -97,6 +97,8 @@ const REPO = [
   { ...common.status, tab: 'terms', group: 'Deal' },
   { ...common.product, tab: 'terms', group: 'Deal' },
   ro('typeDirection', 'Type / Direction', (v) => `${v.kind}, ${v.term} / ${v.direction}`, { tab: 'terms', group: 'Deal' }),
+  // a product set to Both leaves the direction to the dealer
+  { key: 'direction', label: 'Direction', type: 'select', req: true, options: ['Repo', 'Reverse repo'], show: (v) => repoProduct(v.subProduct)?.direction === 'Both', tab: 'terms', group: 'Deal' },
   { ...common.cpty, tab: 'terms', group: 'Deal' },
   ro('entityDesk', 'Entity / Desk', () => ENTITY_DESK.repo, { tab: 'terms', group: 'Deal' }),
   ro('masterAgreement', 'Master Agreement', (v) => masterAgreement(v.counterparty) || 'None on file', { tab: 'terms', group: 'Deal' }),

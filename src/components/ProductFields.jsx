@@ -8,7 +8,7 @@ import SelectField from './SelectField.jsx';
 import TextAreaField from './TextAreaField.jsx';
 import TextField from './TextField.jsx';
 import ToggleField from './ToggleField.jsx';
-import { isBlank, lookupOf, naText, optsOf, policyText, required, rowsOf, show } from '../data/products/core.js';
+import { isBlank, lookupOf, naText, optsOf, required, rowsOf, show } from '../data/products/core.js';
 import '../pages/Products.css';
 import { Select } from './Dropdown.jsx';
 import { Input } from './DatePicker.jsx';
@@ -112,14 +112,14 @@ export function RowsEditor({ field, v, value, onChange, error }) {
   );
 }
 
-/** def: the product (for bank policy). v: the values with what the form knows about the record (_version, _approved…). */
+/** def: the product. v: the values with what the form knows about the record (_version, _approved…).
+ * No "Bank policy" wording on product screens: a default is filled in as an ordinary selected value instead. */
 export default function ProductField({ def, field, v, onChange, error }) {
   const value = v[field.key];
   const set = (x) => onChange(field.key, x);
   const na = naText(field, v);
   const req = required(field, v);
   const off = typeof field.disabled === 'function' ? Boolean(field.disabled(v)) : Boolean(field.disabled);
-  const policy = policyText(def, field, v);
   const label = field.labelFn ? field.labelFn(v) : field.label;
   const common = { label, required: req, error, info: field.info };
   if (na) return <TextField label={label} info={field.info} value={na} disabled readOnly />;
@@ -129,13 +129,13 @@ export default function ProductField({ def, field, v, onChange, error }) {
     case 'ro':
       return <TextField {...common} value={show(field, v)} disabled readOnly />;
     case 'sel':
-      return <SelectField {...common} clearable={!req && !isBlank(field.options)} placeholder={field.policyLabel ?? (policy ? `Bank policy: ${policy}` : 'Select…')} options={optsOf(field, v)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+      return <SelectField {...common} clearable={!req && !isBlank(field.options)} placeholder="Select…" options={optsOf(field, v)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     case 'radio':
       return <RadioGroup {...common} options={optsOf(field, v)} value={value} disabled={off} onChange={set} />;
     case 'multi':
-      return <MultiSelectField {...common} options={optsOf(field, v)} value={value ?? []} disabled={off} placeholder={policy ? `Bank policy: ${policy}` : 'Select…'} onChange={set} />;
+      return <MultiSelectField {...common} options={optsOf(field, v)} value={value ?? []} disabled={off} placeholder="Select…" onChange={set} />;
     case 'look':
-      return <LookupField {...common} lookup={lookupOf(field, v)} value={value} disabled={off} placeholder={policy ? `Bank policy: ${policy}` : 'Select'} onChange={set} />;
+      return <LookupField {...common} lookup={lookupOf(field, v)} value={value} disabled={off} placeholder="Select" onChange={set} />;
     case 'looks':
       return <LookupField {...common} multiple lookup={lookupOf(field, v)} value={value ?? []} disabled={off} placeholder="Select" onChange={set} />;
     case 'tick':
@@ -159,7 +159,7 @@ export default function ProductField({ def, field, v, onChange, error }) {
     default: {
       // the other half of a linked pair was typed last: this one was worked out
       const auto = field.autoOf && v.basis === 'Discount' && ((v.linked === 'rate' && field.key === 'issuePrice') || (v.linked === 'price' && field.key === 'issueRate'));
-      return <TextField {...common} label={auto ? `${label} (auto)` : label} inputMode={field.type === 'num' ? 'decimal' : undefined} placeholder={policy ? `Bank policy: ${policy}` : field.type === 'time' ? 'HH:MM' : undefined} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+      return <TextField {...common} label={auto ? `${label} (auto)` : label} inputMode={field.type === 'num' ? 'decimal' : undefined} placeholder={field.type === 'time' ? 'HH:MM' : undefined} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     }
   }
 }

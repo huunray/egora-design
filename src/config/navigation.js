@@ -62,7 +62,7 @@ import { MESSAGING_SHOWN } from './messaging.js';
 import { ACCRUAL_SECTIONS } from './accruals.js';
 import { NOTIFY_SECTIONS } from './notifications.js';
 import { AUDIT_SECTIONS } from './audit.js';
-import { ACCOUNTING_ENABLED } from './features.js';
+import { ACCOUNTING_ENABLED, ACCOUNTING_EVENTS_ENABLED } from './features.js';
 import { BR_BASE, BR_SECTIONS, brSectionAt } from './businessRules.js';
 import { CAL_BASE, CAL_SECTIONS, calSectionAt } from '../data/calendars/config.js';
 import { useBrApprovals, waitingCount } from '../data/businessRules.js';
@@ -79,13 +79,15 @@ export const ACCOUNTING_SECTIONS = [
   { tab: 'rules', label: 'Accounting Rules', seg: 'rules' },
   { tab: 'audit', label: 'Audit Trail' },
 ];
+// the sections switched on (config/features.js): all of them, or Accounting Events alone
+export const ACCOUNTING_SHOWN = ACCOUNTING_ENABLED ? ACCOUNTING_SECTIONS : ACCOUNTING_SECTIONS.filter((s) => ACCOUNTING_EVENTS_ENABLED && s.tab === 'events');
 // the section showing at this address, or null when it is outside Accounting
 export const accountingSectionAt = (pathname, search) => {
   if (pathname === ACCOUNTING_BASE) {
     const tab = new URLSearchParams(search).get('tab');
-    return ACCOUNTING_SECTIONS.find((s) => s.tab === tab) ?? ACCOUNTING_SECTIONS[0];
+    return ACCOUNTING_SHOWN.find((s) => s.tab === tab) ?? ACCOUNTING_SHOWN[0] ?? null;
   }
-  return ACCOUNTING_SECTIONS.find((s) => s.seg && pathname.startsWith(`${ACCOUNTING_BASE}/${s.seg}/`)) ?? null;
+  return ACCOUNTING_SHOWN.find((s) => s.seg && pathname.startsWith(`${ACCOUNTING_BASE}/${s.seg}/`)) ?? null;
 };
 
 // Configuration › Settlement's sections (EGR-BRD-SET-001), the same way: a `?tab=` each, records under /configuration/settlement/<seg>/:id.
@@ -204,14 +206,14 @@ export const NAVIGATION = [
         children: LIMIT_SECTIONS.filter((s) => !s.hidden).map((s) => ({ label: s.label, to: s.to, tab: s.tab })),
       },
       // hidden for now (config/features.js); its pages are kept
-      ...(ACCOUNTING_ENABLED
+      ...(ACCOUNTING_SHOWN.length
         ? [
             {
               label: 'Accounting',
               to: ACCOUNTING_BASE,
               icon: BookOpen,
               sectionAt: accountingSectionAt,
-              children: ACCOUNTING_SECTIONS.map((s) => ({ label: s.label, to: `${ACCOUNTING_BASE}?tab=${s.tab}`, tab: s.tab })),
+              children: ACCOUNTING_SHOWN.map((s) => ({ label: s.label, to: `${ACCOUNTING_BASE}?tab=${s.tab}`, tab: s.tab })),
             },
           ]
         : []),

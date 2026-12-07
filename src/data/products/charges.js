@@ -109,7 +109,7 @@ export const chargeDef = {
         {
           title: 'Calculation',
           fields: [
-            f.sel('calc', 'Calculator', CALCS, { policyLabel: 'Manual (bank policy)' }),
+            f.sel('calc', 'Calculator', CALCS),
             f.sel('baseOn', 'Calculate On', BASES, { na: naBut(is('Rate on base', 'Slab', 'Volume band', 'Accrual'), 'not used by this calculator'), info: 'Must be a base the products publish (CHD-007)' }),
             f.num('rate', 'Rate', { na: naBut(is('Rate on base', 'Accrual', 'Percentage of another charge', 'Percentage of interest', 'Per unit'), 'not used by this calculator') }),
             f.sel('rateUnit', 'Rate Unit', ['% of base', 'bps of base'], { na: naBut(is('Rate on base', 'Accrual', 'Percentage of another charge', 'Percentage of interest'), 'not used by this calculator') }),

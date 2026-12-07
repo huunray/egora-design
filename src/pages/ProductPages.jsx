@@ -30,7 +30,7 @@ import { useToast } from '../components/Toast.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
 import { useDeals } from '../data/deals.js';
-import { configOf, day, errorsOf, isBlank, listStatus, overviewOf, progressOf, sectionsOf, tabOfField, tabsOf } from '../data/products/core.js';
+import { configOf, day, errorsOf, fillPolicy, isBlank, listStatus, overviewOf, progressOf, sectionsOf, tabOfField, tabsOf } from '../data/products/core.js';
 import { DEFS, listPath, recordPath } from '../data/products/index.js';
 import { agreementsOn } from '../data/products/collateral.js';
 import { couponSchedule, debtProductStore, instrumentStore, instrumentsOf, isHeld, yieldAt } from '../data/products/debt.js';
@@ -143,12 +143,13 @@ export function ProductListPage({ family }) {
 
 /* ---------- form ---------- */
 // lead: a control that takes the place of the read-only Product Type (the New Product form's Product Type dropdown)
-export function ProductForm({ def, rec, onDone, children, lead, title }) {
+export function ProductForm({ def, rec, onDone, children, lead, title, subtitle, actions }) {
   const navigate = useNavigate();
   const toast = useToast();
   const deals = useDeals();
   const { wide, toggle } = useWideLayout();
-  const [start] = useState(() => (rec ? configOf(rec) : def.blank()));
+  // a new product starts with the bank's defaults selected as ordinary values (no "Bank policy" wording on product screens)
+  const [start] = useState(() => (rec ? configOf(rec) : fillPolicy(def, def.blank())));
   const [v, setV] = useState(start);
   const [area, setArea] = useState(def.tabs[0].id);
   const [tried, setTried] = useState(false);
@@ -161,7 +162,12 @@ export function ProductForm({ def, rec, onDone, children, lead, title }) {
   const dirty = JSON.stringify(v) !== JSON.stringify(start);
   const leaveTo = rec ? null : listPath(def);
   const { leave, dialog } = useUnsavedChanges(dirty, { title: 'Discard unsaved changes?', description: 'You have unsaved changes on this page. Discard them and leave?' });
-  const set = (k, x) => setV((s) => ({ ...s, [k]: x, ...(def.onChange?.(k, x, s) ?? {}) }));
+  // a new Product Type can change the defaults (FX tenors): blank fields take the new type's default
+  const set = (k, x) =>
+    setV((s) => {
+      const next = { ...s, [k]: x, ...(def.onChange?.(k, x, s) ?? {}) };
+      return k === 'type' ? fillPolicy(def, next) : next;
+    });
   const current = tabs.find((t) => t.id === area) ?? tabs[0];
   const err = (k) => (tried ? errors[k] : undefined);
   const errorAreas = tried ? [...new Set(Object.keys(errors).map((k) => (k === 'dates' && def.key === 'instrument' ? 'couponSchedule' : tabOfField(def, ctx, k))))] : [];
@@ -228,8 +234,14 @@ export function ProductForm({ def, rec, onDone, children, lead, title }) {
         backTo={rec ? undefined : listPath(def)}
         onBack={rec ? () => leave(recordPath(def, rec.id)) : undefined}
         title={title ?? (rec ? `Edit ${rec.id}` : `New ${def.one}`)}
+        subtitle={subtitle}
         status={rec ? <ProductStatus def={def} r={rec} /> : <StatusPill tone="slate" label="Draft" />}
-        actions={<div className="deal-actions">{toggle}</div>}
+        actions={
+          <div className="deal-actions">
+            {toggle}
+            {actions?.(leave)}
+          </div>
+        }
       />
       {children}
       <SetupLayout

@@ -12,7 +12,9 @@ import { seeded } from './fxReference.js';
  *   FORWARD → FX Forward, SWAP → FX Swap…;
  * - Egora adds Activate (Mr. Emma, 3 Dec): a new item starts Inactive and must be activated before it can be used;
  *   an item is deactivated, not deleted, once in use.
- * Structured domains (settlement methods, tenor codes, limit types…) keep their own columns.
+ * Every domain is a plain list. Domains that used to have their own columns (settlement methods, tenor codes, limit types…)
+ * keep those details as metadata (e.g. 3M → Tenor Unit: Month, Number of Units: 3); `fields` is rebuilt from them for the
+ * screens that read it.
  */
 
 export const ME = CURRENT_USER.name;
@@ -174,25 +176,30 @@ const EXPLICIT = {
   'Bond.subtype': { description: 'Bond subtypes (BTAN, BTPS, Bund…)', controlled: false, count: 47, values: ['BTAN', 'BTPS', 'Bund', 'OAT', 'Gilt', 'Schatz', 'Bobl'], constraint: { min: 2, max: 30, by: 'A. Smith', at: '2026-07-02T09:00:00' } },
 };
 
-// Products: each category's types are metadata on its item, as in the Optimus Code List recording (FX → SPOT, SWAP, FORWARD)
+// Product Category (3 Dec review): FX, Money Market… with each category's product types as metadata under it
+// (FX → SPOT: FX Spot, FORWARD: FX Forward…). Picking a category on the product form offers its types.
 const md = (pairs) => pairs.map(([key, value]) => ({ key, value }));
 const PRODUCT_CATEGORIES = [
-  ['FX', 'Foreign Exchange', 'Spot, forwards, swaps and non-deliverables', md([['SPOT', 'FX Spot'], ['FORWARD', 'FX Forward'], ['SWAP', 'FX Swap'], ['NDF', 'FX NDF'], ['NDS', 'FX NDS']])],
-  ['MM', 'Money Market', 'Placements and takings', md([['TERM', 'MM Term'], ['CALL', 'MM Call'], ['SECURED', 'MM Secured']])],
-  ['REPO', 'Repurchase', 'Repo and reverse repo', md([['CLASSIC', 'Classic Repo'], ['BSB', 'Buy/Sell-back']])],
-  ['DEBT', 'Debt Instruments', 'Bonds, bills, commercial paper and notes', md([['BOND', 'Bond'], ['TBILL', 'Treasury Bill']])],
+  ['FX', 'Foreign Exchange', 'Spot, forwards, swaps and non-deliverables', md([['FX_SPOT', 'Spot'], ['FX_FORWARD', 'Outright Forward'], ['FX_SWAP', 'FX Swap'], ['FX_NDF', 'Non-Deliverable Forward (NDF)'], ['FX_NDS', 'Non-Deliverable Swap (NDS)']])],
+  ['MM', 'Money Market', 'Placements and takings', md([['MM_TERM', 'Term'], ['MM_CALL', 'Call'], ['MM_SECURED', 'Secured'], ['MM_MUDARABAH', 'Mudarabah'], ['MM_WAKALAH', 'Wakalah'], ['MM_CMURABAHA', 'Commodity murabaha']])],
+  ['REPO', 'Repurchase Agreements', 'Repo and reverse repo', md([['REPO_CLASSIC', 'Classic repo'], ['REPO_BSB', 'Buy/sell-back']])],
+  ['DEBT', 'Debt Instruments', 'Bonds, bills, commercial paper and notes', md([['BOND', 'Bond'], ['TBILL', 'Treasury bill'], ['CP', 'Commercial paper'], ['PN', 'Promissory note']])],
 ];
+// each method's Categories metadata says which product categories offer it (FX, MM, REPO, DEBT)
 const CONFIRMATION_METHODS = [
-  ['MT300', 'MT300', 'SWIFT FX confirmation'],
-  ['FXTR014', 'ISO 20022 fxtr.014', 'ISO 20022 FX confirmation'],
-  ['EMAIL', 'Email', 'Confirmation sent by email'],
+  ['MT300', 'MT300', 'SWIFT FX confirmation', [{ key: 'Categories', value: 'FX' }]],
+  ['FXTR014', 'ISO 20022 fxtr.014', 'ISO 20022 FX confirmation', [{ key: 'Categories', value: 'FX' }]],
+  ['MT320', 'MT320', 'SWIFT money market and repo confirmation', [{ key: 'Categories', value: 'MM, REPO' }]],
+  ['MT515', 'SWIFT MT515', 'SWIFT securities trade confirmation', [{ key: 'Categories', value: 'DEBT' }]],
+  ['PLATFORM', 'Platform', 'Confirmed on the trading platform', [{ key: 'Categories', value: 'REPO, DEBT' }]],
+  ['EMAIL', 'Email', 'Confirmation sent by email', [{ key: 'Categories', value: 'FX, MM, REPO, DEBT' }]],
 ];
 const plainValue = ([code, name, description, metadata = []], i, tag) => ({
   id: `v-${tag}-${code}`, value: code, name, description, metadata, comment: '', status: 'Active', pending: null,
   createdBy: 'Sarah Ojomo', createdAt: dayIso(300 + i), updatedAt: dayIso(300 + i), usage: 0,
 });
 const NEW_PLAIN = [
-  { id: 'productCategory', description: 'Egora’s products. Each item’s metadata holds its product types (FX → SPOT, FORWARD, SWAP…)', usedIn: ['Configuration › Products › Category', 'Configuration › Products › Product Type (from the metadata)'], usageLabel: 'products', values: PRODUCT_CATEGORIES.map((r, i) => plainValue(r, i, 'pc')) },
+  { id: 'productCategory', description: 'Product categories, with their product types as metadata', usedIn: ['Configuration › Products › Category', 'Configuration › Products › Product Type (from the category’s metadata)'], usageLabel: 'products', values: PRODUCT_CATEGORIES.map((r, i) => plainValue(r, i, 'pc')) },
   { id: 'confirmationMethod', description: 'How a deal is confirmed to the counterparty', usedIn: ['Configuration › Products › Confirmation Method'], usageLabel: 'products', values: CONFIRMATION_METHODS.map((r, i) => plainValue(r, i, 'cm')) },
 ].map((d) => ({
   name: d.id, controlled: false, type: 'Standard', status: 'Active', constraint: null, constraintPending: false, totalCount: null,
@@ -276,6 +283,35 @@ const rec = (fields, status = 'Active') => ({
 // deactivated then, unless `deactivateWhenUsed`) and `validate(fields, { id })` → { key: message } for rules across
 // columns; `controlled` sends every save to a second user; `sample()` fills the New record form; `inUse` holds the
 // in-use messages ({ deactivate, recycle })
+// a structured row → a plain item: first column = Value, name/description as usual, every other column = a metadata pair
+const extraColumns = (columns) => columns.slice(1).filter((c) => c.key !== 'name' && c.key !== 'description');
+function itemFromFields(columns, r) {
+  const f = r.fields;
+  const value = String(f[columns[0].key]);
+  return {
+    ...r,
+    value,
+    name: String(f.name ?? f.description ?? value),
+    description: f.name != null ? String(f.description ?? '') : '',
+    metadata: extraColumns(columns)
+      .map((c) => ({ key: c.label, value: String(f[c.key] ?? '').trim() }))
+      .filter((m) => m.value),
+  };
+}
+// the other way: screens that read `fields` (limits, settlement, FX) keep working after an item is edited on Domain Data
+export function fieldsFromItem(d, item) {
+  if (!d?.extras) return item.fields ?? null;
+  const cols = d.extras;
+  const meta = Object.fromEntries((item.metadata ?? []).map((m) => [m.key.toLowerCase(), m.value]));
+  const fields = { ...(item.fields ?? {}), [cols[0].key]: item.value };
+  if (cols.some((c) => c.key === 'name')) fields.name = item.name;
+  if (cols.some((c) => c.key === 'description')) fields.description = cols.some((c) => c.key === 'name') ? item.description : item.name;
+  extraColumns(cols).forEach((c) => {
+    fields[c.key] = meta[c.label.toLowerCase()] ?? '';
+  });
+  return fields;
+}
+
 function buildStructuredDomain({ id, description, recordLabel, usageLabel = 'records', columns, rows, usedIn = [], lockWhenUsed, deactivateWhenUsed = false, validate, controlled = false, sample, inUse }) {
   return {
     id,
@@ -295,8 +331,9 @@ function buildStructuredDomain({ id, description, recordLabel, usageLabel = 'rec
     usedIn,
     usageLabel,
     totalCount: null,
-    columns,
-    values: rows.map((r) => ({ ...r, value: String(r.fields[columns[0].key]) })),
+    // since 7 Dec 2026 every domain is a plain list (as in the boss's prototype): the extra columns live on as metadata
+    extras: columns,
+    values: rows.map((r) => itemFromFields(columns, r)),
     createdBy: 'Sarah Ojomo',
     createdAt: dayIso(250),
     updatedAt: dayIso(290),
@@ -633,9 +670,16 @@ bondStatus.values.push({ id: 'v-auth', value: 'AUTHORIZED', comment: '', status:
 // the Key other screens link a domain by: 8 random letters and digits made by the system, as in Optimus (e.g. 7BvDIQ1K)
 const KEY_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const randomKey = (rand = Math.random) => Array.from({ length: 8 }, () => KEY_CHARS[Math.floor(rand() * KEY_CHARS.length)]).join('');
+// a stable key per seeded domain: a small hash-based generator so similar names don't give similar keys
 const seededKey = (name) => {
-  let i = 0;
-  return randomKey(() => seeded(`${name}-key-${i++}`) % 1);
+  let h = 2166136261;
+  for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return randomKey(() => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  });
 };
 // every domain and value in the code-list shape (3 Dec 2026): no "controlled" or "deprecated" any more, Inactive instead
 SEED.forEach((d, i) => {
@@ -681,6 +725,17 @@ const EXPORTS = [
 
 /* ---------- store ---------- */
 
+// a deactivation another user asked for (7 Dec 2026), waiting for approval: lets the checker try Approve / Reject
+{
+  const d = SEED.find((x) => x.id === 'settlementMethod');
+  const v = d?.values.find((x) => x.value === 'Letter');
+  if (v) {
+    const reason = 'Paper instructions are no longer accepted by our correspondents.';
+    v.pending = { op: 'status', to: 'Inactive', reason, by: 'J. Doe', at: '2026-12-04T15:10:00' };
+    HISTORY.unshift(H({ at: '2026-12-04T15:10:00', domain: d.name, value: 'Letter', action: 'Deactivated', before: 'Active', after: 'Inactive', reason, madeBy: 'J. Doe', status: 'Pending approval', payload: { kind: 'value', domainId: d.id, valueIds: [v.id] } }));
+  }
+}
+
 let state = { domains: SEED, history: HISTORY, imports: IMPORTS, exports: EXPORTS };
 const listeners = new Set();
 const set = (patch) => {
@@ -695,8 +750,17 @@ export const useDomainState = () => useSyncExternalStore(subscribe, () => state)
 
 const now = () => new Date().toISOString();
 const find = (id) => state.domains.find((d) => d.id === id);
+// a readable title for screens: seeded names are camelCase ids (brokerType → Broker Type, Bond.subtype → Bond Subtype);
+// names typed into New Domain are shown as typed
+export const domainTitle = (d) =>
+  !d ? '' : /\s/.test(d.name) ? d.name : d.name.replace(/\./g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/\b[a-z]/g, (c) => c.toUpperCase());
+export const domainTitleById = (id) => domainTitle(find(id)) || id;
 const patchDomain = (id, fn) => set({ domains: state.domains.map((d) => (d.id === id ? fn(d) : d)) });
-const push = (...es) => set({ history: [...es.map((e) => H({ at: now(), madeBy: ME, ...e })), ...state.history] });
+const push = (...es) => {
+  const rows = es.map((e) => H({ at: now(), madeBy: ME, ...e }));
+  set({ history: [...rows, ...state.history] });
+  return rows[0]?.id;
+};
 const nid = () => `v${++vseq}`;
 
 export const domainById = find;
@@ -725,8 +789,11 @@ export function valueError(d, text, { ignoreId, staged = [] } = {}) {
 
 // a domain's items for a dropdown: Active only
 export const valuesOf = (domainId, { all = false } = {}) => (find(domainId)?.values ?? []).filter((v) => all || v.status === 'Active');
-// an item's metadata as dropdown options (Product Type comes from the category's metadata: FX → SPOT, FORWARD…)
-export const metadataOptions = (domainId, code) => (find(domainId)?.values.find((v) => v.value === code)?.metadata ?? []).map((m) => ({ value: m.key, label: m.value || m.key }));
+// one metadata detail of an item (e.g. a product type's Category)
+export const metaOf = (item, key) => item?.metadata?.find((m) => m.key.toLowerCase() === key.toLowerCase())?.value ?? '';
+// Product Type options for a category: the category's metadata (FX → SPOT: FX Spot, FORWARD: FX Forward…)
+export const productTypeOptions = (category) =>
+  (valuesOf('productCategory').find((v) => v.value === category)?.metadata ?? []).map((m) => ({ value: m.key, label: m.value || m.key }));
 export const valueOptions = (domainId, opts) => valuesOf(domainId, opts).map((v) => ({ value: v.value, label: v.name || v.value }));
 export const valueName = (domainId, code) => find(domainId)?.values.find((v) => v.value === code)?.name || code;
 
@@ -742,7 +809,8 @@ export function domainNameError(name, exceptId) {
 export const cleanMetadata = (rows = []) => rows.map((m) => ({ key: m.key.trim(), value: m.value.trim() })).filter((m) => m.key || m.value);
 export function metadataError(rows = []) {
   const list = cleanMetadata(rows);
-  if (list.some((m) => !m.key)) return 'Each metadata row needs a key.';
+  if (list.some((m) => !m.key)) return 'A metadata value needs a key.';
+  if (list.some((m) => !m.value)) return 'A metadata key needs a value.';
   const keys = list.map((m) => m.key.toLowerCase());
   const dup = keys.find((k, i) => keys.indexOf(k) !== i);
   return dup ? `Metadata key ${list.find((m) => m.key.toLowerCase() === dup).key} is used twice.` : null;
@@ -753,6 +821,7 @@ const applyPending = (v) => {
   if (op === 'add') return { ...v, status: 'Active', pending: null };
   if (op === 'edit') return { ...v, ...after, status: 'Active', pending: null, updatedAt: now() };
   if (op === 'deprecate') return { ...v, status: v.pending.label ?? 'Deprecated', pending: null, updatedAt: now() };
+  if (op === 'status') return { ...v, status: v.pending.to, why: { note: v.pending.reason, at: now() }, pending: null, updatedAt: now() };
   return v;
 };
 
@@ -762,7 +831,7 @@ export const domainStore = {
     const d = find(domainId);
     const created = items.map((it) => ({
       id: nid(), value: it.value.trim(), name: (it.name ?? it.value).trim(), description: (it.description ?? it.comment ?? '').trim(), metadata: cleanMetadata(it.metadata),
-      comment: '', fields: it.fields ?? null, status: 'Inactive', pending: null,
+      comment: '', fields: fieldsFromItem(d, { ...it, value: it.value.trim(), name: (it.name ?? it.value).trim(), description: (it.description ?? '').trim(), metadata: cleanMetadata(it.metadata) }), status: 'Inactive', pending: null,
       createdBy: ME, createdAt: now(), updatedAt: now(), usage: 0,
     }));
     patchDomain(domainId, (x) => ({ ...x, updatedAt: now(), values: [...created, ...x.values] }));
@@ -779,19 +848,25 @@ export const domainStore = {
       ...(after.name != null ? { name: after.name.trim() } : {}),
       ...(after.description != null ? { description: after.description.trim() } : {}),
       ...(after.metadata != null ? { metadata: cleanMetadata(after.metadata) } : {}),
-      ...(after.fields ? { fields: after.fields } : {}),
     };
+    if (d.extras) clean.fields = fieldsFromItem(d, { ...v, ...clean });
     patchDomain(domainId, (x) => ({ ...x, values: x.values.map((y) => (y.id !== valueId ? y : { ...y, ...clean, updatedAt: now() })) }));
     push({ domain: d.name, value: clean.value, action: 'Edited', before: v.name || v.value, after: clean.name || clean.value, status: 'Applied' });
     return { pending: false };
   },
 
-  /** Activate or deactivate a value (a new value must be activated before dropdowns offer it). */
-  setValueStatus(domainId, valueId, status) {
+  /**
+   * Ask to activate or deactivate an item. It goes through workflow approval (maker-checker): the item keeps its status
+   * until another user approves the request in Audit; a rejection leaves it as it was. The reason goes with the request.
+   */
+  setValueStatus(domainId, valueId, status, reason = '') {
     const d = find(domainId);
     const v = d.values.find((x) => x.id === valueId);
-    patchDomain(domainId, (x) => ({ ...x, values: x.values.map((y) => (y.id !== valueId ? y : { ...y, status, updatedAt: now() })) }));
-    push({ domain: d.name, value: v.value, action: status === 'Active' ? 'Activated' : 'Deactivated', before: v.status, after: status, status: 'Applied' });
+    if (v.pending) return { pending: true };
+    const note = reason.trim();
+    patchDomain(domainId, (x) => ({ ...x, values: x.values.map((y) => (y.id !== valueId ? y : { ...y, pending: { op: 'status', to: status, reason: note, by: ME, at: now() } })) }));
+    const id = push({ domain: d.name, value: v.value, action: status === 'Active' ? 'Activated' : 'Deactivated', before: v.status, after: status, reason: note, status: 'Pending approval', payload: { kind: 'value', domainId, valueIds: [valueId] } });
+    return { pending: true, historyId: id };
   },
 
   /** A new domain (code list type): Name and Description; the system makes a random Key. */
@@ -815,10 +890,14 @@ export const domainStore = {
     push({ domain: d.name, action: 'Edited', before: d.description, after: description.trim(), status: 'Applied' });
   },
 
-  setDomainStatus(id, status) {
+  /** Ask to activate or deactivate a whole domain: same workflow approval as an item. */
+  setDomainStatus(id, status, reason = '') {
     const d = find(id);
-    patchDomain(id, (x) => ({ ...x, status, updatedAt: now() }));
-    push({ domain: d.name, action: status === 'Active' ? 'Activated' : 'Deactivated', before: d.status, after: status, status: 'Applied' });
+    if (d.pendingStatus) return { pending: true };
+    const note = reason.trim();
+    patchDomain(id, (x) => ({ ...x, pendingStatus: { to: status, reason: note, by: ME, at: now() } }));
+    const hid = push({ domain: d.name, action: status === 'Active' ? 'Activated' : 'Deactivated', before: d.status, after: status, reason: note, status: 'Pending approval', payload: { kind: 'domainStatus', domainId: id } });
+    return { pending: true, historyId: hid };
   },
 
   // `label` lets a structured domain (records like Basis/Position, not plain list values) read "Inactive" instead
@@ -891,6 +970,8 @@ export const domainStore = {
       patchDomain(p.domainId, (d) => ({ ...d, values: d.values.map((v) => (p.valueIds.includes(v.id) ? applyPending(v) : v)).filter((v) => !(p.valueIds.includes(v.id) && v.pending?.op === 'delete')) }));
     if (p?.kind === 'constraint') patchDomain(p.domainId, (d) => ({ ...d, constraintPending: false, constraint: p.after && { ...p.after, by: h.madeBy, at: now() } }));
     if (p?.kind === 'domain') patchDomain(p.domainId, (d) => ({ ...d, status: 'Active' }));
+    if (p?.kind === 'domainStatus')
+      patchDomain(p.domainId, (d) => (d.pendingStatus ? { ...d, status: d.pendingStatus.to, why: { note: d.pendingStatus.reason, at: now() }, pendingStatus: null, updatedAt: now() } : d));
     set({ history: state.history.map((x) => (x.id === historyId ? { ...x, status: 'Applied', approvedBy: ME, decidedAt: now() } : x)) });
   },
 
@@ -900,8 +981,11 @@ export const domainStore = {
     if (p?.kind === 'value')
       patchDomain(p.domainId, (d) => ({
         ...d,
-        values: d.values.filter((v) => !(p.valueIds.includes(v.id) && v.pending?.op === 'add')).map((v) => (p.valueIds.includes(v.id) && v.pending ? { ...v, status: 'Active', pending: null } : v)),
+        values: d.values
+          .filter((v) => !(p.valueIds.includes(v.id) && v.pending?.op === 'add'))
+          .map((v) => (p.valueIds.includes(v.id) && v.pending ? (v.pending.op === 'status' ? { ...v, pending: null } : { ...v, status: 'Active', pending: null }) : v)),
       }));
+    if (p?.kind === 'domainStatus') patchDomain(p.domainId, (d) => ({ ...d, pendingStatus: null }));
     if (p?.kind === 'constraint') patchDomain(p.domainId, (d) => ({ ...d, constraintPending: false }));
     if (p?.kind === 'domain')
       set({ domains: state.domains.filter((d) => d.id !== p.domainId).map((d) => (d.id === 'domainName' ? { ...d, totalCount: d.totalCount - 1, values: d.values.filter((v) => v.value !== p.domainId) } : d)) });
