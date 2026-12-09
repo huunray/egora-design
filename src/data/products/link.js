@@ -125,7 +125,7 @@ export function productRuleErrors(productId, v, fig = {}) {
     if (v.currency && !r.v.currencies.includes(v.currency)) e.currency = `${r.v.code} does not offer ${v.currency}`;
     if (!v.call && v.tenor && (days(v.tenor) < days(r.v.minTenor || '1 day') || days(v.tenor) > days(r.v.maxTenor || '365 days'))) e.tenor = 'Tenor outside the product’s range (MMD-002)';
     amount(r.v.amounts, v.currency, num(v.principal), 'principal', 'MMD-003');
-    const b = r.v.bands.find((x) => x.ccy === v.currency);
+    const b = r.v.bands?.find((x) => x.ccy === v.currency); // rate bands moved to the Rules Engine (3 Dec 2026): none on newer products
     if (b && b.action === 'Block' && num(v.rate) != null && (num(v.rate) < num(b.min) || num(v.rate) > num(b.max))) e.rate = `Rate outside the band ${b.min}% to ${b.max}% (MMD-005)`;
   } else if (productId === 'repo') {
     const r = repoStore.get(repoProductFor(v.subProduct)?.productRef);
@@ -133,7 +133,7 @@ export function productRuleErrors(productId, v, fig = {}) {
     if (!open(r, v.tradeDate)) e.tradeDate = `${r.v.code} is not live on the trade date`;
     if (type && !r.v.cpTypes.includes(type)) e.counterparty = `Counterparty type not allowed on ${r.v.code} (RPD-016)`;
     if (v.term !== 'open' && v.tenor && (days(v.tenor) < days(r.v.minTenor || '1 day') || days(v.tenor) > days(r.v.maxTenor || '365 days'))) e.tenor = 'Tenor outside the product’s range (RPD-002)';
-    const b = r.v.bands.find((x) => x.ccy === v.currency);
+    const b = r.v.bands?.find((x) => x.ccy === v.currency); // rate bands moved to the Rules Engine (3 Dec 2026): none on newer products
     if (b && b.action === 'Block' && num(v.rate) != null && (num(v.rate) < num(b.min) || num(v.rate) > num(b.max))) e.rate = `Rate outside the band ${b.min}% to ${b.max}% (RPD-021)`;
   } else if (FX_FITS[productId]) {
     const list = fxLive(productId, v.tradeDate);

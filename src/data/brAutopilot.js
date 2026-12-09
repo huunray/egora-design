@@ -34,7 +34,7 @@ const draftOf = (key) => {
 export const AUTOPILOT_STEPS = [
   {
     id: 'read',
-    tab: 'basic',
+    tab: 'decisions',
     label: 'Read the basic information',
     run: (key) => {
       const { rule } = draftOf(key);

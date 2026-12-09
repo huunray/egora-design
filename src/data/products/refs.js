@@ -7,6 +7,7 @@ import { productMethodCodes } from '../settlement.js';
 import { allTradingBooks } from '../tradingBooks.js';
 import { allTeams } from '../teams.js';
 import { lk } from './core.js';
+import { SOURCES } from '../rates/engine.js';
 
 const R = (id, name, o = {}) => ({ id, name, status: 'Active', ...o });
 
@@ -43,12 +44,21 @@ export const pairOk = (name) => {
   const p = pairOf(name);
   return Boolean(p && p.status === 'Active' && p.spotDays != null && calendarOf(p.base) && calendarOf(p.quote));
 };
-export const LK_PAIRS = lk('Currency Pairs', () => pairNames().map((id) => ({ id, name: `Spot lag ${pairOf(id).spotDays} days` })));
-export const LK_CCY = lk('Currencies', () => activeCurrencies().map((c) => ({ id: c.code, name: c.name })));
+const ccyName = (code) => activeCurrencies().find((c) => c.code === code)?.name ?? code;
+export const LK_PAIRS = lk(
+  'Currency Pairs',
+  () =>
+    pairNames().map((id) => {
+      const [base, quote] = id.split('/');
+      return { id, name: `${ccyName(base)} / ${ccyName(quote)}`, spot: `Spot T+${pairOf(id).spotDays}` };
+    }),
+  { flags: (r) => r.id.split('/'), describe: (r) => `${r.name} · ${r.spot}` }
+);
+export const LK_CCY = lk('Currencies', () => activeCurrencies().map((c) => ({ id: c.code, name: c.name })), { flags: (r) => [r.id] });
 export const cashMethods = (keep) => productMethodCodes('CASH', keep);
 export const secMethods = (keep) => productMethodCodes('SECURITY', keep);
-export const METHOD_INFO_CASH = 'From Static Data › Domain Data › Settlement Method: the active methods that settle cash';
-export const METHOD_INFO_SEC = 'From Static Data › Domain Data › Settlement Method: the active methods that settle securities';
+export const METHOD_INFO_CASH = 'How the cash legs of this product’s deals may be paid, such as RTGS, SWIFT through a correspondent, or netting. A deal offers only the methods chosen here; its settlement instruction and payment message follow the method picked on the deal. The list comes from Static Data › Domain Data › Settlement Method (active cash methods only).';
+export const METHOD_INFO_SEC = 'How the securities of this product’s deals are delivered, such as delivery versus payment through the CSD or free of payment. It decides the settlement instruction and the securities message sent for each deal, and whether cash and securities must move together. The list comes from Static Data › Domain Data › Settlement Method (active securities methods only).';
 
 /* ---------- accounting ---------- */
 export const PROFIT_CENTRES = [R('PC_TREASURY', 'Treasury'), R('PC_FX', 'FX desk'), R('PC_MM', 'Money market desk'), R('PC_FI', 'Fixed income desk')];
@@ -92,7 +102,8 @@ export const WHT_CODES = [R('WHT_INT_10', 'Withholding tax on interest, 10%'), R
 export const LK_WHT = lk('WHT Code', () => WHT_CODES);
 
 /* ---------- market data ---------- */
-export const RATE_SOURCES = [R('MKT_FX_RATES_01', 'FX rates, main'), R('MKT_FX_RATES_02', 'FX rates, back-up')];
+// the sources set up under Configuration › Rate Sources (FMDQ, Refinitiv, Bloomberg, CBN, Manual entry)
+export const RATE_SOURCES = SOURCES.map((x) => R(x.key, x.name));
 export const LK_RATE_SOURCE = lk('Rate Source', () => RATE_SOURCES);
 export const FIXING_SOURCES = [R('FMDQ_NAFEX', 'FMDQ NAFEX fixing'), R('WMR_4PM', 'WM/R 4 PM London')];
 export const LK_FIXING = lk('Fixing Source', () => FIXING_SOURCES);

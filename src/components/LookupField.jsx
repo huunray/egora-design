@@ -7,6 +7,17 @@ import EmptyState from './EmptyState.jsx';
 import { LOOKUPS } from '../data/lookups.jsx';
 import './LookupField.css';
 import InfoTip from './InfoTip.jsx';
+import Flag from './Flag.jsx';
+import { currencyFlagCode, findCurrency } from '../data/currencies.js';
+
+// the flags a lookup gives a record (currencies, currency pairs), overlapped like the Pairs table
+const Flags = ({ codes }) => (
+  <span className="lookup__flags" aria-hidden="true">
+    {codes.map((c) => (
+      <Flag key={c} code={currencyFlagCode(findCurrency(c) ?? { code: c })} size={20} />
+    ))}
+  </span>
+);
 
 /**
  * Reference field used instead of a dropdown: a read-only input with a "+" that opens a lookup pop-up
@@ -194,11 +205,13 @@ function LookupDialog({ cfg, multiple, selected, filter, addLabel, canRemove, on
             <ul className="lookup__list">
               {rows.map((r) => {
                 const id = cfg.id(r);
+                const on = picked.includes(id);
                 return (
                   <li key={id}>
-                    <label className="lookup__option">
-                      <input type="checkbox" checked={picked.includes(id)} onChange={() => toggle(id)} />
-                      <span>
+                    <label className={`lookup__option${on ? ' is-on' : ''}`}>
+                      <input type="checkbox" checked={on} onChange={() => toggle(id)} />
+                      {cfg.flags && <Flags codes={cfg.flags(r)} />}
+                      <span className="lookup__option-text">
                         <b>{cfg.label(r)}</b>
                         <small>{cfg.describe ? cfg.describe(r) : r.description}</small>
                       </span>
@@ -226,8 +239,19 @@ function LookupDialog({ cfg, multiple, selected, filter, addLabel, canRemove, on
                       <td>
                         <input type="radio" name="lookup-pick" checked={on} onChange={() => setPicked([id])} aria-label={`Select ${cfg.label(r)}`} />
                       </td>
-                      {cfg.columns.map((c) => (
-                        <td key={c.key}>{c.render ? c.render(r) : r[c.key]}</td>
+                      {cfg.columns.map((c, i) => (
+                        <td key={c.key}>
+                          {i === 0 && cfg.flags ? (
+                            <span className="lookup__flagged">
+                              <Flags codes={cfg.flags(r)} />
+                              {c.render ? c.render(r) : r[c.key]}
+                            </span>
+                          ) : c.render ? (
+                            c.render(r)
+                          ) : (
+                            r[c.key]
+                          )}
+                        </td>
                       ))}
                     </tr>
                   );

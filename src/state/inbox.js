@@ -59,7 +59,7 @@ const PLACES = [
   { what: 'Counterparty product eligibility', where: 'Business Rules', to: '/configuration/business-rules/rules/cpty.product-eligibility', path: '/configuration/business-rules/rules/cpty.product-eligibility' },
   ...['TRF-100231', 'TRF-100232', 'TRF-100236'].map((id) => ({ what: `${id} · Settlement transfer`, where: 'Settlement', to: `/configuration/settlement/transfers/${id}` })),
   { what: 'Tenor Codes', where: 'Domain Data', to: '/static-data/domain-manager/domains-values?domain=tenorCode' },
-  { what: 'Limit Types', where: 'Domain Data', to: '/static-data/domain-manager/domains-values?domain=limitType' },
+  { what: 'Limit Types', where: 'Limits', to: '/configuration/limits/types' },
 ];
 const TEXTS = {
   mention: ['@Pamela Ogochukwu can you take a look before the ALCO pack goes out?', '@Pamela Ogochukwu the figures here don’t match the morning report.', '@Pamela Ogochukwu please confirm the effective date with Treasury.', '@Pamela Ogochukwu flagging this for your sign-off.', '@Pamela Ogochukwu we need your view on the new allocation.'],

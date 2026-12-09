@@ -109,6 +109,13 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 16px;
 }
+/* the same grid as a <fieldset>, so the Basic information pop-up can disable every field at once when read-only */
+.brs-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .brs-form-grid--tight {
   margin-top: 14px;
 }

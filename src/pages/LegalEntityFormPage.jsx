@@ -418,7 +418,7 @@ export function EntityForm({ id, onCancel }) {
                       lookup="staticFilter"
                       value={ctDraft.staticFilter}
                       onChange={(v) => setCtDraft((d) => ({ ...d, staticFilter: v }))}
-                      info="Limits this contact to the records the chosen filter matches."
+                      info="Narrows what this contact is for. Pick a filter (for example cross-border payments, domestic naira payments, high-value payments or the FX desk) and the contact is used only for the payments and deals that match it; leave it empty and the contact applies to everything for this entity and contact type."
                       placeholder="Select Static Data Filter (optional)"
                     />
                   </div>

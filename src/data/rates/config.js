@@ -1,15 +1,21 @@
-// Static Data › Rate Engine (Rate Engine Build Blueprint, 3 Dec 2026): addresses, sub-menu, wording and formatting.
-export const RATE_BASE = '/static-data/rate-engine';
+// Rates — its own sidebar module (Rate Engine Build Blueprint, 3 Dec 2026; under Static Data › Rate Engine until 7 Dec 2026):
+// addresses, sub-menu, wording and formatting.
+export const RATE_BASE = '/rates';
+// its address until 7 Dec 2026; App forwards it here
+export const OLD_RATE_BASE = '/static-data/rate-engine';
 
 // its sub-menu: one page each. `title` is the page heading when it differs from the menu label
 export const RATE_SECTIONS = [
   { tab: 'fixings', seg: 'fixings', label: 'Fixings', title: 'Fixing Desk' },
   { tab: 'types', seg: 'rate-types', label: 'Rate Types' },
-  { tab: 'sources', seg: 'sources', label: 'Sources' },
   { tab: 'board', seg: 'board-rates', label: 'Board Rates', title: 'Board Rates & Quotes' },
   { tab: 'history', seg: 'history', label: 'History & Lookup' },
   { tab: 'exceptions', seg: 'exceptions', label: 'Exceptions' },
 ].map((x) => ({ ...x, to: `${RATE_BASE}/${x.seg}` }));
+
+// the sources page lives under Configuration › Rate Sources (8 Dec 2026; was Rates › Sources); App forwards the old address
+export const RATE_SOURCES_PATH = '/configuration/rate-sources';
+export const OLD_RATE_SOURCES_PATH = `${RATE_BASE}/sources`;
 
 export function rateSectionAt(pathname) {
   if (pathname === RATE_BASE) return RATE_SECTIONS[0];
@@ -26,7 +32,7 @@ export const ratePath = {
   board: (id) => `${at('board-rates')}?version=${encodeURIComponent(id)}`,
   history: (inst) => `${at('history')}?inst=${encodeURIComponent(inst)}`,
   exception: (id) => `${at('exceptions')}?exception=${encodeURIComponent(id)}`,
-  sources: () => at('sources'),
+  sources: () => RATE_SOURCES_PATH,
 };
 
 /* ---------- wording ---------- */
@@ -39,6 +45,7 @@ export const METHODS = {
 };
 export const FIXING_STATUS = {
   EXPECTED: ['Expected', 'slate'],
+  COLLECTED: ['Ready to publish', 'blue'],
   PENDING_APPROVAL: ['Pending approval', 'amber'],
   PUBLISHED: ['Published', 'green'],
   MISSING: ['Missing', 'red'],
@@ -73,7 +80,7 @@ export const EXC_TYPES = {
 
 // §6.3 — what a correction affects, in Egora's modules
 export const IMPACT = {
-  'IR.NIBOR:3M': ['Accrual Engine — floating-rate components that reset on this fixing: recompute and compare', 'Derived rate IR.PENALTY.NGN for the date'],
+  'IR.NIBOR:3M': ['Accruals — floating-rate components that reset on this fixing: recompute and compare', 'Derived rate IR.PENALTY.NGN for the date'],
   'FX.USDNGN.CLOSE': ['Revaluation of USD balances for the date', 'Board-rate mid for the next version', 'Derived rates EUR/NGN and GBP/NGN for the date', 'Charges (export levy) computed at the date’s rate'],
   'FX.EURUSD.CLOSE': ['Derived rate EUR/NGN for the date', 'Revaluation of EUR balances'],
   'FX.GBPUSD.CLOSE': ['Derived rate GBP/NGN for the date'],

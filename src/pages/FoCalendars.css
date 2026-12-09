@@ -79,10 +79,6 @@
 .fcl-time b { color: var(--ink, #1b1b1f); font-size: 26px; font-weight: 700; }
 .fcl-time span { display: grid; gap: 2px; color: var(--ink-2, #38383f); font-size: 13px; }
 .fcl-time small { color: var(--amber-ink, #a35f00); font-size: 12.5px; }
-.fcl-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.fcl-facts > div { padding: 9px 12px; border: 1px solid var(--line-2, #ebe9f0); border-radius: 10px; }
-.fcl-facts dt { color: var(--ink-3, #57575f); font-size: 12px; }
-.fcl-facts dd { margin: 2px 0 0; color: var(--ink, #1b1b1f); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .fcl-hist h3 { margin: 0 0 8px; color: var(--ink, #1b1b1f); font-size: 14px; font-weight: 600; }
 .fcl-hist p { margin: 0; font-size: 13px; }
 .fcl-hist ol { display: grid; gap: 12px; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--purple-100, #efe6fa); list-style: none; }
@@ -219,7 +215,6 @@
   .fcl-strip > div + div { border-top: 1px solid var(--line-2, #e9e7ee); border-left: 0; }
   .fcl-att li button { flex-wrap: wrap; }
   .fcl-att li .fcl-two { flex-basis: calc(100% - 30px); }
-  .fcl-facts,
   .fcl-summary { grid-template-columns: minmax(0, 1fr); }
 }
 

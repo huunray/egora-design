@@ -8,7 +8,8 @@ import SelectField from './SelectField.jsx';
 import TextAreaField from './TextAreaField.jsx';
 import TextField from './TextField.jsx';
 import ToggleField from './ToggleField.jsx';
-import { isBlank, lookupOf, naText, optsOf, policyText, required, rowsOf, show } from '../data/products/core.js';
+import KeyValueEditor from './KeyValueEditor.jsx';
+import { isBlank, lookupOf, naText, optsOf, required, rowsOf, show } from '../data/products/core.js';
 import '../pages/Products.css';
 import { Select } from './Dropdown.jsx';
 import { Input } from './DatePicker.jsx';
@@ -37,6 +38,9 @@ export function RadioGroup({ label, info, required: req, options, value, onChang
     </div>
   );
 }
+
+// a typed field with no placeholder of its own prompts with its label ("Enter notice period (days)"); words in capitals stay
+const promptOf = (label) => `Enter ${String(label).split(' ').map((w) => (/^[A-Z][a-z]/.test(w) ? w.toLowerCase() : w)).join(' ')}`;
 
 /**
  * Rows in a table: a small + Add beside the title, × on each row; an empty table opens with one blank row.
@@ -90,7 +94,7 @@ export function RowsEditor({ field, v, value, onChange, error }) {
                           ))}
                         </Select>
                       ) : (
-                        <Input className={`field__input bp-rows__input${c.type === 'num' ? ' is-num' : ''}`} type={c.type === 'date' ? 'date' : 'text'} aria-label={`${c.label}, row ${i + 1}`} value={r[c.key] ?? ''} onChange={(e) => set(i, c.key, e.target.value)} />
+                        <Input className={`field__input bp-rows__input${c.type === 'num' ? ' is-num' : ''}`} type={c.type === 'date' ? 'date' : 'text'} aria-label={`${c.label}, row ${i + 1}`} placeholder={c.type === 'date' ? undefined : c.placeholder ?? (c.type === 'num' ? '0' : promptOf(c.label))} value={r[c.key] ?? ''} onChange={(e) => set(i, c.key, e.target.value)} />
                       )}
                     </td>
                   ))}
@@ -112,30 +116,32 @@ export function RowsEditor({ field, v, value, onChange, error }) {
   );
 }
 
-/** def: the product (for bank policy). v: the values with what the form knows about the record (_version, _approved…). */
+/** def: the product. v: the values with what the form knows about the record (_version, _approved…).
+ * No "Bank policy" wording on product screens: a default is filled in as an ordinary selected value instead. */
 export default function ProductField({ def, field, v, onChange, error }) {
   const value = v[field.key];
   const set = (x) => onChange(field.key, x);
   const na = naText(field, v);
   const req = required(field, v);
   const off = typeof field.disabled === 'function' ? Boolean(field.disabled(v)) : Boolean(field.disabled);
-  const policy = policyText(def, field, v);
   const label = field.labelFn ? field.labelFn(v) : field.label;
   const common = { label, required: req, error, info: field.info };
   if (na) return <TextField label={label} info={field.info} value={na} disabled readOnly />;
   switch (field.type) {
     case 'rows':
       return <RowsEditor field={field} v={v} value={rowsOf(field, v)} onChange={set} error={error} />;
+    case 'kv':
+      return <KeyValueEditor rows={value ?? []} onChange={set} addLabel="Add information" keyPlaceholder="Attribute" valuePlaceholder="Value" />;
     case 'ro':
       return <TextField {...common} value={show(field, v)} disabled readOnly />;
     case 'sel':
-      return <SelectField {...common} clearable={!req && !isBlank(field.options)} placeholder={field.policyLabel ?? (policy ? `Bank policy: ${policy}` : 'Select…')} options={optsOf(field, v)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+      return <SelectField {...common} clearable={!req && !isBlank(field.options)} placeholder="Select…" options={optsOf(field, v)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     case 'radio':
       return <RadioGroup {...common} options={optsOf(field, v)} value={value} disabled={off} onChange={set} />;
     case 'multi':
-      return <MultiSelectField {...common} options={optsOf(field, v)} value={value ?? []} disabled={off} placeholder={policy ? `Bank policy: ${policy}` : 'Select…'} onChange={set} />;
+      return <MultiSelectField {...common} options={optsOf(field, v)} value={value ?? []} disabled={off} placeholder="Select…" onChange={set} />;
     case 'look':
-      return <LookupField {...common} lookup={lookupOf(field, v)} value={value} disabled={off} placeholder={policy ? `Bank policy: ${policy}` : 'Select'} onChange={set} />;
+      return <LookupField {...common} lookup={lookupOf(field, v)} value={value} disabled={off} placeholder="Select" onChange={set} />;
     case 'looks':
       return <LookupField {...common} multiple lookup={lookupOf(field, v)} value={value ?? []} disabled={off} placeholder="Select" onChange={set} />;
     case 'tick':
@@ -153,13 +159,13 @@ export default function ProductField({ def, field, v, onChange, error }) {
         </div>
       );
     case 'area':
-      return <TextAreaField {...common} rows={3} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+      return <TextAreaField {...common} rows={3} placeholder={field.placeholder ?? promptOf(label)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     case 'date':
       return <TextField {...common} type="date" value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     default: {
       // the other half of a linked pair was typed last: this one was worked out
       const auto = field.autoOf && v.basis === 'Discount' && ((v.linked === 'rate' && field.key === 'issuePrice') || (v.linked === 'price' && field.key === 'issueRate'));
-      return <TextField {...common} label={auto ? `${label} (auto)` : label} inputMode={field.type === 'num' ? 'decimal' : undefined} placeholder={policy ? `Bank policy: ${policy}` : field.type === 'time' ? 'HH:MM' : undefined} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+      return <TextField {...common} label={auto ? `${label} (auto)` : label} inputMode={field.type === 'num' ? 'decimal' : undefined} placeholder={field.type === 'time' ? 'HH:MM' : field.placeholder ?? promptOf(label)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     }
   }
 }

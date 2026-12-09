@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertOctagon, CheckCircle2, CircleDot, Hourglass } from 'lucide-react';
+import { AlertOctagon, CheckCircle2, CircleDot, Handshake, Hourglass, MoreVertical } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
+import Menu from '../components/Menu.jsx';
 import DataTable from '../components/DataTable.jsx';
 import Drawer from '../components/Drawer.jsx';
 import Dropdown from '../components/Dropdown.jsx';
@@ -16,9 +17,10 @@ import StatusPill from '../components/StatusPill.jsx';
 import { ALL } from '../components/FilterSelect.jsx';
 import { FieldGrid } from '../components/DetailSection.jsx';
 import { useToast } from '../components/Toast.jsx';
+import { TickList } from '../components/CalendarBits.jsx';
 import { FixingDrawer, FixingPill, RateClock, ReviewPanel, RPill, Titled, Two } from '../components/RateBits.jsx';
 import { ANSWER, BOARD_STATUS, EXC_CLASS, EXC_STATUS, EXC_TYPES, QUOTE_STATUS, SOURCE_STATE, fDay, fDuration, fMoney, fStamp, fVal, ratePath } from '../data/rates/config.js';
-import { CONDITIONS, MAPPING, SEGMENTS, SOURCES, USD_CLOSE, absMin, allInstruments, boardInForce, getRate, instName, isDerived, nowStamp, quoteRate, sourceName, sourceState, typeOf } from '../data/rates/engine.js';
+import { CONDITIONS, MAPPING, SEGMENTS, SOURCES, USD_CLOSE, absMin, allInstruments, boardInForce, getRate, instName, isDerived, nowStamp, quoteCurrencies, quoteRate, sourceName, sourceState, typeOf } from '../data/rates/engine.js';
 import { rates, useRates } from '../data/rates/store.js';
 import { useFixingParam } from './RateFixingPages.jsx';
 import './RateEngine.css';
@@ -34,7 +36,7 @@ export function SourcesPage() {
   const insts = allInstruments(s, (t) => !isDerived(t));
   return (
     <div className="rte-page">
-      <PageHeader title={<Titled title="Sources" help="Where quotes come from. Each source has its own connector, its own instrument codes, and its own health." />} actions={<RateClock />} />
+      <PageHeader title={<Titled title="Rate Sources" help="Where quotes come from. Each source has its own connector, its own instrument codes, and its own health." />} actions={<RateClock />} />
       <div className="rte-cards">
         {SOURCE_CARDS.map((x) => {
           const st = sourceState(s.cond[x.key]);
@@ -98,20 +100,22 @@ export function SourcesPage() {
 }
 
 /* ---------- §12.4 board rates and quotes ---------- */
-const SIDES = [
-  { value: 'BUY', label: 'Buy USD from us' },
-  { value: 'SELL', label: 'Sell USD to us' },
+// "Counterparty wants to": the two choices for the currency picked above it — "Buy GBP from us" / "Sell GBP to us"
+const sidesFor = (ccy) => [
+  { value: 'BUY', label: `Buy ${ccy} from us` },
+  { value: 'SELL', label: `Sell ${ccy} to us` },
 ];
 export function BoardRatesPage() {
   const s = useRates();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
+  const [ccy, setCcy] = useState('USD');
   const [side, setSide] = useState('BUY');
   const [segment, setSegment] = useState('Corporate');
   const [amount, setAmount] = useState('250000');
   const inForce = boardInForce(s);
   const market = getRate(s, USD_CLOSE, s.date);
-  const rate = quoteRate(s, side, segment);
+  const rate = quoteRate(s, side, segment, ccy);
   const openId = params.get('version');
   const open = s.board.find((b) => b.id === openId);
   const run = (out, ok) => toast(out.error ?? ok);
@@ -165,10 +169,11 @@ export function BoardRatesPage() {
         </Panel>
         <Panel title="Quote for a transaction" actions={<span className="rte-muted">valid 5 minutes · used once</span>}>
           <div className="rte-form">
-            <SelectField label="Counterparty wants to" value={side} options={SIDES} onChange={(e) => setSide(e.target.value)} />
+            <TickList single label="Currency" options={quoteCurrencies(s).map((c) => ({ code: c, name: c }))} value={[ccy]} onChange={([c]) => setCcy(c)} />
+            <SelectField label="Counterparty wants to" value={side} options={sidesFor(ccy)} onChange={(e) => setSide(e.target.value)} />
             <div className="rte-form__row">
               <SelectField label="Segment" value={segment} options={SEGMENTS} onChange={(e) => setSegment(e.target.value)} />
-              <TextField label="Amount (USD)" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <TextField label={`Amount (${ccy})`} type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div className="rte-quote">
               <span>
@@ -182,7 +187,7 @@ export function BoardRatesPage() {
             </div>
             <div className="rte-board__foot">
               <span />
-              <Button block={false} onClick={() => run(rates.issueQuote({ side, segment, amount }), 'Quote issued — valid for 5 minutes')}>Issue quote</Button>
+              <Button block={false} onClick={() => run(rates.issueQuote({ side, segment, amount, ccy }), 'Quote issued — valid for 5 minutes')}>Issue quote</Button>
             </div>
           </div>
         </Panel>
@@ -194,13 +199,13 @@ export function BoardRatesPage() {
           empty="No quotes issued"
           columns={[
             { key: 'ref', header: 'Reference', render: (q) => <b className="rte-mono">{q.ref}</b> },
-            { key: 'side', header: 'Side', render: (q) => `Counterparty ${q.side === 'BUY' ? 'buys' : 'sells'} USD · ${q.segment}` },
-            { key: 'amount', header: 'Amount', align: 'right', render: (q) => `USD ${fMoney(q.amount)}` },
+            { key: 'side', header: 'Side', render: (q) => `Counterparty ${q.side === 'BUY' ? 'buys' : 'sells'} ${q.ccy ?? 'USD'} · ${q.segment}` },
+            { key: 'amount', header: 'Amount', align: 'right', render: (q) => `${q.ccy ?? 'USD'} ${fMoney(q.amount)}` },
             { key: 'rate', header: 'Rate', align: 'right', render: (q) => fVal(q.rate) },
             { key: 'issued', header: 'Issued', render: (q) => fStamp(q.issued) },
             { key: 'expires', header: 'Expires', render: (q) => (q.status === 'VALID' ? `${q.expires.slice(11)} · in ${fDuration(absMin(q.expires) - now)}` : q.expires.slice(11)) },
             { key: 'status', header: 'Status', render: (q) => <RPill map={QUOTE_STATUS} value={q.status} /> },
-            { key: 'actions', header: '', render: (q) => q.status === 'VALID' && <Button variant="outline" block={false} className="rte-btn-sm" onClick={() => run(rates.useQuote(q.ref), `${q.ref} used on a deal`)}>Use on a deal</Button> },
+            { key: 'actions', header: <span className="sr-only">Actions</span>, width: 36, align: 'right', render: (q) => q.status === 'VALID' && <Menu label={`Actions for ${q.ref}`} triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={[{ label: 'Use on a deal', icon: Handshake, onClick: () => run(rates.useQuote(q.ref), `${q.ref} used on a deal`) }]} /> },
           ]}
         />
       </Panel>
@@ -309,7 +314,7 @@ export function HistoryPage() {
         <Panel title={`${instName(s, inst)} · ${t.unit} · last 14 fixings`}>
           <Spark s={s} inst={inst} />
         </Panel>
-        <Panel title={<Titled title="What would a module get?" help="The service never answers with a bare number. The Accrual Engine accepts only FINAL on a reset date; a screen showing an indicative equivalent may accept PREVIOUS." />}>
+        <Panel title={<Titled title="What would a module get?" help="The service never answers with a bare number. Accruals accepts only FINAL on a reset date; a screen showing an indicative equivalent may accept PREVIOUS." />}>
           <div className="rte-lookup">
             <label className="rte-lookup__date">
               <span>Rate for</span>

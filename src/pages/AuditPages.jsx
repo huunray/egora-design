@@ -271,15 +271,15 @@ function Explorer() {
           onSearch={x.put('q')}
           searchPlaceholder="Search reference, name, what happened or event id"
           filters={x.filters}
-          extra={
-            <>
-              <button type="button" className={`adt-adv${advOn ? ' is-on' : ''}`} onClick={() => setAdv(true)}>
-                <SlidersHorizontal size={14} />
-                Advanced Filters
-                {advOn > 0 && <b>{advOn}</b>}
-              </button>
-              <Checkbox label="Only flagged" checked={x.f.flagged} onChange={(e) => x.put('flagged')(e.target.checked)} />
-            </>
+          extra={<Checkbox label="Only flagged" checked={x.f.flagged} onChange={(e) => x.put('flagged')(e.target.checked)} />}
+          extraActive={Boolean(x.f.flagged)}
+          onClearExtra={() => x.put('flagged')(false)}
+          aside={
+            <button type="button" className={`adt-adv${advOn ? ' is-on' : ''}`} onClick={() => setAdv(true)}>
+              <SlidersHorizontal size={14} />
+              Advanced Filters
+              {advOn > 0 && <b>{advOn}</b>}
+            </button>
           }
         />
         <Chips items={x.chips} onClear={x.clear} />

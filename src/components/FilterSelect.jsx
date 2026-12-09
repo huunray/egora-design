@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { unzoom } from '../utils/pageZoom.js';
 import './FilterSelect.css';
 
 export const ALL = '__all__';
@@ -26,9 +27,11 @@ export default function FilterSelect({ label, value = ALL, options, allLabel = '
     // near the bottom of the screen (pagination bars) the list opens upward
     const listHeight = Math.min(280, window.innerHeight * 0.6);
     setPos(
-      r.bottom + 6 + listHeight > window.innerHeight
-        ? { bottom: window.innerHeight - r.top + 6, left: r.left, minWidth: r.width }
-        : { top: r.bottom + 6, left: r.left, minWidth: r.width }
+      unzoom(
+        r.bottom + 6 + listHeight > window.innerHeight
+          ? { bottom: window.innerHeight - r.top + 6, left: r.left, minWidth: r.width }
+          : { top: r.bottom + 6, left: r.left, minWidth: r.width }
+      )
     );
   };
 

@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
+import { unzoom } from '../utils/pageZoom.js';
 import './InfoTip.css';
 
 /*
@@ -22,7 +23,7 @@ export default function InfoTip({ text, label, className = 'field__info' }) {
     const gap = 8;
     const below = a.top - t.height - gap < 8;
     const left = Math.min(Math.max(8, a.left + a.width / 2 - t.width / 2), window.innerWidth - t.width - 8);
-    setPos({ top: below ? a.bottom + gap : a.top - t.height - gap, left, below, arrow: a.left + a.width / 2 - left });
+    setPos(unzoom({ top: below ? a.bottom + gap : a.top - t.height - gap, left, below, arrow: a.left + a.width / 2 - left }));
   }, [open]);
 
   if (!text) return null;

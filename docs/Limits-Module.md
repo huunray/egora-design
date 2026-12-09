@@ -36,7 +36,7 @@ The Limits module is where the bank (tenant **Meristem**) sets up the limits tha
 * **Configuration summary**: a read-only view of limits by type and status, plus a readiness checklist.
 * **Limit hierarchy** (parked): a tree of limits and appetite nodes, with sharing modes and over-allocation checks.
 
-**Not in this module:** limit **types** are kept in Static Data › Domain Data (domain `limitType`; see §3.1). The deal-time screens (pre-deal limit check, deal override), limit-check rules (Business Rules), change requests and limit reports are also outside it (see §8).
+**Not in this module:** the deal-time screens (pre-deal limit check, deal override), limit-check rules (Business Rules), change requests and limit reports are outside it (see §8).
 
 Everything runs in the browser on sample data. There is no limit engine or API yet; the code comments name `/api/v1/limits…` as the future endpoint.
 
@@ -50,6 +50,7 @@ Everything runs in the browser on sample data. There is no limit engine or API y
 
 | Menu entry | Page title | Address |
 |---|---|---|
+| Limit Types (7 Dec 2026) | Limit Types | `/configuration/limits/types` |
 | Limit Definitions | Limit Definitions | `/configuration/limits` |
 | Limit Monitoring | Limit Monitoring | `/configuration/limits/monitoring` |
 | Check Transaction (3 Dec 2026) | Check Transaction | `/configuration/limits/check-transaction` |
@@ -79,10 +80,12 @@ Limits sits after **Cash Flow** and before **Settlement** in the Configuration f
 | `/configuration/limits/hierarchy` (`?h=HIER-…`, `?node=N-…`) | Limit Hierarchy (parked) |
 | `/configuration/limits/*` (anything else) | Redirects to `/configuration/limits` |
 | `/market-risk/limit/*` | Old Market Risk › Limit addresses: redirect to `/configuration/limits` |
-| `/static-data/domain-manager/domains-values?domain=limitType` | Limit Types, in Domain Data (`LIMIT_TYPES_PATH`) |
+| `/configuration/limits/types` | Limit Types (`LIMIT_TYPES_PATH`), first on the Limits menu |
+| `/static-data/domain-manager/domains-values?domain=limitType` | Old Domain Data address: forwards to `/configuration/limits/types` |
 
 ### 2.3 Breadcrumbs (`hooks/useLimitCrumbs.js`)
 
+* `Home › Configuration › Limits › Limit Types`
 * `Home › Configuration › Limits › Limit Definitions`
 * `Home › Configuration › Limits › Limit Definitions › LIM-000311` (or `New`, or `Not found`)
 * `Home › Configuration › Limits › Limit Monitoring`
@@ -94,7 +97,7 @@ Limits sits after **Cash Flow** and before **Settlement** in the Configuration f
 
 ## 3. Concepts and data model
 
-### 3.1 Limit types (Static Data › Domain Data › `limitType`)
+### 3.1 Limit types (Configuration › Limits › Limit Types · the `limitType` domain)
 
 A limit type sets what a limit attaches to (**Limit Object**), how usage is measured (**Measure**), and the defaults a new limit copies. It is a structured domain in `src/data/domains.js`.
 
@@ -462,7 +465,7 @@ On the Limit Hierarchy page, **Add Child**, **Move Node** and **Save** (Sharing 
 
 The **Submit for approval** button (and Save as draft) stays disabled until every required field has a value. Format and business checks run when the user submits.
 
-### 5.2 Limit Types (Domain Data)
+### 5.2 Limit Types
 
 | Code | Message |
 |---|---|
@@ -519,7 +522,7 @@ All pages use the standard `PageHeader`, small toolbar buttons (`btn--sm`), comp
 * **Fact cards:** Bank policy ("v2 · 15 Oct 2026") · Capital base (NGN 600,000,000,000.00) · Active limits · Due for review (review within 30 days).
 * **Panel "Limits by Type and Status":** Limit Type · Active · Pending · Suspended · Expired · Due for review. Only types with at least one limit for the entity are listed, and zeros are greyed. Empty state: "No limits for this entity".
 * **Panel "Readiness"**, with "N open" when anything fails. A checklist with a green tick or an amber alert icon:
-  1. "N limit types active in Domain Data"
+  1. "N limit types active in Limit Types"
   2. "Every counterparty limit sits under its group limit" / "N counterparty limits not under their group limit"
   3. "Every credit and market limit is placed in a hierarchy" / "LIM-… not placed in a hierarchy" (tenor, NOP, STOPLOSS, DEALER and SETTLE are exempt)
   4. "No limit expires within 30 days" / "N limits expire within 30 days"
@@ -615,9 +618,9 @@ DetailSection facts render in the app's four-per-row grid of faint grey stroked 
   * **Room for a New Deal** (non-root nodes): the path from the node up to the root, with Level · Ccy · Limit (m) · Used (m) · Available (m). The level with the smallest availability is marked "· binding". Under the table: "The largest new deal under {node} is {amount}, set by {binding level}."
 * **Modals:** *Add a child under {node}* has a **Child Limit** select, listing live limits with a line, not already in the tree, of the hierarchy's entity. *Move {node}* has a **New Parent Node** select. Both have Cancel · **Submit for approval**.
 
-### 6.7 Limit Types (Static Data › Domain Data)
+### 6.7 Limit Types (Configuration › Limits › Limit Types)
 
-The standard Domain Data values page for the `limitType` domain:
+The first page on the Limits menu (7 Dec 2026; moved out of Static Data › Domain Data, whose old address forwards here, and which no longer lists the domain). It shows the Domain Data records panel for the `limitType` domain on its own, under a *Limit Types* page header — no domain list, no domain header — with **+ New Limit Type** at the top right of the table:
 * The table shows Code, Name, Group (Yes / No) and Limit Object, plus Measure.
 * The edit pop-up adds the Group switch and the default fields (§3.1).
 * Its *Used in* entry reads "Configuration › Limits › Limit Definitions › Limit Type".
@@ -709,7 +712,7 @@ What the service does on its own at each business-date roll. **A preview: nothin
 | **Home › My Work** | Limit requests (new, increase, decrease, amend) and hierarchy changes appear under *Needs your attention*, category `limit`, from Limit Officer to Risk Officer. **Review** opens the limit (or hierarchy node), where the decision is made | `useWorkflowTasks` in `src/data/dashboardData.js`; `limitWorkflowTasks` in `src/data/limits.js`; `src/components/MyWork.jsx` (`reviewPath` uses `task.path`) |
 | **Dashboards** | Four cards read the live limit store. **Limit Utilisation** (`kpi-limit`): share of approved counterparty, group and country limits in use (NGN). **Limit Watch** (`list-limits`): the five credit limits closest to full. **Limit Alerts** (`list-limit-alerts`): open alerts, worst first. **Limits by Status** (`chart-limit-status`): status rings. Each has an expanded details view | `src/config/dashboardCards.js`; `src/components/DashboardCards.jsx`; `src/components/DashboardDetails.jsx`; `limitWatch` in `data/limits.js` |
 | **Administration › Audits** | Approved limit changes are recorded with object type *Limit* | `createApprovalStore({ audit: { object: 'Limit' } })` → `recordChange` in `src/data/auditTrail.js` |
-| **Static Data › Domain Data** | Limit types (`limitType` domain) feed the Limit Type lookup, the defaults and the panel choice | `src/data/domains.js`, `src/pages/DomainsValuesPage.jsx` |
+| **Limits › Limit Types** | Limit types (`limitType` domain) feed the Limit Type lookup, the defaults and the panel choice | `src/data/domains.js`, `src/pages/DomainsValuesPage.jsx` |
 | **Lookups** | `limitType`, `limitCounterparty`, `limitGroup`, `limitCountry`, `limitIssuer`, `limitDealer`, `limitTrader`, `limitTraderTeam`, `limitDealerTeam`, `limitBook`, `limitBookGroup`, `limitParent` | `src/data/lookups.jsx` |
 | **Business Rules** | Not wired to the limit store. The vocabulary has *Limit check result* (Pass / Override needed / Breach) and *Limit utilisation (%)*, both with source *Limits*. Seeded rules *Limit check outcome* (`lim.check-outcome`) and *Limit utilisation alert* (`alert.limit-utilisation`), and a use case "Placements must pass the limit check", refer to limits | `src/data/businessRulesSeeds.js`, `src/data/brUseCases.js` |
 | **Business Process** | Not wired. A reusable step *Counterparty limit check* (TPL-001, inputs counterpartyId, dealAmount; outputs withinLimit, availableLimit) and the template *Maker checker with limit check* (TPL-004) are used in sample workflows | `src/data/bpLibrarySeeds.js`, `src/data/bpWorkflows.js` |
@@ -773,7 +776,7 @@ What the service does on its own at each business-date roll. **A preview: nothin
 | Data: reference lists, panels, `panelKeyOf`, usage maths, form defaults, `validateLimit`, seeds, `limitStore`, `dealsOf`, refresh stamp, hierarchy store, alert store, requests and My Work tasks, summary and readiness, dashboard feed | `src/data/limits.js` |
 | Generic maker-checker store (submitCreate / submitEdit / approve / reject / remove / amend) | `src/data/approvalStore.js` |
 | Limit types domain (`limitType`, categories, objects, measures, type validation) | `src/data/domains.js` |
-| Domain Data page that edits limit types | `src/pages/DomainsValuesPage.jsx` |
+| Limit Types page | `LimitTypesPage` in `src/pages/LimitPages.jsx`, which renders `src/pages/DomainsValuesPage.jsx` with `only="limitType"` |
 | Form fields shared by New and Edit (`useLimitForm`, `limitFieldGroups`, excess field, Group Members editor, `memberRows`) | `src/components/LimitFields.jsx` |
 | Limit ID link and usage bar | `src/components/LimitBits.jsx` |
 | Limit Definitions (table, summary), New, view with Edit in place, Recycle dialog | `src/pages/LimitPages.jsx` |

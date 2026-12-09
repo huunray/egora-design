@@ -29,7 +29,8 @@ const fx = (s, id) => E.fixingById(s, id);
 const ex = (s, id) => s.exceptions.find((e) => e.id === id);
 
 export const rates = {
-  collect: (id) => act((s) => E.collect(s, fx(s, id))),
+  collect: (id) => act((s) => E.collect(s, fx(s, id), { hold: true })),
+  publish: (id) => act((s) => E.publishCollected(s, fx(s, id))),
   collectDue: () => act((s) => E.collectDue(s)),
   approve: (id) => act((s) => E.approveFixing(s, fx(s, id))),
   reject: (id) => act((s) => E.rejectFixing(s, fx(s, id))),
@@ -65,7 +66,7 @@ export const useExceptionBadge = () => openExceptions(useRates()).length;
 export function useRateTasks() {
   const s = useRates();
   return useMemo(() => {
-    const task = (id, product, user, submitted, path) => ({ id: `rate-${id}`, category: 'rates', ref: id, product, from: 'Rate Engine', to: 'Treasury approver', user, submitted, status: 'Submitted', path });
+    const task = (id, product, user, submitted, path) => ({ id: `rate-${id}`, category: 'rates', ref: id, product, from: 'Rates', to: 'Treasury approver', user, submitted, status: 'Submitted', path });
     return [
       ...pendingFixings(s).map((f) =>
         f.correction

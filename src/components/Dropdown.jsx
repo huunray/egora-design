@@ -1,7 +1,11 @@
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
+import { unzoom } from '../utils/pageZoom.js';
+import { installLabelFix } from './labelOpensDesigned.js';
 import './Dropdown.css';
+
+installLabelFix();
 
 /*
  * The app's dropdown (replaces the browser's own <select> list, Dec 2026). A button that looks like the field, and a
@@ -34,7 +38,9 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
     const want = Math.min(320, 44 + shown.length * 34 + (long ? 44 : 0));
     const below = window.innerHeight - r.bottom - 8;
     const up = below < Math.min(want, 220) && r.top > below;
-    setPos({ left: Math.min(r.left, window.innerWidth - Math.max(r.width, 200) - 8), width: Math.max(r.width, 200), ...(up ? { bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(320, r.top - 12) } : { top: r.bottom + 4, maxHeight: Math.min(320, below) }) });
+    // directly under the field (or over it), exactly as wide as it — only a very narrow field gets a wider list
+    const width = Math.max(r.width, 160);
+    setPos(unzoom({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), width, ...(up ? { bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(320, r.top - 12) } : { top: r.bottom + 4, maxHeight: Math.min(320, below) }) }));
   };
   const show = () => {
     if (disabled) return;

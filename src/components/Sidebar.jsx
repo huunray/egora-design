@@ -108,6 +108,12 @@ function SubLinkBadge({ c, active }) {
   return <SubLink c={c} active={active} badge={c.useBadge()} />;
 }
 
+// the same count on a plain sub-menu link (Rates › Fixings, Exceptions)
+function TopBadge({ useBadge }) {
+  const n = useBadge();
+  return n > 0 ? <span className="subpanel__badge">{n}</span> : null;
+}
+
 // A sub-menu entry with its own pages (Accounting, Settlement, Limits): a fold-out list. Only one is open at a time —
 // the panel keeps which (see SubPanel), so opening another closes it
 function SubGroup({ child, open, onToggle }) {
@@ -171,6 +177,7 @@ function SubPanel({ item, theme, minimized, onMin }) {
             <li key={child.to} className={`subpanel__item${active ? ' is-current' : ''}`}>
               <NavLink to={child.to} className={`subpanel__link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
                 {child.label}
+                {child.useBadge && <TopBadge useBadge={child.useBadge} />}
               </NavLink>
             </li>
           );

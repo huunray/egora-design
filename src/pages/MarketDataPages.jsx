@@ -760,7 +760,7 @@ function UploadDialog({ close, run, onResult }) {
         ) : (
           <TextField label="Business Date" type="date" required value={v.date} onChange={put('date')} />
         )}
-        <TextField label="File" required value={v.file} info="CSV or XLSX, up to 50 MB" onChange={put('file')} />
+        <TextField label="File" required value={v.file} info="The file holding the values to load, in CSV or XLSX up to 50 MB and laid out as the chosen source’s file template. Egora reads each line, matches its vendor code to a market data item and checks the value; Preview shows the first lines before upload. Lines that fail are handled as the Processing Mode says." onChange={put('file')} />
         <SelectField label="Processing Mode" required value={v.mode} options={['Keep valid lines', 'Reject whole file on any error']} onChange={put('mode')} />
         {preview && (
           <div className="mdg-form__wide">

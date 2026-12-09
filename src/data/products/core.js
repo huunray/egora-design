@@ -3,13 +3,36 @@
 import { useSyncExternalStore } from 'react';
 import { CURRENT_USER } from '../mockData.js';
 import { formatDay, todayIso } from '../../utils/format.js';
+import { valuesOf } from '../domains.js';
 
 export const PRODUCTS_BASE = '/configuration/products';
 export const CHARGES_BASE = '/configuration/charges'; // Charges sits directly under Configuration (2 Dec 2026)
 // All Products: every product type in one table, filtered by ?type=<def key>
 export const allProductsPath = (key) => `${PRODUCTS_BASE}/all${key ? `?type=${key}` : ''}`;
-// the read-only Product Type each product type shows first (the New Product form puts its dropdown there)
-export const productTypeField = (label) => ({ type: 'ro', key: 'productType', label: 'Product Type', value: () => label });
+// Product Category (3 Dec 2026 review): the read-only first field of every product form (the New Product form puts its dropdown
+// there). Categories come from Static Data › Domain Data › Product Category (FX, MM, REPO, DEBT).
+export const productTypeField = (label) => ({ type: 'ro', key: 'productType', label: 'Product Category', value: () => label });
+export const categoryItem = (code) => valuesOf('productCategory', { all: true }).find((c) => c.value === code) ?? null;
+// Product Type: the category's metadata (FX → FX_SPOT: Spot, FX_FORWARD: Outright Forward…). `valueAs: 'label'` keeps a
+// product type that still saves the display text (Debt: 'Treasury bill'); the value the record already has stays offered.
+export const categoryTypeOptions = (code, { valueAs = 'key' } = {}) => (v) => {
+  const list = (categoryItem(code)?.metadata ?? []).map((m) => ({ value: valueAs === 'label' ? m.value : m.key, label: m.value || m.key }));
+  return v?.type && !list.some((o) => o.value === v.type) ? [...list, { value: v.type, label: v.type }] : list;
+};
+export const TYPE_INFO = 'From Static Data › Domain Data › Product Category (the category’s metadata)';
+
+/* ---------- settlement fields every product shares (3 Dec 2026 review) ---------- */
+// Whose SSI: the counterparty's or the dealer's; Counterparty is the default
+export const whoseSsiField = (key = 'ssi') => ({ type: 'radio', key, label: 'Whose SSI', options: ['Counterparty', 'Dealer'], info: 'Whose standing settlement instructions a deal uses. Counterparty is the default.' });
+// Confirmation Method: Static Data › Domain Data › Confirmation Method, the methods whose Categories metadata lists this category
+export const confirmOptions = (category) => (v) => {
+  const list = valuesOf('confirmationMethod')
+    .filter((x) => (x.metadata?.find((m) => m.key === 'Categories')?.value ?? '').split(',').map((c) => c.trim()).includes(category))
+    .map((x) => ({ value: x.value, label: x.name }));
+  const all = valuesOf('confirmationMethod', { all: true });
+  return v?.confirm && !list.some((o) => o.value === v.confirm) ? [...list, { value: v.confirm, label: all.find((x) => x.value === v.confirm)?.name ?? v.confirm }] : list;
+};
+export const confirmField = (category, o = {}) => ({ type: 'sel', key: 'confirm', label: 'Confirmation Method', options: confirmOptions(category), info: 'From Static Data › Domain Data › Confirmation Method', ...o });
 
 /* ---------- describing fields ---------- */
 // key, label and: req, info (ⓘ tooltip), when(v) → shown, na(v) → "n/a: …" text (greyed), disabled(v), policy handled by the product
@@ -30,9 +53,11 @@ export const f = {
   looks: (key, label, lookup, o = {}) => ({ type: 'looks', key, label, lookup, ...o }),
   rows: (key, label, columns, o = {}) => ({ type: 'rows', key, label, columns, full: true, ...o }),
   ro: (key, label, value, o = {}) => ({ type: 'ro', key, label, value, ...o }),
+  // Additional Information: attribute / value pairs, as on every other create screen
+  kv: (key, label, o = {}) => ({ type: 'kv', key, label, span: 2, ...o }), // half the row: Attribute and Value line up with the columns above
 };
 // a lookup over any list of records
-export const lk = (title, items, { id = 'id', label = (r) => r[id], columns, describe = (r) => r.name ?? '', search = (r) => Object.values(r).filter((x) => typeof x === 'string').join(' '), filters } = {}) => ({
+export const lk = (title, items, { id = 'id', label = (r) => r[id], columns, describe = (r) => r.name ?? '', search = (r) => Object.values(r).filter((x) => typeof x === 'string').join(' '), filters, flags } = {}) => ({
   title,
   searchPlaceholder: 'Search…',
   items,
@@ -43,6 +68,7 @@ export const lk = (title, items, { id = 'id', label = (r) => r[id], columns, des
   searchText: search,
   columns: columns ?? [{ key: id, header: 'Code' }, { key: 'name', header: 'Name' }, { key: 'status', header: 'Status' }],
   filters,
+  flags, // (record) → currency codes (USD, EUR…) whose flags lead the record in the lookup pop-up
 });
 
 export const isBlank = (v) => v === '' || v == null || (Array.isArray(v) && v.length === 0);
@@ -74,6 +100,7 @@ export function show(field, v, value = v[field.key], row) {
   if (naText(field, v)) return 'n/a';
   if (field.type === 'tick') return value ? 'Yes' : 'No';
   if (field.type === 'switch') return value ? 'On' : 'Off';
+  if (field.type === 'kv') return (value ?? []).filter((a) => a.key?.trim()).map((a) => `${a.key}: ${a.value}`).join('; ') || '—';
   if (isBlank(value)) return '—';
   if (field.type === 'date') return day(value);
   if (field.type === 'sel' || field.type === 'radio') return optsOf(field, v, row).find((o) => o.value === String(value))?.label ?? String(value);
@@ -148,11 +175,13 @@ export function overviewOf(def, v) {
       label: t.label,
       sections: sectionsOf(t, v)
         .flatMap((s) => {
-          const plain = s.fields.filter((x) => x.type !== 'rows');
+          const plain = s.fields.filter((x) => x.type !== 'rows' && x.type !== 'kv');
           const tables = s.fields.filter((x) => x.type === 'rows');
+          const pairs = s.fields.filter((x) => x.type === 'kv');
           return [
             plain.length && { title: s.title, fields: plain.map((x) => [x.label, show(x, v), x.type === 'area' ? { wide: true } : undefined]) },
             ...tables.map((x) => ({ title: x.label, columns: x.columns.map((c) => c.label), rows: rowsOf(x, v).map((r) => x.columns.map((c) => show(c, v, r[c.key], r))) })),
+            ...pairs.map((x) => ({ title: x.label, columns: ['Attribute', 'Value'], rows: (v[x.key] ?? []).filter((a) => a.key?.trim()).map((a) => [a.key, a.value || '—']) })),
           ];
         })
         .filter(Boolean),

@@ -27,19 +27,19 @@ export const rvSettingsDef = {
         {
           title: 'Run',
           fields: [
-            f.sel('trigger', 'Run Trigger', ['After official curves are built', 'At a set time'], { req: true, info: 'Changes need a checker and take effect from the next business day (REV-011)' }),
-            f.time('latestStart', 'Latest Start Time', { req: true, info: 'Entity time zone; the run starts at this time even if a curve failed' }),
+            f.sel('trigger', 'Run Trigger', ['After official curves are built', 'At a set time'], { req: true, info: 'What starts the daily revaluation run: as soon as the official curves are built, or at a fixed time. The run values every open deal and security and produces the gains and losses for posting. Changes need checker approval and take effect from the next business day, so the current run is not affected.' }),
+            f.time('latestStart', 'Latest Start Time', { req: true, info: 'The latest time, in the entity’s time zone, at which the revaluation run begins. If curves are late or one failed, the run still starts at this time and applies the rules for deals that cannot be valued, so end-of-day is not held up. With the At a set time trigger it is the run’s start time.' }),
             f.sel('cannotValue', 'Deal Cannot Be Valued', ['Keep last value, flag it', 'Leave unvalued and raise exception'], { req: true }),
-            f.num('escalate', 'Escalate After (BD)', { req: true, info: '1 to 10 business days on a kept value before the Market Data Owner and Finance are alerted (REV-012)' }),
+            f.num('escalate', 'Escalate After (BD)', { req: true, info: 'How many business days a deal may stay on a kept, last-known value before the Market Data Owner and Finance are alerted. This stops out-of-date valuations from sitting unnoticed in the books. Set 1 to 10 business days.' }),
           ],
         },
         {
           title: 'FX Revaluation, Levels and History',
           fields: [
             f.sel('fxReval', 'FX Revaluation', ['On, daily', 'On, month-end', 'Off'], { req: true }),
-            f.sel('fxRate', 'FX Revaluation Rate', RATE_SETS.map((s) => ({ value: s, label: rateSetLabel(s) })), { req: true, info: 'Rate set used for every currency pair to the base currency' }),
+            f.sel('fxRate', 'FX Revaluation Rate', RATE_SETS.map((s) => ({ value: s, label: rateSetLabel(s) })), { req: true, info: 'Which rate set converts foreign currency balances and valuations into the base currency during revaluation, for every currency pair; usually the OFFICIAL closing rates. The choice directly changes the revalued amounts and the FX gains or losses posted to the books.' }),
             f.sel('manualLevel', 'Level for Manual Prices', ['Level 3', 'Level 2'], { req: true }),
-            f.num('history', 'Snapshot History (years)', { req: true, info: '5 to 30' }),
+            f.num('history', 'Snapshot History (years)', { req: true, info: 'How many years of revaluation snapshots are kept: each run’s values, inputs and results per deal. They support audit, reconciliation with the ledger and reporting on past dates. Set 5 to 30 years.' }),
             f.ro('onCorrection', 'On Market Data Correction', (v) => `From Market Data Governance: ${(mdSettingsFor(v.entity)?.correction ?? 'Notify and owner decides').replace(/^./, (c) => c.toLowerCase())}`),
             f.ro('postingRules', 'Posting Rules', () => 'Per accounting book (Accounting and Posting)'),
           ],

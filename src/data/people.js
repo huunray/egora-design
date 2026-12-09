@@ -48,7 +48,7 @@ const RECORDS = [
   { what: 'TRF-100231 · Settlement transfer', module: 'Settlement', to: '/configuration/settlement/transfers/TRF-100231' },
   { what: 'TRF-100236 · Settlement transfer', module: 'Settlement', to: '/configuration/settlement/transfers/TRF-100236' },
   { what: 'Tenor Codes', module: 'Domain Data', to: '/static-data/domain-manager/domains-values?domain=tenorCode' },
-  { what: 'Limit Types', module: 'Domain Data', to: '/static-data/domain-manager/domains-values?domain=limitType' },
+  { what: 'Limit Types', module: 'Limits', to: '/configuration/limits/types' },
   { what: 'Trading Desk', module: 'Desks', to: '/administration/desks/TEAM-001' },
   { what: 'Risk Office', module: 'Desks', to: '/administration/desks/TEAM-003' },
 ];

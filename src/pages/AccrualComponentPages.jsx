@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, BookText, CalendarRange, CheckCircle2, Coins, FileText, Gavel, Hourglass, Info, LayoutDashboard, Layers3, Lock, PauseCircle, Pencil, Percent, PlayCircle, Plus, Receipt, SearchX, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, BookText, BarChart3, CheckCircle2, Info, Layers3, Lock, PauseCircle, Pencil, PlayCircle, Plus, SearchX, ShieldCheck, XCircle } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
@@ -11,7 +11,7 @@ import SearchField from '../components/SearchField.jsx';
 import RecordHero from '../components/RecordHero.jsx';
 import FactCards from '../components/FactCard.jsx';
 import DetailSection from '../components/DetailSection.jsx';
-import Tabs from '../components/Tabs.jsx';
+import AccordionCard from '../components/AccordionCard.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import FormLayout from '../components/FormLayout.jsx';
 import FormButtons from '../components/FormButtons.jsx';
@@ -37,14 +37,6 @@ import './AccrualComponents.css';
  * pages only read it and call its actions. A refused action returns { error }, shown as a toast.
  */
 const COMPONENTS_BASE = `${ACCRUALS_BASE}/components`;
-const TYPE_LOOK = {
-  INTEREST_RECEIVABLE: { icon: Percent, tone: 'purple' },
-  INCOME_ACCRUED: { icon: Coins, tone: 'blue' },
-  CHARGE_PERIODIC: { icon: Receipt, tone: 'amber' },
-  PENALTY_INTEREST: { icon: Gavel, tone: 'red' },
-  INCOME_DEFERRED: { icon: Hourglass, tone: 'green' },
-  CHARGE_AMORTISED: { icon: CalendarRange, tone: 'teal' },
-};
 const day = (iso) => (iso ? formatDate(iso) : '—');
 const signed = (ccy, n) => `${n < 0 ? '−' : n > 0 ? '+' : ''} ${money(ccy, Math.abs(n))}`.trim();
 const isLockedIn = (s) => (m) => s.periods[m] === 'LOCKED';
@@ -167,7 +159,7 @@ function DailyChart({ c, ledger }) {
   const top = niceTop(max);
   const avg = bars.reduce((sum, b) => sum + b.amount, 0) / bars.length;
   const W = 900;
-  const H = 160;
+  const H = 110;
   const PAD_L = 46;
   const plotW = W - PAD_L;
   const slot = plotW / bars.length;
@@ -275,7 +267,6 @@ export function AccrualComponentPage() {
   const [q, setQ] = useState('');
   const [explain, setExplain] = useState(null);
   const [dialog, setDialog] = useState(null); // 'amend' | 'status'
-  const [tab, setTab] = useState('basic');
   const c = s.components.find((x) => x.id === id);
 
   const list = useMemo(() => {
@@ -348,20 +339,6 @@ export function AccrualComponentPage() {
   if (c.suspendedFrom) terms.push(['Suspended from', `${day(c.suspendedFrom)}${c.suspendedBy ? ` · ${c.suspendedBy}` : ''}`]);
   if (c.reinstatedFrom) terms.push(['Reinstated from', day(c.reinstatedFrom)]);
 
-  // schedules: how the basis and the rate move over the tenor
-  const basisRows = isTimeBased(c) ? c.basisHistory.map((x, i) => ({ id: x.from, from: x.from, amount: x.amount, change: i ? x.amount - c.basisHistory[i - 1].amount : null })) : [];
-  const spreadOn = (d) => (c.rate?.spreadSteps ?? []).filter((x) => x.from <= d).at(-1)?.value ?? c.rate?.spread;
-  const resetRows =
-    c.rate?.kind === 'FLOAT'
-      ? c.rate.resets.map((r) => {
-          const fx = s.fixings.find((f) => f.benchmark === c.rate.benchmark && f.resetDate === r);
-          const state = fx ? 'Published' : r <= s.businessDate ? 'Missing' : days(s.businessDate, r) <= 14 ? 'Due soon' : 'Upcoming';
-          return { id: r, reset: r, fixing: fx?.value, spread: spreadOn(r), state };
-        })
-      : [];
-  const rateRows = c.rate?.kind === 'FIXED' ? [{ id: c.start, from: c.start, value: c.rate.value, note: 'At booking' }, ...(c.rate.steps ?? []).map((x) => ({ id: x.from, from: x.from, value: x.value, note: 'Amended' }))] : [];
-  const RESET_TONE = { Published: 'green', Missing: 'red', 'Due soon': 'blue', Upcoming: 'slate' };
-  const small = (rows) => ({ rows, pageSize: Math.max(rows.length, 1), pageSizes: [Math.max(rows.length, 1)], compact: true });
 
   return (
     <div className="acc-page country-page">
@@ -391,14 +368,9 @@ export function AccrualComponentPage() {
           <ul className="country-mini__list acc-rail">
             {list.map((x) => {
               const current = x.id === c.id;
-              const look = TYPE_LOOK[x.type] ?? TYPE_LOOK.INTEREST_RECEIVABLE;
-              const Icon = look.icon;
               return (
                 <li key={x.id}>
                   <button type="button" className={`acc-rail__item${current ? ' is-current' : ''}${x.status === 'CLOSED' ? ' is-muted' : ''}`} aria-current={current ? 'true' : undefined} onClick={() => navigate(componentPath(x.id))}>
-                    <span className={`acc-rail__ico is-${look.tone}`}>
-                      <Icon size={15} strokeWidth={1.9} />
-                    </span>
                     <span className="acc-rail__text">
                       <span className="acc-rail__top">
                         <b>{x.instrument}</b>
@@ -441,80 +413,31 @@ export function AccrualComponentPage() {
               <Link to={approvalPath(pending.id)}>Open request</Link>
             </div>
           )}
-          <Panel className="tabs-track acc-tabs">
-            <Tabs
-              label="Component"
-              value={tab}
-              onChange={setTab}
-              tabs={[
-                { value: 'basic', label: 'Basic Details', icon: LayoutDashboard },
-                { value: 'terms', label: 'Terms', icon: FileText },
-                { value: 'others', label: 'Other Components', icon: Layers3, count: siblings.length },
-                { value: 'ledger', label: 'Ledger', icon: BookText, count: entries.length },
-              ]}
-            />
-          </Panel>
+          {/* one page, no tabs: the figures, then the sections as accordions (Daily amounts open) */}
+          <FactCards facts={tiles} />
 
-          {tab === 'basic' && (
-            <>
-              <FactCards facts={tiles} />
-              <DetailSection title="Daily amounts — last 45 days">
+          <div className="acc-sections">
+            <AccordionCard icon={BarChart3} tone="purple" title="Daily amounts" meta={c.lastAccrued ? `Last 45 days to ${day(c.lastAccrued)}` : 'No days accrued yet'} defaultOpen>
+              <div className="acc-pad acc-daily">
                 <DailyChart c={c} ledger={s.ledger} />
-              </DetailSection>
-            </>
-          )}
+                {/* the terms sit under the chart, in the same box */}
+                <section className="acc-terms">
+                  <h4>Terms</h4>
+                  <table className="acc-kv">
+                    <tbody>
+                      {terms.map(([label, value]) => (
+                        <tr key={label}>
+                          <th scope="row">{label}</th>
+                          <td>{value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+              </div>
+            </AccordionCard>
 
-          {tab === 'terms' && (
-            <>
-              <DetailSection title="Terms" fields={terms} />
-              {isTimeBased(c) && (
-                <DetailSection title="Schedules">
-                  <div className="acc-sched">
-                    <section>
-                      <h4>Basis history</h4>
-                      <DataTable
-                        {...small(basisRows)}
-                        columns={[
-                          { key: 'from', header: 'From', render: (x) => day(x.from) },
-                          { key: 'amount', header: `Basis (${c.ccy})`, align: 'right', render: (x) => <b>{fmt(x.amount, dp)}</b> },
-                          { key: 'change', header: 'Change', align: 'right', render: (x) => (x.change == null ? <span className="muted">Booked</span> : <span className={x.change < 0 ? 'acc-neg' : 'acc-pos'}>{signed(c.ccy, x.change)}</span>) },
-                        ]}
-                      />
-                    </section>
-                    {c.rate.kind === 'FLOAT' ? (
-                      <section>
-                        <h4>Resets and fixings · {c.rate.benchmark}</h4>
-                        <DataTable
-                          {...small(resetRows)}
-                          columns={[
-                            { key: 'reset', header: 'Reset', render: (x) => day(x.reset) },
-                            { key: 'fixing', header: 'Fixing', align: 'right', render: (x) => (x.fixing != null ? `${x.fixing}%` : <span className="muted">—</span>) },
-                            { key: 'spread', header: 'Spread', align: 'right', render: (x) => `${x.spread}%` },
-                            { key: 'allin', header: 'All-in', align: 'right', render: (x) => (x.fixing != null ? <b>{(x.fixing + x.spread).toFixed(2)}%</b> : <span className="muted">—</span>) },
-                            { key: 'state', header: 'Status', render: (x) => <StatusPill tone={RESET_TONE[x.state]} label={x.state} /> },
-                          ]}
-                        />
-                      </section>
-                    ) : (
-                      <section>
-                        <h4>Rate history</h4>
-                        <DataTable
-                          {...small(rateRows)}
-                          columns={[
-                            { key: 'from', header: 'From', render: (x) => day(x.from) },
-                            { key: 'value', header: 'Rate', align: 'right', render: (x) => <b>{x.value.toFixed(2)}%</b> },
-                            { key: 'note', header: 'Source', render: (x) => <span className="muted">{x.note}</span> },
-                          ]}
-                        />
-                      </section>
-                    )}
-                  </div>
-                </DetailSection>
-              )}
-            </>
-          )}
-
-          {tab === 'others' && (
+            {/* not an accordion: always shown */}
             <DetailSection title={`Other components on ${c.instrument}`}>
               <DataTable
                 compact
@@ -540,10 +463,8 @@ export function AccrualComponentPage() {
                 ]}
               />
             </DetailSection>
-          )}
 
-          {tab === 'ledger' && (
-            <DetailSection title="Ledger" actions={<span className="acc-readonly">Append-only · {entries.length} entries</span>}>
+            <AccordionCard icon={BookText} tone="amber" title="Ledger" meta={`Append-only · ${entries.length} entries`} className="acc-sec-table">
               <DataTable
                 compact
                 pageSize={10}
@@ -562,8 +483,8 @@ export function AccrualComponentPage() {
                 ]}
                 empty={<EmptyState icon={SearchX} title="No entries yet" />}
               />
-            </DetailSection>
-          )}
+            </AccordionCard>
+          </div>
         </div>
       </div>
       <ExplainDrawer entry={explain} onClose={() => setExplain(null)} />

@@ -1,0 +1,94 @@
+/* KvTable: the two-column label / value table for a record's facts (drawers and view tabs), one style everywhere */
+.kvt {
+  width: 100%;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--surface, #fff);
+  font-size: 13px;
+}
+.kvt th,
+.kvt td {
+  overflow-wrap: anywhere;
+  padding: 9px 14px;
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.35;
+}
+.kvt tbody th[scope='row'] {
+  width: 40%;
+  border-right: 1px solid var(--line-2, #e9e7ee);
+  background: var(--surface-2, #faf9fc);
+  color: var(--ink-3, #57575f);
+  font-weight: 500;
+}
+.kvt td {
+  color: var(--ink, #1b1b1f);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kvt tr + tr > *,
+.kvt tbody + tbody tr:first-child > * {
+  border-top: 1px solid var(--line-2, #e9e7ee);
+}
+.kvt tbody tr:not(.kvt__group):hover > * {
+  background: var(--purple-50, #faf7fe);
+}
+.kvt__group th {
+  padding: 8px 14px 7px;
+  background: color-mix(in srgb, var(--purple-50, #faf7fe) 70%, var(--surface, #fff));
+  color: var(--purple-700, #643a93);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.kvt__code {
+  font-family: inherit;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--slate-bg, #f1f1f4);
+  letter-spacing: 0.02em;
+  font-size: 12px;
+  font-weight: 600;
+}
+.kvt__tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+  font-size: 12px;
+}
+.kvt__tag.is-hard {
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #c62828);
+}
+/* on a wide panel the label column keeps a fixed width instead of 40% */
+.kvt--wide tbody th[scope='row'] {
+  width: 240px;
+}
+/* a list value: small soft chips */
+.kvt__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.kvt__chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-2, #3a3a42);
+  font-size: 12px;
+  font-weight: 500;
+}
+.kvt__chip.is-code {
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+.kvt__muted {
+  color: var(--ink-3, #57575f);
+  font-weight: 500;
+}

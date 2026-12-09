@@ -443,7 +443,7 @@ export const MODULE_TERMS_SEED = [
   L('runType', 'Run type', ['Standard EOD', 'EOM Close', 'EOY Close'], 'EOD'),
   L('eodScenario', 'Pre-EOD checks', ['Normal', 'Warning', 'Blocker', 'Checks over 15 minutes old'], 'EOD'),
   // Notification
-  L('eventSource', 'Event source', ['Deals', 'Settlement', 'Accounting', 'Accrual Engine', 'Messaging', 'Limits', 'Business Process', 'Processing Cycle', 'Sign-in', 'Campaigns'], 'Notification'),
+  L('eventSource', 'Event source', ['Deals', 'Settlement', 'Accounting', 'Accruals', 'Messaging', 'Limits', 'Business Process', 'Processing Cycle', 'Sign-in', 'Campaigns'], 'Notification'),
   L('messageClass', 'Message class', ['Transactional', 'Regulatory', 'Security', 'Action', 'Promotional'], 'Notification'),
   L('channel', 'Channel', ['Email', 'SMS', 'WhatsApp', 'In-app', 'Web', 'Print'], 'Notification'),
   L('recipientRole', 'Recipient role', ['Dealer', 'Head of Treasury', 'Treasury Ops', 'Risk', 'Compliance', 'Finance', 'Customer'], 'Notification'),

@@ -173,7 +173,9 @@ export function runChecks(t, quotes, valid, value, prev) {
 }
 const EXC_OF_CHECK = { 5: 'RATE_SOURCE_DISCREPANCY', 4: 'RATE_TOLERANCE_BREACH' };
 
-export function collect(s, f, { now = s.min, seeding = false } = {}) {
+// hold: a person pressed Collect now — when every check passes the value waits as COLLECTED (Ready to publish) for
+// them to publish from the fixing's panel, instead of going live at once. The service's own run (collectDue) publishes.
+export function collect(s, f, { now = s.min, seeding = false, hold = false } = {}) {
   const t = typeOf(s, f.inst);
   if (!t || isDerived(t) || isAnnounced(t)) return { error: 'This rate is not collected from sources.' };
   const quotes = t.sources.filter((x) => x !== 'MANUAL').map((src, i) => fetchQuote(s, t, f.inst, f.date, src, now, seeding && i === 0));
@@ -200,7 +202,18 @@ export function collect(s, f, { now = s.min, seeding = false } = {}) {
     }
     return { ok: true };
   }
+  if (hold) {
+    f.status = 'COLLECTED';
+    f.by = s.user;
+    return { ok: true };
+  }
   return publish(s, f, 'auto');
+}
+
+/* a collected fixing whose checks all passed, published by the person who collected it */
+export function publishCollected(s, f) {
+  if (f?.status !== 'COLLECTED') return { error: 'This fixing is not ready to publish.' };
+  return publish(s, f, s.user);
 }
 
 /* ---------- §7.4 missing ---------- */
@@ -226,7 +239,7 @@ function missing(s, f, t, prev) {
   }
   f.status = 'MISSING';
   f.src = null;
-  raise(s, { type: 'RATE_FIXING_MISSED', cls: 'BLOCKING', subject: f.inst, date: f.date, fixingId: f.id, message: `${instName(s, f.inst)}: no valid quote at ${at}. This rate blocks: modules that reset on it will not proceed (the Accrual Engine run will not roll the date).`, detail: why, blocks: 'Modules that reset on this rate will not proceed; the Accrual Engine run will not roll the date.' });
+  raise(s, { type: 'RATE_FIXING_MISSED', cls: 'BLOCKING', subject: f.inst, date: f.date, fixingId: f.id, message: `${instName(s, f.inst)}: no valid quote at ${at}. This rate blocks: modules that reset on it will not proceed (the Accruals run will not roll the date).`, detail: why, blocks: 'Modules that reset on this rate will not proceed; the Accruals run will not roll the date.' });
   return { ok: true };
 }
 
@@ -384,15 +397,23 @@ export function decideBoard(s, b, approve) {
   } else Object.assign(b, { status: 'Declined', decidedBy: s.user });
   return { ok: true };
 }
-export function quoteRate(s, side, segment) {
+// the foreign currencies a quote can be in: USD (the board rate itself) and every currency with an active close against
+// USD (FX.EURUSD.CLOSE, FX.GBPUSD.CLOSE…), quoted through the USD board rate (8 Dec 2026)
+export const quoteCurrencies = (s) => ['USD', ...s.types.filter((t) => t.state === 'ACTIVE').map((t) => /^FX\.([A-Z]{3})USD\.CLOSE$/.exec(t.key)?.[1]).filter(Boolean)];
+export function quoteRate(s, side, segment, ccy = 'USD') {
   const row = boardInForce(s)?.rows.find((r) => r.segment === segment);
-  return row ? (side === 'BUY' ? row.sell : row.buy) : null;
+  if (!row) return null;
+  const usd = side === 'BUY' ? row.sell : row.buy;
+  if (ccy === 'USD') return usd;
+  const cross = getRate(s, `FX.${ccy}USD.CLOSE`, s.date).value;
+  return cross == null ? null : round(usd * cross, 2);
 }
-export function issueQuote(s, { side, segment, amount }) {
-  const rate = quoteRate(s, side, segment);
-  if (!(Number(amount) > 0) || rate == null) return { error: 'Enter an amount above zero.' };
+export function issueQuote(s, { side, segment, amount, ccy = 'USD' }) {
+  const rate = quoteRate(s, side, segment, ccy);
+  if (rate == null) return { error: `There is no rate to quote ${ccy} at.` };
+  if (!(Number(amount) > 0)) return { error: 'Enter an amount above zero.' };
   s.seq.quote += 1;
-  const q = { ref: `Q${String(s.seq.quote).padStart(4, '0')}`, side, segment, amount: Number(amount), rate, ngn: round(Number(amount) * rate, 2), issued: nowStamp(s), day: s.date, expires: stamp(s.date, s.min + 5), status: 'VALID' };
+  const q = { ref: `Q${String(s.seq.quote).padStart(4, '0')}`, side, ccy, segment, amount: Number(amount), rate, ngn: round(Number(amount) * rate, 2), issued: nowStamp(s), day: s.date, expires: stamp(s.date, s.min + 5), status: 'VALID' };
   s.quotes.unshift(q);
   return { ok: true, ref: q.ref };
 }

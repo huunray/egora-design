@@ -49,13 +49,13 @@ export const curveDef = {
         {
           title: 'Curve Details',
           fields: [
-            f.text('code', 'Curve Code', { req: true, info: 'Unique; never changes once used (YCP-001)' }),
+            f.text('code', 'Curve Code', { req: true, info: 'The unique name of this curve, for example NGN.MM.DISC. The Pricing Setup, valuation methods, revaluation results and curve history all refer to the curve by this code. It is locked once the curve has been used, so stored curve versions and valuations stay linked. Use capitals, digits, dots and underscores.' }),
             f.area('desc', 'Description', { req: true }),
             f.sel('purpose', 'Curve Purpose', PURPOSES, { req: true }),
-            f.sel('currency', 'Currency', (v) => (isFx(v) ? PAIRS : CURRENCIES), { req: true, info: 'For FX forward: the currency pair' }),
-            f.sel('index', 'Index', indexItems, { req: (v) => v.purpose === 'Index projection', na: (v) => (v.purpose === 'Index projection' ? null : 'n/a: projection curves only'), info: 'A projection curve must name its index (YCP-007)' }),
-            f.sel('method', 'Build Method', (v) => METHODS_BY_PURPOSE[v.purpose] ?? [], { req: true, info: 'Filtered by purpose (FR-YC-01)' }),
-            f.sel('interpolation', 'Interpolation', (v) => INTERP_BY_PURPOSE[v.purpose] ?? [], { req: true, info: 'Default from the Pricing Setup' }),
+            f.sel('currency', 'Currency', (v) => (isFx(v) ? PAIRS : CURRENCIES), { req: true, info: 'The currency the curve’s rates are in. It decides which market data items the curve points can read and which deals the curve can price. For an FX forward curve it is the currency pair instead, and the curve gives that pair’s forward rate for each date.' }),
+            f.sel('index', 'Index', indexItems, { req: (v) => v.purpose === 'Index projection', na: (v) => (v.purpose === 'Index projection' ? null : 'n/a: projection curves only'), info: 'The floating rate index this projection curve forecasts, for example NGN NIBOR 3M. Floating-rate deals on this index use the curve to estimate their future fixings and cash flows before those are discounted. A projection curve must name its index; other curve purposes do not use it.' }),
+            f.sel('method', 'Build Method', (v) => METHODS_BY_PURPOSE[v.purpose] ?? [], { req: true, info: 'How the curve is constructed: bootstrapped from deposit, bill and swap rates, taken directly from zero rates or yields, or built from FX spot plus forward points. Only methods that suit the Curve Purpose are offered, and the method decides which instrument types the curve points may use. Changing it clears the curve points.' }),
+            f.sel('interpolation', 'Interpolation', (v) => INTERP_BY_PURPOSE[v.purpose] ?? [], { req: true, info: 'How Egora fills in rates between two curve points, for example for a deal maturing between 3M and 6M. Linear on zero rates is the usual choice; log-linear on discount factors gives smoother forward rates. The choice changes the rate, and so the value, of every deal that falls between points.' }),
             f.sel('extrapolation', 'Extrapolation', ['Flat', 'Linear'], { req: true }),
             f.ro('timeBasis', 'Curve Time Basis', () => 'ACT/365F, continuous zero rates'),
             f.look('calendar', 'Calendar', LK_CALENDAR, { req: true }),
@@ -86,7 +86,7 @@ export const curveDef = {
                 { type: 'sel', key: 'compounding', label: 'Compounding', options: ['Simple', 'Annual', 'Semi-annual', 'Continuous', 'Discount'] },
                 { type: 'sel', key: 'mandatory', label: 'Mandatory', options: ['Yes', 'No'] },
               ],
-              { req: true, min: 1, info: 'Every pillar reads a market data item approved in Market Data Governance; no rate is typed on the curve (FR-YC-04)' }
+              { req: true, min: 1, info: 'The fixed maturities (pillars) the curve is built from, each reading an approved market data item with its quote side, day count and compounding. Rates are never typed on the curve; they always come from Market Data Governance. Tenors must rise with no repeats, and a missing Mandatory pillar makes the build fail.' }
             ),
           ],
         },
@@ -94,12 +94,12 @@ export const curveDef = {
           title: 'FX Forward Curves Only',
           fields: [
             f.sel('spotItem', 'Spot Item', () => activeItems().filter((r) => r.v.dataType === 'FX spot rate' && r.v.dataClass === 'Official EOD').map((r) => r.v.code), { req: isFx, na: (v) => (isFx(v) ? null : 'n/a: FX forward only') }),
-            f.num('pointFactor', 'Point Factor', { req: isFx, na: (v) => (isFx(v) ? null : 'n/a: FX forward only'), info: 'Points are divided by it (YCP-008)' }),
+            f.num('pointFactor', 'Point Factor', { req: isFx, na: (v) => (isFx(v) ? null : 'n/a: FX forward only'), info: 'The number forward points are divided by to turn them into a rate: 1 when points are quoted in full rate units, 10,000 when quoted in pips as for EUR/USD. The forward rate is spot plus points divided by this factor, so a wrong factor misprices every FX forward and swap on the pair.' }),
           ],
         },
         {
           title: 'Build Checks',
-          fields: [f.num('repriceTol', 'Reprice Tolerance (%)', { req: true, info: 'Largest difference between an input and the rate the built curve gives back' }), f.tick('allowNegative', 'Allow Negative Rates', { info: 'Allows negative zero rates and discount factors above 1' })],
+          fields: [f.num('repriceTol', 'Reprice Tolerance (%)', { req: true, info: 'The largest difference allowed, in percentage points, between each input rate and the rate the built curve gives back for that instrument. After every build Egora reprices the inputs; if any differs by more than this, the build fails and the Pricing Setup rule for a failed curve applies.' }), f.tick('allowNegative', 'Allow Negative Rates', { info: 'Tick it when this market can genuinely trade at negative rates, as EUR once did. Without it, a build that gives negative zero rates or discount factors above 1 is treated as a failed build. With it, such points are accepted and used for pricing.' })],
         },
       ],
     },
@@ -219,7 +219,7 @@ export const pricingDef = {
                 { type: 'sel', key: 'curve', label: 'Curve or Rate Item', options: curveOptions },
                 { type: 'sel', key: 'cls', label: 'Data Class', options: ['Official EOD', 'Intraday'] },
               ],
-              { req: true, min: 1, info: 'One row per use and key; every currency of an Active product needs a discount curve (YCP-010). Changes take effect from the next business day (YCP-011)' }
+              { req: true, min: 1, info: 'Tells Egora which curve or rate to use for each job: the discount curve per currency, the projection curve per index, and the FX forward curve and spot rate per pair. Valuation and revaluation read these links when pricing deals. Every currency of an active product needs a discount curve, and approved changes apply from the next business day.' }
             ),
           ],
         },
@@ -232,7 +232,7 @@ export const pricingDef = {
             f.sel('trigger', 'Build Trigger', ['On market data publication', 'At a set time'], { req: true }),
             f.sel('intraday', 'Intraday Builds', ['Off', 'Every 15 minutes', 'Every 30 minutes', 'Every 60 minutes']),
             f.ro('pv01', 'PV01 Shift', () => '+0.01% parallel on zero rates'),
-            f.num('history', 'Curve History (years)', { req: true, info: '5 to 30; not below the market risk look-back' }),
+            f.num('history', 'Curve History (years)', { req: true, info: 'How many years of built curves are kept. Stored curves support market risk calculations, audit enquiries and reruns of past valuations, so this cannot be set below the market risk look-back. Set 5 to 30 years.' }),
           ],
         },
       ],
@@ -253,7 +253,7 @@ export const pricingDef = {
                 { type: 'ro', key: 'used', label: 'Curves Used' },
                 { type: 'ro', key: 'missing', label: 'If Inputs Missing' },
               ],
-              { fixed: true, info: 'Filtered by product type (YCP-030)' }
+              { fixed: true, info: 'How each type of deal is valued and which curves that method reads, for example money market deals by discounting their cash flows and FX forwards from the forward curve. Revaluation applies the chosen method to every deal of that type, and only methods that suit the product type are offered.' }
             ),
           ],
         },

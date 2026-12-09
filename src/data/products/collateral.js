@@ -42,7 +42,7 @@ export const haircutDef = {
       id: 'schedule',
       label: 'Schedule',
       sections: [
-        { title: 'Schedule', fields: [f.text('name', 'Schedule Name', { req: true }), f.date('from', 'Effective From', { req: true, info: 'Market Risk approves changes; they apply from this date' }), f.sel('appliesTo', 'Haircut Applies To', ['Dirty market value', 'Clean market value'], { req: true })] },
+        { title: 'Schedule', fields: [f.text('name', 'Schedule Name', { req: true }), f.date('from', 'Effective From', { req: true, info: 'The date this version of the haircut schedule takes effect. Market Risk approves every change, and collateral valuations and margin calls use the new haircuts from this date onwards. It must be today or later.' }), f.sel('appliesTo', 'Haircut Applies To', ['Dirty market value', 'Clean market value'], { req: true })] },
         {
           title: 'Bands',
           fields: [
@@ -57,7 +57,7 @@ export const haircutDef = {
                 { type: 'num', key: 'share', label: 'Max Share %' },
                 { type: 'sel', key: 'status', label: 'Status', options: ['Eligible', 'Not eligible'] },
               ],
-              { req: true, min: 1, info: 'Bands must not overlap or leave gaps. A blank Life To has no limit. (COL-005)' }
+              { req: true, min: 1, info: 'Which securities count as eligible collateral and the haircut taken off each, by instrument type and remaining life in years. Collateral valuation finds the band for each security, cuts its market value by the haircut and caps it at the max share of the portfolio. For each type the bands must run on without overlaps or gaps; a blank Life To means no upper limit.' }
             ),
           ],
         },
@@ -156,7 +156,7 @@ export const agreementDef = {
             f.text('name', 'Agreement Name', { req: true }),
             f.radio('scope', 'Agreement Scope', ['Bank-specific', 'Standard'], { req: true }),
             f.sel('type', 'Agreement Type', (v) => typesOf(v.scope), { req: true }),
-            f.look('cpty', 'Counterparty', LK_BANKS, { req: bank, na: (v) => (bank(v) ? null : 'n/a: standard agreement'), info: 'One active agreement for each bank and type (COL-004, COL-035)' }),
+            f.look('cpty', 'Counterparty', LK_BANKS, { req: bank, na: (v) => (bank(v) ? null : 'n/a: standard agreement'), info: 'The bank or central bank this bank-specific agreement is signed with. Repos and secured deals with that counterparty use this agreement’s margin terms and haircuts, and are refused when it has none active. Only one active agreement of each type is allowed per bank; standard agreements cover all customers and have no counterparty.' }),
             f.look('entity', 'Legal Entity', LK_ENTITY, { req: true }),
             f.multi('directions', 'Allowed Directions', (v) => meta(v)[3], { req: true }),
             f.date('signed', 'Signed Date', { req: bank }),
@@ -168,7 +168,7 @@ export const agreementDef = {
         {
           title: 'Documents',
           fields: [
-            f.rows('documents', 'Documents', [{ type: 'sel', key: 'type', label: 'Type', options: DOC_TYPES }, { type: 'text', key: 'file', label: 'File' }, { type: 'text', key: 'ver', label: 'Version' }, { type: 'date', key: 'signed', label: 'Signed Date' }, { type: 'date', key: 'expiry', label: 'Expiry' }], { info: 'Bank agreements need a signed contract before approval (COL-034)' }),
+            f.rows('documents', 'Documents', [{ type: 'sel', key: 'type', label: 'Type', options: DOC_TYPES }, { type: 'text', key: 'file', label: 'File' }, { type: 'text', key: 'ver', label: 'Version' }, { type: 'date', key: 'signed', label: 'Signed Date' }, { type: 'date', key: 'expiry', label: 'Expiry' }], { info: 'The legal papers behind the agreement, such as the signed contract, legal opinion or lien letter, with their versions and dates. They are kept as the record of what was agreed. A bank-specific agreement cannot be approved, or used on deals, until a signed contract is attached.' }),
           ],
         },
       ],
@@ -204,8 +204,8 @@ export const agreementDef = {
             f.sel('reuse', 'Re-use of Collateral', ['Not permitted', 'Permitted']),
             f.look('team', 'Notify Team', LK_TEAM),
             f.sel('swapRequired', 'Swap Required', ['Yes', 'No'], { na: (v) => (meta(v)[2] === 'Not used' ? 'n/a: not used for custody' : null) }),
-            f.num('swapNotice', 'Swap Notice (days)', { na: swapNa, info: 'Business days (COL-025)' }),
-            f.num('swapBuffer', 'Swap-by Buffer (days)', { na: swapNa, info: 'Business days, fewer than the notice (COL-026)' }),
+            f.num('swapNotice', 'Swap Notice (days)', { na: swapNa, info: 'How many business days’ notice must be given before pledged collateral is swapped for other securities, for example when it nears maturity. Collateral monitoring raises the swap this far ahead so the notify team can act. Left blank, the bank policy of 10 business days applies.' }),
+            f.num('swapBuffer', 'Swap-by Buffer (days)', { na: swapNa, info: 'How many business days before the due date the replacement collateral must actually be in place. It sets the swap-by date inside the notice period, leaving time to settle the new securities. It must be fewer days than the swap notice; left blank, the bank policy of 2 business days applies.' }),
           ],
         },
       ],

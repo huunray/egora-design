@@ -88,7 +88,7 @@ export function DashboardsListPage() {
             onSearch={setQuery}
             searchPlaceholder="Search name, team or user…"
             filters={[{ key: 'owner', label: 'Owner', allLabel: 'All', value: owner, options: owners, onChange: setOwner }]}
-            extra={
+            aside={
               <Menu
                 label="Sort dashboards"
                 align="start"

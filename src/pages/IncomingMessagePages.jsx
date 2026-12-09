@@ -41,7 +41,7 @@ const msgPath = (id) => `${BASE}/${id}`;
 export const instrumentPath = (m) => (m.instrumentKind === 'transfer' ? `/configuration/settlement/transfers/${m.instrumentReference}` : dealPath(m.instrumentReference));
 const stagePill = (m) => <StatusPill status={stageOf(m)} tone={STAGE_TONE[stageOf(m)]} />;
 const EXPLAINER =
-  'Matched: linked to its deal or settlement transfer and gone on to its workflow. Not matched: someone links it by hand. Technical issue: the engine stopped it; for IT. Payments (MT103 / pacs.008) and credit confirmations go to Settlement › Transfers instead of a deal.';
+  'Every SWIFT message (MT or MX) the bank receives and where it went. Egora reads each one and uses the Product Map to link it to its deal or settlement transfer. Matched: linked and moved on to its workflow. Not matched: someone must link it by hand. Technical issue: the engine could not process it and IT must look at it. Payments (MT103 / pacs.008) and credit confirmations go to Settlement › Transfers instead of a deal.';
 const SORTS = [
   { value: 'new', label: 'Newest first' },
   { value: 'old', label: 'Oldest first' },
@@ -176,7 +176,7 @@ export function IncomingListPage() {
             { key: 'type', label: 'Message type', value: type, options: types, allLabel: 'All message types', onChange: setType },
             { key: 'stage', label: 'Status', value: stage, options: STAGES, allLabel: 'All statuses', onChange: setStage },
           ]}
-          extra={<FilterSelect label="Sort" value={sort} options={SORTS} allLabel={null} onChange={setSort} />}
+          aside={<FilterSelect label="Sort" value={sort} options={SORTS} allLabel={null} onChange={setSort} />}
           onExport={() => {
             exportCsv(rows);
             toast('Export ready');

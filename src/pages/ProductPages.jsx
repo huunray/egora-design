@@ -30,7 +30,7 @@ import { useToast } from '../components/Toast.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
 import useUnsavedChanges from '../hooks/useUnsavedChanges.jsx';
 import { useDeals } from '../data/deals.js';
-import { configOf, day, errorsOf, isBlank, listStatus, overviewOf, progressOf, sectionsOf, tabOfField, tabsOf } from '../data/products/core.js';
+import { configOf, day, errorsOf, fillPolicy, isBlank, listStatus, overviewOf, progressOf, sectionsOf, tabOfField, tabsOf } from '../data/products/core.js';
 import { DEFS, listPath, recordPath } from '../data/products/index.js';
 import { agreementsOn } from '../data/products/collateral.js';
 import { couponSchedule, debtProductStore, instrumentStore, instrumentsOf, isHeld, yieldAt } from '../data/products/debt.js';
@@ -143,12 +143,14 @@ export function ProductListPage({ family }) {
 
 /* ---------- form ---------- */
 // lead: a control that takes the place of the read-only Product Type (the New Product form's Product Type dropdown)
-export function ProductForm({ def, rec, onDone, children, lead, title }) {
+// `badge`: shown after the status pill on the title line (New Product: the category in use)
+export function ProductForm({ def, rec, onDone, children, lead, title, subtitle, badge, actions }) {
   const navigate = useNavigate();
   const toast = useToast();
   const deals = useDeals();
   const { wide, toggle } = useWideLayout();
-  const [start] = useState(() => (rec ? configOf(rec) : def.blank()));
+  // a new product starts with the bank's defaults selected as ordinary values (no "Bank policy" wording on product screens)
+  const [start] = useState(() => (rec ? configOf(rec) : fillPolicy(def, def.blank())));
   const [v, setV] = useState(start);
   const [area, setArea] = useState(def.tabs[0].id);
   const [tried, setTried] = useState(false);
@@ -161,7 +163,12 @@ export function ProductForm({ def, rec, onDone, children, lead, title }) {
   const dirty = JSON.stringify(v) !== JSON.stringify(start);
   const leaveTo = rec ? null : listPath(def);
   const { leave, dialog } = useUnsavedChanges(dirty, { title: 'Discard unsaved changes?', description: 'You have unsaved changes on this page. Discard them and leave?' });
-  const set = (k, x) => setV((s) => ({ ...s, [k]: x, ...(def.onChange?.(k, x, s) ?? {}) }));
+  // a new Product Type can change the defaults (FX tenors): blank fields take the new type's default
+  const set = (k, x) =>
+    setV((s) => {
+      const next = { ...s, [k]: x, ...(def.onChange?.(k, x, s) ?? {}) };
+      return k === 'type' ? fillPolicy(def, next) : next;
+    });
   const current = tabs.find((t) => t.id === area) ?? tabs[0];
   const err = (k) => (tried ? errors[k] : undefined);
   const errorAreas = tried ? [...new Set(Object.keys(errors).map((k) => (k === 'dates' && def.key === 'instrument' ? 'couponSchedule' : tabOfField(def, ctx, k))))] : [];
@@ -216,9 +223,12 @@ export function ProductForm({ def, rec, onDone, children, lead, title }) {
           return next;
         });
   const steps = tabs.map((t) => ({ id: t.id, label: t.label, off: t.off?.(ctx) || null }));
-  const canDraft = classic && (!rec || ['Draft', 'Rejected'].includes(rec.status));
-  const field = (x) => (
-    <div key={x.key} className={x.full || x.type === 'area' ? 'form-section__full' : undefined}>
+  // every form can be saved part-way while creating (and while a draft or rejected record is edited), whatever its flow (7 Dec 2026)
+  const canDraft = !rec || ['Draft', 'Rejected'].includes(rec.status);
+  // `cols`: in a four-to-a-row section with fewer fields, a full-width field (Description) spans only the columns the
+  // fields above it use, so its right edge lines up with theirs
+  const field = (x, cols) => (
+    <div key={x.key} className={x.full || x.type === 'area' ? 'form-section__full' : undefined} style={(x.full || x.type === 'area') && cols ? { gridColumn: `1 / span ${cols}` } : x.span ? { gridColumn: `span ${x.span}` } : undefined}>
       {lead && x.key === 'productType' ? lead : <ProductField def={def} field={x} v={ctx} onChange={set} error={err(x.key)} />}
     </div>
   );
@@ -228,8 +238,19 @@ export function ProductForm({ def, rec, onDone, children, lead, title }) {
         backTo={rec ? undefined : listPath(def)}
         onBack={rec ? () => leave(recordPath(def, rec.id)) : undefined}
         title={title ?? (rec ? `Edit ${rec.id}` : `New ${def.one}`)}
-        status={rec ? <ProductStatus def={def} r={rec} /> : <StatusPill tone="slate" label="Draft" />}
-        actions={<div className="deal-actions">{toggle}</div>}
+        subtitle={subtitle}
+        status={
+          <>
+            {rec ? <ProductStatus def={def} r={rec} /> : <StatusPill tone="slate" label="Draft" />}
+            {badge}
+          </>
+        }
+        actions={
+          <div className="deal-actions">
+            {toggle}
+            {actions?.(leave)}
+          </div>
+        }
       />
       {children}
       <SetupLayout
@@ -274,28 +295,28 @@ export function ProductForm({ def, rec, onDone, children, lead, title }) {
             if (s.whole || (wide && plain.length > 0 && plain.length <= 4))
               return (
                 <FormSection key={s.title} title={s.title} stacked fold={false}>
-                  <div className="form-section__full prd-whole">{s.fields.map(field)}</div>
+                  <div className="form-section__full prd-whole">{s.fields.map((x) => field(x, plain.length > 0 && plain.length < 4 ? plain.length : null))}</div>
                 </FormSection>
               );
             return wide && plain.length > 0 ? (
               [
                 <FormSection key={`${s.title}-a`} title={s.title} row={n + 1} col={1} fold={false}>
-                  {plain.slice(0, half).map(field)}
+                  {plain.slice(0, half).map((x) => field(x))}
                 </FormSection>,
                 plain.length > 1 && (
                   <FormSection key={`${s.title}-b`} title={s.title} row={n + 1} col={2} fold={false}>
-                    {plain.slice(half).map(field)}
+                    {plain.slice(half).map((x) => field(x))}
                   </FormSection>
                 ),
                 full.length > 0 && (
                   <FormSection key={`${s.title}-c`} title={s.title} header={false} fold={false}>
-                    {full.map(field)}
+                    {full.map((x) => field(x))}
                   </FormSection>
                 ),
               ]
             ) : (
               <FormSection key={s.title} title={s.title} stacked header={plain.length > 0} fold={false}>
-                {s.fields.map(field)}
+                {s.fields.map((x) => field(x))}
               </FormSection>
             );
           })
@@ -398,7 +419,7 @@ export function CouponSchedule({ v, onDates, error }) {
         {editing && (
           <div className="prd-stack">
             <TextField label="Payment Date" type="date" required value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} />
-            <TextAreaField label="Comment" required rows={3} info="DIC-020" value={editing.comment} onChange={(e) => setEditing({ ...editing, comment: e.target.value })} />
+            <TextAreaField label="Comment" required rows={3} info="Why this payment date is being moved from the date the schedule worked out, for example a public holiday declared after issue. The comment is kept with the changed period and shown on the coupon schedule. Every changed date must carry a comment so the change can be checked and audited." value={editing.comment} onChange={(e) => setEditing({ ...editing, comment: e.target.value })} />
           </div>
         )}
       </Modal>

@@ -392,7 +392,7 @@ export function NotifyLogPage() {
           onSearch={setQ}
           searchPlaceholder="Reference, recipient, template…"
           filters={[{ key: 'state', label: 'State', allLabel: 'Any state', value: view, options: VIEWS, onChange: (v) => setParam('view', v) }]}
-          extra={
+          aside={
             channel && (
               <span className="ntf-filterchip">
                 <ChannelChip channel={channel} />

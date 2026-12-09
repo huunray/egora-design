@@ -47,7 +47,7 @@ export const PRIORITIES = {
 };
 
 /* ---------- where notifications come from: Egora modules and their events (template data models) ---------- */
-export const SOURCES = ['Deals', 'Settlement', 'Accounting', 'Accrual Engine', 'Messaging', 'Limits', 'Business Process', 'Processing Cycle', 'Sign-in', 'Campaigns'];
+export const SOURCES = ['Deals', 'Settlement', 'Accounting', 'Accruals', 'Messaging', 'Limits', 'Business Process', 'Processing Cycle', 'Sign-in', 'Campaigns'];
 
 const f = (key, label, sample, kind = 'text', sensitive = false) => ({ key, label, sample, kind, sensitive });
 const COMMON = [f('counterparty.name', 'Counterparty name', 'Zenith Bank Plc'), f('contact.firstName', 'Contact first name', 'Ngozi'), f('dealer.name', 'Dealer', 'Adeola Odeku')];
@@ -61,7 +61,7 @@ export const EVENTS = {
   'posting.posted': { label: 'Posting posted', source: 'Accounting', fields: [...COMMON, f('posting.batch', 'Batch', 'GL-26112-0412'), f('posting.account', 'Account', '0012345678', 'account', true), f('posting.amount', 'Amount', 'NGN 2,450,000.00', 'amount'), f('posting.narration', 'Narration', 'Interest on MMP2026/0000087')] },
   'task.assigned': { label: 'Task assigned (My Work)', source: 'Business Process', fields: [f('task.title', 'Task', 'Approve deal FXS2026/0000123'), f('task.queue', 'Queue', 'BO Authorizer'), f('task.from', 'Sent by', 'Folorunso Isaac'), f('task.link', 'Link', '/home'), f('task.dueBy', 'Due by', '26 Nov 2026 · 14:00', 'date')] },
   'limit.breached': { label: 'Limit breached', source: 'Limits', fields: [f('limit.name', 'Limit', 'Counterparty — Zenith Bank Plc'), f('limit.utilisation', 'Utilisation', '104.2%'), f('limit.amount', 'Limit amount', 'NGN 5,000,000,000.00', 'amount'), f('limit.excess', 'Excess', 'NGN 210,000,000.00', 'amount'), f('deal.reference', 'Deal reference', 'MMP2026/0000087')] },
-  'accrual.run-incomplete': { label: 'Accrual run incomplete', source: 'Accrual Engine', fields: [f('run.id', 'Run', 'ACC-2026-11-20-01'), f('run.date', 'Business date', '20 Nov 2026', 'date'), f('run.reason', 'Reason', 'NIBOR-3M fixing for 20 Nov 2026 not published'), f('run.failed', 'Components failed', '2', 'number')] },
+  'accrual.run-incomplete': { label: 'Accrual run incomplete', source: 'Accruals', fields: [f('run.id', 'Run', 'ACC-2026-11-20-01'), f('run.date', 'Business date', '20 Nov 2026', 'date'), f('run.reason', 'Reason', 'NIBOR-3M fixing for 20 Nov 2026 not published'), f('run.failed', 'Components failed', '2', 'number')] },
   'message.nack': { label: 'SWIFT message rejected (NACK)', source: 'Messaging', fields: [f('message.type', 'Message type', 'MT320'), f('message.reference', 'Reference', 'EG261125869500'), f('message.reason', 'NACK reason', 'T27 — Invalid BIC in field 87A'), f('deal.reference', 'Deal reference', 'MMP2026/0000087')] },
   'cycle.failed': { label: 'Processing Cycle step failed', source: 'Processing Cycle', fields: [f('cycle.step', 'Step', 'Revaluation'), f('cycle.date', 'Business date', '25 Nov 2026', 'date'), f('cycle.error', 'Error', 'FX closing rate missing for GBP')] },
   'signin.new-device': { label: 'Sign-in from a new device', source: 'Sign-in', fields: [f('user.firstName', 'First name', 'Pamela'), f('device.name', 'Device', 'Chrome on Windows'), f('device.location', 'Location', 'Lagos, NG'), f('device.time', 'Time', '26 Nov 2026 · 08:14', 'date')] },

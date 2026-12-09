@@ -4,6 +4,7 @@ import { MoreVertical } from 'lucide-react';
 import Button from './Button.jsx';
 import Drawer from './Drawer.jsx';
 import Flag from './Flag.jsx';
+import KvTable from './KvTable.jsx';
 import FormLayout from './FormLayout.jsx';
 import Menu from './Menu.jsx';
 import PageHeader from './PageHeader.jsx';
@@ -74,11 +75,11 @@ export function Choice({ label, required, ...props }) {
   );
 }
 
-// several calendars to tick
-export function TickList({ label, required, options, value, onChange, error }) {
+// several calendars to tick. single: exactly one can be on (picking another replaces it), read as radio buttons
+export function TickList({ label, required, options, value, onChange, error, single = false }) {
   const id = useId();
   return (
-    <div className={`field form-section__full${error ? ' field--error' : ''}`} role="group" aria-labelledby={id}>
+    <div className={`field form-section__full${error ? ' field--error' : ''}`} role={single ? 'radiogroup' : 'group'} aria-labelledby={id}>
       <span id={id} className="field__label">
         {label}
         {required && <span className="field__req">*</span>}
@@ -87,7 +88,7 @@ export function TickList({ label, required, options, value, onChange, error }) {
         {options.map((o) => {
           const on = value.includes(o.code);
           return (
-            <button key={o.code} type="button" role="checkbox" aria-checked={on} title={o.name} className={`fcl-tick${on ? ' is-on' : ''}`} onClick={() => onChange(on ? value.filter((x) => x !== o.code) : [...value, o.code])}>
+            <button key={o.code} type="button" role={single ? 'radio' : 'checkbox'} aria-checked={on} title={o.name} className={`fcl-tick${on ? ' is-on' : ''}`} onClick={() => onChange(single ? [o.code] : on ? value.filter((x) => x !== o.code) : [...value, o.code])}>
               {o.code}
             </button>
           );
@@ -181,21 +182,15 @@ export function DateTile({ date, note }) {
     </div>
   );
 }
-export function ViewPanel({ title, subtitle, onClose, tags, hero, note, facts, changes, footer }) {
+// facts: [[label, value]] as one table, or groups: [{ title, rows }] for a grouped one (KvTable)
+export function ViewPanel({ title, subtitle, onClose, tags, hero, note, facts, groups, changes, footer }) {
   return (
     <Drawer open onClose={onClose} title={title} subtitle={subtitle} className="fcl-drawer" footer={footer}>
       <div className="fcl-view">
         {tags && <div className="fcl-tags">{tags}</div>}
         {hero}
         {note && <p className="fcl-note">{note}</p>}
-        <dl className="fcl-facts">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v || '—'}</dd>
-            </div>
-          ))}
-        </dl>
+        <KvTable groups={(groups ?? [{ rows: facts }]).map((g) => ({ ...g, rows: g.rows.filter(Boolean).map(([k, v]) => [k, v || '—']) }))} />
         {changes && (
           <section className="fcl-hist">
             <h3>Change History</h3>

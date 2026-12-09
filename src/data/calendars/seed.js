@@ -15,7 +15,7 @@ const calendars = [
   cal('GBP', 'Pound sterling (London)', 'Currency settlement', 'Europe/London', { version: 2, includes: ['GB'], usedBy: ['Deals', 'Settlement'] }),
   cal('NGN', 'Naira (CBN RTGS)', 'Currency settlement', L, { version: 4, includes: ['NG'], usedBy: ['Deals', 'Settlement'] }),
   cal('CNY', 'Chinese yuan (CNAPS)', 'Currency settlement', 'Asia/Shanghai', { version: 2, loadedTo: '2026-12-31', usedBy: ['Deals'] }),
-  cal('FMDQ', 'FMDQ (NGN rate fixings)', 'Market', L, { includes: ['NG'], usedBy: ['Accrual Engine'] }),
+  cal('FMDQ', 'FMDQ (NGN rate fixings)', 'Market', L, { includes: ['NG'], usedBy: ['Accruals'] }),
   cal('CBN-FX-WINDOW', 'CBN FX window', 'Market', L, { includes: ['NG'], usedBy: ['Deals'] }),
   cal('SWIFT-FIN', 'SWIFT FIN', 'Channel', L, { weekend: 'None', loadedTo: null, usedBy: ['Messaging'] }),
   cal('NIBSS-NEFT', 'NIBSS NEFT (sessions)', 'Channel', L, { includes: ['NG'], usedBy: ['Settlement'] }),

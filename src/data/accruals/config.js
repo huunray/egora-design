@@ -1,8 +1,10 @@
 /*
- * Accrual Engine — reference data (configuration, not code). GL codes, benchmarks, people and minor units are the
+ * Accruals (Operation › Accruals; was the Accrual Engine module until 7 Dec 2026) — reference data (configuration, not code). GL codes, benchmarks, people and minor units are the
  * Blueprint's [adapt] items, set here for Meristem / Egora.
  */
-export const ACCRUALS_BASE = '/accruals';
+export const ACCRUALS_BASE = '/operation/accruals';
+// its address until 7 Dec 2026; App forwards it here
+export const OLD_ACCRUALS_BASE = '/accruals';
 
 // component types (§3): kind time = basis × rate × day fraction; amort = total ÷ tenor days
 export const TYPES = {

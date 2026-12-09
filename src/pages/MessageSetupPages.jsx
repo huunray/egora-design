@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Ban,
   CheckCircle2,
-  ChevronDown,
   Clock3,
   Copy,
   Eye,
@@ -21,7 +19,6 @@ import {
   Send,
   Settings2,
   ShieldCheck,
-  SlidersHorizontal,
   Trash2,
   Undo2,
   XCircle,
@@ -520,53 +517,6 @@ const STATUS_OPTIONS = [
   { value: 'INACTIVE', label: 'Inactive' },
   { value: 'PENDING APPROVAL', label: 'Pending approval' },
 ];
-/* "Filters ▾": the less-used filters in one small popover, a field per row, with Reset and Done (as on Front Office) */
-function FiltersPopover({ count = 0, onReset, children, width = 320 }) {
-  const btn = useRef(null);
-  const pop = useRef(null);
-  const [pos, setPos] = useState(null);
-  const close = () => setPos(null);
-  const toggle = () => {
-    if (pos) return close();
-    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-    const r = btn.current.getBoundingClientRect();
-    const left = Math.max(8, Math.min(r.right - width * z, window.innerWidth - width * z - 8));
-    return setPos({ left: left / z, top: (r.bottom + 6) / z });
-  };
-  useEffect(() => {
-    if (!pos) return undefined;
-    const away = (e) => !pop.current?.contains(e.target) && !btn.current?.contains(e.target) && !e.target.closest?.('.filter-select__list') && close();
-    const esc = (e) => e.key === 'Escape' && close();
-    document.addEventListener('mousedown', away);
-    document.addEventListener('keydown', esc);
-    return () => (document.removeEventListener('mousedown', away), document.removeEventListener('keydown', esc));
-  }, [pos]);
-  return (
-    <>
-      <button ref={btn} type="button" className={`filter-select ms-filters-btn${count ? ' is-active' : ''}${pos ? ' is-open' : ''}`} aria-expanded={Boolean(pos)} onClick={toggle}>
-        <SlidersHorizontal size={14} />
-        <span className="filter-select__value">Filters</span>
-        {count > 0 && <span className="ms-filters-btn__count">{count}</span>}
-        <ChevronDown size={14} className="filter-select__chevron" />
-      </button>
-      {pos &&
-        createPortal(
-          <div ref={pop} className="ms-pop" role="dialog" aria-label="Filters" style={{ left: pos.left, top: pos.top, width }}>
-            <div className="ms-pop__body">{children}</div>
-            <div className="ms-pop__foot">
-              <button type="button" className="ms-link" onClick={onReset}>
-                Reset
-              </button>
-              <Button block={false} className="btn--sm" onClick={close}>
-                Done
-              </Button>
-            </div>
-          </div>,
-          document.body
-        )}
-    </>
-  );
-}
 
 export function MessageSetupListPage() {
   const navigate = useNavigate();
@@ -641,13 +591,13 @@ export function MessageSetupListPage() {
           searchPlaceholder="Search Set-up Id, product, event, receiver or template…"
           filters={[{ key: 'kind', label: 'Message Type', value: kind, options: MESSAGE_KIND_CODES, allLabel: 'All Message Types', onChange: setKind }]}
           extra={
-            <FiltersPopover count={moreCount} onReset={resetMore}>
+            <>
               <SelectField label="Product Type" options={[{ value: ALL, label: 'All Product Types' }, ...opts(PRODUCT_TYPES)]} value={product} onChange={(e) => setProduct(e.target.value)} />
               <SelectField label="Event Type" options={[{ value: ALL, label: 'All Event Types' }, ...opts(EVENT_TYPES)]} value={event} onChange={(e) => setEvent(e.target.value)} />
               <SelectField label="Processing Org" options={[{ value: ALL, label: 'All Processing Orgs' }, ...opts(PROCESSING_ORGS)]} value={org} onChange={(e) => setOrg(e.target.value)} />
               <SelectField label="Gateway" options={[{ value: ALL, label: 'All Gateways' }, ...liveGateways().filter((g) => ADDRESS_TYPES.includes(g.id)).map((g) => ({ value: g.id, label: g.id }))]} value={gateway} onChange={(e) => setGateway(e.target.value)} />
               <SelectField label="Status" options={[{ value: ALL, label: 'Active + Inactive' }, ...opts(STATUS_OPTIONS)]} value={status} onChange={(e) => setStatus(e.target.value)} />
-            </FiltersPopover>
+            </>
           }
           extraActive={moreCount > 0}
           onClearExtra={resetMore}

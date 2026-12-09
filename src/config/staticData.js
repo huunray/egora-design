@@ -93,13 +93,12 @@ const GROUPS = [
     slug: 'domain-manager',
     label: 'Domain Data',
     icon: Boxes,
-    description: 'Govern the controlled lists used in every dropdown across Egora.',
+    description: 'The lists every dropdown in Egora reads from: each value has a code, a name and a description.',
+    // one page since the 3 Dec 2026 review (like the Optimus code list); Registry, Constraints and Import / Export were folded in or dropped
     tables: [
-      { slug: 'domains-values', section: 'domains', sectionLabel: 'Domains', sectionDescription: 'Domain values, the registry, length rules and bulk import / export.', label: 'Domains & Values', description: 'Search, add and maintain the values inside each domain.' },
-      { slug: 'domain-registry', section: 'domains', label: 'Domain Registry', description: 'Register new domains and manage their status.' },
-      { slug: 'constraints', section: 'domains', label: 'Constraints', description: 'Set minimum and maximum length rules per domain.' },
-      { slug: 'import-export', section: 'domains', label: 'Import / Export', description: 'Bulk-load or download domain values.' },
-      { slug: 'change-history', label: 'Audit', description: 'Every change to domains, values and constraints.' },
+      { slug: 'domains-values', label: 'Domains', description: 'Create domains and their items: value, display text, description, metadata, and whether it is active.' },
+      // no tab since 7 Dec 2026 (Domain Data has no tab bar); the page stays for the item panel's “Open in Audit” link
+      { slug: 'change-history', label: 'Audit', description: 'Every change to domains and values.', hidden: true },
     ],
   },
   // Global Parameters (18 Nov 2026): on the menu with an empty page until its spec lands
@@ -159,5 +158,5 @@ const entriesOf = (tables) => {
 // Categories are listed alphabetically.
 export const STATIC_DATA_GROUPS = GROUPS.map((group) => {
   const tables = group.tables.map((table) => ({ ...table, icon: TABLE_ICONS[table.slug] ?? Table2, to: table.to ?? `/static-data/${group.slug}/${table.slug}` }));
-  return { ...group, tables, entries: entriesOf(tables) };
+  return { ...group, tables, entries: entriesOf(tables.filter((t) => !t.hidden)) };
 }).sort((a, b) => a.label.localeCompare(b.label));

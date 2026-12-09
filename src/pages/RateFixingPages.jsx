@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarClock, CheckCircle2, Hourglass, Repeat, XCircle } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Download, Eye, Hourglass, MoreVertical, PenLine, Repeat, Send, XCircle } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
 import Callout from '../components/Callout.jsx';
+import Menu from '../components/Menu.jsx';
 import DataTable from '../components/DataTable.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -29,6 +30,7 @@ export function useFixingParam() {
 
 const TILES = [
   ['PUBLISHED', 'Published', CheckCircle2, 'green'],
+  ['COLLECTED', 'Ready to publish', Send, 'blue'],
   ['EXPECTED', 'Waiting for their time', CalendarClock, 'slate'],
   ['PENDING_APPROVAL', 'Awaiting approval', Hourglass, 'amber'],
   ['CARRIED', 'Carried', Repeat, 'purple'],
@@ -50,7 +52,7 @@ export function FixingDeskPage() {
   );
   const counts = Object.fromEntries(TILES.map(([k]) => [k, today.filter((f) => f.status === k).length]));
   const degraded = Object.entries(s.cond).filter(([, c]) => c !== 'healthy');
-  const earlier = s.fixings.filter((f) => f.date < s.date && ['EXPECTED', 'MISSING', 'PENDING_APPROVAL'].includes(f.status));
+  const earlier = s.fixings.filter((f) => f.date < s.date && ['EXPECTED', 'MISSING', 'COLLECTED', 'PENDING_APPROVAL'].includes(f.status));
   const announced = s.types.filter((t) => t.state === 'ACTIVE' && isAnnounced(t));
 
   const columns = [
@@ -90,22 +92,30 @@ export function FixingDeskPage() {
     { key: 'src', header: 'Source used', render: (f) => f.src ?? '—' },
     {
       key: 'actions',
-      header: '',
-      render: (f) =>
-        ['EXPECTED', 'MISSING'].includes(f.status) && !isDerived(typeOf(s, f.inst)) ? (
-          <Button
-            variant="outline"
-            block={false}
-            className="rte-btn-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              rates.collect(f.id);
-              open(f.id);
-            }}
-          >
-            Collect now
-          </Button>
-        ) : null,
+      header: <span className="sr-only">Actions</span>,
+      width: 36,
+      align: 'right',
+      render: (f) => (
+        <span onClick={(e) => e.stopPropagation()}>
+          <Menu
+            label={`Actions for ${instName(s, f.inst)}`}
+            triggerClassName="row-action"
+            trigger={<MoreVertical size={16} />}
+            items={[
+              { label: 'View details', icon: Eye, onClick: () => open(f.id) },
+              ['EXPECTED', 'MISSING'].includes(f.status) &&
+                !isDerived(typeOf(s, f.inst)) && {
+                  label: 'Collect now',
+                  icon: Download,
+                  onClick: () => {
+                    rates.collect(f.id);
+                    open(f.id);
+                  },
+                },
+            ].filter(Boolean)}
+          />
+        </span>
+      ),
     },
   ];
 
@@ -130,7 +140,7 @@ export function FixingDeskPage() {
           {earlier.length} fixing(s) from earlier days are unresolved: {earlier.map((f) => `${instName(s, f.inst)} (${fDay(f.date)}, ${FIXING_STATUS[f.status][0].toLowerCase()})`).join('; ')}.
         </Callout>
       )}
-      <div className="rte-tiles">
+      <div className="rte-tiles rte-tiles--6">
         {TILES.map(([k, label, Icon, tone]) => (
           <div key={k} className={`rte-tile rte-tile--${tone}${k === 'MISSING' && counts[k] > 0 ? ' is-alert' : ''}`}>
             <span className="rte-tile__icon"><Icon size={16} /></span>
@@ -175,19 +185,13 @@ export function FixingDeskPage() {
             },
             {
               key: 'actions',
-              header: '',
+              header: <span className="sr-only">Actions</span>,
+              width: 36,
+              align: 'right',
               render: (t) => (
-                <Button
-                  variant="outline"
-                  block={false}
-                  className="rte-btn-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAnnounce(t.key);
-                  }}
-                >
-                  Enter new rate
-                </Button>
+                <span onClick={(e) => e.stopPropagation()}>
+                  <Menu label={`Actions for ${t.name}`}triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={[{ label: 'Enter new rate', icon: PenLine, onClick: () => setAnnounce(t.key) }]} />
+                </span>
               ),
             },
           ]}

@@ -884,6 +884,22 @@ button.br-vbox:hover {
   padding-right: 8px;
   color: var(--ink, #1c1830);
 }
+.br-inline-select > span {
+  white-space: nowrap;
+}
+/* the designed dropdown (Dropdown.jsx) sits inside the box without a second border of its own */
+.br-inline-select .dd-bare {
+  flex: none;
+  width: auto;
+  min-width: 96px;
+  height: 28px;
+  padding: 0 6px 0 4px;
+  border: 0;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  gap: 8px;
+}
 
 .br-results {
   padding: 8px 12px;
@@ -2040,46 +2056,6 @@ button.br-vbox:hover {
 }
 .br-fixnote span {
   color: var(--ink-3, #6b6680);
-}
-
-/* ---------- Basic Information tab ---------- */
-.br-basic {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  container-type: inline-size;
-}
-.br-basic__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.br-basic__title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink, #1c1b22);
-}
-.br-basic__btns {
-  display: inline-flex;
-  gap: 8px;
-}
-.br-basic__form {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px 16px;
-}
-.br-basic__wide {
-  grid-column: 1 / -1;
-}
-.br-basic__half {
-  grid-column: span 2;
-}
-@container (max-width: 760px) {
-  .br-basic__form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* ---------- Tier 3 autopilot ---------- */

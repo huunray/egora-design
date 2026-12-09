@@ -95,6 +95,8 @@ import {
   whereUsed,
   brAlert,
   findTemplate,
+  ruleInfoOf,
+  updateRuleInfo,
 } from '../data/businessRules.js';
 import './BusinessRules.css';
 import { BrChangeList, reviewData } from '../components/BrChanges.jsx';
@@ -361,26 +363,34 @@ export function BrCatalogPage() {
   );
 }
 
-// `initial`: a prefilled form (e.g. from a use case); `onCreate(form)` → { ok, error } replaces the plain createRule
-export function NewRuleModal({ onClose, initial, onCreate, title = 'New rule', lead = null }) {
+// `initial`: a prefilled form (e.g. from a use case); `onCreate(form)` → { ok, error } replaces the plain createRule.
+// `rule`: edit that rule's basic information instead (the rule workspace's Basic information button) — the key stays
+// fixed, Save writes it back, and `readOnly` shows it without Save while the rule is locked or for a non-author.
+export function NewRuleModal({ onClose, initial, onCreate, title = 'New rule', lead = null, rule = null, readOnly = false }) {
   const navigate = useNavigate();
-  const [form, setForm] = useState(() => (initial ? { ...initial, outputs: typeof initial.outputs === 'string' ? initial.outputs : outputsText(initial.outputs) } : newRulePrefill()));
+  const editing = Boolean(rule);
+  const [form, setForm] = useState(() => (editing ? ruleInfoOf(rule) : initial ? { ...initial, outputs: typeof initial.outputs === 'string' ? initial.outputs : outputsText(initial.outputs) } : newRulePrefill()));
   const [error, setError] = useState(null);
   // the rule key follows the name (and the calling module) and can't be typed
   const put = (k) => (e) =>
     setForm((f) => {
       const next = { ...f, [k]: e.target.value };
       // a new calling module brings its own sample, as long as the sample text hasn't been changed by hand
-      if (k === 'module') {
+      if (k === 'module' && !editing) {
         const was = moduleSample(f.module);
         const now = moduleSample(next.module);
         const untouched = !was || ['domain', 'question', 'outputs'].every((x) => f[x] === was[x]);
         if (now && untouched) Object.assign(next, { name: now.name, domain: now.domain, question: now.question, outputs: now.outputs });
       }
-      if (k === 'name' || k === 'module') next.key = ruleKeyFor(next.name, next.module);
+      if (!editing && (k === 'name' || k === 'module')) next.key = ruleKeyFor(next.name, next.module);
       return next;
     });
   const create = () => {
+    if (editing) {
+      const res = updateRuleInfo(rule.key, form);
+      if (!res.ok) return setError(res.error);
+      return onClose();
+    }
     if (onCreate) {
       const res = onCreate(form);
       if (res && !res.ok) setError(res.error);
@@ -389,29 +399,35 @@ export function NewRuleModal({ onClose, initial, onCreate, title = 'New rule', l
     const res = createRule(form);
     if (!res.ok) return setError(res.error);
     onClose();
-    // Basic Information first; Tier 3 hands the build to the AI, the others get a first decision waiting under Next
-    navigate(`${rulePath(res.key)}?tab=basic&${Number(form.tier) === 3 ? 'auto=1' : 'add=1'}`);
+    // straight to Decisions: Tier 3 hands the build to the AI, the others open on a first decision ready to fill
+    navigate(`${rulePath(res.key)}?tab=decisions&${Number(form.tier) === 3 ? 'auto=1' : 'add=1'}`);
   };
   return (
     <Modal
       open
       onClose={onClose}
       size="lg"
-      title={title}
+      title={editing ? 'Basic information' : title}
       actions={
-        <>
+        readOnly ? (
           <Button variant="neutral" block={false} onClick={onClose}>
-            Cancel
+            Close
           </Button>
-          <Button block={false} onClick={create}>
-            Create
-          </Button>
-        </>
+        ) : (
+          <>
+            <Button variant="neutral" block={false} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button block={false} onClick={create}>
+              {editing ? 'Save' : 'Create'}
+            </Button>
+          </>
+        )
       }
     >
       <ModalError error={error} />
       {lead}
-      <div className="brs-form-grid">
+      <fieldset className="brs-form-grid brs-fieldset" disabled={readOnly}>
         <TextField label="Rule name" required value={form.name} onChange={put('name')} />
         <TextField label="Rule key" required value={form.key} disabled readOnly tabIndex={-1} />
         <SelectField label="Domain (category)" required options={DOMAINS} value={form.domain} onChange={put('domain')} />
@@ -430,7 +446,7 @@ export function NewRuleModal({ onClose, initial, onCreate, title = 'New rule', l
             {TIER_NOTE}
           </div>
         )}
-      </div>
+      </fieldset>
     </Modal>
   );
 }

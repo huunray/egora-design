@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { LIMIT_BASE } from '../config/limits.js';
-import { LimitDefinitionsPage, LimitNewPage, LimitViewPage } from './LimitPages.jsx';
+import { LimitDefinitionsPage, LimitNewPage, LimitTypesPage, LimitViewPage } from './LimitPages.jsx';
 import { LimitHierarchyPage, LimitMonitoringPage } from './LimitOpsPages.jsx';
 import { CheckTransactionPage, DayEndPage } from './LimitToolPages.jsx';
 
@@ -10,6 +10,7 @@ export default function LimitRoutes() {
     <Routes>
       <Route index element={<LimitDefinitionsPage />} />
       <Route path="new" element={<LimitNewPage />} />
+      <Route path="types" element={<LimitTypesPage />} />
       <Route path="hierarchy" element={<LimitHierarchyPage />} />
       <Route path="monitoring" element={<LimitMonitoringPage />} />
       <Route path="check-transaction" element={<CheckTransactionPage />} />

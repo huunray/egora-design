@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, FlaskConical, GitPullRequestArrow, History, Lock, Plus, Send, Undo2, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, FileText, FlaskConical, GitPullRequestArrow, History, Lock, Plus, Send, Undo2, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Button from '../components/Button.jsx';
 import Tabs from '../components/Tabs.jsx';
@@ -10,11 +10,10 @@ import TextAreaField from '../components/TextAreaField.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import RecordActivity from '../components/ActivityPanel.jsx';
 import BrAlert from '../components/BrAlert.jsx';
-import BrUserSwitch from '../components/BrUserSwitch.jsx';
 import { BrChangeList, BrEvidence, BrReviewSummary, reviewData } from '../components/BrChanges.jsx';
 import { useSuccess } from '../components/SuccessDialog.jsx';
 import { DecisionsTab } from '../components/BrWsDecisions.jsx';
-import { BasicInfoTab } from '../components/BrWsBasic.jsx';
+import { NewRuleModal } from './BrCatalogPages.jsx';
 import AutopilotPanel from '../components/BrAutopilot.jsx';
 import { targetForChange } from '../components/BrWhereDialog.jsx';
 import { Pill } from '../components/BrWsShared.jsx';
@@ -57,14 +56,14 @@ import './BrWorkspace.css';
 
 /*
  * Configuration › Business Rules › a rule's workspace (spec §5, with the Nov 2026 updates):
- * a clean header (title, pills, meta, Activity, the demo-user switch), the approval / locked / rejected banner,
+ * a clean header (title, pills, meta, and a Basic information button that reopens the New rule pop-up to edit),
+ * the approval / locked / rejected banner,
  * the version strip (In progress → Live → Earlier), the tabs, and a sticky action bar at the bottom.
  * While a version is with the approver the rule is locked: no decisions can be added or changed.
  * Address: /configuration/business-rules/rules/:key?v=<no>&tab=<tab>&d=<decision>&add=1
  */
 
 const TABS = [
-  { value: 'basic', label: 'Basic Information' },
   { value: 'decisions', label: 'Decisions' },
   { value: 'table', label: 'Decision table' },
   { value: 'tests', label: 'Tests & simulation' },
@@ -77,7 +76,7 @@ const changeCountText = (rule, v) => {
   return n === 1 ? '1 change' : `${n} changes`;
 };
 // a draft is built in these steps, in order
-const STEPS = ['basic', 'decisions', 'table', 'tests'];
+const STEPS = ['decisions', 'table', 'tests'];
 const STATE_WORD = { Draft: 'Draft', 'Pending approval': 'Pending approval', Live: 'Live', Retired: 'Retired' };
 
 export function BrWorkspacePage() {
@@ -90,6 +89,7 @@ export function BrWorkspacePage() {
   const [rejecting, setRejecting] = useState(null); // { approvalId, reason, error }
   const [reviewing, setReviewing] = useState(false);
   const [runToken, setRunToken] = useState(null);
+  const [editingInfo, setEditingInfo] = useState(false); // the Basic information pop-up
   const [slot, setSlot] = useState(null); // the bottom bar's node, where the Decisions tab draws the editor's actions
   // Tier 3: the AI builds the first version on its own (?auto=1 from New rule, or Build it with AI)
   const [pilot, setPilot] = useState(() => params.get('auto') === '1');
@@ -157,13 +157,13 @@ export function BrWorkspacePage() {
   if (!rule)
     return (
       <div className="br-page">
-        <PageHeader title="Rule not found" backTo={BR_BASE} actions={<BrUserSwitch />} />
+        <PageHeader title="Rule not found" backTo={BR_BASE} />
         <EmptyState title="No rule with this key" description="Go back to the Rules catalog and pick another rule." />
       </div>
     );
 
-  // Basic Information opens first, unless the address points at a decision (?d=, ?add=1)
-  const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : params.get('d') || params.get('add') ? 'decisions' : 'basic';
+  // Decisions opens first (basic information is edited in its pop-up, from the header)
+  const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'decisions';
   const live = liveVersion(rule);
   const draft = draftVersion(rule);
   // what is with the approver: a pending version, or a submitted change to the live version
@@ -189,10 +189,10 @@ export function BrWorkspacePage() {
   // + Add decision: into the draft being viewed; on a live rule, into a new version (the draft, created if needed)
   const addDecision = async () => {
     if (pending) return brAlert('error', lockMessageOf(rule));
-    if (version?.state === 'Draft') return go({ tab: null, add: 1, d: null });
+    if (version?.state === 'Draft') return go({ tab: 'decisions', add: 1, d: null });
     const res = await targetForChange(rule.key, version);
     if (!res.ok) return res.cancelled ? null : brAlert('error', res.error);
-    go({ v: res.no, tab: null, add: 1, d: null }, { keep: false });
+    go({ v: res.no, tab: 'decisions', add: 1, d: null }, { keep: false });
   };
   addRef.current = addDecision;
 
@@ -398,8 +398,14 @@ export function BrWorkspacePage() {
             ))}
           </p>
         }
-        actions={<BrUserSwitch />}
+        actions={
+          <Button variant="outline" block={false} className="br-btn-sm" onClick={() => setEditingInfo(true)}>
+            <FileText size={13} />
+            Basic information
+          </Button>
+        }
       />
+      {editingInfo && <NewRuleModal rule={rule} readOnly={!canChange} onClose={() => setEditingInfo(false)} />}
 
       {/* the approver's banner: review, reject or approve without leaving the rule */}
       {version?.state === 'Pending approval' && isApprover && (
@@ -503,13 +509,6 @@ export function BrWorkspacePage() {
           )}
         </div>
         <div className="br-ws__body">
-          {tab === 'basic' && (
-            <BasicInfoTab
-              rule={rule}
-              canChange={canChange}
-              onBuildWithAi={rule.tier === 3 && version?.state === 'Draft' && canChange && !pilot && !version.decisions.length && !version.table ? () => setPilot(true) : undefined}
-            />
-          )}
           {tab === 'decisions' && version && (
             <DecisionsTab
               key={`${rule.key}:${version.no}`}
