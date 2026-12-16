@@ -2,9 +2,11 @@
 
 **Location in the app:** Configuration › Limits
 **Base address:** `/configuration/limits`
-**Describes:** the front end as built on 25 Nov 2026, updated 3 Dec 2026 (Check Transaction, Day End, alert banners, field tooltips) (code is the source of truth; `DESIGN.md` §18H is the rebuild spec)
+**Describes:** the front end as built on 25 Nov 2026. Updated 3 Dec 2026 (Check Transaction, Day End, alert banners, field tooltips), 9 Dec 2026 (Limit Types page, Filter panel, S/N column) and 14 Dec 2026 (checked against the code for a rebuild on another platform; data shapes in Appendix C, building blocks and operations in Appendix D). The code is the source of truth; `DESIGN.md` §18H is the rebuild spec.
 **Source BRD:** EGORA-BRD-LIM-002 v1.1 (Limit Configuration). Screen codes (SCR-xx), requirement codes (FR-LM-xx) and message codes (LMT-0xx) below come from it.
-**Audience:** product and engineering people who will rebuild or extend the module
+**Audience:** product and engineering people who will rebuild or extend the module, including on a platform other than React.
+
+**How to use this document for a rebuild:** §2 gives the pages and addresses. §3 gives the data and the calculations. §4 gives the flows. §5 gives every check and message. §6 gives each screen, top to bottom. Appendix C gives the record shapes as JSON, Appendix D gives the shared screen parts and the operations a back end has to offer, and Appendices A and B give the sample data to load so the screens look as described.
 
 ---
 
@@ -22,6 +24,8 @@
 10. [File map](#10-file-map)
 11. [Appendix A: seeded limits](#appendix-a-seeded-limits)
 12. [Appendix B: seeded alerts and hierarchy](#appendix-b-seeded-alerts-and-hierarchy)
+13. [Appendix C: record shapes](#appendix-c-record-shapes)
+14. [Appendix D: building blocks and operations for a rebuild](#appendix-d-building-blocks-and-operations-for-a-rebuild)
 
 ---
 
@@ -36,7 +40,7 @@ The Limits module is where the bank (tenant **Meristem**) sets up the limits tha
 * **Configuration summary**: a read-only view of limits by type and status, plus a readiness checklist.
 * **Limit hierarchy** (parked): a tree of limits and appetite nodes, with sharing modes and over-allocation checks.
 
-**Not in this module:** limit **types** are kept in Static Data › Domain Data (domain `limitType`; see §3.1). The deal-time screens (pre-deal limit check, deal override), limit-check rules (Business Rules), change requests and limit reports are also outside it (see §8).
+**Not in this module:** the deal-time screens (pre-deal limit check, deal override), limit-check rules (Business Rules), change requests and limit reports are outside it (see §8).
 
 Everything runs in the browser on sample data. There is no limit engine or API yet; the code comments name `/api/v1/limits…` as the future endpoint.
 
@@ -50,6 +54,7 @@ Everything runs in the browser on sample data. There is no limit engine or API y
 
 | Menu entry | Page title | Address |
 |---|---|---|
+| Limit Types (7 Dec 2026) | Limit Types | `/configuration/limits/types` |
 | Limit Definitions | Limit Definitions | `/configuration/limits` |
 | Limit Monitoring | Limit Monitoring | `/configuration/limits/monitoring` |
 | Check Transaction (3 Dec 2026) | Check Transaction | `/configuration/limits/check-transaction` |
@@ -79,10 +84,12 @@ Limits sits after **Cash Flow** and before **Settlement** in the Configuration f
 | `/configuration/limits/hierarchy` (`?h=HIER-…`, `?node=N-…`) | Limit Hierarchy (parked) |
 | `/configuration/limits/*` (anything else) | Redirects to `/configuration/limits` |
 | `/market-risk/limit/*` | Old Market Risk › Limit addresses: redirect to `/configuration/limits` |
-| `/static-data/domain-manager/domains-values?domain=limitType` | Limit Types, in Domain Data (`LIMIT_TYPES_PATH`) |
+| `/configuration/limits/types` | Limit Types (`LIMIT_TYPES_PATH`), first on the Limits menu |
+| `/static-data/domain-manager/domains-values?domain=limitType` | Old Domain Data address: forwards to `/configuration/limits/types` |
 
 ### 2.3 Breadcrumbs (`hooks/useLimitCrumbs.js`)
 
+* `Home › Configuration › Limits › Limit Types`
 * `Home › Configuration › Limits › Limit Definitions`
 * `Home › Configuration › Limits › Limit Definitions › LIM-000311` (or `New`, or `Not found`)
 * `Home › Configuration › Limits › Limit Monitoring`
@@ -94,7 +101,7 @@ Limits sits after **Cash Flow** and before **Settlement** in the Configuration f
 
 ## 3. Concepts and data model
 
-### 3.1 Limit types (Static Data › Domain Data › `limitType`)
+### 3.1 Limit types (Configuration › Limits › Limit Types · the `limitType` domain)
 
 A limit type sets what a limit attaches to (**Limit Object**), how usage is measured (**Measure**), and the defaults a new limit copies. It is a structured domain in `src/data/domains.js`.
 
@@ -462,14 +469,17 @@ On the Limit Hierarchy page, **Add Child**, **Move Node** and **Save** (Sharing 
 
 The **Submit for approval** button (and Save as draft) stays disabled until every required field has a value. Format and business checks run when the user submits.
 
-### 5.2 Limit Types (Domain Data)
+### 5.2 Limit Types
 
 | Code | Message |
 |---|---|
 | LMT-002 | "Use capitals, digits and underscore only (LMT-002)." / "Limit type code already exists or is in use (LMT-002)." |
 | LMT-006 | "Warning % must be lower than limit level % (LMT-006)." |
 | (other) | "Enter 1.00 to 99.99." · "Enter a percentage above zero." · "Enter whole months." · "A Regulatory type is always a hard limit." · "A Regulatory type can't allow temporary excess." |
-| LMT-010 / 011 | Locked fields once the type is in use; can't deactivate or recycle a type in use |
+| LMT-010 / 011 | Locked fields once the type is in use; can't deactivate or recycle a type in use: "Used by N limits; it can't be deactivated (LMT-011)" / "{CODE} is used by N limits." |
+| (required) | "Enter {field name in lower case}." for each empty required field (all but Review Cycle) |
+
+The checks are in `validateLimitType` (`src/data/domains.js`). Code must match `^[A-Z0-9_]+$` and be unique among limit types. Warning must be 1.00–99.99 and below Level. Level must be above zero. Review Cycle, when given, must be whole months. A Regulatory category forces Default Control *Hard limit* and Temporary Excess *Not allowed*.
 
 ### 5.3 Other rules
 
@@ -487,19 +497,26 @@ The **Submit for approval** button (and Save as draft) stays disabled until ever
 
 ## 6. Screen layouts
 
-All pages use the standard `PageHeader`, small toolbar buttons (`btn--sm`), compact `DataTable`s and the shared components. There are no helper lines under fields. Colours come from theme tokens.
+All pages use the standard `PageHeader`, small toolbar buttons (`btn--sm`), compact `DataTable`s and the shared components (Appendix D). There are no helper lines under fields. Colours come from theme tokens (light and dark themes).
+
+**Every table** (since 8 Dec 2026):
+* An **S/N** column comes first (1, 2, 3… on the page). `DataTable` adds it on its own.
+* Row actions sit in a **⋮ menu** at the right end of the row, never as buttons in the row.
+* The toolbar above a table (`TableToolbar`) holds, from left to right: the search box, one **Filter** button, small chips for the filters in use, **Clear** (once anything is searched or filtered), then **Export** as an icon button on the right. Filters never line up in the bar. The Filter button opens a panel with one dropdown per filter, each with an *All* option. The button shows how many filters are on, and the panel has its own Clear.
+* The pinned-column divider shows only when the table is wide enough to scroll sideways.
 
 ### 6.1 Limit Definitions, table view (`LimitDefinitionsPage`, SCR-02)
 
 * **Header:** title *Limit Definitions*. On the right, a small segmented control **Limits | Summary** (icons List / PieChart), which writes `?view=summary`, and the primary **+ New limit**.
 * **Panel "Limits"** with a count, then the toolbar:
   * Search: "Search limit ID, name or object…". It matches ID, name, type name, object code and name, and entity.
-  * Filters **Type** (the limit types by name), **Entity** (LE_001, LE_002) and **Status** (Active, Pending approval, Suspended, Expired, Closed, Rejected). Each has an *All* option.
-  * **Export**: downloads `limit-definitions.csv` with Limit ID, Limit Name, Limit Type, Legal Entity, Limit, Usage %, Expiry and Status. Toast "Exported N limits".
+  * **Filter** panel with **Type** (the limit types by name), **Entity** (LE_001, LE_002) and **Status** (Active, Pending approval, Suspended, Expired, Closed, Rejected). Each has an *All* option.
+  * **Export** (icon button): downloads `limit-definitions.csv` with Limit ID, Limit Name, Limit Type, Legal Entity, Limit, Usage %, Expiry and Status. Toast "Exported N limits".
 * **Columns** (all sortable except the menu):
 
 | Column | Content |
 |---|---|
+| S/N | Row number |
 | Limit ID | Purple link to the view |
 | Limit Name | Bold, wraps |
 | Type | Type name |
@@ -517,9 +534,9 @@ All pages use the standard `PageHeader`, small toolbar buttons (`btn--sm`), comp
 
 * A **Legal Entity** select (default LE_001, options "LE_001 · Meristem Securities Limited", …).
 * **Fact cards:** Bank policy ("v2 · 15 Oct 2026") · Capital base (NGN 600,000,000,000.00) · Active limits · Due for review (review within 30 days).
-* **Panel "Limits by Type and Status":** Limit Type · Active · Pending · Suspended · Expired · Due for review. Only types with at least one limit for the entity are listed, and zeros are greyed. Empty state: "No limits for this entity".
+* **Panel "Limits by Type and Status":** S/N · Limit Type · Active · Pending · Suspended · Expired · Due for review. Only types with at least one limit for the entity are listed, and zeros are greyed. Empty state: "No limits for this entity".
 * **Panel "Readiness"**, with "N open" when anything fails. A checklist with a green tick or an amber alert icon:
-  1. "N limit types active in Domain Data"
+  1. "N limit types active in Limit Types"
   2. "Every counterparty limit sits under its group limit" / "N counterparty limits not under their group limit"
   3. "Every credit and market limit is placed in a hierarchy" / "LIM-… not placed in a hierarchy" (tenor, NOP, STOPLOSS, DEALER and SETTLE are exempt)
   4. "No limit expires within 30 days" / "N limits expire within 30 days"
@@ -615,12 +632,69 @@ DetailSection facts render in the app's four-per-row grid of faint grey stroked 
   * **Room for a New Deal** (non-root nodes): the path from the node up to the root, with Level · Ccy · Limit (m) · Used (m) · Available (m). The level with the smallest availability is marked "· binding". Under the table: "The largest new deal under {node} is {amount}, set by {binding level}."
 * **Modals:** *Add a child under {node}* has a **Child Limit** select, listing live limits with a line, not already in the tree, of the hierarchy's entity. *Move {node}* has a **New Parent Node** select. Both have Cancel · **Submit for approval**.
 
-### 6.7 Limit Types (Static Data › Domain Data)
+### 6.7 Limit Types (Configuration › Limits › Limit Types)
 
-The standard Domain Data values page for the `limitType` domain:
-* The table shows Code, Name, Group (Yes / No) and Limit Object, plus Measure.
-* The edit pop-up adds the Group switch and the default fields (§3.1).
-* Its *Used in* entry reads "Configuration › Limits › Limit Definitions › Limit Type".
+The first page on the Limits menu. It was added on 7 Dec 2026, when limit types moved out of Static Data › Domain Data; the old Domain Data address forwards here, and neither Domain Data nor the Domain Registry lists the domain any more. Since 8 Dec 2026 it is its own page (`src/pages/LimitTypesPage.jsx`), not the Domain Data item screen. The data is still the `limitType` structured domain in `src/data/domains.js` (fields in §3.1, record shape in Appendix C.1).
+
+**Layout, top to bottom:**
+
+* **Page header:** title *Limit Types*. Nothing else in the header.
+* **Panel "All limit types"** with a count, and the primary **+ New Limit Type** button at the top right of the panel.
+* **Toolbar:**
+  * Search "Search code, name, object or measure". It matches code, name, limit object, measure and category.
+  * **Filter** panel: **Category** (Credit, Settlement, Market, Regulatory, Operational) · **Type** (Single, Group) · **Limit Object** (the twelve objects) · **Status** (Active, Inactive, Pending approval). Each has an *All* option.
+  * There is no Export on this page.
+* **Table** (compact, 10 rows a page; every column except S/N and ⋮ sorts):
+
+| Column | Content |
+|---|---|
+| S/N | Row number |
+| Code | e.g. `CPTY` |
+| Name | e.g. Counterparty limit |
+| Group | Yes / No |
+| Limit Object | e.g. Counterparty |
+| Measure | e.g. Exposure amount |
+| Status | Status pill (Active / Inactive) |
+| ⋮ | **Edit** · **Deactivate** (only on Active types) · **Recycle** (danger) |
+
+  Category and the five defaults are not table columns; they show in the view and the pop-up. Inactive rows are muted. Empty states: "No limit types yet" (nothing at all) / "No limit types match" (search or filters hide everything).
+
+* **Row menu rules:**
+  * **Edit** is disabled with the tooltip "A change is waiting for approval" while the type has a pending change.
+  * **Deactivate** is disabled while limits use the type, with the tooltip "Used by N limits; it can't be deactivated (LMT-011)".
+  * **Recycle** is disabled while a change is pending.
+
+**Clicking a row opens the type's view as a slide-out from the right** (`Drawer`):
+
+* **Title:** the type's name. **Subtitle:** its code.
+* **Status line:** the status pill, then "Used by N limit(s)" or "Not used by any limit yet".
+* **One two-column table** (label | value; the shared `KvTable`) in three groups. Each group has a small uppercase purple header row:
+
+| Group | Rows |
+|---|---|
+| **Limit type** | Code (grey monospace chip) · Name · Type (*Single* / *Group*) · Category · Limit Object · Measure |
+| **Defaults for a new limit** | Control (a tag: amber for Soft, red for Hard) · Warning at ("80.00%") · Limit level ("100.00%") · Temporary excess · Review cycle ("Every 12 months", "Every 1 month") |
+| **Record** | Created ("{who} · {date time}") · Last modified (date time) |
+
+  Empty values show "—".
+* **Footer, right-aligned:** **Deactivate** (secondary; only on an Active type; disabled while limits use it, with the LMT-011 tooltip) · **Edit** (primary; disabled while pending). Edit closes the slide-out and opens the Edit pop-up.
+
+**New / Edit Limit Type pop-up** (medium `Modal`, icon + or pencil, title *New Limit Type* / *Edit Limit Type*):
+
+* The fields are in two columns, in this order: Code · Name · **Group** (on/off switch) · Category · Limit Object · Measure · Default Control · Default Warning % · Default Limit Level % · Temporary Excess · Review Cycle (months). All are required except Review Cycle.
+* Code is turned into capitals as the user types. The number fields accept only digits and a point.
+* **New opens filled in**, ready to save: `DESK_NOTIONAL`, *Desk notional limit*, Group off, Market, Desk, Outstanding notional, Soft limit, 80.00, 100.00, Allowed, 12.
+* **Locked once in use:** when a limit uses the type, Code, Group, Category, Limit Object and Measure are read-only on Edit (LMT-010).
+* **Footer:** **Cancel** · **Save**. Save runs the checks in §5.2, plus "Enter {field}." for each empty required field. Errors show under the fields only after the first Save.
+* **Saving takes effect at once.** A new type is **Active** straight away (toast "Limit type added"). An edit applies at once (toast "Limit type updated"). Neither goes through approval (see §9).
+
+**Deactivate:** a confirm dialog *Deactivate Limit Type?* reads "This limit type will be hidden from new limits but still show on existing limits." Choosing **Deactivate** sets the type to **Inactive** at once (toast "Limit type deactivated"). An inactive type drops out of the New limit's Limit Type lookup (`activeLimitTypes`), and existing limits keep it.
+
+**Recycle:**
+* While limits use the type, a danger pop-up *{CODE} can't be recycled* reads "{CODE} is used by N limit(s)." It has only **Close**.
+* Otherwise a confirm dialog *Recycle limit type?* reads "{CODE} will be recycled and removed from the limit types. This can't be undone." Confirming removes it at once (toast "{CODE} recycled").
+
+Every add, edit, deactivate and recycle is written to the Domain Data history (`domainStore`). The domain's *Used in* entry reads "Configuration › Limits › Limit Definitions › Limit Type".
 
 ### 6.8 Check Transaction (`CheckTransactionPage`, 3 Dec 2026)
 
@@ -649,7 +723,12 @@ What Egora's deal screen asks the Limit Service before anything is saved: which 
   - over the limit level on a hard limit → **Stopped** (LMT-014);
   - over the limit level on a soft limit → **Over — soft limit** (LMT-013);
   - from the warning % → **Pass — warning**;
-  - a dealer's per-deal maximum stops a single larger deal.
+  - a dealer's per-deal maximum stops a single larger deal (LMT-014, "Above the {ccy} {n}m maximum per deal"), checked first, whatever the day's total;
+  - a tenor over the limit's Max Tenor → **Stopped** (LMT-015, "{n} days is over the {max}-day maximum").
+* **The sums for each row:** before = the limit's Used (0 for a settlement limit, which counts one value date). This = the amount × 1,000,000, converted into the limit currency at `FX_TO_NGN`. After = before + this. Usage after = after ÷ line × 100. Available = line × level % − after.
+* **Verdict, first match wins:** no rows → *No limit applies*; any Stopped → *Stopped — not saved* (red); any soft overage → *Goes ahead — with alerts* (amber); any warning → *Passes — with warnings* (amber); otherwise *Passes* (green).
+* The result reference is `{MM | FX | SEC | RP}-2026-000508`, the prefix taken from the product.
+* Results are listed in this order: counterparty, group, settlement, country, tenor, dealer, dealer group, product.
 * **A row opens its detail from the right:**
   - the outcome box;
   - *The transaction*;
@@ -675,7 +754,10 @@ What the service does on its own at each business-date roll. **A preview: nothin
 
 * **Callout:** *A limit can be passed without a new deal*. It explains revaluation, the passive breach, and how to try it.
 * **One line of inputs:** USD/NGN rate at the close (1,500) · Market value move, trading books % (0) · Advance the business date by (1, 7, 14 or 35 days) · **Run day end**.
-  * Each input has an ⓘ: "Try 1,650", "Try +6", "35 days passes the issuer limit's expiry".
+  * Each input has an ⓘ that says what the value does (9 Dec 2026):
+    * **Rate:** the close rate revalues usage held in the other currency, so a weaker naira can push a limit over its line without a new deal. Today's bank mid rate is 1,500.
+    * **Move:** the price move is applied to every limit measured on market value, and a rise can raise a passive breach.
+    * **Days:** on the new date, daily measures start again at zero, limits past expiry expire, and reviews due within 30 days raise a warning.
 * **What will be checked** loads first. It lists every active limit with a line: Limit · Expires ("in N d") · Review · Excess until · Usage.
 * **Run day end opens a pop-up that plays the run:**
   * The title reads *Running day end for <date>…*, with the rate, move, roll and run time under it.
@@ -709,7 +791,9 @@ What the service does on its own at each business-date roll. **A preview: nothin
 | **Home › My Work** | Limit requests (new, increase, decrease, amend) and hierarchy changes appear under *Needs your attention*, category `limit`, from Limit Officer to Risk Officer. **Review** opens the limit (or hierarchy node), where the decision is made | `useWorkflowTasks` in `src/data/dashboardData.js`; `limitWorkflowTasks` in `src/data/limits.js`; `src/components/MyWork.jsx` (`reviewPath` uses `task.path`) |
 | **Dashboards** | Four cards read the live limit store. **Limit Utilisation** (`kpi-limit`): share of approved counterparty, group and country limits in use (NGN). **Limit Watch** (`list-limits`): the five credit limits closest to full. **Limit Alerts** (`list-limit-alerts`): open alerts, worst first. **Limits by Status** (`chart-limit-status`): status rings. Each has an expanded details view | `src/config/dashboardCards.js`; `src/components/DashboardCards.jsx`; `src/components/DashboardDetails.jsx`; `limitWatch` in `data/limits.js` |
 | **Administration › Audits** | Approved limit changes are recorded with object type *Limit* | `createApprovalStore({ audit: { object: 'Limit' } })` → `recordChange` in `src/data/auditTrail.js` |
-| **Static Data › Domain Data** | Limit types (`limitType` domain) feed the Limit Type lookup, the defaults and the panel choice | `src/data/domains.js`, `src/pages/DomainsValuesPage.jsx` |
+| **Limits › Limit Types** | Limit types (`limitType` domain) feed the Limit Type lookup, the defaults and the panel choice | `src/data/domains.js` (data, checks, `domainStore`), `src/pages/LimitTypesPage.jsx` (page) |
+| **Static Data › Domain Data** | Holds the `limitType` domain's store and history but no longer lists it. Its old address `…/domains-values?domain=limitType` forwards to Limit Types (the domain's `home`) | `src/pages/DomainsValuesPage.jsx`, `src/pages/DomainRegistryPage.jsx` |
+| **Global search** (top bar) | Every limit is indexed by name or ID, with its ID, currency and control, and opens `/configuration/limits/:id` | `src/data/globalSearch.js` (`buildIndex`) |
 | **Lookups** | `limitType`, `limitCounterparty`, `limitGroup`, `limitCountry`, `limitIssuer`, `limitDealer`, `limitTrader`, `limitTraderTeam`, `limitDealerTeam`, `limitBook`, `limitBookGroup`, `limitParent` | `src/data/lookups.jsx` |
 | **Business Rules** | Not wired to the limit store. The vocabulary has *Limit check result* (Pass / Override needed / Breach) and *Limit utilisation (%)*, both with source *Limits*. Seeded rules *Limit check outcome* (`lim.check-outcome`) and *Limit utilisation alert* (`alert.limit-utilisation`), and a use case "Placements must pass the limit check", refer to limits | `src/data/businessRulesSeeds.js`, `src/data/brUseCases.js` |
 | **Business Process** | Not wired. A reusable step *Counterparty limit check* (TPL-001, inputs counterpartyId, dealAmount; outputs withinLimit, availableLimit) and the template *Maker checker with limit check* (TPL-004) are used in sample workflows | `src/data/bpLibrarySeeds.js`, `src/data/bpWorkflows.js` |
@@ -745,6 +829,9 @@ What the service does on its own at each business-date roll. **A preview: nothin
 * **Hierarchy rejection** takes no reason. The hierarchy picker always lists both LE_001 hierarchies.
 * **Escalation target** is always *Head of Risk* (`BANK_POLICY.escalateTo`).
 * **Request numbers** (`REQ-000…`) are generated per session (from REQ-000241), except the two seeded ones (REQ-000229, REQ-000233, and hierarchy REQ-000234).
+* **Limit type changes skip approval.** Adding, editing, deactivating and recycling a limit type all take effect at once. Limits themselves go through maker-checker. The Status filter offers *Pending approval*, but nothing sets it for a limit type.
+* **An inactive limit type can't be reactivated** from the Limit Types page. There is Deactivate but no Activate.
+* **"Used by N limits" is a seeded count** (the type's `usage` field), not counted from the limit store. For example, CPTY says 3 while four seeded limits use it. A rebuild should count live limits per type, and use that count for the LMT-010 and LMT-011 locks.
 * **The NOP type switches the entity.** Its panel sample sets `entity: 'LE_002'`, so picking NOP on New quietly moves the limit to LE_002. Legal Entity is not on the form, so the user can't see or change this.
 
 **Where `DESIGN.md` §18H and the code differ** (this document follows the code):
@@ -756,6 +843,7 @@ What the service does on its own at each business-date roll. **A preview: nothin
 | Group Members on the view | "people show their location as a small tag" | No location is shown (removed 18 Nov per CHANGES.md) |
 | Resolution date field | *Resolve By* | **Resolved Date**, today by default (18 Nov per CHANGES.md) |
 | Monitoring portfolio card | "Reviews due" | "Reviews due in 30 days" |
+| Limit Types page source | §18H.5 says `LimitTypesPage` renders `DomainsValuesPage only="limitType"`; the Domain Data note says Limit Types "shows the same page" | Its own page, `src/pages/LimitTypesPage.jsx` (8 Dec 2026), described in §6.7. §18H.1 is right |
 
 ---
 
@@ -766,14 +854,16 @@ What the service does on its own at each business-date roll. **A preview: nothin
 | Base path, menu sections (`LIMIT_SECTIONS`, Hierarchy `hidden`), path helpers, old Market Risk base | `src/config/limits.js` |
 | Sidebar entry (Configuration › Limits fold-out) | `src/config/navigation.js` |
 | Top-level routes (`/configuration/limits/*`, `/market-risk/limit/*` redirect) | `src/App.jsx` |
-| Sub-routes and redirects (`new`, `:id`, `:id/edit`, `monitoring`, `check-transaction`, `day-end`, `hierarchy`, `alerts`, `approvals`) | `src/pages/LimitRoutes.jsx` |
+| Sub-routes and redirects (`new`, `types`, `:id`, `:id/edit`, `monitoring`, `check-transaction`, `day-end`, `hierarchy`, `alerts`, `approvals`) | `src/pages/LimitRoutes.jsx` |
 | Check Transaction and Day End pages | `src/pages/LimitToolPages.jsx` |
 | Check and day-end logic (`checkTransaction`, `dayEnd`, `dayEndWatch`) | `src/data/limitCheck.js` |
 | Field tooltip texts / component | `src/data/limitInfo.js` / `src/components/InfoTip.jsx` |
 | Data: reference lists, panels, `panelKeyOf`, usage maths, form defaults, `validateLimit`, seeds, `limitStore`, `dealsOf`, refresh stamp, hierarchy store, alert store, requests and My Work tasks, summary and readiness, dashboard feed | `src/data/limits.js` |
 | Generic maker-checker store (submitCreate / submitEdit / approve / reject / remove / amend) | `src/data/approvalStore.js` |
 | Limit types domain (`limitType`, categories, objects, measures, type validation) | `src/data/domains.js` |
-| Domain Data page that edits limit types | `src/pages/DomainsValuesPage.jsx` |
+| Limit Types page (table, Filter panel, slide-out view, New / Edit pop-up, Deactivate, Recycle) | `src/pages/LimitTypesPage.jsx`, exported to the router through a one-line `LimitTypesPage` wrapper in `src/pages/LimitPages.jsx`. Styles `.lt-view`, `.lt-drawer__foot` and `.dm-record-form` in `src/pages/DomainPages.css` |
+| Two-column label / value table used by the Limit Types view | `src/components/KvTable.jsx` |
+| Table toolbar and Filter panel | `src/components/TableToolbar.jsx`, `src/components/FilterPanel.jsx` |
 | Form fields shared by New and Edit (`useLimitForm`, `limitFieldGroups`, excess field, Group Members editor, `memberRows`) | `src/components/LimitFields.jsx` |
 | Limit ID link and usage bar | `src/components/LimitBits.jsx` |
 | Limit Definitions (table, summary), New, view with Edit in place, Recycle dialog | `src/pages/LimitPages.jsx` |
@@ -833,3 +923,249 @@ Seed maker: Sarah Ojomo. Seed approver: Omotoyosi Iodeyeyiwa. All are for LE_001
 * **HIER-LE_001-MARKET**: LE_001 market appetite (NGN 300bn): LIM-000350, LIM-000370.
 * Every node defaults to *Allocated, parent cap binds* with Max Over-allocation 120.00%.
 * One pending change: REQ-000234 on N-310 (LIM-000310), Max Over-allocation 120% → 130%, by Sarah Ojomo.
+
+---
+
+## Appendix C: record shapes
+
+The shapes below are the records the screens read and write, shown as JSON. In this build they live in browser memory. A rebuild can keep the same field names in its API, so the rest of this document still applies word for word.
+
+* Amounts on limits are strings of whole units (`"40000000000"` = NGN 40bn). `used` is a number.
+* Percentages are strings with two decimals (`"80.00"`).
+* Dates are `yyyy-mm-dd`. Times are local ISO date-times (`2026-11-16T10:25:00`).
+
+### C.1 Limit type (one record of the `limitType` domain)
+
+```json
+{
+  "id": "v…",
+  "value": "CPTY",
+  "name": "Counterparty limit",
+  "fields": {
+    "code": "CPTY",
+    "name": "Counterparty limit",
+    "isGroup": "No",
+    "category": "Credit",
+    "object": "Counterparty",
+    "measure": "Exposure amount",
+    "control": "Hard limit",
+    "warning": "80.00",
+    "level": "100.00",
+    "excess": "Allowed",
+    "review": "12"
+  },
+  "status": "Active",
+  "pending": null,
+  "usage": 3,
+  "createdBy": "…",
+  "createdAt": "…",
+  "updatedAt": "…"
+}
+```
+
+* `status`: Active · Inactive.
+* `usage`: the number of limits using the type. It drives the LMT-010 locks and the LMT-011 block. In this build it is seeded (see §9); a rebuild should count it.
+* `isGroup` is derived for the shipped types from the object (an object ending in " group" makes Yes). After that it is the switch on the pop-up.
+* Screens read a type through `allLimitTypes()` as `{ ...fields, status }`.
+
+### C.2 Limit
+
+The example is LIM-000311, a counterparty limit:
+
+```json
+{
+  "id": "LIM-000311",
+  "name": "CPTY_BANK_A counterparty limit",
+  "typeCode": "CPTY",
+  "entity": "LE_001",
+  "owner": "RISK_01",
+  "approvalRef": "MCC/2026/118",
+  "control": "Hard limit",
+  "warningPct": "80.00",
+  "levelPct": "100.00",
+  "allowExcess": true,
+  "maxExcessPct": "10.00",
+  "effectiveDate": "2026-10-19",
+  "expiryDate": "2027-10-18",
+  "reviewDate": "2027-09-18",
+  "onExpiry": "Block new deals",
+
+  "counterparty": "CPTY_BANK_A",
+  "parentLimit": "LIM-000310",
+  "currency": "NGN",
+  "amount": "40000000000",
+  "maxTenor": "365",
+  "productScope": ["MM Placement", "FX Spot", "FX Forward"],
+
+  "used": 36495000000,
+  "version": 3,
+  "approvedOn": "2026-10-17",
+  "limitStatus": "Active",
+  "status": "Active",
+  "pending": null,
+  "activity": [ { "id": "a1001", "action": "Approved", "by": "Omotoyosi Iodeyeyiwa", "at": "…" } ],
+  "createdAt": "…",
+  "updatedAt": "…"
+}
+```
+
+* The first block holds the common fields (§3.3). The second holds the Limit Details fields of the type's panel (§3.4): only the panel's own keys are filled. The third holds the system fields.
+* **Panel keys by panel:**
+
+| Panel | Keys |
+|---|---|
+| counterparty | `counterparty`, `parentLimit`, `currency`, `amount`, `maxTenor`, `productScope[]` |
+| group | `group`, `parentLimit`, `currency`, `amount`, `productScope[]`, `members[]` |
+| traderGroup | `team`, `currency`, `amount`, `productScope[]`, `members[]` |
+| dealerGroup | `team`, `currency`, `amount` (Max Per Deal), `maxPerDay`, `productScope[]`, `members[]` |
+| bookGroup | `bookGroup`, `measuredOn`, `currency`, `amount`, `members[]` |
+| settlement | `counterparty`, `currency`, `amount` (Daily Payment Amount), `paymentCurrencies[]`, `releasedWhen` |
+| country | `country`, `kinds`, `currency`, `amount` |
+| issuer | `issuer`, `productTypes[]`, `measuredOn`, `currency`, `amount`, `includePending` (true / false) |
+| dealer | `dealer`, `productType`, `currency`, `amount` (Max Per Deal), `maxPerDay`, `maxTenor` |
+| product | `desk`, `productType`, `subProducts[]`, `measuredOn`, `currency`, `amount`, `bookScope[]` |
+| tradingBook | `tradingBook`, `measuredOn`, `currency`, `amount`, `productScope[]` |
+| tenor | `appliesTo` (Counterparty / Product Type), `counterparty` or `productType`, `maxTenor`, `tenorMeasuredAs`, `productScope[]` |
+| nop | `longPct`, `shortPct`, `currenciesCovered[]` (amounts are computed: capital base × %) |
+| stoploss | `appliesTo` (Desk / Dealer / Trading book), `desk` or `dealer` or `tradingBook`, `period`, `currency`, `amount` (Loss Amount) |
+
+* **Member** (`members[]`): `{ "id": "m310a", "ref": "CPTY_BANK_A", "amount": "40000000000", "parent": null }`. A blank `amount` means the member shares the group limit. `parent` is another member's `id`.
+* **`status` vs `limitStatus`:** `status` is what the screens show, including *Pending approval*. `limitStatus` is the status the limit returns to once a request is approved.
+* **`pending`** while a request waits:
+  * new limit: `{ "type": "create", "by": "Sarah Ojomo", "at": "2026-11-15T15:02:00" }`
+  * change: `{ "type": "edit", "by": "…", "at": "…", "values": { "amount": "250000000" }, "changes": [ { "field": "Limit Amount", "from": "USD 200,000,000.00", "to": "USD 250,000,000.00" } ], "previousStatus": "Active", "reason": "…" }`
+* **Activity entry:** `{ "id", "action", "by", "at", "changes"?: [ { "field", "from", "to" } ], "note"? }`. Actions are *Created and submitted for approval*, *Edited and submitted for approval*, *Edited and resubmitted for approval*, *Approved*, *Rejected* (note = reason) and *Suspended*.
+
+### C.3 Alert
+
+```json
+{
+  "id": "ALT-000071",
+  "at": "2026-11-16T09:40:00",
+  "limitId": "LIM-000330",
+  "type": "Breach (passive)",
+  "usage": 107,
+  "owner": "RISK_01",
+  "escalatedTo": "Head of Risk",
+  "status": "Open",
+  "detail": "USD 214m used of USD 200m; cause: USD/NGN rate move; new CTRY_GB deals stopped.",
+  "rootCause": "Market movement (FX rate)",
+  "action": "Limit increase requested",
+  "resolvedOn": "",
+  "comment": "Increase to USD 250m raised as REQ-000233",
+  "history": [
+    { "at": "2026-11-16T10:25:00", "by": "Ngozi Okafor", "text": "Saved: limit increase requested (REQ-000233)" },
+    { "at": "2026-11-16T10:10:00", "by": "Egora", "text": "Escalated to Head of Risk after 30 minutes (LMT-016)" },
+    { "at": "2026-11-16T09:40:00", "by": "Egora", "text": "Breach (passive) raised at 107.00%" }
+  ]
+}
+```
+
+The value lists for `type`, `status`, `rootCause` and `action` are in §3.7 and §4.5. History is newest first. Each user action adds a line signed with the signed-in user's name: *Acknowledged*, *Escalated to Head of Risk*, *Saved: {comment}* and *Resolved: {action}*.
+
+### C.4 Hierarchy, node and pending change (parked page)
+
+```json
+{ "id": "HIER-LE_001-CREDIT", "entity": "LE_001", "category": "Credit" }
+```
+
+```json
+{ "id": "N-BANKS-LOCAL", "hier": "HIER-LE_001-CREDIT", "parent": "N-CREDIT",
+  "label": "SECTOR_BANKS_LOCAL", "note": "Local banks", "ccy": "NGN", "amount": 220000000000,
+  "sharing": "Allocated, parent cap binds", "maxOver": "120.00" }
+```
+
+```json
+{ "id": "N-311", "hier": "HIER-LE_001-CREDIT", "parent": "N-310", "limitId": "LIM-000311",
+  "sharing": "Allocated, parent cap binds", "maxOver": "120.00" }
+```
+
+* A node either points at a limit (`limitId`; its figures come from the limit) or stands for an appetite or sector (`label`, `ccy`, `amount`; its usage is the sum of its children, converted to its currency).
+* **Pending change:** `{ "id": "HCH-1", "req": "REQ-000234", "hier", "kind": "settings" | "move" | "add", "nodeId", "values", "changes": [ { "field", "from", "to" } ], "by", "at", "reason" }`.
+  * `settings` values: `{ sharing?, maxOver? }`.
+  * `move` values: `{ parent }`.
+  * `add` values: `{ limitId }`, and the new node goes under `nodeId`.
+
+### C.5 Request and My Work task
+
+A **request** is worked out from pending limits and pending hierarchy changes, and is never stored:
+
+```json
+{ "id": "REQ-000233", "kind": "limit", "type": "Increase", "limitId": "LIM-000330", "object": "CTRY_GB",
+  "change": "USD 200,000,000.00 to USD 250,000,000.00", "maker": "Sarah Ojomo", "at": "2026-11-16T10:25:00",
+  "reason": "…", "approvalRef": "ALCO/2026/07", "rows": [ { "field", "from", "to" } ], "path": "/configuration/limits/LIM-000330" }
+```
+
+Each request becomes one **My Work task**:
+
+```json
+{ "id": "limit-REQ-000233", "category": "limit", "ref": "LIM-000330", "product": "Increase · CTRY_GB",
+  "from": "Limit Officer", "to": "Risk Officer", "user": "Sarah Ojomo", "submitted": "2026-11-16T10:25:00",
+  "status": "Submitted", "path": "/configuration/limits/LIM-000330" }
+```
+
+### C.6 Check Transaction input and result (nothing stored)
+
+* **Input:** `{ "product": "MM Placement", "counterparty": "CPTY_BANK_A", "amount": "5000", "currency": "NGN", "tenor": "30", "dealer": "DEALER_01" }`. The amount is in millions.
+* **Result:** `{ "ref": "MM-2026-000508", "rows": [...], "verdict": { "tone", "label", "text" }, "input": {...} }`.
+* **Each row:** `{ "id", "type", "control": "Hard" | "Soft", "counts", "ccy", "line", "before", "this", "after", "pctBefore", "pct", "warn", "level", "available", "converted": { "from", "to", "amount" } | null, "outcome": { "label", "tone", "code"?, "text" } }`.
+* **A tenor row** has `"tenor": { "days", "max" }` in place of the amounts.
+
+---
+
+## Appendix D: building blocks and operations for a rebuild
+
+### D.1 Screen parts
+
+The screens are built from a small set of shared parts. Each part has one look everywhere, with no variants. Any platform can recreate them from this list.
+
+| Part | What it is | Used on |
+|---|---|---|
+| **Page header** | Page title on the left. Optional back arrow before it. Small buttons on the right | Every page |
+| **Panel** | White card with a title, an optional count chip, and actions at the top right | Tables, Summary, Monitoring sections |
+| **Table toolbar** | Search · Filter button (opens a panel of dropdowns) · active-filter chips · Clear · Export icon on the right (§6) | Limit Definitions, Limit Types |
+| **Data table** | Compact rows, sortable headers, S/N first, ⋮ row menu last, 10 rows a page with a pager, muted rows for inactive records, an empty state with an icon, title and one line | All tables |
+| **Status pill** | Small rounded tag, coloured by the status: green (Active, Normal, Resolved), amber (Pending approval, Warning, Suspended), red (Breached, Rejected), slate (Inactive). The full map is `TONES` in `src/components/StatusPill.jsx` | Tables, heroes, banners |
+| **Usage bar** | Hairline bar with the % beside it. Green, amber or red by usage status. Width capped at 100%, at least 2% (§3.6) | Definitions table, Monitoring list, Check Transaction |
+| **Usage meter** | The wide bar on Monitoring, with warning and limit markers, and a scale that runs past 100% | Limit Monitoring |
+| **Fact cards** | A row of four (or eight) small cards. Each has a tinted icon tile, an uppercase label and a bold value | Summary, view page, Monitoring |
+| **Record hero** | Icon, small ID tag, big title, one-line subtitle and the status pill | View page, Monitoring |
+| **Detail section** | Titled block of facts, four per row, each in a faint grey stroked box (label above value) | View page |
+| **Label / value table** (`KvTable`) | Two-column table: label column 40% wide on soft grey, bold values, hairline rows, grouped under small uppercase purple header rows | Limit Types slide-out |
+| **Two-column form** (`FormLayout`) | Fields in two columns with a layout toggle in the header. Full-width rows for the panel and members | New limit, Edit in place |
+| **Lookup field** | A field that opens a searchable picker of code, name and extra columns, and shows the name once picked | Limit Type, counterparty, dealer and the other objects |
+| **Designed dropdown / date picker** | Never the browser's own select or date box | All forms |
+| **ⓘ tooltip** | Dark tooltip on hover or focus, showing the field name and what the field does. Never clipped (§6.10) | Form fields, Check Transaction, Day End |
+| **Approval banner** | Callout above a record: who submitted, the from → to list, Approve / Reject (reason). Maker ≠ checker | View page |
+| **Alert banner** | Amber card with a 4px left edge, a round icon, an ID · type · status line, the body, and actions at the bottom right (§6.5) | Monitoring |
+| **Drawer** (slide-out) | Panel from the right with a title, a subtitle, a body and a footer of buttons | Resolution, Check Transaction detail, Limit Type view |
+| **Modal / confirm dialog** | Centred pop-up with an icon, title, body and footer buttons. Danger tone for blocks and recycles | Limit Type pop-up, Recycle, Deactivate, hierarchy changes |
+| **Toast** | Short message at the corner after an action | All actions |
+| **Activity** | Newest-first history list: icon, action, who, when, from → to changes | View page, Monitoring |
+| **Danger strip** | Bottom strip "Recycle this … · This can't be undone." with a Recycle button | View page |
+
+Every page fits the window with no stray scrollbars. The left list and the record pane on the view and Monitoring pages scroll on their own.
+
+### D.2 Operations a back end needs
+
+These are the store functions the screens call today. A rebuild replaces each one with an API call. The code comments name `/api/v1/limits…` as the future base.
+
+| Area | Operation | Today in the code | Notes |
+|---|---|---|---|
+| Limit types | List, add (Active at once), edit, deactivate, recycle | `domainStore.addValues / editValue / deprecateValue / removeValue('limitType', …)` | Enforce LMT-002, 006, 010 and 011 on the server too |
+| Limits | List, get one | `limitStore.getAll / get` | |
+| | Submit a new limit | `limitStore.submitCreate(values)` | Gives the next `LIM-` ID; status *Pending approval*, `used: 0`, `version: 0` |
+| | Submit a change | `limitStore.submitEdit(id, values)` | Records `changes`; the old values stay in force |
+| | Approve / reject | `limitStore.approve(id)` / `reject(id, reason)` | Maker ≠ checker (LMT-020). An approved edit adds 1 to `version` and writes the audit entry |
+| | Recycle | `limitStore.remove(id)` | Blocked while `used > 0` (LMT-023). No approval in this build |
+| | Validate | `validateLimit(form, record, all)` | Every rule in §5.1; returns `{ key: message }` |
+| Usage | Deals behind a limit | `dealsOf(limit)` | Sample data. The total must equal Used (FR-LM-24) |
+| | Refresh | `refreshUsage()` | Only moves the as-of time today |
+| Alerts | List; acknowledge; escalate; save; resolve | `alertStore.acknowledge / escalate / save / resolve` | LMT-017 on resolve while still Breached |
+| Hierarchy | List nodes; submit, approve or reject a change | `hierarchyStore.submit / approve / reject` | One pending change per node; LMT-008 and LMT-009 |
+| Requests | Pending requests for My Work | `buildRequests` → `limitWorkflowTasks` | Computed from pending records |
+| Check | Pre-deal check | `checkTransaction(input)` | Read-only (§6.8) |
+| Day end | Preview a business-date roll | `dayEndWatch()`, `dayEnd(input)` | Read-only preview (§6.9) |
+| Reference | Entities, owners, counterparties, groups, countries, issuers, desks, teams, traders, dealers, book groups, books, product types, currencies, bank policy, capital base | constants at the top of `src/data/limits.js` | §3.8 |
+
+**The signed-in user** is *Pamela Ogochukwu* (`CURRENT_USER` in `src/data/mockData.js`). Seeded requests come from *Sarah Ojomo*, so the demo user can approve them. A rebuild takes the user from its login and checks maker ≠ checker on the server.

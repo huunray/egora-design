@@ -49,7 +49,7 @@ export const SetStatus = ({ entity, record }) => <StatusPill status={statusOf(en
 
 // "Additional information": name / value pairs on every create screen (stored as attributes [{ key, value }])
 export function AdditionalInfoEditor({ rows, onChange }) {
-  return <KeyValueEditor rows={rows} onChange={onChange} addLabel="Add information" keyPlaceholder="Attribute" valuePlaceholder="Value" />;
+  return <KeyValueEditor rows={rows} onChange={onChange} keyPlaceholder="Attribute name" valuePlaceholder="Attribute value" />;
 }
 const cleanAttributes = (rows) => rows.filter((a) => a.key.trim()).map((a) => ({ key: a.key.trim(), value: a.value.trim() }));
 const withClean = (values) => ({ ...values, attributes: cleanAttributes(values.attributes ?? []) });

@@ -115,7 +115,17 @@ export function QuotesTable({ s, f }) {
 }
 
 /* §11.3 manual fixing / enter a new rate */
-const REASONS = ['Sources unavailable at the fixing time', 'Announced by the Central Bank'];
+const REASONS = [
+  'Sources unavailable at the fixing time',
+  'Announced by the Central Bank',
+  'Every source quote was stale',
+  'Sources disagree beyond tolerance',
+  'Source quote rejected as wrong',
+  'Not enough valid sources',
+  'Administrator published after the fixing time',
+  'Set by a regulatory circular',
+  'Market closed or disrupted',
+];
 export function ManualModal({ open, onClose, s, inst, fixingId, announce }) {
   const t = typeOf(s, inst);
   const prev = previousFixing(s, inst, s.date + 'Z') ?? null;
@@ -145,8 +155,8 @@ export function ManualModal({ open, onClose, s, inst, fixingId, announce }) {
     >
       <div className="rte-form">
         <div className="rte-form__row">
-          <TextField label={`Value (${t.unit})`} required type="number" step="any" value={value} placeholder={prev ? String(prev.value) : ''} onChange={(e) => setValue(e.target.value)} info={prev ? `Current: ${fVal(prev.value, t.dp)} ${t.unit}, from ${fDay(prev.date)}.` : undefined} />
-          <TextField label="Evidence" required value={evidence} placeholder="e.g. CBN communiqué No. 158, 25 Nov 2026" onChange={(e) => setEvidence(e.target.value)} />
+          <TextField label={`Value (${t.unit})`} required type="number" step="any" value={value} placeholder={prev ? String(prev.value) : ''} onChange={(e) => setValue(e.target.value)} info={`The official value you are entering for this rate${announce ? ', as announced' : ' because no source gave a valid quote'}. It is not used by any module until a second person approves it; then it is published and replaces ${prev ? `the current ${fVal(prev.value, t.dp)} ${t.unit} (from ${fDay(prev.date)})` : 'the missing value'}.`} />
+          <TextField label="Evidence" required value={evidence} placeholder="e.g. CBN communiqué No. 158, 25 Nov 2026" onChange={(e) => setEvidence(e.target.value)} info="Where the value comes from: the communiqué, circular, screen or email that shows it. The approver checks the value against it before publishing, and it stays on the fixing for audit." />
         </div>
         <SelectField label="Reason" value={reason} options={REASONS} onChange={(e) => setReason(e.target.value)} />
         {prev && <p className="rte-current">Current: <b>{fVal(prev.value, t.dp)}</b> {t.unit}</p>}
@@ -205,20 +215,23 @@ export function ReviewPanel({ s, by, text, ownText = 'You entered this value, so
   const mine = by === s.user;
   return (
     <section className="rte-review">
+      {/* one slim line: what it is and who prepared it, the decision on the right */}
       <header>
-        <b>Waiting for approval</b>
-        <span>Prepared by {by}</span>
+        <span className="rte-review__title">
+          <b>Waiting for approval</b>
+          <span>Prepared by {by}</span>
+        </span>
+        {mine ? (
+          <span className="rte-review__own">{ownText}</span>
+        ) : (
+          <span className="rte-review__actions">
+            <Button variant="neutral" block={false} onClick={onReject}>{rejectLabel}</Button>
+            <Button block={false} onClick={onApprove}>{approveLabel}</Button>
+          </span>
+        )}
       </header>
       {text && <p>{text}</p>}
       {children}
-      {mine ? (
-        <p className="rte-review__own">{ownText}</p>
-      ) : (
-        <div className="rte-review__actions">
-          <Button variant="neutral" block={false} onClick={onReject}>{rejectLabel}</Button>
-          <Button block={false} onClick={onApprove}>{approveLabel}</Button>
-        </div>
-      )}
     </section>
   );
 }
@@ -241,6 +254,7 @@ export function FixingDrawer({ id, onClose }) {
       <Button variant="neutral" block={false} onClick={() => navigate(ratePath.history(f.inst))}>History</Button>
       <span />
       {f.status === 'EXPECTED' && !derived && <Button block={false} onClick={() => run(rates.collect(f.id))}>Collect now</Button>}
+      {f.status === 'COLLECTED' && <Button block={false} onClick={() => run(rates.publish(f.id), 'Published')}>Publish</Button>}
       {['MISSING', 'CARRIED'].includes(f.status) && (
         <>
           {f.status === 'MISSING' && prev && <Button variant="outline" block={false} onClick={() => run(rates.carry(f.id), 'Carry submitted for approval')}>Carry previous (needs approval)</Button>}
@@ -263,6 +277,7 @@ export function FixingDrawer({ id, onClose }) {
           {f.status === 'MISSING' && (
             <Callout tone="danger">No valid quote was available. This rate type blocks when missing — it is not carried forward. Restore a source and collect again, or enter a manual fixing with evidence.</Callout>
           )}
+          {f.status === 'COLLECTED' && <Callout tone="info">Every check passed. Nothing uses this value until you publish it.</Callout>}
           {f.status === 'CARRIED' && (
             <Callout tone="info">Carried from the previous fixing under the rate type’s policy. Modules see the status CARRIED. Collect again when a source recovers to replace it with a real fixing.</Callout>
           )}

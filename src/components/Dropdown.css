@@ -358,3 +358,17 @@
 .br-join--pick .dd-trigger__chev {
   display: none;
 }
+
+/* currency and country options carry their flag (16 Dec 2026) */
+.dd-flag {
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+.dd-opt__text {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.dd-opt__text .dd-flag {
+  vertical-align: 0;
+}

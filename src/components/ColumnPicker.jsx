@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus } from 'lucide-react';
+import { unzoom } from '../utils/pageZoom.js';
 import './ColumnPicker.css';
 
 /**
@@ -16,7 +17,7 @@ export default function ColumnPicker({ columns, hidden, onToggle }) {
   const toggle = () => {
     if (open) return setPos(null);
     const r = btnRef.current.getBoundingClientRect();
-    setPos({ top: r.bottom + 6, right: window.innerWidth - r.right });
+    setPos(unzoom({ top: r.bottom + 6, right: window.innerWidth - r.right }));
   };
 
   useEffect(() => {

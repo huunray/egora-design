@@ -9,7 +9,7 @@ import { formatDay, isoDay, todayIso } from '../utils/format.js';
 /*
  * Configuration › Limits (EGORA-BRD-LIM-002): limits, their usage, the hierarchy, breach alerts and the approval
  * queue. Mock data until the limit engine's API exists (/api/v1/limits…).
- *   - Limit types come from Domain Data (the `limitType` structured domain).
+ *   - Limit types come from Configuration › Limits › Limit Types (the `limitType` structured domain).
  *   - A limit is fields 1–17 (common) plus the Limit Details panel of its type (SCR-02A to SCR-02K), one form.
  *   - Every new limit and every change waits for a second user (createApprovalStore); approved changes go to
  *     Administration › Audits as "Limit". An approved change to a live limit makes a new version.
@@ -169,7 +169,7 @@ const addYears = (iso, n) => {
 };
 export const daysUntil = (iso) => Math.round((new Date(`${iso}T00:00:00`) - new Date(`${todayIso()}T00:00:00`)) / 864e5);
 
-/* ---------- limit types (Static Data › Domain Data › limitType) ---------- */
+/* ---------- limit types (Configuration › Limits › Limit Types; the limitType domain) ---------- */
 
 export const allLimitTypes = () => (domainById('limitType')?.values ?? []).filter((v) => v.fields).map((v) => ({ ...v.fields, status: v.status }));
 export const findLimitType = (code) => allLimitTypes().find((t) => t.code === code) ?? null;
@@ -1095,7 +1095,7 @@ export function readiness(limits, nodes, entity) {
   const expiring = mine.filter((r) => r.expiryDate && daysUntil(r.expiryDate) <= 30);
   const reviews = mine.filter((r) => r.reviewDate && daysUntil(r.reviewDate) <= 30);
   return [
-    { ok: activeLimitTypes().length > 0, text: `${activeLimitTypes().length} limit types active in Domain Data` },
+    { ok: activeLimitTypes().length > 0, text: `${activeLimitTypes().length} limit types active in Limit Types` },
     { ok: unparented.length === 0, text: unparented.length ? `${unparented.length} counterparty limit${unparented.length === 1 ? '' : 's'} not under ${unparented.length === 1 ? 'its' : 'their'} group limit` : 'Every counterparty limit sits under its group limit' },
     { ok: outside.length === 0, text: outside.length ? `${outside.map((r) => r.id).join(', ')} not placed in a hierarchy` : 'Every credit and market limit is placed in a hierarchy' },
     { ok: expiring.length === 0, text: expiring.length ? `${expiring.length} limit${expiring.length === 1 ? '' : 's'} expire within 30 days` : 'No limit expires within 30 days' },

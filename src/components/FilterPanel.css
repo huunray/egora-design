@@ -1,0 +1,308 @@
+/* The table Filter button and its panel (8 Dec 2026) — one per table toolbar */
+.filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px 0 10px;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #38383f);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.filter-btn:hover {
+  border-color: var(--line-2, #d4d2dc);
+  background: var(--surface-2, #faf9fc);
+}
+.filter-btn:focus-visible,
+.filter-btn.is-open {
+  border-color: var(--purple-500, #7f52b5);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100, #efe6fa);
+}
+.filter-btn.is-active {
+  border-color: var(--purple-200, #d9c8ee);
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+.filter-btn__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--purple-600, #7547ad);
+  color: var(--on-accent, #fff);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* the panel */
+.filter-pop {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  max-height: min(72vh, 600px);
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  box-shadow: 0 18px 44px rgba(27, 27, 31, 0.14), 0 2px 6px rgba(27, 27, 31, 0.05);
+  outline: none;
+  animation: filter-pop-in 0.14s ease-out;
+}
+@keyframes filter-pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.filter-pop__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px 16px;
+}
+.filter-pop__head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #1b1b1f);
+}
+.filter-pop__on {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.filter-pop__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 50%;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #38383f);
+  cursor: pointer;
+}
+.filter-pop__close:hover {
+  background: var(--slate-bg, #f1f1f4);
+}
+
+/* the filters sit in one soft box, a hairline between groups */
+.filter-pop__body {
+  display: flex;
+  flex-direction: column;
+  margin: 0 12px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  overflow-y: auto;
+}
+.filter-pop__group,
+.filter-pop__more {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.filter-pop__group + .filter-pop__group,
+.filter-pop__group + .filter-pop__more {
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}
+.filter-pop__group h4 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3, #57575f);
+}
+.filter-pop__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #38383f);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.filter-chip:hover {
+  border-color: var(--line, #dcdae2);
+  background: var(--surface-2, #faf9fc);
+}
+.filter-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100, #efe6fa);
+}
+.filter-chip.is-on {
+  padding-left: 9px;
+  border-color: var(--purple-200, #d9c8ee);
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+  font-weight: 600;
+}
+.filter-pop__select .filter-select {
+  width: 100%;
+  justify-content: space-between;
+}
+.filter-pop__select .filter-select__value {
+  max-width: none;
+}
+
+/* a table's other controls (date ranges, text filters…) stack full width */
+.filter-pop__more {
+  gap: 10px;
+}
+.filter-pop__more > *,
+.filter-pop__more .field {
+  margin: 0;
+}
+/* a date range reads like the other groups: its label on top, the two dates side by side under it */
+.filter-pop__more .date-range,
+.filter-pop__more .date-range.is-active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px 6px;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.filter-pop__more .date-range__icon {
+  display: none;
+}
+.filter-pop__more .date-range__label {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3, #57575f);
+}
+.filter-pop__more .date-range__label::after {
+  content: '';
+}
+.filter-pop__more .date-range > :not(.date-range__label):not(.date-range__sep):not(.date-range__icon) {
+  min-width: 0;
+  width: 100%;
+}
+.filter-pop__more .date-range__sep {
+  align-self: center;
+}
+
+.filter-pop__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 12px 16px;
+}
+.filter-pop__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--purple-700, #643a93);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-pop__clear:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.filter-pop__clear:disabled {
+  color: var(--ink-4, #9a99a3);
+  cursor: default;
+}
+.filter-pop__done {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--purple-600, #7547ad);
+  color: var(--on-accent, #fff);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-pop__done:hover {
+  background: var(--purple-700, #643a93);
+}
+
+/* what is narrowing the table, beside the button: really minimal — a small tag, "Label: Value ×" (8 Dec 2026) */
+.filter-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  max-width: 220px;
+  padding: 0 2px 0 8px;
+  border-radius: 6px;
+  background: var(--purple-50, #faf7fe);
+  font-size: 11.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.filter-on__label {
+  color: var(--ink-3, #57575f);
+}
+.filter-on b {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--purple-700, #643a93);
+  text-overflow: ellipsis;
+}
+.filter-on button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-3, #57575f);
+  cursor: pointer;
+}
+.filter-on button:hover {
+  background: var(--purple-100, #efe6fa);
+  color: var(--purple-700, #643a93);
+}
+
+/* fields inside the panel (a page's own dropdowns, text filters) match the groups: small grey label, compact box */
+.filter-pop__more .field {
+  gap: 8px;
+}
+.filter-pop__more .field__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3, #57575f);
+}
+.filter-pop__more .field__input {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.filter-pop__more .field + .field {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft, #f2f1f5);
+}

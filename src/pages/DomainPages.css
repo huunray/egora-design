@@ -853,59 +853,24 @@ mark {
 .modal-form > .dm-meta-field {
   grid-column: 1 / -1;
 }
-/* domain page: key, items and last modified as a strip of labelled facts under the title */
-.dm-facts {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 4px 0 20px;
-  padding: 14px 0;
-  background: var(--surface, #fff);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  width: fit-content;
-  max-width: 100%;
-}
-.dm-facts > div {
-  display: grid;
-  gap: 4px;
-  padding: 0 28px;
-  min-width: 140px;
-}
-.dm-facts > div + div {
-  border-left: 1px solid var(--line);
-}
-.dm-facts dt {
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-.dm-facts dd {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
+/* domain page: the Key fact card holds the key and a copy button (cards are the shared FactCards) */
+.dm-facts__keyline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .dm-facts__key {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 15px;
   letter-spacing: 0.03em;
 }
-.dm-facts__sub {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--ink-2);
-}
 .dm-facts__copy {
-  align-self: center;
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0;
+  padding: 0;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -1114,4 +1079,24 @@ mark {
 .dm-icon-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Configuration › Limits › Limit Types: the type's view slide-out (8 Dec 2026) */
+.lt-view {
+  display: grid;
+  gap: 16px;
+  padding: 4px 24px 24px;
+}
+.lt-view__status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-3, #57575f);
+}
+.lt-drawer__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
 }

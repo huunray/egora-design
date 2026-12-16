@@ -5,7 +5,7 @@ import { addBusinessDays, addMonths, rollDate } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
 import { domainById, valueName } from '../domains.js';
 import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, whoseSsiField, allFields, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { CHANGE_AFTER, CP_TYPES, FIXING_SOURCES, LK_FIXING, LK_PAIRS, LK_RATE_SOURCE, METHOD_INFO_CASH, RATE_SOURCES, calendarOf, cashMethods, cpByShort, cpShort, cpTypeOf, pairOk, pairOf } from './refs.js';
+import { CP_TYPES, FIXING_SOURCES, LK_FIXING, LK_PAIRS, LK_RATE_SOURCE, METHOD_INFO_CASH, RATE_SOURCES, calendarOf, cashMethods, cpByShort, cpShort, cpTypeOf, pairOk, pairOf } from './refs.js';
 
 /* ---------- FX Type: the bank's own list (Static Data › Domain Data › fxType), each mapped to one of Egora's engines ---------- */
 export const fxTypes = () => (domainById('fxType')?.values ?? []).filter((x) => x.fields).map((x) => ({ code: x.fields.code, name: x.fields.name, engine: x.fields.engine, status: x.status }));
@@ -24,7 +24,7 @@ const fixDefaults = { source: 'FMDQ_NAFEX', lag: 2, ccy: 'USD' };
 export const fxDef = {
   key: 'fx',
   base: `${PRODUCTS_BASE}/fx`,
-  listTo: allProductsPath('fx'),
+  listTo: allProductsPath(),
   title: 'Foreign Exchange',
   one: 'FX product',
   typeLabel: 'FX Type',
@@ -51,10 +51,10 @@ export const fxDef = {
           title: 'Product',
           whole: true,
           fields: [
+            f.text('code', 'Product Code', { req: true, placeholder: 'e.g. FX_SPOT_SME', info: 'The unique short code for this FX product, such as FX_SPOT_SME. Dealers pick it in deal capture, and deals, charges, limits and reports refer to it. Use capital letters, digits and underscores; it cannot be changed once a deal has been booked on the product.', disabled: (v) => v._codeLocked }),
+            f.text('name', 'Product Name', { req: true, placeholder: 'e.g. FX spot – SME' }),
             f.sel('type', 'Product Type', categoryTypeOptions('FX'), { req: true, info: TYPE_INFO }),
-            f.text('code', 'Product Code', { req: true, info: 'Capitals, digits and underscores. Locked once a deal has been booked on it. (FXC-001)', disabled: (v) => v._codeLocked }),
-            f.text('name', 'Product Name', { req: true }),
-            f.area('description', 'Description'),
+            f.text('description', 'Description', { placeholder: 'What this product is for' }),
           ],
         },
         {
@@ -62,7 +62,7 @@ export const fxDef = {
           whole: true,
           fields: [
             f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }),
-            f.looks('pairs', 'Currency Pairs', LK_PAIRS, { req: true, info: 'Active pairs with spot lag and calendars (FXC-003)' }),
+            f.looks('pairs', 'Currency Pairs', LK_PAIRS, { req: true, info: 'The currency pairs dealers can trade on this product, such as USD/NGN. Deal capture offers only these pairs, and each brings its spot lag and both currencies’ holiday calendars to set value dates. A pair can be added only when it is active and has its spot lag and calendars set up.' }),
             f.sel('directions', 'Directions', ['Buy Only', 'Sell Only', 'Both'], { req: true }),
           ],
         },
@@ -106,7 +106,7 @@ export const fxDef = {
           title: 'NDF Settings',
           whole: true,
           fields: [
-            f.look('fixSource', 'Fixing Source', LK_FIXING, { when: (v) => ndf(v), info: 'Blank uses the pair’s default fixing (FXC-005)' }),
+            f.look('fixSource', 'Fixing Source', LK_FIXING, { when: (v) => ndf(v), info: 'The published rate used to settle a non-deliverable deal, such as FMDQ NAFEX. On the fixing date Egora reads this rate to work out the difference that is paid in the settlement currency. Leave it blank to use the currency pair’s own default fixing source.' }),
             f.sel('settleCcy', 'Settlement Currency', (v) => [...new Set((v.pairs ?? []).flatMap((p) => p.split('/')))], { when: (v) => ndf(v) }),
           ],
         },
@@ -117,19 +117,19 @@ export const fxDef = {
           whole: true,
           fields: [
             f.sel('liquidation', 'Liquidation Method', ['Weighted average', 'FIFO', 'LIFO'], { info: 'How the deals being liquidated are matched: weighted average cost, first in first out, or last in first out' }),
-            f.sel('changeAfter', 'Change After Confirm', CHANGE_AFTER),
             f.sel('realised', 'Realised P&L', ['At settlement', 'At trade date']),
-            f.sel('extRate', 'Extension Rate Basis', ['Current market rate'], { info: 'A historical rate is not allowed', na: (v) => (spot(v) ? 'n/a: spot' : null) }),
+            f.sel('extRate', 'Extension Rate Basis', ['Current market rate'], { info: 'The rate used when a forward deal is extended to a later date. Egora prices the extension at today’s market rate, so the profit or loss to date is recognised rather than rolled into the new date. Extending at the old deal rate (a historical rate) is not allowed.', na: (v) => (spot(v) ? 'n/a: spot' : null) }),
           ],
         },
+        { title: 'Additional Information', whole: true, fields: [f.kv('attributes', 'Additional Information')] },
       ],
     },
   ],
   blank: () => {
-    const v = { code: '', name: '', type: 'FX_SPOT', cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refSide: 'Mid', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', minTenor: '', maxTenor: '', methods: [], ssi: 'Counterparty', confirm: '', fixSource: '', settleCcy: '', realised: '', liquidation: '', extRate: '', changeAfter: '' };
+    const v = { code: '', name: '', type: 'FX_SPOT', cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refSide: 'Mid', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', minTenor: '', maxTenor: '', methods: [], ssi: 'Counterparty', confirm: '', fixSource: '', settleCcy: '', realised: '', liquidation: '', extRate: '' };
     return fillPolicy(fxDef, v, fxDef.policyNew);
   },
-  sample: () => ({ code: 'FX_SPOT_SME', name: 'SME Spot', cpTypes: ['SME'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals with SME customers', rateSource: 'MKT_FX_RATES_01', liquidation: 'Weighted average', changeAfter: 'New confirmation' }),
+  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'FXD-SPOT-01' }], code: 'FX_SPOT_SME', name: 'SME Spot', cpTypes: ['SME'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals with SME customers', rateSource: 'FMDQ', liquidation: 'Weighted average' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
@@ -315,7 +315,7 @@ export const cpId = cpByShort;
 const FI = 'Financial Institution';
 const S = (id, status, o, more) => {
   const type = o.type;
-  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'MKT_FX_RATES_01', signs: ['Treasury', 'Finance'], confirm: 'MT300', liquidation: 'Weighted average', changeAfter: 'New confirmation', ...o });
+  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'FMDQ', signs: ['Treasury', 'Finance'], confirm: 'SWIFT', liquidation: 'Weighted average', ...o });
   return seeded(id, status, v, { signs: v.signs, ...more });
 };
 const seed = () => [

@@ -173,7 +173,9 @@ export function runChecks(t, quotes, valid, value, prev) {
 }
 const EXC_OF_CHECK = { 5: 'RATE_SOURCE_DISCREPANCY', 4: 'RATE_TOLERANCE_BREACH' };
 
-export function collect(s, f, { now = s.min, seeding = false } = {}) {
+// hold: a person pressed Collect now — when every check passes the value waits as COLLECTED (Ready to publish) for
+// them to publish from the fixing's panel, instead of going live at once. The service's own run (collectDue) publishes.
+export function collect(s, f, { now = s.min, seeding = false, hold = false } = {}) {
   const t = typeOf(s, f.inst);
   if (!t || isDerived(t) || isAnnounced(t)) return { error: 'This rate is not collected from sources.' };
   const quotes = t.sources.filter((x) => x !== 'MANUAL').map((src, i) => fetchQuote(s, t, f.inst, f.date, src, now, seeding && i === 0));
@@ -200,7 +202,18 @@ export function collect(s, f, { now = s.min, seeding = false } = {}) {
     }
     return { ok: true };
   }
+  if (hold) {
+    f.status = 'COLLECTED';
+    f.by = s.user;
+    return { ok: true };
+  }
   return publish(s, f, 'auto');
+}
+
+/* a collected fixing whose checks all passed, published by the person who collected it */
+export function publishCollected(s, f) {
+  if (f?.status !== 'COLLECTED') return { error: 'This fixing is not ready to publish.' };
+  return publish(s, f, s.user);
 }
 
 /* ---------- §7.4 missing ---------- */
@@ -226,7 +239,7 @@ function missing(s, f, t, prev) {
   }
   f.status = 'MISSING';
   f.src = null;
-  raise(s, { type: 'RATE_FIXING_MISSED', cls: 'BLOCKING', subject: f.inst, date: f.date, fixingId: f.id, message: `${instName(s, f.inst)}: no valid quote at ${at}. This rate blocks: modules that reset on it will not proceed (the Accrual Engine run will not roll the date).`, detail: why, blocks: 'Modules that reset on this rate will not proceed; the Accrual Engine run will not roll the date.' });
+  raise(s, { type: 'RATE_FIXING_MISSED', cls: 'BLOCKING', subject: f.inst, date: f.date, fixingId: f.id, message: `${instName(s, f.inst)}: no valid quote at ${at}. This rate blocks: modules that reset on it will not proceed (the Accruals run will not roll the date).`, detail: why, blocks: 'Modules that reset on this rate will not proceed; the Accruals run will not roll the date.' });
   return { ok: true };
 }
 
@@ -384,15 +397,23 @@ export function decideBoard(s, b, approve) {
   } else Object.assign(b, { status: 'Declined', decidedBy: s.user });
   return { ok: true };
 }
-export function quoteRate(s, side, segment) {
+// the foreign currencies a quote can be in: USD (the board rate itself) and every currency with an active close against
+// USD (FX.EURUSD.CLOSE, FX.GBPUSD.CLOSE…), quoted through the USD board rate (8 Dec 2026)
+export const quoteCurrencies = (s) => ['USD', ...s.types.filter((t) => t.state === 'ACTIVE').map((t) => /^FX\.([A-Z]{3})USD\.CLOSE$/.exec(t.key)?.[1]).filter(Boolean)];
+export function quoteRate(s, side, segment, ccy = 'USD') {
   const row = boardInForce(s)?.rows.find((r) => r.segment === segment);
-  return row ? (side === 'BUY' ? row.sell : row.buy) : null;
+  if (!row) return null;
+  const usd = side === 'BUY' ? row.sell : row.buy;
+  if (ccy === 'USD') return usd;
+  const cross = getRate(s, `FX.${ccy}USD.CLOSE`, s.date).value;
+  return cross == null ? null : round(usd * cross, 2);
 }
-export function issueQuote(s, { side, segment, amount }) {
-  const rate = quoteRate(s, side, segment);
-  if (!(Number(amount) > 0) || rate == null) return { error: 'Enter an amount above zero.' };
+export function issueQuote(s, { side, segment, amount, ccy = 'USD' }) {
+  const rate = quoteRate(s, side, segment, ccy);
+  if (rate == null) return { error: `There is no rate to quote ${ccy} at.` };
+  if (!(Number(amount) > 0)) return { error: 'Enter an amount above zero.' };
   s.seq.quote += 1;
-  const q = { ref: `Q${String(s.seq.quote).padStart(4, '0')}`, side, segment, amount: Number(amount), rate, ngn: round(Number(amount) * rate, 2), issued: nowStamp(s), day: s.date, expires: stamp(s.date, s.min + 5), status: 'VALID' };
+  const q = { ref: `Q${String(s.seq.quote).padStart(4, '0')}`, side, ccy, segment, amount: Number(amount), rate, ngn: round(Number(amount) * rate, 2), issued: nowStamp(s), day: s.date, expires: stamp(s.date, s.min + 5), status: 'VALID' };
   s.quotes.unshift(q);
   return { ok: true, ref: q.ref };
 }
@@ -545,6 +566,35 @@ export function nextDay(s) {
 }
 
 /* ---------- §15 seed ---------- */
+// a morning's worth of exceptions, so the Exceptions page opens with work on it: open, acknowledged, corrected and resolved
+function seedExceptions(s, today, days) {
+  const y = days.at(-1);
+  const y2 = days.at(-2);
+  const add = (o, raisedMin, more = []) => {
+    s.seq.exc += 1;
+    const at = stamp(o.date, raisedMin);
+    s.exceptions.unshift({ id: `EXC-${s.seq.exc}`, owner: null, status: 'OPEN', ...o, at, history: [{ at, by: 'the service', what: 'Raised' }, ...more] });
+  };
+  add({ type: 'RATE_SOURCE_DOWN', cls: 'WARNING', subject: 'REFINITIV', date: y2, status: 'RESOLVED', message: 'Refinitiv (Reuters) is unavailable', blocks: 'Nothing by itself; fixings fall back', resolution: 'Resolved by the service: Refinitiv (Reuters) healthy again at 11:42.' }, 10 * 60 + 58, [{ at: stamp(y2, 11 * 60 + 42), by: 'the service', what: 'Resolved by the service: Refinitiv (Reuters) healthy again at 11:42.' }]);
+  add({ type: 'RATE_FIXING_MISSED', cls: 'BLOCKING', subject: 'IR.NIBOR:6M', date: y2, status: 'RESOLVED', message: 'Nigerian Interbank Offered Rate · 6M: no valid quote at 12:00. This rate blocks: modules that reset on it will not proceed (the Accruals run will not roll the date).', blocks: 'Modules that reset on this rate will not proceed; the Accruals run will not roll the date.', owner: PEOPLE.RATES, resolution: 'Resolved by the service: fixing published at 12:25 from FMDQ.' }, 12 * 60, [
+    { at: stamp(y2, 12 * 60 + 6), by: PEOPLE.RATES, what: 'Took ownership' },
+    { at: stamp(y2, 12 * 60 + 25), by: 'the service', what: 'Resolved by the service: fixing published at 12:25 from FMDQ.' },
+  ]);
+  add({ type: 'RATE_TOLERANCE_BREACH', cls: 'WARNING', subject: 'FX.USDNGN.CLOSE', date: y, status: 'RESOLVED', message: 'USD/NGN market close: moved 2.4% from the previous close, beyond the 2% day-on-day tolerance. Waiting for an approver.', blocks: 'Publication of this fixing', owner: PEOPLE.HEAD, resolution: `Approved by ${PEOPLE.HEAD} against the FMDQ closing bulletin.` }, 16 * 60 + 32, [
+    { at: stamp(y, 16 * 60 + 40), by: PEOPLE.HEAD, what: 'Took ownership' },
+    { at: stamp(y, 16 * 60 + 51), by: PEOPLE.HEAD, what: 'Note: Checked against the FMDQ closing bulletin; the move is real.' },
+    { at: stamp(y, 16 * 60 + 52), by: 'the service', what: `Approved by ${PEOPLE.HEAD} against the FMDQ closing bulletin.` },
+  ]);
+  add({ type: 'RATE_CORRECTED', cls: 'INFO', subject: 'IR.NIBOR:1M', date: y, message: `Nigerian Interbank Offered Rate · 1M for ${fDay(y)} corrected from 25.35 to 25.20. Modules notified: ${impactOf('IR.NIBOR:1M').join('; ')}.`, blocks: 'Nothing' }, 17 * 60 + 15);
+  add({ type: 'RATE_SOURCE_DOWN', cls: 'WARNING', subject: 'BLOOMBERG', date: today, status: 'RESOLVED', message: 'Bloomberg is unavailable', blocks: 'Nothing by itself; fixings fall back', resolution: 'Resolved by the service: Bloomberg healthy again at 09:20.' }, 8 * 60 + 52, [{ at: stamp(today, 9 * 60 + 20), by: 'the service', what: 'Resolved by the service: Bloomberg healthy again at 09:20.' }]);
+  add({ type: 'RATE_MAPPING_MISSING', cls: 'WARNING', subject: 'FX.GBPUSD.CLOSE', date: today, message: 'GBP/USD closing rate: Bloomberg no longer recognises the mapped code GBPUSD Curncy, so its quotes are ignored. A new code must be mapped.', blocks: 'Nothing yet; at 17:00 the fixing would have one source, below the two-source minimum.' }, 9 * 60 + 24);
+  add({ type: 'RATE_STALE', cls: 'WARNING', subject: 'FX.USDNGN.CLOSE', date: today, status: 'ACKNOWLEDGED', owner: PEOPLE.RATES, message: `USD/NGN market close: the board rate in force rests on the close of ${fDay(y)}; today's close does not fix until 16:30.`, blocks: 'Nothing; customer quotes keep using the board rate in force.' }, 9 * 60 + 40, [
+    { at: stamp(today, 9 * 60 + 48), by: PEOPLE.RATES, what: 'Acknowledged' },
+    { at: stamp(today, 9 * 60 + 49), by: PEOPLE.RATES, what: 'Took ownership' },
+    { at: stamp(today, 9 * 60 + 55), by: PEOPLE.RATES, what: 'Note: Will propose a new board rate once the 16:30 close is published.' },
+  ]);
+  add({ type: 'RATE_SOURCE_DISCREPANCY', cls: 'WARNING', subject: 'IR.NIBOR:3M', date: today, message: 'Nigerian Interbank Offered Rate · 3M: FMDQ shows 25.65 and Refinitiv 25.92, 1.05% apart, beyond the 1% cross-source tolerance.', blocks: 'Nothing yet; if it persists the 12:00 fixing will need an approver.' }, 10 * 60 + 5);
+}
 export function seedState(start, user) {
   const s = { date: start, min: 10 * 60 + 30, user, types: structuredClone(SEED_TYPES), cond: Object.fromEntries(SOURCES.map((x) => [x.key, 'healthy'])), fixings: [], log: [], exceptions: [], quotes: [], board: [], margins: { Corporate: 0.4, SME: 0.8, Retail: 1.2 }, seq: { fix: 0, exc: 100, quote: 0, board: 0 } };
   const days = [];
@@ -569,6 +619,7 @@ export function seedState(start, user) {
   // one change prepared by a colleague, so a reviewer has something to decide
   const sofr = s.types.find((t) => t.key === 'IR.TSOFR');
   sofr.pending = { draft: { ...strip(structuredClone(sofr)), crossTol: 0.75 }, requestedBy: PEOPLE.RATES, at: stamp(start, 9 * 60 + 5) };
+  seedExceptions(s, start, days);
   return s;
 }
 export { IMPACT };

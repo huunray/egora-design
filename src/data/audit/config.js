@@ -58,7 +58,7 @@ export const DECLARED = [
   ['Calendars', [['calendar.date.roll', 'The business date was rolled'], ['holiday.declare', 'A holiday was declared'], ['cutoff.change', 'A cut-off was changed'], ['period.lock', 'A period was locked']]],
   ['Regulatory', [['return.submit', 'A CBN return was submitted'], ['trms.inbound', 'A TRMS message was received'], ['ness.levy.pay', 'The NESS levy was paid'], ['repatriation.record', 'A repatriation was recorded']]],
   ['Authentication', [['user.login', 'Someone signed in'], ['user.login.failed', 'A sign-in failed'], ['user.logout', 'Someone signed out'], ['role.change', 'A role was changed']]],
-  ['Accrual Engine', [['accrual.run.complete', 'An accrual run finished'], ['accrual.amend', 'An accrual was amended'], ['accrual.suspend', 'An accrual was suspended']]],
+  ['Accruals', [['accrual.run.complete', 'An accrual run finished'], ['accrual.amend', 'An accrual was amended'], ['accrual.suspend', 'An accrual was suspended']]],
 ];
 
 export const SAVED_QUERIES = [

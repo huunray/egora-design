@@ -31,7 +31,7 @@ export default function DomainRegistryPage() {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return domains.filter((d) => (type === ALL || domainType(d) === type) && (status === ALL || d.status === status) && (!q || d.name.toLowerCase().includes(q) || d.description.toLowerCase().includes(q)));
+    return domains.filter((d) => !d.home && (type === ALL || domainType(d) === type) && (status === ALL || d.status === status) && (!q || d.name.toLowerCase().includes(q) || d.description.toLowerCase().includes(q)));
   }, [domains, query, type, status]);
 
   const itemsFor = (d) => {

@@ -15,15 +15,24 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 22px;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 14px 14px;
-  background: var(--surface-2, #fcfcfd);
-  /* long forms keep Cancel / Submit in reach while scrolling */
-  position: sticky;
+  /* pinned to the bottom of the window at all times, edge to edge across the page's content area (15 Dec 2026):
+     FormLayout sets its left and width to the content area's; the page keeps room for it below the card
+     (--fl-foot-h). Flat white bar with a top line, buttons inset like the page content. */
+  position: fixed;
   bottom: 0;
-  z-index: 15;
-  box-shadow: 0 -8px 20px rgba(60, 36, 100, 0.06);
+  z-index: 30;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px calc(var(--content-pad, 24px) + 8px);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: 0 -6px 18px rgba(60, 36, 100, 0.05);
+}
+
+.form-layout--pinned {
+  padding-bottom: calc(var(--fl-foot-h, 60px) + 12px);
 }
 
 .form-layout__note {
@@ -125,3 +134,238 @@
   padding-bottom: 0;
 }
 
+
+/* ---------- balanced rows, both layouts (16 Dec 2026; FormLayout's balance()) ---------- */
+/* every field grid runs on six tracks: two fields to a row (3 + 3); a last odd field joins the two before it (2 + 2 + 2);
+   a text area, table or group runs the full width */
+.form-layout .fl-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+
+.form-layout .fl-grid > * {
+  grid-column: 1 / -1 !important;
+}
+
+.form-layout .fl-grid > .fl-half {
+  grid-column: span 3 !important;
+}
+
+.form-layout .fl-grid > .fl-third {
+  grid-column: span 2 !important;
+}
+
+@media (max-width: 760px) {
+  .form-layout .fl-grid > .fl-half,
+  .form-layout .fl-grid > .fl-third {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* the two-column layout: sections side by side, two by two, each with its heading above its fields;
+   a section with a table, or one left over, runs the full width below */
+.form-layout--wide .form-layout__sections.fl-secs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  align-items: start;
+}
+
+.form-layout--wide .fl-secs > * {
+  grid-column: 1 / -1;
+}
+
+.form-layout--wide .fl-secs > .fl-sec-half {
+  grid-column: auto;
+  border-top: 0;
+}
+
+.form-layout--wide .form-section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.form-layout--wide .form-section__head h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink, #1b1b1f);
+}
+
+.form-layout--wide .form-section__head .form-section__optional {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* a description is a text area on a row of its own */
+.form-layout .form-section__grid > .field:has(.field__textarea),
+.form-layout div:not(.form-section__grid):not(.form-section__full):has(> .field .field__textarea):not(:has(> .field:not(:has(.field__textarea)))) {
+  grid-column: 1 / -1;
+}
+
+/* The stacked layout's look (15 Dec 2026, from the Import Letter of Credit reference): one roomy white card,
+   sections as groups inside it — a small uppercase heading above the fields, no divider lines between groups,
+   generous gaps — and taller fields. A stepper form opens the card with the step's name (17px; no "Section 01 of 02" line). */
+.form-layout:not(.form-layout--wide) {
+  /* full width up to the cap, even inside a page that is a flex column (auto margins would shrink it to its content) */
+  width: 100%;
+  max-width: 1160px; /* wider fields (16 Dec 2026, was 1040px) */
+}
+
+.deal-form .form-layout:not(.form-layout--wide) {
+  max-width: none;
+}
+
+.form-layout:not(.form-layout--wide) .form-layout__card {
+  padding: 30px 34px 34px;
+  border-color: var(--line-2, #ebe9f0);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(27, 27, 31, 0.04);
+}
+
+.form-layout__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line-2, #ebe9f0);
+}
+
+.form-layout__head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink, #1b1b1f);
+}
+
+.form-layout:not(.form-layout--wide) .form-section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+}
+
+.form-layout:not(.form-layout--wide) .form-section + .form-section {
+  margin-top: 36px;
+  border-top: 0;
+}
+
+.form-layout:not(.form-layout--wide) .form-section__head {
+  margin-bottom: 18px;
+}
+
+.form-layout:not(.form-layout--wide) .form-section__head h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink, #1b1b1f);
+}
+
+.form-layout:not(.form-layout--wide) .form-section__head .form-section__optional {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.form-layout:not(.form-layout--wide) .form-section__grid {
+  gap: 20px 32px;
+}
+
+.form-layout:not(.form-layout--wide) .field {
+  gap: 7px;
+}
+
+.form-layout:not(.form-layout--wide) .field__label {
+  font-size: 12.5px;
+}
+
+/* one field height on every stacked form, short or long: 42px since 16 Dec 2026 (was 36px) */
+.form-layout:not(.form-layout--wide) .field__input:not(textarea) {
+  height: 42px;
+  padding-left: 12px;
+  font-size: 13.5px;
+}
+
+.form-layout:not(.form-layout--wide) .field__textarea {
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+
+/* a long form (one you scroll) keeps the same field height, with slightly tighter gaps */
+.form-layout--dense:not(.form-layout--wide) .form-section + .form-section {
+  margin-top: 30px;
+}
+
+.form-layout--dense:not(.form-layout--wide) .form-section__grid {
+  gap: 14px 28px;
+}
+
+.form-layout--dense:not(.form-layout--wide) .field {
+  gap: 5px;
+}
+
+@media (max-width: 760px) {
+  .form-layout:not(.form-layout--wide) .form-layout__card {
+    padding: 22px 20px 24px;
+  }
+}
+
+/* a side-by-side choice (Term / Open) is the same height as the fields beside it (15 Dec 2026) */
+.form-layout:not(.form-layout--wide) .segmented--fill {
+  box-sizing: border-box;
+  height: 42px;
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.form-layout:not(.form-layout--wide) .segmented--fill button {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ---------- calmer forms (16 Dec 2026) ---------- */
+/* hierarchy: the label is small, regular weight and muted; what you typed or picked is darker and medium weight */
+.form-layout .field__label,
+.form-layout .toggle-field__label {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3, #6b6b75);
+}
+
+.form-layout .field__input,
+.form-layout .dd-trigger__text {
+  font-weight: 500;
+  color: var(--ink, #1b1b1f);
+}
+
+.form-layout .field__input::placeholder,
+.form-layout .dd-trigger.is-placeholder .dd-trigger__text,
+.form-layout .ms__trigger.is-empty {
+  font-weight: 400;
+  color: var(--ink-4, #a3a1ad);
+}
+
+/* the two-column layout: smaller section headings and more room between fields */
+.form-layout--wide .form-section__head h2 {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3, #6b6b75);
+}
+
+.form-layout--wide .form-section {
+  gap: 16px;
+}
+
+.form-layout--wide .form-section__grid {
+  row-gap: 20px;
+}
+
+.form-layout--wide .field {
+  gap: 6px;
+}
+
+.form-layout--wide .fl-secs {
+  row-gap: 8px;
+}

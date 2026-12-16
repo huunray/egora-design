@@ -17,6 +17,20 @@ import { dealChanges } from '../data/deals.js';
 import { findEntity } from '../data/legalEntities.js';
 import './DealFamilyTabs.css';
 import { Select } from './Dropdown.jsx';
+import { Link } from 'react-router-dom';
+import { cftPath, templateByCode } from '../data/cashflowTemplates.js';
+
+// the deal's cash flow template, opening it in Configuration › Cash Flow
+function TemplateLink({ code }) {
+  const t = templateByCode(code);
+  return t ? (
+    <Link to={cftPath(t.id)} className="code-link" title={`Open ${t.name} in Cash Flow Templates`}>
+      {code}
+    </Link>
+  ) : (
+    code
+  );
+}
 
 /*
  * The tabs of the deal screen for the four deal families (Money Market, Repo, FX, Debt Instruments).
@@ -323,7 +337,7 @@ function CashflowBlock({ ctx }) {
       facts.push(['Total Coupons (net)', cps.length ? `${f.ccy} ${fmt(cps.reduce((n, r) => n + r.net, 0))} (${cps.length} × ${fmt(cps[0].net)})` : '—']);
     } else if (!f.sell) facts.push(['Discount Earned (gross)', `${f.ccy} ${fmt(f.discount)}`]);
   }
-  facts.push(['Version', compare ? 'V2 (draft) compared with V1' : 'V1 (on approval)'], ['Cash Flow Template', cashflowTemplate(productId, v)]);
+  facts.push(['Version', compare ? 'V2 (draft) compared with V1' : 'V1 (on approval)'], ['Cash Flow Template', <TemplateLink code={cashflowTemplate(productId, v)} />]);
   return (
     <>
       <Table rows={shown} columns={cols} empty="No cash flows yet." rowClass={(r) => (r.change === 'Removed' ? 'fam-removed' : undefined)} />

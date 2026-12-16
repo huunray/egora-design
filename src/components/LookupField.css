@@ -67,12 +67,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 6px 4px 12px;
+  padding: 3px 5px 3px 11px;
+  border: 1px solid var(--line-2, #ecebf0);
   border-radius: 999px;
-  background: var(--purple-50);
-  color: var(--purple-700);
-  font-size: 13px;
-  font-weight: 500;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #3d3d45);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .lookup-chip button {
@@ -87,45 +88,68 @@
   cursor: pointer;
 }
 
-.lookup-chip button:hover {
-  background: var(--purple-100);
+.lookup-chip button {
+  color: var(--ink-4, #a3a1ad);
 }
 
-/* ---------- the pop-up: comes in from the top of the screen ---------- */
+.lookup-chip button:hover {
+  background: var(--slate-bg, #f3f3f6);
+  color: var(--ink, #1b1b1f);
+}
+
+.lookup-field__info {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 6px;
+  color: var(--ink-3);
+  vertical-align: -2px;
+  cursor: help;
+}
+
+.lookup-field__control .field__input:not([readonly]) {
+  cursor: text;
+}
+
+.lookup-chips__more { height: 24px; padding: 0 9px; border: 1px dashed var(--purple-200, #d9c8ee); border-radius: 999px; background: none; color: var(--purple-700, #643a93); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+/* ---------- the pop-up: a centred card (15 Dec 2026, from the Customer Lookup reference) ----------
+   icon tile, title and a muted line, × top right; a full-width search; one record per card line (name in bold,
+   its code in a grey chip, the rest as "a · b · c" underneath; the picked one tinted with a tick); a count and
+   Close at the bottom. A single pick is made by clicking the card. */
 .lookup {
   position: fixed;
   inset: 0;
   z-index: 130;
   display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: flex-start;
+  padding: 24px;
 }
 
 .lookup__scrim {
   position: absolute;
   inset: 0;
-  background: rgba(27, 27, 31, 0.36);
-  animation: lookup-fade 0.2s ease;
+  background: rgba(27, 27, 31, 0.4);
+  animation: lookup-fade 0.18s ease;
 }
 
 .lookup__sheet {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(940px, 96vw);
-  max-height: min(78vh, 720px);
-  border-radius: 0 0 18px 18px;
-  background: var(--surface);
-  box-shadow: 0 24px 60px rgba(27, 27, 31, 0.22);
-  animation: lookup-in 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  width: min(640px, 100%);
+  max-height: min(86vh, 820px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  box-shadow: 0 30px 70px rgba(27, 27, 31, 0.24);
+  animation: lookup-in 0.22s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @keyframes lookup-in {
   from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: none;
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
   }
 }
 
@@ -138,18 +162,43 @@
 .lookup__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px 8px;
+  gap: 14px;
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--line-2, #ebe9f0);
+}
+
+.lookup__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--purple-50, #f5f0fc);
+  color: var(--purple-700, #643a93);
+}
+
+.lookup__titles {
+  flex: 1;
+  min-width: 0;
 }
 
 .lookup__head h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
+  color: var(--ink, #1b1b1f);
+}
+
+.lookup__titles p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3, #6b6b75);
 }
 
 .lookup__close {
   display: grid;
+  flex: none;
   place-items: center;
   width: 34px;
   height: 34px;
@@ -170,24 +219,25 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 8px 24px 14px;
+  padding: 16px 16px 14px;
+  background: var(--surface-2, #fafafc);
 }
 
 .lookup__search {
   display: flex;
   flex: 1 1 260px;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  max-width: 420px;
-  padding: 0 12px;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
+  background: var(--surface, #fff);
   color: var(--ink-3);
 }
 
 .lookup__search:focus-within {
-  border-color: var(--purple-500);
+  border-color: var(--purple-600);
   box-shadow: 0 0 0 3px var(--purple-100);
 }
 
@@ -196,7 +246,9 @@
   min-width: 0;
   border: 0;
   outline: none;
-  font-size: 12.5px;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
   color: var(--ink);
 }
 
@@ -204,7 +256,6 @@
   flex: 1;
   min-height: 120px;
   overflow-y: auto;
-  border-top: 1px solid var(--line);
   scrollbar-width: none;
 }
 
@@ -212,85 +263,162 @@
   display: none;
 }
 
-.lookup__table {
+.lookup__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 16px;
+  list-style: none;
+}
+
+/* one record: a fine bordered card line (16 Dec 2026: lighter line, tighter padding, smaller type);
+   the picked / ticked one takes the purple tint */
+.lookup__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-
-.lookup__table th {
-  position: sticky;
-  top: 0;
-  padding: 10px 14px;
-  background: var(--surface-2, #faf9fc);
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2, #ebe9f0);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  font: inherit;
   text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-3);
-}
-
-.lookup__table td {
-  padding: 10px 14px;
-  border-top: 1px solid var(--line-soft, #f2f1f5);
-}
-
-.lookup__table th:first-child,
-.lookup__table td:first-child {
-  width: 44px;
-  padding-left: 24px;
-}
-
-.lookup__table tbody tr {
+  color: inherit;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
-.lookup__table tbody tr:hover,
-.lookup__table tr.is-picked {
-  background: var(--purple-50);
+.lookup__option:hover {
+  border-color: var(--purple-200, #d9c8ee);
+  background: var(--purple-50, #faf7fe);
 }
 
-.lookup__table input,
+.lookup__option:focus-visible {
+  outline: none;
+  border-color: var(--purple-500, #8f63d2);
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+.lookup__option.is-on {
+  border-color: var(--purple-400, #a984dc);
+  background: var(--purple-50, #f7f2fd);
+  box-shadow: 0 0 0 1px var(--purple-400, #a984dc) inset;
+}
+
 .lookup__option input {
-  width: 16px;
-  height: 16px;
+  flex: none;
+  width: 15px;
+  height: 15px;
   margin: 0;
   accent-color: var(--purple-600);
 }
 
-.lookup__list {
-  margin: 0;
-  padding: 6px 12px;
-  list-style: none;
-  columns: 2;
-  column-gap: 12px;
+.lookup__option-text {
+  flex: 1;
+  min-width: 0;
 }
 
-.lookup__option {
+.lookup__option-top {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  break-inside: avoid;
-}
-
-.lookup__option:hover {
-  background: var(--purple-50);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
 }
 
 .lookup__option b {
-  display: block;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
+  color: var(--ink, #1b1b1f);
+}
+
+.lookup__option.is-on b {
+  color: var(--purple-700, #643a93);
+}
+
+.lookup__code {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--slate-bg, #f3f3f6);
+  color: var(--ink-3, #6b6b75);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .lookup__option small {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
+  overflow: hidden;
+  font-size: 11.5px;
   line-height: 1.4;
-  color: var(--ink-3);
+  color: var(--ink-3, #6b6b75);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lookup__option small b {
+  font-size: inherit;
+  font-weight: 500;
+  color: inherit;
+}
+
+.lookup__dot {
+  color: var(--ink-4, #a3a1ad);
+}
+
+.lookup__tick {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--purple-600, #7a4bb8);
+}
+
+/* flags: a country or currency shows its flag at the start of the line; a pair's two overlap, each with a thin white edge */
+.lookup__flags {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.lookup__flags .flag {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(27, 27, 31, 0.08);
+}
+
+.lookup__flags .flag + .flag {
+  margin-left: -7px;
+  box-shadow: 0 0 0 1px rgba(27, 27, 31, 0.08), 0 0 0 2.5px var(--surface, #fff);
+}
+
+/* a provider's logo (rate sources): a small white tile with a faint line; no logo → its initial */
+.lookup__logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-2, #ecebf0);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.lookup__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lookup__logo b {
+  color: var(--ink-3, #6b6b75);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .lookup__foot {
@@ -298,16 +426,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 24px;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 18px 18px;
-  background: var(--surface-2, #fcfcfd);
+  padding: 12px 20px;
+  border-top: 1px solid var(--line-2, #ebe9f0);
+  background: var(--surface-2, #fafafc);
 }
 
 .lookup__count {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-2);
+  font-size: 12.5px;
+  color: var(--ink-3);
 }
 
 .lookup__message {
@@ -322,30 +448,8 @@
   margin-left: auto;
 }
 
-@media (max-width: 700px) {
-  .lookup__list {
-    columns: 1;
-  }
+.lookup__buttons .btn {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
 }
-
-.lookup__note {
-  margin: 0;
-  padding: 0 24px 12px;
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.lookup-field__info {
-  display: inline-grid;
-  place-items: center;
-  margin-left: 6px;
-  color: var(--ink-3);
-  vertical-align: -2px;
-  cursor: help;
-}
-
-.lookup-field__control .field__input:not([readonly]) {
-  cursor: text;
-}
-
-.lookup-chips__more { height: 24px; padding: 0 9px; border: 1px dashed var(--purple-200, #d9c8ee); border-radius: 999px; background: none; color: var(--purple-700, #643a93); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }

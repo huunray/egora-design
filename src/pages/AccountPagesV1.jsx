@@ -522,7 +522,7 @@ export function AccountFormV1({ id, onCancel }) {
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   // lets you compare the original layout against the balanced two-column one — defaults to the original
-  const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const [showWide, setShowWide] = useState(false); // the stacked layout is the default (15 Dec 2026)
   const saveDraft = useFormDraft(values, setValues);
 
   if (isEdit && !existing) {
@@ -566,7 +566,7 @@ export function AccountFormV1({ id, onCancel }) {
   const wide = showWide;
 
   const detailsSection = (
-    <FormSection key="details" header={!wide} fold={false} title="Account Details" description="What the account is.">
+    <FormSection key="details" fold={false} title="Account Details" description="What the account is.">
       <TextField label="Core Banking Acct. No." required value={values.number} onChange={change('number')} onBlur={touch('number')} error={errorFor('number')} placeholder="e.g. 0000012526" inputMode="numeric" readOnly={isEdit} />
       <TextField label="Name" required value={values.name} onChange={change('name')} onBlur={touch('name')} error={errorFor('name')} placeholder="e.g. OGUNSANWO ANJOLA" />
       <LookupField label="Type" required lookup="accountType" value={values.accountType} onChange={pickRef('accountType')} error={errorFor('accountType')} placeholder="Select Type" />
@@ -578,7 +578,7 @@ export function AccountFormV1({ id, onCancel }) {
   );
 
   const ownerSection = (
-    <FormSection key="owner" header={!wide} fold={false} title="Entity & Branch" description="Who owns the account and where it sits.">
+    <FormSection key="owner" fold={false} title="Entity & Branch" description="Who owns the account and where it sits.">
       <LookupField label="Legal Entity" required lookup="entity" value={values.legalEntityId} onChange={pickRef('legalEntityId')} error={errorFor('legalEntityId')} placeholder="Select Legal Entity" />
       <LookupField label="Currency" required lookup="currency" value={values.currency} onChange={pickRef('currency')} error={errorFor('currency')} placeholder="Select Currency" />
       <SelectField label="Branch" required value={values.branch} onChange={change('branch')} onBlur={touch('branch')} error={errorFor('branch')} options={BRANCHES} placeholder="Select Branch" />
@@ -635,6 +635,8 @@ export function AccountFormV1({ id, onCancel }) {
         </Callout>
       )}
       <FormLayout
+        wide={wide}
+        laidOut // this page lays out its own two columns; FormLayout only needs to know which layout is on
         onSubmit={onSubmit}
         note={
           <>
@@ -654,23 +656,12 @@ export function AccountFormV1({ id, onCancel }) {
           />
         }
       >
-        {wide ? (
-          <>
-            <div className="form-row">
-              <div className="form-col">{detailsSection}</div>
-              <div className="form-col">{ownerSection}</div>
-            </div>
-            {optionsSection}
-            {additionalInfoSection}
-          </>
-        ) : (
-          <>
+        <>
             {detailsSection}
             {ownerSection}
             {optionsSection}
             {additionalInfoSection}
           </>
-        )}
       </FormLayout>
     </div>
   );

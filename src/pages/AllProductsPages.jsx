@@ -30,9 +30,15 @@ export function AllProductsPage() {
   const [q, setQ] = useState('');
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return PRODUCT_FAMILIES.flatMap((p, i) =>
-      lists[i].map((r) => ({ id: `${p.key}:${r.id}`, r, p, subtype: subtypeOf(p.def, r.v) }))
-    ).filter((x) => (type === ALL || x.p.key === type) && (!s || `${x.r.id} ${x.r.v.code} ${x.r.v.name} ${x.p.label} ${x.subtype}`.toLowerCase().includes(s)));
+    const groups = PRODUCT_FAMILIES.map((p, i) =>
+      lists[i]
+        .map((r) => ({ id: `${p.key}:${r.id}`, r, p, subtype: subtypeOf(p.def, r.v) }))
+        .filter((x) => (type === ALL || x.p.key === type) && (!s || `${x.r.id} ${x.r.v.code} ${x.r.v.name} ${x.p.label} ${x.subtype}`.toLowerCase().includes(s)))
+    );
+    // mixed, not one category after another (8 Dec 2026): one product from each category in turn
+    const mixed = [];
+    for (let k = 0; k < Math.max(0, ...groups.map((g) => g.length)); k++) groups.forEach((g) => g[k] && mixed.push(g[k]));
+    return mixed;
   }, [lists, q, type]);
   const open = (x, more = '') => navigate(`${recordPath(x.p.def, x.r.id)}${more}`);
   return (
@@ -90,7 +96,13 @@ export function AllProductsNewPage() {
       key={family.key}
       def={family.def}
       title="New Product"
-      subtitle={category}
+      badge={
+        // the category picked stands out on the title line, after Draft: its icon and name on a soft purple chip (7 Dec 2026)
+        <span className="prd-category">
+          <family.def.icon size={14} strokeWidth={2} aria-hidden="true" />
+          {category}
+        </span>
+      }
       actions={(leave) => <NewProductMenu change={family.key} to={(key) => `${NEW_PATH}?type=${key}`} onPick={leave} />}
     />
   );

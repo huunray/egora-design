@@ -32,6 +32,7 @@ import { isSetUp, workflowName, workflowPath, workflowStatus, workflowsSnapshot 
 import { getBrRules, liveVersion } from './businessRules.js';
 import { calPath } from './calendars/config.js';
 import { calStore } from './calendars/store.js';
+import { CASH_FLOW_BASE, allTemplates as cftList, cfType, cftPath } from './cashflowTemplates.js';
 import { ratePath } from './rates/config.js';
 import { rateStore } from './rates/store.js';
 import { allContacts } from './contacts.js';
@@ -76,6 +77,7 @@ export const KINDS = [
 ].map(([id, label]) => ({ id, label }));
 
 const NEW = [
+  ['New Cash Flow Template', `${CASH_FLOW_BASE}/new`],
   ['New Account', `${ACCOUNTS_BASE}/new`],
   ['New Legal Entity', `${LE_BASE}/new`],
   ['New Contact', `${CONTACT_BASE}/new`],
@@ -170,6 +172,7 @@ export function buildIndex({ teams = [], dashboards = [], transfers = [] }) {
   from(() => live(allTradingBooks()).forEach((b) => add('static', b.name, ['Trading book', b.id, b.baseCurrency], `${BOOKS_BASE}/${b.id}`, b.businessActivity)));
   from(() => live(calendarsStore.getAll()).forEach((c) => add('calendar', c.name, ['Holiday calendar', c.code, c.city], `${CALENDAR_BASE}/${c.id}`)));
   from(() => calStore.get().calendars.forEach((c) => add('calendar', c.name, ['Calendar', c.code, c.kind], calPath.view(c.code))));
+  from(() => cftList().forEach((t) => add('product', t.code, ['Cash flow template', t.name, cfType(t.type)?.label], cftPath(t.id))));
   from(() => live(usersStore.getAll()).forEach((u) => add('people', fullName(u), ['User', u.username, u.branch], `${USERS_BASE}/${u.id}`, u.email)));
   from(() => live(rolesStore.getAll()).forEach((r) => add('people', r.name, ['Role', r.id], `${ROLES_BASE}/${r.id}`, r.comment)));
   from(() => teams.forEach((t) => add('people', t.name, ['Desk', t.alias], `${TEAMS_BASE}/${t.id}`, t.description)));

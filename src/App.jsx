@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import AppLayout from './components/AppLayout.jsx';
 import SignInPage from './pages/SignInPage.jsx';
 import TwoFactorPage from './pages/TwoFactorPage.jsx';
@@ -91,7 +91,7 @@ import { MessageSetupFormPage, MessageSetupListPage, MessageSetupPage, SetupRequ
 import { SenderSetupFormPage, SenderSetupListPage, SenderSetupPage } from './pages/SenderSetupPages.jsx';
 import { TemplateListPage, TemplatePage } from './pages/TemplateLibraryPages.jsx';
 import { CatalogueGatewaysPage } from './pages/CatalogueGatewayPages.jsx';
-import { ACCRUALS_BASE } from './data/accruals/config.js';
+import { ACCRUALS_BASE, OLD_ACCRUALS_BASE } from './data/accruals/config.js';
 import { NOTIFY_BASE } from './data/notifications/config.js';
 import { NotifyApprovalPage } from './pages/NotifyApprovalPage.jsx';
 import { NotifyAdhocPage, NotifyLogPage, NotifyNewAdhocPage, NotifyOverviewPage } from './pages/NotifyDeskPages.jsx';
@@ -106,8 +106,9 @@ import { AccrualComponentsPage, AccrualComponentPage, AccrualNewComponentPage, A
 import { BrAiGovernancePage, BrExplainPage, BrVocabularyPage } from './pages/BrInsightPages.jsx';
 import BusinessProcessRoutes from './pages/BusinessProcessRoutes.jsx';
 import LimitRoutes from './pages/LimitRoutes.jsx';
+import PostingRoutes from './pages/PostingRoutes.jsx';
 import ProductRoutes, { ChargeRoutes, CollateralRoutes, DebtRoutes } from './pages/ProductRoutes.jsx';
-import CashFlowPage from './pages/CashFlowPage.jsx';
+import CashFlowRoutes from './pages/CashFlowPages.jsx';
 import MarketRiskRoutes from './pages/MarketDataPages.jsx';
 import { AUDIT_BASE } from './data/audit/config.js';
 import { AuditActorsPage, AuditControlsPage, AuditEntitiesPage, AuditEntityPage, AuditExplorerPage, AuditOverviewPage } from './pages/AuditPages.jsx';
@@ -117,7 +118,7 @@ import { CAL_BASE, CAL_SECTIONS } from './data/calendars/config.js';
 import FoCalendarsPage from './pages/FoCalendarsPage.jsx';
 import FoCalendarPage from './pages/FoCalendarPage.jsx';
 import FoCalendarApprovalPage from './pages/FoCalendarApprovalPage.jsx';
-import { RATE_BASE } from './data/rates/config.js';
+import { OLD_RATE_BASE, OLD_RATE_SOURCES_PATH, RATE_BASE, RATE_SOURCES_PATH } from './data/rates/config.js';
 import { FixingDeskPage } from './pages/RateFixingPages.jsx';
 import { RateTypePage, RateTypesPage } from './pages/RateTypePages.jsx';
 import { BoardRatesPage, ExceptionsPage, HistoryPage, SourcesPage } from './pages/RateDeskPages.jsx';
@@ -129,7 +130,7 @@ import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
 const BUILT_ROUTES = new Set([CAL_BASE, ...FO_ROUTE_LIST.map(([seg]) => `/operation/${seg}`), '/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
 const isBuilt = (path) =>
   BUILT_ROUTES.has(path) || path === CHARGES_BASE || path === CASH_FLOW_BASE || path === COLLATERAL_BASE || path === DEBT_BASE ||
-  path.startsWith('/administration/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/', `${RATE_BASE}/`].some((p) => path.startsWith(p));
+  path.startsWith('/administration/') || path.startsWith('/posting/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/', `${RATE_BASE}/`, RATE_SOURCES_PATH].some((p) => path.startsWith(p));
 
 // old System Role Authorities addresses open the matching role
 function OldRoleAuthorities() {
@@ -145,6 +146,11 @@ function OldDealService() {
 // an old Market Risk › Limit address opens Configuration › Limits (its old sub-module pages are gone)
 function OldLimitAddress() {
   return <Navigate to={LIMIT_BASE} replace />;
+}
+// a module that moved (Accrual Engine → Operation › Accruals, Static Data › Rate Engine → Rates): the same page at its new address
+function Moved({ from, to }) {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${to}${pathname.slice(from.length)}${search}`} replace />;
 }
 function OldBatchView() {
   const { ref } = useParams();
@@ -163,12 +169,14 @@ export default function App() {
           <Route path="/home" element={<HomePage />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/static-data" element={<StaticDataPage />} />
-          {/* Static Data › Rate Engine (Rate Engine Build Blueprint, 3 Dec 2026) */}
+          {/* Rates (Rate Engine Build Blueprint, 3 Dec 2026; Static Data › Rate Engine until 7 Dec 2026) */}
+          <Route path={`${OLD_RATE_BASE}/*`} element={<Moved from={OLD_RATE_BASE} to={RATE_BASE} />} />
           <Route path={RATE_BASE} element={<Navigate to={`${RATE_BASE}/fixings`} replace />} />
           <Route path={`${RATE_BASE}/fixings`} element={<FixingDeskPage />} />
           <Route path={`${RATE_BASE}/rate-types`} element={<RateTypesPage />} />
           <Route path={`${RATE_BASE}/rate-types/:key`} element={<RateTypePage />} />
-          <Route path={`${RATE_BASE}/sources`} element={<SourcesPage />} />
+          <Route path={OLD_RATE_SOURCES_PATH} element={<Navigate to={RATE_SOURCES_PATH} replace />} />
+          <Route path={RATE_SOURCES_PATH} element={<SourcesPage />} />
           <Route path={`${RATE_BASE}/board-rates`} element={<BoardRatesPage />} />
           <Route path={`${RATE_BASE}/history`} element={<HistoryPage />} />
           <Route path={`${RATE_BASE}/exceptions`} element={<ExceptionsPage />} />
@@ -248,7 +256,8 @@ export default function App() {
           <Route path={MESSAGING_HOME} element={<Navigate to={MESSAGING_START} replace />} />
           <Route path={`${MESSAGING_BASE}/gpi-tracker/*`} element={<Navigate to={MESSAGING_START} replace />} />
           <Route path={`${MESSAGING_BASE}/product-map/*`} element={<Navigate to={MESSAGING_START} replace />} />
-          {/* Accrual Engine */}
+          {/* Operation › Accruals (the Accrual Engine module until 7 Dec 2026) */}
+          <Route path={`${OLD_ACCRUALS_BASE}/*`} element={<Moved from={OLD_ACCRUALS_BASE} to={ACCRUALS_BASE} />} />
           <Route path={ACCRUALS_BASE} element={<Navigate to={`${ACCRUALS_BASE}/run`} replace />} />
           <Route path={`${ACCRUALS_BASE}/run`} element={<AccrualRunPage />} />
           <Route path={`${ACCRUALS_BASE}/components`} element={<AccrualComponentsPage />} />
@@ -328,6 +337,9 @@ export default function App() {
           <Route path={`${MARKET_RISK_BASE}/*`} element={<MarketRiskRoutes />} />
           <Route path={`${OLD_LIMIT_BASE}/*`} element={<OldLimitAddress />} />
           <Route path="/configuration/limits/*" element={<LimitRoutes />} />
+          {/* Posting, its own sidebar module (15 Dec 2026; was Operation › Posting) */}
+          <Route path="/posting/*" element={<PostingRoutes />} />
+          <Route path="/operation/posting/*" element={<Navigate to="/posting" replace />} />
           <Route path="/workflow/batch-deals/:ref" element={<BatchDealDetailsPage mode="review" />} />
           {/* Configuration › Accounting: hidden for now (config/features.js) */}
           {/* Configuration › Accounting: Accounting Events back on 7 Dec 2026; the other sections stay hidden (config/features.js) */}
@@ -456,7 +468,7 @@ export default function App() {
           <Route path={`${CHARGES_BASE}/*`} element={<ChargeRoutes />} />
           <Route path={`${COLLATERAL_BASE}/*`} element={<CollateralRoutes />} />
           <Route path={`${DEBT_BASE}/*`} element={<DebtRoutes />} />
-          <Route path={CASH_FLOW_BASE} element={<CashFlowPage />} />
+          <Route path={`${CASH_FLOW_BASE}/*`} element={<CashFlowRoutes />} />
           {NAV_ROUTES.filter((r) => !isBuilt(r.to)).map((r) => (
             <Route key={r.to} path={r.to} element={<PlaceholderPage />} />
           ))}

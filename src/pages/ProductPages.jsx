@@ -141,9 +141,14 @@ export function ProductListPage({ family }) {
   );
 }
 
+const TILE_SECTIONS = /^(scope|dates and tenor|dates|tenor|settlement.*)$/i;
+// Additional Information (attribute / value rows): a two-column table once it holds something
+const asPairs = (x) => x.columns?.length === 2 && x.columns[0] === 'Attribute' && x.rows.length > 0;
+
 /* ---------- form ---------- */
 // lead: a control that takes the place of the read-only Product Type (the New Product form's Product Type dropdown)
-export function ProductForm({ def, rec, onDone, children, lead, title, subtitle, actions }) {
+// `badge`: shown after the status pill on the title line (New Product: the category in use)
+export function ProductForm({ def, rec, onDone, children, lead, title, subtitle, badge, actions }) {
   const navigate = useNavigate();
   const toast = useToast();
   const deals = useDeals();
@@ -222,9 +227,12 @@ export function ProductForm({ def, rec, onDone, children, lead, title, subtitle,
           return next;
         });
   const steps = tabs.map((t) => ({ id: t.id, label: t.label, off: t.off?.(ctx) || null }));
-  const canDraft = classic && (!rec || ['Draft', 'Rejected'].includes(rec.status));
-  const field = (x) => (
-    <div key={x.key} className={x.full || x.type === 'area' ? 'form-section__full' : undefined}>
+  // every form can be saved part-way while creating (and while a draft or rejected record is edited), whatever its flow (7 Dec 2026)
+  const canDraft = !rec || ['Draft', 'Rejected'].includes(rec.status);
+  // `cols`: in a four-to-a-row section with fewer fields, a full-width field (Description) spans only the columns the
+  // fields above it use, so its right edge lines up with theirs
+  const field = (x, cols) => (
+    <div key={x.key} className={x.full || x.type === 'area' ? 'form-section__full' : undefined} style={(x.full || x.type === 'area') && cols ? { gridColumn: `1 / span ${cols}` } : x.span ? { gridColumn: `span ${x.span}` } : undefined}>
       {lead && x.key === 'productType' ? lead : <ProductField def={def} field={x} v={ctx} onChange={set} error={err(x.key)} />}
     </div>
   );
@@ -235,7 +243,12 @@ export function ProductForm({ def, rec, onDone, children, lead, title, subtitle,
         onBack={rec ? () => leave(recordPath(def, rec.id)) : undefined}
         title={title ?? (rec ? `Edit ${rec.id}` : `New ${def.one}`)}
         subtitle={subtitle}
-        status={rec ? <ProductStatus def={def} r={rec} /> : <StatusPill tone="slate" label="Draft" />}
+        status={
+          <>
+            {rec ? <ProductStatus def={def} r={rec} /> : <StatusPill tone="slate" label="Draft" />}
+            {badge}
+          </>
+        }
         actions={
           <div className="deal-actions">
             {toggle}
@@ -281,33 +294,43 @@ export function ProductForm({ def, rec, onDone, children, lead, title, subtitle,
             const plain = s.fields.filter((x) => !x.full && x.type !== 'area');
             const full = s.fields.filter((x) => x.full || x.type === 'area');
             const half = Math.ceil(plain.length / 2);
+            // Additional information on the stacked layout (15 Dec 2026): the app's one look: title and Optional on the
+            // left, + Add attribute top right, attribute | value rows across the full width
+            if (!wide && s.fields.length === 1 && s.fields[0].type === 'kv')
+              return (
+                <FormSection key={s.title} title="Additional information" optional>
+                  <div className="form-section__full">
+                    <ProductField def={def} field={s.fields[0]} v={ctx} onChange={set} error={err(s.fields[0].key)} />
+                  </div>
+                </FormSection>
+              );
             // a section marked `whole` keeps its fields together, four to a row like the rest of the form, under its title (not split into two halves)
             // so does a short section on the wide layout: its few fields sit evenly in one row instead of two halves with a gap
             if (s.whole || (wide && plain.length > 0 && plain.length <= 4))
               return (
                 <FormSection key={s.title} title={s.title} stacked fold={false}>
-                  <div className="form-section__full prd-whole">{s.fields.map(field)}</div>
+                  <div className="form-section__full prd-whole">{s.fields.map((x) => field(x, plain.length > 0 && plain.length < 4 ? plain.length : null))}</div>
                 </FormSection>
               );
             return wide && plain.length > 0 ? (
               [
                 <FormSection key={`${s.title}-a`} title={s.title} row={n + 1} col={1} fold={false}>
-                  {plain.slice(0, half).map(field)}
+                  {plain.slice(0, half).map((x) => field(x))}
                 </FormSection>,
                 plain.length > 1 && (
                   <FormSection key={`${s.title}-b`} title={s.title} row={n + 1} col={2} fold={false}>
-                    {plain.slice(half).map(field)}
+                    {plain.slice(half).map((x) => field(x))}
                   </FormSection>
                 ),
                 full.length > 0 && (
                   <FormSection key={`${s.title}-c`} title={s.title} header={false} fold={false}>
-                    {full.map(field)}
+                    {full.map((x) => field(x))}
                   </FormSection>
                 ),
               ]
             ) : (
               <FormSection key={s.title} title={s.title} stacked header={plain.length > 0} fold={false}>
-                {s.fields.map(field)}
+                {s.fields.map((x) => field(x))}
               </FormSection>
             );
           })
@@ -410,7 +433,7 @@ export function CouponSchedule({ v, onDates, error }) {
         {editing && (
           <div className="prd-stack">
             <TextField label="Payment Date" type="date" required value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} />
-            <TextAreaField label="Comment" required rows={3} info="DIC-020" value={editing.comment} onChange={(e) => setEditing({ ...editing, comment: e.target.value })} />
+            <TextAreaField label="Comment" required rows={3} info="Why this payment date is being moved from the date the schedule worked out, for example a public holiday declared after issue. The comment is kept with the changed period and shown on the coupon schedule. Every changed date must carry a comment so the change can be checked and audited." value={editing.comment} onChange={(e) => setEditing({ ...editing, comment: e.target.value })} />
           </div>
         )}
       </Modal>
@@ -507,6 +530,9 @@ function ProductView({ def, id }) {
     const list = agreementsOn(r.id);
     tabs.push({ id: 'used', label: 'Used by Agreements', count: list.length, sections: [{ title: 'Used by Agreements', columns: ['Agreement', 'Name', 'Type', 'How', 'Status'], rows: list.map((x) => [x.id, x.v.name, x.v.type, x.how, listStatus(x)]), onRow: (i) => navigate(recordPath(DEFS.agreement, list[i].id)) }] });
   }
+  // the product view's sections (14 Dec 2026): scope, dates and tenor, and settlement as designed boxes; every other
+  // section of fields as a two-column table
+  const shown = tabs.map((t) => ({ ...t, sections: t.sections.map((x) => (asPairs(x) ? { title: x.title, fields: x.rows, as: 'table' } : x.fields ? { ...x, as: TILE_SECTIONS.test(x.title) ? 'tiles' : 'table' } : x)) }));
   const name = r.v.code || r.v.name || r.id;
   const banner = { ...r, activity: r.activity };
   return (
@@ -568,7 +594,7 @@ function ProductView({ def, id }) {
           <RecordHero visual={<def.icon size={26} strokeWidth={1.7} />} tag={h.tag} title={h.title} subtitle={h.subtitle} badge={<ProductStatus def={def} r={r} />} />
           <FactCards facts={def.facts(r, used.length).map(([label, value, kind]) => ({ label, value: kind === 'date' ? day(value) : value }))} />
           {ready && <ReadinessPanel items={ready.map((x) => ({ state: x.ok ? 'done' : 'open', text: x.text }))} status={ready.every((x) => x.ok) ? (def.readyText?.[0] ?? 'Deals can use this product') : (def.readyText?.[1] ?? 'Deals may be refused until these are done')} />}
-          <RecordTabs label={def.title} tabs={tabs} />
+          <RecordTabs label={def.title} tabs={shown} />
           <RecordActivity items={toTimelineItems(r.activity, formatDateTime)} />
           {r.status === 'Draft' && (
             <section className="country-danger">

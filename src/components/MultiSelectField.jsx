@@ -1,18 +1,22 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, Lock, X } from 'lucide-react';
 import SearchField from './SearchField.jsx';
 import './TextField.css';
 import './MultiSelectField.css';
 import InfoTip from './InfoTip.jsx';
+import { expandAcronyms } from '../utils/fieldText.js';
+import { flagFor } from '../utils/flagFor.js';
+import Flag from './Flag.jsx';
 
 const SHOWN = 5;
 
 /**
  * Multi-select dropdown. Closed: "Select …" or "N selected". Open: search, a tick box per option (stays open while
  * you pick several), footer with Clear and Done. Under the field: small removable chips for the first 5 picks, then "+N".
- * options: [{ value, label }] (or strings). value: array of option values.
+ * options: [{ value, label, locked? }] (or strings); a locked option is always ticked and can't be cleared. value: array of option values.
+ * summary: text for the closed field instead of "N selected"; chips={false} drops the chips under the field.
  */
-export default function MultiSelectField({ label, options, value = [], onChange, placeholder = 'Select…', searchPlaceholder = 'Search…', required, error, disabled, info }) {
+export default function MultiSelectField({ label, options, value = [], onChange, placeholder = 'Select…', searchPlaceholder = 'Search…', required, error, disabled, info, summary, chips = true }) {
   const id = useId();
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
@@ -42,13 +46,14 @@ export default function MultiSelectField({ label, options, value = [], onChange,
     return () => (document.removeEventListener('mousedown', away), document.removeEventListener('keydown', esc));
   }, [open]);
 
-  const toggle = (v) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  const lockedVals = list.filter((o) => o.locked).map((o) => o.value);
+  const toggle = (v) => !lockedVals.includes(v) && onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
   const extra = value.length - SHOWN;
 
   return (
     <div ref={ref} className={`field ms${error ? ' field--error' : ''}`}>
       <label className="field__label" htmlFor={id}>
-        {label}
+        {expandAcronyms(label)}
         {required && <span className="field__req">*</span>}
         {info && (
           <InfoTip text={info} label={label} />
@@ -64,7 +69,7 @@ export default function MultiSelectField({ label, options, value = [], onChange,
           disabled={disabled}
           onClick={() => (setOpen((o) => !o), setQ(''))}
         >
-          {value.length ? `${value.length} selected` : placeholder}
+          {summary ?? (value.length ? `${value.length} selected` : placeholder)}
         </button>
         <ChevronDown className="field__chevron" size={16} />
         {open && (
@@ -74,13 +79,17 @@ export default function MultiSelectField({ label, options, value = [], onChange,
             </div>
             <ul className="ms__list">
               {shown.map((o) => {
-                const on = value.includes(o.value);
+                const on = o.locked || value.includes(o.value);
                 return (
                   <li key={o.value}>
-                    <button type="button" role="option" aria-selected={on} className={`ms__option${on ? ' is-on' : ''}`} onClick={() => toggle(o.value)}>
+                    <button type="button" role="option" aria-selected={on} aria-disabled={o.locked || undefined} className={`ms__option${on ? ' is-on' : ''}${o.locked ? ' is-locked' : ''}`} onClick={() => toggle(o.value)}>
                       <span className="ms__box">{on && <Check size={12} strokeWidth={3} />}</span>
-                      <span className="ms__text">{o.label}</span>
+                      <span className="ms__text">
+                        {flagFor(o) && <Flag code={flagFor(o)} size={18} className="dd-flag" />}
+                        {expandAcronyms(o.label)}
+                      </span>
                       {o.meta && <small className="ms__meta">{o.meta}</small>}
+                      {o.locked && <Lock className="ms__lock" size={12} aria-label="Always on" />}
                     </button>
                   </li>
                 );
@@ -88,7 +97,7 @@ export default function MultiSelectField({ label, options, value = [], onChange,
               {shown.length === 0 && <li className="ms__none">Nothing matches “{q}”.</li>}
             </ul>
             <div className="ms__foot">
-              <button type="button" className="ms__clear" onClick={() => onChange([])} disabled={!value.length}>
+              <button type="button" className="ms__clear" onClick={() => onChange(lockedVals)} disabled={!value.some((v) => !lockedVals.includes(v))}>
                 Clear
               </button>
               <button type="button" className="ms__done" onClick={() => setOpen(false)}>
@@ -98,7 +107,7 @@ export default function MultiSelectField({ label, options, value = [], onChange,
           </div>
         )}
       </div>
-      {value.length > 0 && (
+      {chips && value.length > 0 && (
         <div
           className={`ms__chips${overflow ? ' is-overflow' : ''}`}
           ref={chipsRef}

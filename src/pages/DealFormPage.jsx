@@ -10,7 +10,7 @@ import Badge from '../components/Badge.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import Callout from '../components/Callout.jsx';
 import FormLayout from '../components/FormLayout.jsx';
-import { StepButtons, isLastStep } from '../components/SetupLayout.jsx';
+import { FormSections, StepButtons, isLastStep, stepHead } from '../components/SetupLayout.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
 import WorkflowDecision from '../components/WorkflowDecision.jsx';
 import DealProductPicker from '../components/DealProductPicker.jsx';
@@ -250,6 +250,8 @@ function DealForm({ mode, slug, params }) {
   };
   const tabs = isFam ? FAMILY_TABS[fam].map((t) => ({ ...t, disabled: t.when ? !t.when(values) : false })) : DEAL_AREAS;
   const steps = tabs.map((a) => ({ id: a.id, off: a.disabled }));
+  // the areas as the stacked layout's Form sections panel reads them: a greyed-out one carries why
+  const stepAreas = tabs.map((a) => ({ id: a.id, label: a.label, off: a.disabled ? a.off || 'Not available yet' : undefined }));
   const famProgress = () => {
     const out = {};
     let done = 0;
@@ -428,7 +430,11 @@ function DealForm({ mode, slug, params }) {
       {reviewing ? (
         <DealReview values={values} figures={figures} extra={extra} productId={productId} editing={mode === 'edit'} onBack={() => (setReviewing(false), window.scrollTo({ top: 0 }))} onSubmit={confirmSubmit} />
       ) : (
-        <div className={`deal-form${wide ? ' deal-form--wide' : ''}`}>
+        <div className={`deal-form${wide ? ' deal-form--wide' : ' deal-form--stacked'}`}>
+          {/* the stacked layout shows the Form sections panel (15 Dec 2026); the two-column layout keeps Deal Setup */}
+          {!wide ? (
+            <FormSections areas={stepAreas} area={area} onArea={setArea} progress={progress} errorAreas={tabs.filter((a) => areaHasError(a.id)).map((a) => a.id)} quietEmpty={isFam} />
+          ) : (
           <aside className="deal-setup" aria-label="Deal Setup">
             <h2>Deal Setup</h2>
             <ul>
@@ -458,10 +464,12 @@ function DealForm({ mode, slug, params }) {
               </small>
             </div>
           </aside>
+          )}
   
           <div className="deal-form__main">
             <FormLayout
               wide={wide}
+              head={stepHead(stepAreas, area)}
               onSubmit={submit}
               note={<StepButtons areas={steps} area={area} onArea={setArea} />}
               actions={

@@ -10,7 +10,7 @@ import { DEAL_PRODUCTS } from '../../config/dealProducts.js';
 const MODULES = [
   { code: 'SET', name: 'Settlement', objects: ['Settlement', 'Payment'] },
   { code: 'LIM', name: 'Limits', objects: ['Limit', 'Breach'] },
-  { code: 'ACR', name: 'Accrual Engine', objects: ['Accrual run', 'Accrual component'] },
+  { code: 'ACR', name: 'Accruals', objects: ['Accrual run', 'Accrual component'] },
   { code: 'MSG', name: 'Messaging', objects: ['SWIFT message'] },
   { code: 'WRK', name: 'Business Process', objects: ['Task', 'Approval request'] },
   { code: 'SEC', name: 'Sign-in', objects: ['User session', 'Device'] },
@@ -37,7 +37,7 @@ export const ADVICES = [
   { code: 'SETADV', product: 'SET', name: 'Settlement - Debit / credit advice', description: 'Account debited or credited' },
   { code: 'SETPAY', product: 'SET', name: 'Settlement - Payment confirmation', description: 'Payment released with its reference' },
   { code: 'LIMRPT', product: 'LIM', name: 'Limits - Utilisation report', description: 'Limit, usage and headroom' },
-  { code: 'ACRSTMT', product: 'ACR', name: 'Accrual Engine - Accrual statement', description: 'Daily accruals to date' },
+  { code: 'ACRSTMT', product: 'ACR', name: 'Accruals - Accrual statement', description: 'Daily accruals to date' },
 ];
 export const advicesFor = (product) => ADVICES.filter((a) => a.product === product);
 export const findAdvice = (code) => ADVICES.find((a) => a.code === code) ?? null;

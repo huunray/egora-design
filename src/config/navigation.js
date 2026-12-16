@@ -50,16 +50,19 @@ import {
   LayoutGrid,
   CalendarRange,
   Percent,
+  RadioTower,
 } from 'lucide-react';
 import { BP_SECTIONS } from './businessProcess.js';
 import { DEALING_SECTIONS, dealingSectionAt } from './dealingTools.js';
 import { MARKET_RISK_SECTIONS } from './marketRisk.js';
 import { LIMIT_BASE, LIMIT_SECTIONS, limitSectionAt } from './limits.js';
+import { POSTING_SECTIONS } from './posting.js';
+import { useOpenExceptions, usePendingEvents, usePendingJournals, usePendingRules } from '../data/posting/store.js';
 import { STATIC_DATA_GROUPS } from './staticData.js';
-import { RATE_BASE, RATE_SECTIONS, rateSectionAt } from '../data/rates/config.js';
+import { RATE_SECTIONS, RATE_SOURCES_PATH } from '../data/rates/config.js';
 import { useExceptionBadge, useFixingBadge } from '../data/rates/store.js';
 import { MESSAGING_SHOWN } from './messaging.js';
-import { ACCRUAL_SECTIONS } from './accruals.js';
+import { ACCRUAL_SECTIONS, accrualSectionAt } from './accruals.js';
 import { NOTIFY_SECTIONS } from './notifications.js';
 import { AUDIT_SECTIONS } from './audit.js';
 import { ACCOUNTING_ENABLED, ACCOUNTING_EVENTS_ENABLED } from './features.js';
@@ -150,6 +153,9 @@ const MR_ICONS = {
 
 const MESSAGING_ICONS = { 'gpi-tracker': Radar, 'product-map': Route, incoming: MailOpen, outgoing: Send, exceptions: AlertOctagon, setup: Settings2, senders: SendToBack, templates: FileStack, catalogue: Library };
 
+const RATE_BADGES = { fixings: useFixingBadge, exceptions: useExceptionBadge };
+const POSTING_BADGES = { events: { useBadge: usePendingEvents }, rules: { useBadge: usePendingRules }, journals: { useBadge: usePendingJournals }, exceptions: { useBadge: useOpenExceptions, badgeTone: 'red' } };
+
 // Items with `children` render as collapsible groups; everything else is a direct link.
 // Child icons aren't shown in the sidebar — they're used for page-level visuals (e.g. empty states).
 export const NAVIGATION = [
@@ -169,6 +175,14 @@ export const NAVIGATION = [
     ],
   },
   { id: 'static-data', label: 'Static Data', icon: Database, to: '/static-data' },
+  // Rates (Rate Engine Build Blueprint, 3 Dec 2026): its own module since 7 Dec 2026 (was Static Data › Rate Engine).
+  // Fixings and Exceptions carry the counts waiting for review and still open
+  {
+    id: 'rates',
+    label: 'Rates',
+    icon: Percent,
+    children: RATE_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(RATE_BADGES[s.tab] ? { useBadge: RATE_BADGES[s.tab] } : {}) })),
+  },
   {
     id: 'configuration',
     label: 'Configuration',
@@ -190,6 +204,8 @@ export const NAVIGATION = [
         sectionAt: marketRiskSectionAt,
         children: MARKET_RISK_SECTIONS.map((s) => ({ label: s.short ?? s.label, to: s.to, tab: s.tab, icon: MR_ICONS[s.seg] })),
       },
+      // Rate Sources (8 Dec 2026): the Rates module's source page, moved here unchanged
+      { label: 'Rate Sources', to: RATE_SOURCES_PATH, icon: RadioTower },
       // Products holds one page now (All Products), so it is a plain link: no fold-out for one entry
       { label: 'Products', to: PRODUCTS_BASE, icon: Package },
       { label: 'Collateral Mgt', to: COLLATERAL_BASE, icon: ShieldCheck, title: 'Collateral Management' },
@@ -197,7 +213,7 @@ export const NAVIGATION = [
       { label: 'Charges', to: CHARGES_BASE, icon: Receipt },
       { label: 'Cash Flow', to: CASH_FLOW_BASE, icon: Waves },
       // Processes is off the menu (18 Nov 2026); its page and route are kept at /configuration/processes
-      // Limits folds out into its five pages; Limit Types are kept in Static Data › Domain Data
+      // Limits folds out into its pages, Limit Types first
       {
         label: 'Limits',
         to: LIMIT_BASE,
@@ -247,13 +263,23 @@ export const NAVIGATION = [
       {
         label: 'Dealing Tools',
         to: DEALING_SECTIONS[0].to,
-        match: '/operation/',
         icon: LayoutGrid,
         sectionAt: dealingSectionAt,
         children: DEALING_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab })),
       },
       { label: 'Processing Cycle', to: '/operation/eod-operations', icon: Activity },
+      // Accruals (Kachasi Accrual Engine spec + Build Blueprint, 25 Nov 2026; a sidebar module of its own until 7 Dec 2026)
+      // folds out into its six pages; approvals go to Home › My Work
+      { label: 'Accruals', to: ACCRUAL_SECTIONS[0].to, icon: Hourglass, sectionAt: accrualSectionAt, children: ACCRUAL_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab })) },
     ],
+  },
+  // Posting (Posting Module Build Spec, 14 Dec 2026): its own sidebar module since 15 Dec 2026 (was Operation › Posting);
+  // its five pages are the sub-menu
+  {
+    id: 'posting',
+    label: 'Posting',
+    icon: FileStack,
+    children: POSTING_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(POSTING_BADGES[s.seg] ?? {}) })),
   },
   // Messaging: Financial Messages (Kachasi spec v103) — the landing page, then its four screens
   {
@@ -264,13 +290,6 @@ export const NAVIGATION = [
       // Overview, GPI Tracker and Incoming Product Map parked 24 Nov 2026 (hidden; code kept)
       ...MESSAGING_SHOWN.map((s) => ({ label: s.navLabel ?? s.label, to: s.to, icon: MESSAGING_ICONS[s.seg] })),
     ],
-  },
-  // Accrual Engine (Kachasi Accrual Engine spec + Build Blueprint, 25 Nov 2026); approvals go to Home › My Work
-  {
-    id: 'accruals',
-    label: 'Accrual Engine',
-    icon: Hourglass,
-    children: ACCRUAL_SECTIONS.map((s) => ({ label: s.label, to: s.to, icon: s.icon })),
   },
   // Notifications (Kachasi Notification Engine design KCH-DES-NTF-001 v1.1, in Egora terms, 26 Nov 2026); approvals go to Home › My Work
   {
@@ -297,17 +316,13 @@ export const NAVIGATION = [
   },
 ];
 
-// Static Data › Rate Engine (Rate Engine Build Blueprint, 3 Dec 2026) folds out into its six pages; Fixings and
-// Exceptions carry the counts waiting for review and still open
-const RATE_BADGES = { fixings: useFixingBadge, exceptions: useExceptionBadge };
-const RATE_ENGINE_ENTRY = { label: 'Rate Engine', to: RATE_BASE, icon: Percent, sectionAt: rateSectionAt, children: RATE_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(RATE_BADGES[s.tab] ? { useBadge: RATE_BADGES[s.tab] } : {}) })) };
 
 // Static Data is a submenu whose entries are the data categories (each opens straight into its
 // first table, or — for a category with several tables — the tabbed list page for that category).
 // does the page on screen belong to this menu entry? Its own address, a fold-out's resolver, or any of its pages
 const bare = (to) => (to ?? '').split('?')[0];
 export const entryHolds = (c, pathname, search = '') =>
-  pathname.startsWith(bare(c.match ?? c.to)) || Boolean(c.sectionAt?.(pathname, search)) || Boolean(c.children?.some((g) => pathname.startsWith(bare(g.match ?? g.to))));
+  pathname.startsWith(bare(c.match ?? c.to)) || Boolean(c.sectionAt?.(pathname, search)) || Boolean(c.children?.some((g) => (g.match ?? g.to) && pathname.startsWith(bare(g.match ?? g.to))));
 // the entry of a sidebar group that holds the page (Configuration › Limits…), or null
 export const entryAt = (group, pathname, search = '') => group?.children?.find((c) => entryHolds(c, pathname, search)) ?? null;
 export const groupHolds = (group, pathname, search = '') => Boolean(entryAt(group, pathname, search));
@@ -315,7 +330,7 @@ export const groupHolds = (group, pathname, search = '') => Boolean(entryAt(grou
 export const navigationFor = () =>
   NAVIGATION.map((item) =>
     item.id === 'static-data'
-      ? { ...item, to: undefined, children: [...STATIC_DATA_GROUPS.map((g) => ({ label: g.label, icon: g.icon, to: g.tables[0].to, match: `/static-data/${g.slug}/` })), RATE_ENGINE_ENTRY].sort((a, b) => a.label.localeCompare(b.label)) }
+      ? { ...item, to: undefined, children: STATIC_DATA_GROUPS.map((g) => ({ label: g.label, icon: g.icon, to: g.tables[0].to, match: `/static-data/${g.slug}/` })).sort((a, b) => a.label.localeCompare(b.label)) }
       : item
   );
 

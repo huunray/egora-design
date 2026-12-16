@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { ArrowLeftRight, Calculator, CalendarDays, FileText, Gauge, Layers, ListChecks, Percent, RefreshCcw, ShieldCheck, Tag, Users } from 'lucide-react';
 import AccordionCard from './AccordionCard.jsx';
 import AccordionSection from './AccordionSection.jsx';
+import KvTable from './KvTable.jsx';
 import Panel from './Panel.jsx';
 import Tabs from './Tabs.jsx';
+import './RecordTabs.css';
 
 /* A record's areas as tabs (no tab bar when there is only one); under each, its sections as cards that open and close (like the deal view page); a lone section is a plain open card. */
 
@@ -71,7 +73,58 @@ export function Section({ s, open, fixed = false }) {
     .filter((x) => typeof x === 'string' && x !== '—' && x !== 'n/a')
     .slice(0, 2)
     .join(' · ');
+  // s.as (the product view pages, 14 Dec 2026): 'table' draws the fields as a two-column label | value table,
+  // 'tiles' as designed boxes; without it, the view pages' faint-box grid
+  if (s.as === 'table')
+    return (
+      <AccordionCard icon={icon} tone={tone} title={s.title} meta={meta} defaultOpen={open} fixed={fixed}>
+        <div className="acc-section">
+          <KvTable wide rows={s.fields.map(([label, value]) => [label, isEmpty(value) ? <span className="rt-none">Not set</span> : value])} />
+        </div>
+      </AccordionCard>
+    );
+  if (s.as === 'tiles')
+    return (
+      <AccordionCard icon={icon} tone={tone} title={s.title} meta={meta} defaultOpen={open} fixed={fixed}>
+        <div className="acc-section">
+          <Tiles fields={s.fields} />
+        </div>
+      </AccordionCard>
+    );
   return <AccordionSection icon={icon} tone={tone} title={s.title} meta={meta} fields={s.fields} defaultOpen={open} fixed={fixed} />;
+}
+
+const isEmpty = (v) => v == null || v === '' || v === '—' || v === 'n/a';
+
+// a section's fields as neutral boxes (no side line, no colour): grey label, dark value, lists as chips
+function Tiles({ fields }) {
+  return (
+    <dl className="rt-tiles" style={fields.length <= 4 ? { '--rt-cols': fields.length } : undefined}>
+      {fields.map(([label, value]) => {
+        const list = typeof value === 'string' && value.includes(', ') ? value.split(', ') : null;
+        return (
+          <div key={label} className="rt-tile">
+            <dt>{label}</dt>
+            <dd>
+              {isEmpty(value) ? (
+                <span className="rt-none">Not set</span>
+              ) : list ? (
+                <span className="rt-chips">
+                  {list.map((x) => (
+                    <span key={x} className="rt-chip">
+                      {x}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                value
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
 }
 
 /** tabs: [{ id, label, count?, sections: [{ title, fields | columns+rows | node }] }] */

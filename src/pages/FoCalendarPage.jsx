@@ -12,7 +12,7 @@ import RecordHero from '../components/RecordHero.jsx';
 import SearchField from '../components/SearchField.jsx';
 import SegmentedControl from '../components/SegmentedControl.jsx';
 import StatusPill from '../components/StatusPill.jsx';
-import { FieldGrid } from '../components/DetailSection.jsx';
+import KvTable, { KvChips, KvCode } from '../components/KvTable.jsx';
 import { CalFlag, CalStatus, ClassTag, ViewPanel, Waiting, changesFor, rowMenu, sn, useGo } from '../components/CalendarBits.jsx';
 import { KINDS, MONTHS, OBSERVANCE, RULE_TYPES, calPath, fDay, fTime, fWeek } from '../data/calendars/config.js';
 import { dayInfo, dependsOn, describeRule, dow, hasRules, isThin, loadedTo, monthsAhead, ownsLoading, partOf, yearOf } from '../data/calendars/engine.js';
@@ -290,16 +290,33 @@ export default function FoCalendarPage() {
             <div className="fcl-tab" key={area}>
               {area === 'details' && (
                 <div className="fcl-area fcl-grid">
-                  <FieldGrid
-                    fields={[
-                      ['Calendar ID', c.id],
-                      ['Weekend', c.kind === 'Joint' ? 'From its parts' : c.weekend === 'None' ? 'None (24×7)' : c.weekend],
-                      ['Time zone', c.timezone],
-                      c.hours ? ['Banking hours', `${fTime(c.hours[0])} – ${fTime(c.hours[1])}`] : ['Type', KINDS[c.kind]],
-                      ['Holidays loaded to', to ? `${fDay(to)} (${monthsAhead(to)} ${monthsAhead(to) === 1 ? 'month' : 'months'} ahead)` : '—'],
-                      c.kind === 'Joint' ? ['Made of', c.constituents.join(' + ')] : ['Includes', (c.includes ?? []).join(', ') || '—'],
-                      ['Used by', c.usedBy.join(', ') || '—'],
-                      ['Part of', partOf(s, c.code).map((x) => x.code).join(', ') || '—'],
+                  <KvTable
+                    wide
+                    groups={[
+                      {
+                        title: 'Calendar',
+                        rows: [
+                          ['Calendar ID', <KvCode>{c.id}</KvCode>],
+                          ['Type', KINDS[c.kind]],
+                          ['Weekend', c.kind === 'Joint' ? 'From its parts' : c.weekend === 'None' ? 'None (24×7)' : c.weekend],
+                          ['Time zone', c.timezone],
+                          c.hours && ['Banking hours', `${fTime(c.hours[0])} – ${fTime(c.hours[1])}`],
+                        ],
+                      },
+                      {
+                        title: 'Holidays',
+                        rows: [
+                          ['Holidays loaded to', to ? <>{fDay(to)} <span className="kvt__muted">· {monthsAhead(to)} {monthsAhead(to) === 1 ? 'month' : 'months'} ahead</span></> : '—'],
+                          c.kind === 'Joint' ? ['Made of', <KvChips code items={c.constituents} />] : ['Includes', <KvChips code items={c.includes ?? []} />],
+                        ],
+                      },
+                      {
+                        title: 'Where it is used',
+                        rows: [
+                          ['Used by', <KvChips items={c.usedBy} />],
+                          ['Part of', <KvChips code items={partOf(s, c.code).map((x) => x.code)} />],
+                        ],
+                      },
                     ]}
                   />
                 </div>

@@ -16,13 +16,14 @@ export default function GroupSection({ group, table, title, subtitle, actions, c
   const version = useAppVersion();
   const g = STATIC_DATA_GROUPS.find((x) => x.slug === group);
   const current = g.tables.find((t) => t.slug === table);
+  const tabs = g.tables.filter((t) => !t.hidden); // a hidden table keeps its page but gets no tab
 
   return (
     <div className="section-page">
       <PageHeader title={title ?? current.label} subtitle={subtitle ?? current.description} actions={actions} />
-      {version !== 'v2' && g.tables.length > 1 && (
+      {version !== 'v2' && tabs.length > 1 && (
         <div className="section-tabs">
-          <Tabs label="Screens" value={table} onChange={(slug) => navigate(g.tables.find((t) => t.slug === slug).to)} tabs={g.tables.map((t) => ({ value: t.slug, label: t.label, icon: t.icon }))} />
+          <Tabs label="Screens" value={table} onChange={(slug) => navigate(g.tables.find((t) => t.slug === slug).to)} tabs={tabs.map((t) => ({ value: t.slug, label: t.label, icon: t.icon }))} />
         </div>
       )}
       {children}

@@ -180,4 +180,8 @@ export const SAMPLE_ENTITIES = ['Dangote Cement Plc', 'Access Bank Plc', 'MTN Ni
 export const samplePositions = (code, count) => Array.from({ length: Math.min(count, 5) }, (_, i) => `POS-${code}-${String(10412 + i * 97)}`);
 
 // Currencies show their issuing country's flag; the euro gets the EU flag.
-export const currencyFlagCode = (currency) => (currency?.code === 'EUR' ? 'EU' : currency?.country);
+const CCY_COUNTRY = {
+  USD: 'US', GBP: 'GB', JPY: 'JP', CHF: 'CH', AUD: 'AU', CAD: 'CA', CNY: 'CN', INR: 'IN', NGN: 'NG', AED: 'AE', SGD: 'SG', ZAR: 'ZA', HKD: 'HK',
+  NZD: 'NZ', SEK: 'SE', NOK: 'NO', DKK: 'DK', KES: 'KE', GHS: 'GH', XOF: 'XOF', EGP: 'EG', SAR: 'SA', KWD: 'KW', BHD: 'BH', BRL: 'BR', MXN: 'MX', KRW: 'KR',
+};
+export const currencyFlagCode = (currency) => (currency?.code === 'EUR' ? 'EU' : currency?.country ?? CCY_COUNTRY[currency?.code]);

@@ -7,7 +7,6 @@ import EmptyState from '../components/EmptyState.jsx';
 import FormLayout from '../components/FormLayout.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
 import FormSection from '../components/FormSection.jsx';
-import SectionNav from '../components/SectionNav.jsx';
 import TextField from '../components/TextField.jsx';
 import TextAreaField from '../components/TextAreaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -79,7 +78,6 @@ function validate(v, existing) {
   return e;
 }
 
-const BASIC_KEYS = ['shortName', 'parentId', 'typeCode', 'roles', 'comment'];
 
 // A compact read-only table of already-added records, a "+ Add" button, and (while adding) the draft
 // fields passed as children plus a Save/Cancel row. Nothing here ever hides what was already added.
@@ -257,9 +255,6 @@ export function EntityForm({ id, onCancel }) {
 
   const ctErrorFor = (f) => ((ctDraftSubmitted && ctDraftErrors[f]) || undefined);
 
-  const basicHasError = submitted && BASIC_KEYS.some((k) => errors[k]);
-  const aiHasError = Boolean(errorFor('attributes'));
-  const contactHasError = ctDraftSubmitted && Object.keys(ctDraftErrors).length > 0;
 
   // the main screen: identity, place in the hierarchy, classification, status and roles. Contact details are
   // added as Contacts and identifiers (Swift BIC, Tax ID, RC No., BVN…) as Additional Information.
@@ -342,18 +337,6 @@ export function EntityForm({ id, onCancel }) {
           />
         }
       >
-        {!isEdit && (
-          <SectionNav
-            variant="form"
-            label="Legal entity sections"
-            items={[
-              { id: 'le-basic', label: 'Basic Information', error: basicHasError },
-              { id: 'le-ai', label: 'Additional Information', error: aiHasError },
-              { id: 'le-contact', label: 'Contact', error: contactHasError },
-            ]}
-          />
-        )}
-
         {basicInfoSection}
         {auditSection}
 
@@ -418,7 +401,7 @@ export function EntityForm({ id, onCancel }) {
                       lookup="staticFilter"
                       value={ctDraft.staticFilter}
                       onChange={(v) => setCtDraft((d) => ({ ...d, staticFilter: v }))}
-                      info="Limits this contact to the records the chosen filter matches."
+                      info="Narrows what this contact is for. Pick a filter (for example cross-border payments, domestic naira payments, high-value payments or the FX desk) and the contact is used only for the payments and deals that match it; leave it empty and the contact applies to everything for this entity and contact type."
                       placeholder="Select Static Data Filter (optional)"
                     />
                   </div>

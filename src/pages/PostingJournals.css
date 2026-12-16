@@ -1,0 +1,51 @@
+/* Posting › Journals (prefix pst-jn-) */
+.pst-jn-check {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--purple-600, #7547ad);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.pst-jn-review {
+  margin: 0;
+  color: var(--ink-2, #38383f);
+}
+.pst-jn-errors {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.pst-jn-side {
+  width: 140px;
+}
+.bp-rows__table th.pst-jn-num,
+.pst-jn-num {
+  width: 200px;
+  text-align: right;
+}
+.prd-rows select.pst-jn-acct.field__input,
+.prd-rows .pst-jn-acct.field__input {
+  min-width: 300px;
+}
+.pst-jn-running {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
+  padding: 10px 4px 0;
+  font-size: 12.5px;
+  color: var(--ink-3, #57575f);
+}
+.pst-jn-running b {
+  margin-left: 6px;
+  color: var(--ink, #1b1b1f);
+}
+.pst-jn-running .is-ok b {
+  color: var(--green-ink, #157a43);
+}
+.pst-jn-running .is-bad b {
+  color: var(--red-ink, #c62828);
+}
+.pst-jn-resolve {
+  display: grid;
+  gap: 14px;
+}

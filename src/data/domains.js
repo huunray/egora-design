@@ -187,12 +187,21 @@ const PRODUCT_CATEGORIES = [
 ];
 // each method's Categories metadata says which product categories offer it (FX, MM, REPO, DEBT)
 const CONFIRMATION_METHODS = [
-  ['MT300', 'MT300', 'SWIFT FX confirmation', [{ key: 'Categories', value: 'FX' }]],
-  ['FXTR014', 'ISO 20022 fxtr.014', 'ISO 20022 FX confirmation', [{ key: 'Categories', value: 'FX' }]],
-  ['MT320', 'MT320', 'SWIFT money market and repo confirmation', [{ key: 'Categories', value: 'MM, REPO' }]],
-  ['MT515', 'SWIFT MT515', 'SWIFT securities trade confirmation', [{ key: 'Categories', value: 'DEBT' }]],
-  ['PLATFORM', 'Platform', 'Confirmed on the trading platform', [{ key: 'Categories', value: 'REPO, DEBT' }]],
+  // two methods only (15 Dec 2026): Email or SWIFT
   ['EMAIL', 'Email', 'Confirmation sent by email', [{ key: 'Categories', value: 'FX, MM, REPO, DEBT' }]],
+  ['SWIFT', 'SWIFT', 'Confirmation sent as a SWIFT message', [{ key: 'Categories', value: 'FX, MM, REPO, DEBT' }]],
+];
+// Rates › Rate Types › Owner: the department that owns a rate type (8 Dec 2026)
+const RATE_TYPE_OWNERS = [
+  ['TREASURY', 'Treasury', 'Treasury and the dealing room'],
+  ['TRADE', 'Trade', 'Trade finance and trade services'],
+  ['CREDIT', 'Credit', 'Credit and lending'],
+  ['ONLINE_BANKING', 'Online Banking', 'Internet and mobile banking channels'],
+  ['RETAIL', 'Retail Banking', 'Branch and retail customers'],
+  ['CORPORATE', 'Corporate Banking', 'Corporate and commercial customers'],
+  ['FINANCE', 'Finance', 'Financial control and reporting'],
+  ['RISK', 'Risk Management', 'Market and credit risk management'],
+  ['COMPLIANCE', 'Compliance', 'Regulatory compliance'],
 ];
 const plainValue = ([code, name, description, metadata = []], i, tag) => ({
   id: `v-${tag}-${code}`, value: code, name, description, metadata, comment: '', status: 'Active', pending: null,
@@ -201,6 +210,7 @@ const plainValue = ([code, name, description, metadata = []], i, tag) => ({
 const NEW_PLAIN = [
   { id: 'productCategory', description: 'Product categories, with their product types as metadata', usedIn: ['Configuration › Products › Category', 'Configuration › Products › Product Type (from the category’s metadata)'], usageLabel: 'products', values: PRODUCT_CATEGORIES.map((r, i) => plainValue(r, i, 'pc')) },
   { id: 'confirmationMethod', description: 'How a deal is confirmed to the counterparty', usedIn: ['Configuration › Products › Confirmation Method'], usageLabel: 'products', values: CONFIRMATION_METHODS.map((r, i) => plainValue(r, i, 'cm')) },
+  { id: 'rateType', description: 'The departments that can own a rate type', usedIn: ['Rates › Rate Types › Owner'], usageLabel: 'rate types', values: RATE_TYPE_OWNERS.map((r, i) => plainValue(r, i, 'rto')) },
 ].map((d) => ({
   name: d.id, controlled: false, type: 'Standard', status: 'Active', constraint: null, constraintPending: false, totalCount: null,
   createdBy: 'Sarah Ojomo', createdAt: dayIso(300), updatedAt: dayIso(320), ...d,
@@ -209,7 +219,7 @@ const NEW_PLAIN = [
 const OTHER = [
   'assetClass', 'bankType', 'brokerType', 'businessLine', 'calendarType', 'collateralType', 'couponFrequency', 'counterpartyRating', 'countryRegion', 'customerSegment',
   'dayCountBasis', 'dealStatus', 'dealType', 'depositType', 'documentType', 'exchangeCode', 'fixingMethod', 'fxDealType', 'holidayType', 'instrumentGroup',
-  'interestBasis', 'marginType', 'messageFormat', 'paymentMethod', 'portfolioType', 'priceSource', 'quoteType', 'rateType',
+  'interestBasis', 'marginType', 'messageFormat', 'paymentMethod', 'portfolioType', 'priceSource', 'quoteType',
   'ratingScale', 'repoType', 'riskCategory', 'settlementStatus', 'sourceSystem', 'swiftMessageType', 'taxCategory', 'tradeSide', 'workflowStage',
 ];
 const FILL = ['STANDARD', 'SPECIAL', 'MANUAL', 'AUTO', 'INTERNAL', 'EXTERNAL', 'DEFAULT', 'OTHER'];
@@ -298,6 +308,12 @@ function itemFromFields(columns, r) {
       .filter((m) => m.value),
   };
 }
+// a module page that edits a structured record by its fields (Limits › Limit Types) saves it as the item Domain Data keeps
+export const itemForRecord = (domainId, fields) => {
+  const d = find(domainId);
+  const { value, name, description, metadata } = itemFromFields(d.extras, { fields });
+  return { value, name, description, metadata, fields };
+};
 // the other way: screens that read `fields` (limits, settlement, FX) keep working after an item is edited on Domain Data
 export function fieldsFromItem(d, item) {
   if (!d?.extras) return item.fields ?? null;
@@ -312,9 +328,10 @@ export function fieldsFromItem(d, item) {
   return fields;
 }
 
-function buildStructuredDomain({ id, description, recordLabel, usageLabel = 'records', columns, rows, usedIn = [], lockWhenUsed, deactivateWhenUsed = false, validate, controlled = false, sample, inUse }) {
+function buildStructuredDomain({ id, home, description, recordLabel, usageLabel = 'records', columns, rows, usedIn = [], lockWhenUsed, deactivateWhenUsed = false, validate, controlled = false, sample, inUse }) {
   return {
     id,
+    home, // a module page that keeps this domain instead of Domain Data (e.g. Limits › Limit Types)
     name: id,
     description,
     recordLabel,
@@ -499,12 +516,16 @@ const STRUCTURED_DOMAINS = [
   }),
   buildStructuredDomain({
     id: 'limitType',
+    // kept in Configuration › Limits › Limit Types (7 Dec 2026), not listed in Domain Data
+    home: '/configuration/limits/types',
     description: 'Limit types for Configuration › Limits: what a limit attaches to, how its usage is measured and the defaults a new limit copies.',
     recordLabel: 'Limit Type',
     usageLabel: 'limits',
     usedIn: ['Configuration › Limits › Limit Definitions › Limit Type'],
     lockWhenUsed: ['code', 'isGroup', 'category', 'object', 'measure'],
     validate: validateLimitType,
+    // New Limit Type opens filled in, ready to save
+    sample: () => ({ code: 'DESK_NOTIONAL', name: 'Desk notional limit', isGroup: 'No', category: 'Market', object: 'Desk', measure: 'Outstanding notional', control: 'Soft limit', warning: '80.00', level: '100.00', excess: 'Allowed', review: '12' }),
     columns: [
       { key: 'code', label: 'Code', type: 'text', placeholder: 'e.g. PRODUCT' },
       { key: 'name', label: 'Name', type: 'text', placeholder: 'e.g. Product limit' },
@@ -826,12 +847,13 @@ const applyPending = (v) => {
 };
 
 export const domainStore = {
-  /** Add values to a domain. A new value starts Inactive until someone activates it. batch → one history entry. */
-  addValues(domainId, items, { batch = false, label = 'Imported' } = {}) {
+  /** Add values to a domain. A new value starts Inactive until someone activates it (a module's own records, such as a
+   * limit type, pass status: 'Active'). batch → one history entry. */
+  addValues(domainId, items, { batch = false, label = 'Imported', status = 'Inactive' } = {}) {
     const d = find(domainId);
     const created = items.map((it) => ({
       id: nid(), value: it.value.trim(), name: (it.name ?? it.value).trim(), description: (it.description ?? it.comment ?? '').trim(), metadata: cleanMetadata(it.metadata),
-      comment: '', fields: fieldsFromItem(d, { ...it, value: it.value.trim(), name: (it.name ?? it.value).trim(), description: (it.description ?? '').trim(), metadata: cleanMetadata(it.metadata) }), status: 'Inactive', pending: null,
+      comment: '', fields: fieldsFromItem(d, { ...it, value: it.value.trim(), name: (it.name ?? it.value).trim(), description: (it.description ?? '').trim(), metadata: cleanMetadata(it.metadata) }), status, pending: null,
       createdBy: ME, createdAt: now(), updatedAt: now(), usage: 0,
     }));
     patchDomain(domainId, (x) => ({ ...x, updatedAt: now(), values: [...created, ...x.values] }));

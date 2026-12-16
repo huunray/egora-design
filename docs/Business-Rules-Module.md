@@ -2,8 +2,24 @@
 
 **Location in the app:** Configuration › Business Rules
 **Base address:** `/configuration/business-rules`
-**Describes:** current behaviour of the front end as built on 18 Nov 2026
+**Describes:** current behaviour of the front end as built on 7 Dec 2026 (first written for 18 Nov 2026; see [What changed since 18 Nov](#what-changed-since-18-nov-2026))
 **Audience:** business analysts, QA and developers who have not seen the app
+
+---
+
+### What changed since 18 Nov 2026
+
+| Date | Change | Where |
+|---|---|---|
+| 1 Dec | **Tier 3 autopilot:** creating a Tier 3 rule lets the AI build v1 by itself and stop at Submit for approval | [8.10](#810-tier-3-autopilot) |
+| 1 Dec | **New rule sample, fields and Product class follow the Calling module** | [6.3](#63-new-rule) |
+| 1 Dec | **Rule assistant redesigned:** tier chip, three steps, idea chips, a live IF / THEN preview, **Use this decision** | [9.6](#96-right-column) |
+| 7 Dec | **Basic information is a pop-up, not a tab.** A **Basic information** button at the top right of the rule reopens the New rule pop-up to edit the rule's details. (From 1 to 7 Dec it was a first *Basic Information* tab.) | [8.2](#82-header) |
+| 7 Dec | **Create lands on Decisions** with the first decision open, ready to save | [16.1](#161-create-a-rule) |
+| 7 Dec | **Adding a decision stays on Decisions.** Saving one decision and pressing Add decision again no longer jumps to another tab | [8.5](#85-tabs) |
+| 7 Dec | **No user switch on the rule workspace.** The signed-in user is in the app's top bar; the switch stays on the other Business Rules pages | [4](#4-demo-users-and-permissions) |
+| 7 Dec | The decision table's **Hit policy** box reads on one line; a label click opens the app's own dropdown, never the browser's | [11.3](#113-the-table) |
+| 7 Dec | A two-page explainer, *Why a rule needs a decision table*, is in `docs/Why-a-Decision-Table.pdf` | [11.1](#111-no-table-yet) |
 
 ---
 
@@ -129,7 +145,9 @@ Every page shows a trail starting **Home › Configuration › Business Rules**,
 
 ## 4. Demo users and permissions
 
-Every Business Rules page has a small user switch at the top right (initials, first name, role). Choosing another person acts as them at once. It exists so one tester can play maker and checker.
+The Business Rules pages (Rules catalog, Use cases, Approvals, Explain a result, Vocabulary, AI governance) have a small user switch at the top right (initials, first name, role). Choosing another person acts as them at once. It exists so one tester can play maker and checker.
+
+**The rule workspace has no user switch (7 Dec 2026):** the signed-in user is shown in the app's top bar, and the top right of a rule holds the **Basic information** button instead. To act as the approver on a rule, press **Review as approver** in the *Sent for approval* pop-up after submitting (it opens the rule as Femi Adeyemi), or switch user on another Business Rules page and come back.
 
 | Person | Role | Can |
 |---|---|---|
@@ -243,7 +261,11 @@ Every empty required field gives "{label} is required." using the labels Rule na
 
 Note: the prefilled key on opening is `repo.collateral-eligibility`, which does not follow the pattern (the pattern would give `repo.repo-collateral-eligibility`); it switches to the generated form as soon as the name or module is changed.
 
-**Buttons:** Cancel · **Create**. On Create, see the flow in [16.1](#161-create-a-rule).
+**The sample follows the Calling module (1 Dec 2026).** Each of the 17 calling modules has its own sample name, domain, question and outputs (for example Charges → "Charge selection", outputs *Charge applies (Yes/No), Rate %, Reasons*). Changing the Calling module swaps them in, unless that text was already edited by hand. The module also decides which fields the builder offers in conditions (a Limits rule offers limit fields such as limit amount, exposure, headroom, breach kind; a Payments rule offers payment fields) and the values of *Product class* (Limits lists the limit types, Payments the payment types, EOD the batch jobs).
+
+**Buttons:** Cancel · **Create**. On Create the rule opens straight on the **Decisions** tab (`?tab=decisions&add=1`) with its first decision open, ready to save. A **Tier 3** rule opens with `?auto=1` instead and the AI builds it ([8.10](#810-tier-3-autopilot)). See the flow in [16.1](#161-create-a-rule).
+
+The same pop-up, titled **Basic information**, edits an existing rule's details ([8.2](#82-header)).
 
 What the new rule gets automatically:
 
@@ -294,7 +316,14 @@ Without `?v=`, the workspace opens on the **in-progress** version (the draft, el
 
 * Back arrow to the catalog; rule name; tier pill (T1/T2/T3); a pill with the viewed version's state and number (e.g. "Draft v4").
 * **Meta line:** rule key · "live v{n} since {date}" (or "live v{n} live from {date}", or "not live yet") · business owner · "called by {module}" · the question in quotes.
-* **Activity** icon (opens the activity log, [8.8](#88-activity-log)) and the user switch.
+* **Activity** icon (opens the activity log, [8.8](#88-activity-log)) and a small **Basic information** button. There is no user switch here (see [4](#4-demo-users-and-permissions)).
+
+**Basic information (pop-up, 7 Dec 2026).** The button reopens the New rule pop-up, titled *Basic information*, filled with the rule's details: Rule name, Rule key (greyed out; it never changes), Domain, Calling module, The question it answers, Outputs, Default tier, Business owner. Buttons **Cancel · Save**.
+
+* **Save** checks the same way as New rule ("{label} is required.", `A rule called "{name}" already exists.`, "Outputs is required."), writes the details to the rule and closes. The header, the builder and every tab follow at once. Alert: "Basic information saved: {fields} updated." Activity and the audit trail record "Basic information changed" with the before and after values. Saving with nothing changed just closes.
+* A new **Calling module** gives the rule that module's fields and Product class values; any field a decision already uses stays in the rule's vocabulary.
+* Changing the module here does **not** swap in that module's sample text (unlike New rule).
+* While the rule is locked (a version is with the approver), or for a read-only role, every field is greyed and the only button is **Close**.
 
 ### 8.3 Banners (under the header, when they apply)
 
@@ -318,7 +347,7 @@ A strip of three boxes, read left to right as *in progress → live → earlier*
 
 ### 8.5 Tabs
 
-**Decisions · Decision table · Tests & simulation · Versions · Monitoring.** Beside the tabs a cue reads "Viewing v{n} · {state}" (for an approved version not yet in force: "Approved, live from {date}"). The first three tabs are the **build steps** of a draft; Versions and Monitoring are for looking only.
+**Decisions · Decision table · Tests & simulation · Versions · Monitoring.** A rule always opens on **Decisions**, and any address that names no tab shows Decisions, so saving a decision and pressing **Add decision** again stays on Decisions (7 Dec 2026). Basic information is not a tab; it is the header button's pop-up ([8.2](#82-header)). Beside the tabs a cue reads "Viewing v{n} · {state}" (for an approved version not yet in force: "Approved, live from {date}"). The first three tabs are the **build steps** of a draft; Versions and Monitoring are for looking only.
 
 ### 8.6 The action bar
 
@@ -360,6 +389,23 @@ The approver's banner offers:
 * **Review changes:** a side drawer titled "Review changes · v{n}" (subtitle "{rule} · submitted by {name} on {date time}") showing a summary line "Live v{m} → Submitted v{n} · Goes live 13/11/2026" with counts of added, changed, removed and test changes; **What changed** (see [18.3](#183-what-changed-list)); the decision table name, hit policy and row count; **Evidence** (Sample deals, Decisions with a sample, Simulation, Source reference). Footer: **Reject** · **Approve**.
 * **Reject:** a pop-up "Reject v{n}" with **Reason** (required, prefilled "Please add the Treasury Committee reference before this goes live.") · Cancel · Reject.
 * **Approve:** approves at once (see [16.10](#1610-submit-and-approve-a-version)).
+
+---
+
+### 8.10 Tier 3 autopilot
+
+*(1 Dec 2026.)* Creating a **Tier 3** rule opens it with `?auto=1`, and the AI builds v1 by itself, one step at a time, switching to the tab it is working on. A panel above the tabs lists the eight steps with a spinner, then a tick and a one-line result for each, and a progress bar:
+
+1. Read the basic information
+2. Draft the decisions (three)
+3. Build the decision table (Product class plus the module's next list field, hit policy First, three rows and the default row)
+4. Write a test for every decision and row
+5. Run the tests
+6. Simulate on past deals
+7. Prepare version v1
+8. Set up monitoring
+
+At the end the panel turns green with chips (decisions, table rows, tests passing, v1 draft) and **Review it myself**, which closes the panel. **Submit for approval** is only in the bottom action bar, never in the panel. Each step uses the same actions a person would, so everything it makes can be changed by hand. A Tier 3 draft with nothing in it offers **Build it with AI** on the Decisions tab, and the Rule assistant offers **Allow T3 build**.
 
 ---
 
@@ -427,9 +473,13 @@ Buttons: Cancel · **Save template**. Alert: `Template "{name}" saved.`
 
 ### 9.6 Right column
 
-* **Rule assistant** (authors only; hidden on retired versions and while the rule is locked): a text box prefilled with "Block FX forwards above USD 5 million with counterparties rated C or D, unless the limit check passes." **Draft it** reads the sentence and shows the decision in plain language, an **Understood** list and a **Not understood** list. **Put it in the editor** places the draft decision in the editor (in the draft; a new draft is created from live if needed) with the note `"{name}" is in the editor. Check it and press Save decision; the assistant never saves.` Without a draft first: "Describe the decision first, then press Draft it."
-  * It recognises: product (spot, forward, swap, NDF), product class (bonds, T-bills, money market), an amount ("above USD 5 million", "at least 250k"), a tenor ("longer than 365 days"), ratings ("rated C or D"), a counterparty segment, KYC expired/expiring, missing settlement instructions, holiday value dates. Action words: block/reject/stop → set Valid (or the first output) to No and add an Error reason; refer → refer to the Off-market rate reviewer; anything else → a Warning reason.
-  * It reports what it could not use, e.g. text after "unless" / "except" ("add it as its own decision, or as a condition in the editor"), "No condition I could link to this rule’s vocabulary (try a product, an amount, a rating or a KYC status)", "No action word (block, warn, refer); I added a warning — change it under THEN if needed".
+* **Rule assistant** (authors only; hidden on retired versions and while the rule is locked; redesigned 1 Dec 2026):
+  * A **tier chip**: "T1 · Suggestions", "T2 · AI proposes, you decide" or "T3 · AI builds".
+  * Three small steps that light up as you go: **Describe → Check → Adjust and save** (Tier 3: **AI builds**).
+  * A sentence box, prefilled with the first idea, and **three idea chips** made from the rule's own module fields; clicking a chip puts it in the box.
+  * A **live preview** that follows the typing: the decision's name, IF chips and THEN chips, and an amber note for anything not understood.
+  * **Use this decision** puts it in the editor (in the draft; a new draft is created from live if needed) with the note `"{name}" is in the editor. Change anything you like, then press Save decision.` The assistant never saves. After that the button reads **Put it in again**. **Clear** empties the box. A Tier 3 rule shows **Allow T3 build** instead.
+  * It reads any field of the rule's module: "<field> above / below / at least … <number>", "<field> is <value>", and Yes/No fields by name (with "no" / "not" for No). Field names are matched before values, and a number right after a number field's name belongs to that field, not to the deal amount. Action words: block / reject / stop → set Valid (or the first output) to No and add an Error reason; refer → refer to an agent; anything else → a Warning reason.
 * **Where it’s used:** for Posting rules, "Trading books attach these posting decisions in Static Data › Trading Book › Posting rules." and the books each decision is attached on (three, then **Show all**). For FX deal validation: "Checked by FX Deal Capture every time a deal is saved: errors block the save, warnings ask the dealer to confirm, and a referral makes the deal wait for the checker." Otherwise: "Called by {module}."
 * **Vocabulary for this rule {n}:** the rule's terms with type and source (five, then **Show all {n}**), and an **All terms** link to the Vocabulary page.
 
@@ -540,7 +590,7 @@ A decision using **OR** between conditions, or any **ELSE** action, is **never c
 
 ### 11.1 No table yet
 
-The tab explains: **What it is** "A grid where each row is one decision of the same shape, with a hit policy and a default row."; **When to use it** "When you have many decisions of the same shape, e.g. one per product or per KYC status."; **Do I attach it?** "No. It lives inside the rule" (Posting rules add ", and trading books attach rows by name"); an **Example row** for the rule. Button **Create decision table** in a draft, or on a live version for an author (this first creates the new draft). On a pending version: "v{n} is with the approver, so a table can be added once it is approved, rejected or withdrawn."
+The tab explains: **What it is** "A grid where each row is one decision of the same shape, with a hit policy and a default row."; **When to use it** "When you have many decisions of the same shape, e.g. one per product or per KYC status."; **Do I attach it?** "No. It lives inside the rule" (Posting rules add ", and trading books attach rows by name"); an **Example row** for the rule. Button **Create decision table** in a draft, or on a live version for an author (this first creates the new draft). The table is optional; on a draft, **Next** in the action bar moves on to Tests & simulation without one. For a plain-language explanation of why and when to use a table, share `docs/Why-a-Decision-Table.pdf` (two pages, 7 Dec 2026). On a pending version: "v{n} is with the approver, so a table can be added once it is approved, rejected or withdrawn."
 
 ### 11.2 Create decision table
 
@@ -561,7 +611,7 @@ Alert: `Decision table "{name}" created in draft v{n} with {k} decisions turned 
 ### 11.3 The table
 
 * Heading: table name; a line with the hit policy explanation and "“–” means any value."
-* **Hit policy** dropdown (draft only; changing it saves at once: "Hit policy set to {policy}."). Read-only elsewhere.
+* **Hit policy** box at the top right, reading "Hit policy  {policy} ⌄" on one line: a dropdown on a draft (changing it saves at once: "Hit policy set to {policy}."), plain text elsewhere. Clicking the words "Hit policy" opens the same list.
 * **Check table** button (any version) and **Add row** (draft, or live for an author, which first creates the draft).
 * Columns: Row (number and name; the default row shows "Otherwise · default row"), one column per condition term ("–" = any), one per answer column, **Attached on** (Posting rules: the trading books), ⋯ menu (draft only): **Edit row**, **Remove row** (not on the default row; no confirmation).
 
@@ -732,8 +782,9 @@ Which version decides a deal: the live or retired version with the latest effect
 2. Change Rule name and/or Calling module; the greyed Rule key follows (e.g. "Bond coupon check" + Repo & Collateral → `repo.bond-coupon-check`; "-2" etc. if taken).
 3. Set Domain, the question, Outputs, Default tier and Business owner.
 4. Press **Create**. Errors show at the top of the pop-up.
-5. The rule is created with **v1 Draft**, and the workspace opens on the Decisions tab with a new, prefilled, **unsaved** first decision. Alert: "{name} created with v1 as a draft. A first decision is ready in the editor: check it and press Save decision."
-6. Check the decision and press **Save decision** (see 16.2), then continue with 16.10.
+5. The rule is created with **v1 Draft**, and the workspace opens straight on the **Decisions** tab with a new, prefilled, **unsaved** first decision. Alert: "{name} created with v1 as a draft. A first decision is ready in the editor: check it and press Save decision." (A **Tier 3** rule opens with the autopilot instead; see [8.10](#810-tier-3-autopilot).)
+6. Check the decision and press **Save decision** (see 16.2). To add another, press **+ Add decision ▾ › New decision**; the page stays on Decisions. Then continue with 16.10.
+7. To change the rule's name, question, outputs, tier, owner or calling module later, press **Basic information** at the top right, edit, and press **Save** ([8.2](#82-header)).
 
 ### 16.2 Write a decision
 

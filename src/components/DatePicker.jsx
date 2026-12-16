@@ -1,7 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { unzoom } from '../utils/pageZoom.js';
+import { installLabelFix } from './labelOpensDesigned.js';
 import './Dropdown.css';
+
+installLabelFix();
 
 /*
  * The app's date picker (replaces the browser's own date box, Dec 2026). A button that looks like the field and shows
@@ -43,7 +47,7 @@ export default function DatePicker({ id, name, value, onChange, min, max, disabl
     if (!r) return;
     const h = 340;
     const up = window.innerHeight - r.bottom < h + 8 && r.top > h;
-    setPos({ left: Math.min(r.left, window.innerWidth - 300), ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+    setPos(unzoom({ left: Math.min(r.left, window.innerWidth - 300), ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) }));
   };
   const show = () => {
     if (disabled || readOnly) return;

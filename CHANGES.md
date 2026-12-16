@@ -1,5 +1,7 @@
 # Egora frontend: changes since the last push
 
+**Latest:** *Since the 3 Dec push* (to 9 Dec 2026) is first, with its summary in [UPDATE-NOTES-09-DEC-2026.md](UPDATE-NOTES-09-DEC-2026.md).
+
 **Covers:** everything since the push of 18 Nov 2026 (commit 3a3a9d9). The list from 12 Nov to 18 Nov, and the earlier one from the *Initial commit* (3 Nov 2026) to 12 Nov, follow below it. A shorter area-by-area summary of this push is in [UPDATE-NOTES-02-DEC-2026.md](UPDATE-NOTES-02-DEC-2026.md).
 Full details for every item are in [DESIGN.md](DESIGN.md). The section numbers in brackets point there.
 
@@ -7,6 +9,19 @@ Full details for every item are in [DESIGN.md](DESIGN.md). The section numbers i
 
 ## Since the 3 Dec push
 
+The Bitbucket push of 3 Dec was `fac8034`; this list runs to the push of 9 Dec 2026. A short area-by-area summary, with a note to the dev team, is in [UPDATE-NOTES-09-DEC-2026.md](UPDATE-NOTES-09-DEC-2026.md).
+
+- **Rates, its own module (7 Dec 2026)** (§18V): the Rate Engine left Static Data and is now **Rates** in the sidebar (after Static Data), at `/rates/<page>`: Fixings, Rate Types, Board Rates, History & Lookup, Exceptions. Old addresses forward.
+- **Configuration › Rate Sources (8 Dec 2026):** the Sources page moved out of Rates into Configuration (after Market Risks), unchanged. `/rates/sources` forwards.
+- **Rates details (8–9 Dec 2026):** the *Waiting for approval* review panel is slim (one line, buttons on the right); Rate Type **Owner** is a dropdown of the Domain Data domain `rateType`; the quote picks **one currency** first and the Buy / Sell choices follow it; row buttons (Collect now, Enter new rate, Use on a deal) became ⋯ menus.
+- **Configuration › Limits › Limit Types (7–9 Dec 2026)** (§18H): limit types left Domain Data for their own page (first on the Limits menu): table, the New / Edit Limit Type pop-up, search, Filter, and a slide-out view with the facts as a grouped two-column table.
+- **Accruals (7–8 Dec 2026)** (§18N): *Accrual Engine* renamed **Accruals** and moved to **Operation › Accruals** (`/operation/accruals/…`, old addresses forward). The component page has no tabs; the Terms table is compact; the left list has no icons and a straight purple bar on the selected row.
+- **Domain Data (7 Dec 2026):** one page with no tab bar; **+ New Domain** opens a pop-up, then goes straight to the new domain.
+- **Business Rules (7 Dec 2026):** Basic information is a pop-up (button at the top right), not a tab; no user switch on the rule workspace; create and add-decision stay on Decisions.
+- **Products (7–8 Dec 2026)** (§18T): **+ New Product ▾** menu by category with a category chip on the form; Product row reads Code · Name · Type · Description (one-line input); placeholders on every typed field; an **Additional Information** section (Attribute / Value) under Lifecycle in every category; FX Rate Source lists the real Rate Sources; All Products rows mixed across categories; going back always shows the plain table.
+- **Tables, app-wide (8 Dec 2026):** S/N first on every `DataTable`; pinned-column lines only when the table scrolls sideways; one **Filter** button opening `FilterPanel` instead of filters lined up in the bar; very small active-filter tags.
+- **Two-column fact table (8–9 Dec 2026):** new `KvTable` for a record's facts, used by the Limit Type slide-out, the calendar's Calendar Details tab and every Calendars slide-out.
+- **Smaller fixes (7 Dec 2026):** a field's label opens the designed dropdown or date picker, not the browser's own; pop-ups sit exactly under their button at the page's 105% zoom; multi-pick lookups show a two-column grid of cards.
 - **Static Data › Rate Engine (3 Dec 2026)** (§18V): a new Static Data entry, built from the Rate Engine Build Blueprint in Egora terms.
   - **Six pages:** **Fixings** (the fixing desk and the fixing view), **Rate Types** (list, view with in-place edit, new), **Sources**, **Board Rates & Quotes**, **History & Lookup** and **Exceptions**.
   - **Review:** it happens on each record's own view, in a review panel, and through Home › My Work. The preparer cannot approve. There is no Approvals page and no role switch.

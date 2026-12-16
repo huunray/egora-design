@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Pencil, Plus } from 'lucide-react';
+import { AlertTriangle, Check, Clock, Layers, Pencil, Plus, Send, ShieldCheck, Sigma } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
@@ -20,6 +20,7 @@ import { RateClock, ReviewPanel, Titled, Two } from '../components/RateBits.jsx'
 import { FAMILIES, METHODS, TYPE_STATUS, fHm, ratePath, RATE_SECTIONS } from '../data/rates/config.js';
 import { NEW_TYPE, SOURCES, formulaText, isAnnounced, isDerived, sourceName, typeDiff, typeStatus } from '../data/rates/engine.js';
 import { rates, useRates } from '../data/rates/store.js';
+import { valuesOf } from '../data/domains.js';
 import './RateEngine.css';
 
 /* Static Data › Rate Engine › Rate Types — the list (Blueprint §12.1) and one rate type: view, create, change (§12.2). */
@@ -27,6 +28,11 @@ import './RateEngine.css';
 const HELP =
   'It is the rulebook for a rate. Values are fixings made under it. Changing a rule — a tolerance, a source, a fixing time — creates a new version that a second person approves, so a tolerance cannot be quietly widened to let a rate through.';
 const LIST = RATE_SECTIONS[1].to;
+// Owner: the active values of the rateType domain in Domain Data, by name; a retired owner still on the record stays selectable
+const ownerOptions = (current) => {
+  const names = valuesOf('rateType').map((x) => x.name);
+  return current && !names.includes(current) ? [...names, current] : names;
+};
 const fixesAt = (t) => (isDerived(t) ? 'with inputs' : isAnnounced(t) ? 'on announcement' : fHm(t.time));
 const sourcesText = (t) => (isDerived(t) ? <span className="rte-mono">{formulaText(t)}</span> : t.sources.map(sourceName).join(' → '));
 const missingText = (t) => (isDerived(t) ? '—' : t.fallback === 'BLOCK' ? <span className="rte-bad">block</span> : `carry ${t.carryDays} d`);
@@ -113,13 +119,13 @@ function TypeForm({ d, set, isNew }) {
   return (
     <>
       <FormSection title="1 · What the rate is" row={1} col={1} fold={false}>
-        <TextField label="Key" required value={d.key} disabled={!isNew} onChange={(e) => set({ ...d, key: e.target.value.toUpperCase() })} info="Capitals, digits and dots, such as IR.NIBOR. Permanent: it cannot change after the rate type is created, because fixings and the modules that read them refer to it." />
-        <TextField label="Name" required value={d.name} onChange={(e) => set({ ...d, name: e.target.value })} />
-        <SelectField label="Family" value={d.family} options={isNew ? FAMILIES.filter((f) => f !== 'Derived') : FAMILIES} disabled={derived} onChange={(e) => set({ ...d, family: e.target.value })} />
-        <TextField label="Owner" value={d.owner} onChange={(e) => set({ ...d, owner: e.target.value })} />
-        <TextField label="Unit" value={d.unit} onChange={(e) => set({ ...d, unit: e.target.value })} />
-        <TextField label="Decimal places" type="number" value={d.dp} onChange={num('dp')} info="Every value of this rate — quotes, fixings and derived values — is rounded to this many decimal places." />
-        {!derived && <TextField label="Tenors (comma-separated)" value={d.tenors.filter(Boolean).join(', ')} onChange={(e) => set({ ...d, tenors: e.target.value.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean) })} info="Each tenor is its own instrument, such as IR.NIBOR:3M. Leave empty for a rate with no tenors." />}
+        <TextField label="Key" required value={d.key} disabled={!isNew} onChange={(e) => set({ ...d, key: e.target.value.toUpperCase() })} info="The rate’s permanent code, such as IR.NIBOR or FX.USDNGN.CLOSE. Every fixing, every tenor instrument (IR.NIBOR:3M) and every module that reads the rate (Accruals, Revaluation, Board Rates) refers to it by this code, so it cannot be changed once the rate type exists. Use capitals, digits and dots." />
+        <TextField label="Name" required value={d.name} onChange={(e) => set({ ...d, name: e.target.value })} info="The rate’s full name, such as Nigerian Interbank Offered Rate. It is what users see on the Fixing Desk, in History & Lookup, on exceptions and in approvals; the tenor is added after it (· 3M)." />
+        <SelectField label="Family" value={d.family} options={isNew ? FAMILIES.filter((f) => f !== 'Derived') : FAMILIES} disabled={derived} onChange={(e) => set({ ...d, family: e.target.value })} info="The kind of rate: an FX fixing (a closing exchange rate), an interest benchmark (NIBOR, Term SOFR), a policy rate set by the Central Bank, or a regulatory rate (such as the customs rate). It groups the rate in the lists and tells users what the rate is for; it does not change how the rate is fixed." />
+        <SelectField label="Owner" value={d.owner ?? ''} placeholder="Select…" options={ownerOptions(d.owner)} onChange={(e) => set({ ...d, owner: e.target.value })} info="The department that owns the rate, such as Treasury, Trade, Credit or Online Banking. It answers for the rate’s rules and is who users turn to about its values. The list comes from Static Data › Domain Data › rateType." />
+        <TextField label="Unit" value={d.unit} onChange={(e) => set({ ...d, unit: e.target.value })} info="What the number measures, such as % p.a. for an interest rate or NGN per USD for an exchange rate. It is shown beside every value of this rate, so users and modules read the number correctly." />
+        <TextField label="Decimal places" type="number" value={d.dp} onChange={num('dp')} info="How precise the rate is: 2 for NIBOR (25.75), 4 for EUR/USD (1.0843). Every quote collected, every fixing published and every rate derived from it is rounded to this many decimal places, so all modules use exactly the same number." />
+        {!derived && <TextField label="Tenors (comma-separated)" value={d.tenors.filter(Boolean).join(', ')} onChange={(e) => set({ ...d, tenors: e.target.value.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean) })} info="The periods the rate is published for, such as ON, 1M, 3M, 6M. Each tenor is fixed separately every day as its own instrument (IR.NIBOR:3M), with its own quotes, checks and value, and a deal or component resets on the tenor it names. Leave it empty for a rate with a single value, such as a closing FX rate." />}
       </FormSection>
       {derived ? (
         <FormSection title="How it is derived" row={1} col={2} fold={false}>
@@ -130,10 +136,10 @@ function TypeForm({ d, set, isNew }) {
       ) : (
         <>
           <FormSection title="2 · When it fixes" row={1} col={2} fold={false}>
-            <SelectField label="Frequency" value={d.freq} options={FREQ} onChange={(e) => set({ ...d, freq: e.target.value, time: e.target.value === 'ON_ANNOUNCEMENT' ? null : d.time ?? 720 })} />
-            <TextField label="Fixing time" value={d.timeText ?? (d.time == null ? '' : fHm(d.time))} disabled={d.freq === 'ON_ANNOUNCEMENT'} placeholder="HH:MM" onChange={(e) => set({ ...d, time: toMin(e.target.value) ?? d.time, timeText: e.target.value })} info="Local time (WAT). At this time the service collects a quote from every permitted source." />
-            <TextField label="Oldest acceptable quote (min)" type="number" value={d.maxAge} onChange={num('maxAge')} info="A quote older than this when collected is discarded as stale." />
-            <TextField label="Publication calendar" value="Nigeria (NG) — Configuration › Calendars" disabled info="Business days come from the Business Calendar; shown here, not edited." />
+            <SelectField label="Frequency" value={d.freq} options={FREQ} onChange={(e) => set({ ...d, freq: e.target.value, time: e.target.value === 'ON_ANNOUNCEMENT' ? null : d.time ?? 720 })} info="How often the rate gets a new value. Every publication day: the engine expects a fixing each business day and collects it at the fixing time. On announcement: there is no daily fixing; the rate changes only when someone enters a new value (for example after a Central Bank MPC decision) and it stands until the next one." />
+            <TextField label="Fixing time" value={d.timeText ?? (d.time == null ? '' : fHm(d.time))} disabled={d.freq === 'ON_ANNOUNCEMENT'} placeholder="HH:MM" onChange={(e) => set({ ...d, time: toMin(e.target.value) ?? d.time, timeText: e.target.value })} info="The time of day (WAT) the rate fixes. When the clock reaches it, the engine collects a quote from every permitted source, checks them and publishes the value. Until then the fixing shows as Expected on the Fixing Desk; set it to when the source publishes, for example 12:00 for NIBOR." />
+            <TextField label="Oldest acceptable quote (min)" type="number" value={d.maxAge} onChange={num('maxAge')} info="How old, in minutes, a source’s quote may be when it is collected. A quote stamped earlier than this is discarded as stale and not used, so a source that stopped updating cannot set today’s rate; the engine falls back to the next source instead." />
+            <TextField label="Publication calendar" value="Nigeria (NG) — Configuration › Calendars" disabled info="The business calendar that decides which days the rate fixes. On a holiday or weekend no fixing is expected, and a lookup for that day returns the latest earlier fixing. It comes from Configuration › Calendars and is shown here for reference." />
           </FormSection>
           <FormSection title="3 · Where it comes from" row={2} col={1} fold={false}>
             <div className="form-section__full">
@@ -143,15 +149,15 @@ function TypeForm({ d, set, isNew }) {
               </p>
               <SourcePicker value={d.sources} onChange={(sources) => set({ ...d, sources })} />
             </div>
-            <SelectField label="How the value is chosen" value={d.method} options={Object.entries(METHODS).map(([value, m]) => ({ value, label: m.label }))} onChange={(e) => set({ ...d, method: e.target.value })} info={Object.values(METHODS).map((m) => `${m.label}: ${m.note}`).join(' ')} />
-            <TextField label="Minimum valid sources" type="number" value={d.minSources} onChange={num('minSources')} info="Valid quotes needed. Median and average need at least this many sources selected." />
+            <SelectField label="How the value is chosen" value={d.method} options={Object.entries(METHODS).map(([value, m]) => ({ value, label: m.label }))} onChange={(e) => set({ ...d, method: e.target.value })} info="How one official value is chosen from the quotes collected. Primary with fallback takes the first source in order that has a valid quote and still compares the others with it. Median takes the middle quote, so no single source decides. Average takes the mean. Manual means a person enters it with evidence." />
+            <TextField label="Minimum valid sources" type="number" value={d.minSources} onChange={num('minSources')} info="How many sources must return a valid quote for the fixing to publish by itself. If fewer arrive, the check Enough sources fails and the fixing waits for a second person. Median and Average need at least two sources selected." />
           </FormSection>
           <FormSection title="4 · Checks and governance" row={2} col={2} fold={false}>
-            <TextField label="Move tolerance %" type="number" step="any" value={d.moveTol} onChange={num('moveTol')} info="The largest acceptable change against the previous fixing. Beyond it, the fixing waits for a second person." />
-            <TextField label="Source agreement %" type="number" step="any" value={d.crossTol} onChange={num('crossTol')} info="The largest acceptable spread between sources. Beyond it, publication stops for review." />
-            <SelectField label="Publication" value={d.approval} options={APPROVAL} onChange={(e) => set({ ...d, approval: e.target.value })} />
-            <SelectField label="If no fixing" value={d.fallback} options={FALLBACK} onChange={(e) => set({ ...d, fallback: e.target.value })} info="Block is right for a benchmark that loans reset on. Carry uses the previous fixing, flagged as carried." />
-            {d.fallback === 'CARRY' && <TextField label="Carry for at most (days)" type="number" value={d.carryDays} onChange={num('carryDays')} />}
+            <TextField label="Move tolerance %" type="number" step="any" value={d.moveTol} onChange={num('moveTol')} info="The largest move, in %, allowed against the previous fixing. A bigger jump is treated as suspicious: the fixing is not published but waits for a second person, and a Tolerance breach exception is raised. Example: 5% lets NIBOR 3M move from 25.66 to at most 26.94." />
+            <TextField label="Source agreement %" type="number" step="any" value={d.crossTol} onChange={num('crossTol')} info="How far apart, in %, the sources’ quotes may be. If they disagree by more, one of them may be wrong: the fixing is not published but waits for a second person, and a Source discrepancy exception is raised." />
+            <SelectField label="Publication" value={d.approval} options={APPROVAL} onChange={(e) => set({ ...d, approval: e.target.value })} info="Whether a fixing can go live without a person. Automatic: when every check passes, the value is published at once and modules use it. Always needs a second person: every fixing waits as Pending approval until an approver publishes it, as for policy rates." />
+            <SelectField label="If no fixing" value={d.fallback} options={FALLBACK} onChange={(e) => set({ ...d, fallback: e.target.value })} info="What happens when no source gives a valid quote. Block: the fixing is Missing and modules that need it stop (Accruals will not roll the date) until someone collects again or enters a manual fixing; right for benchmarks loans reset on. Carry: yesterday’s value is used, flagged as Carried, so work continues." />
+            {d.fallback === 'CARRY' && <TextField label="Carry for at most (days)" type="number" value={d.carryDays} onChange={num('carryDays')} info="How many business days in a row the previous value may stand in for a missing fixing. After that the rate is Missing and blocks like a benchmark, so an old value cannot be used for long without anyone noticing." />}
           </FormSection>
         </>
       )}
@@ -159,13 +165,134 @@ function TypeForm({ d, set, isNew }) {
   );
 }
 
-/* ---------- view: the same four sections as facts ---------- */
+/* ---------- view: what the rate is (facts), then how a fixing is made (a step-by-step flow) ---------- */
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/* One step: icon + title, a headline value with a short line under it, then its rules.
+   A rule is [label, value] (stacked) or { check: text } (a ticked line, for the checks a fixing must pass). */
+function Step({ n, tone, icon: Icon, title, lead, sub, rows }) {
+  return (
+    <li className={`rte-flow__step rte-tone-${tone}`}>
+      <div className="rte-flow__head">
+        <span className="rte-flow__icon"><Icon size={16} strokeWidth={1.9} /></span>
+        <div>
+          <span className="rte-flow__n">Step {n}</span>
+          <h3>{title}</h3>
+        </div>
+      </div>
+      <div className="rte-flow__lead">
+        <strong>{lead}</strong>
+        <span>{sub}</span>
+      </div>
+      <dl className="rte-flow__rows">
+        {rows.map((r) =>
+          r.check ? (
+            <div key={r.check} className="rte-flow__check">
+              <dt className="sr-only">Check</dt>
+              <dd><Check size={12} strokeWidth={2.6} />{r.check}</dd>
+            </div>
+          ) : (
+            <div key={r[0]}>
+              <dt>{r[0]}</dt>
+              <dd>{r[1]}</dd>
+            </div>
+          ),
+        )}
+      </dl>
+    </li>
+  );
+}
+
+const Ordered = ({ items, mono }) => (
+  <span className="rte-flow__list">
+    {items.map((x, i) => (
+      <span key={x} className={mono ? 'rte-mono' : undefined}>
+        <b>{i + 1}</b>
+        {mono ? x : sourceName(x)}
+      </span>
+    ))}
+  </span>
+);
+
+const noFixing = (t) => (t.fallback === 'CARRY' ? `Carry the previous fixing, for at most ${plural(t.carryDays, 'day')}` : <span className="rte-bad">Block — modules must not proceed</span>);
+
+function flowSteps(t) {
+  if (isDerived(t))
+    return [
+      {
+        tone: 1,
+        icon: Layers,
+        title: 'Wait for the inputs',
+        lead: plural(t.derived.inputs.length, 'input'),
+        sub: 'each fixed on its own first',
+        rows: [['Inputs', <Ordered items={t.derived.inputs} mono />]],
+      },
+      {
+        tone: 0,
+        icon: Sigma,
+        title: 'Compute',
+        lead: <span className="rte-mono">{t.derived.fn}</span>,
+        sub: <span className="rte-mono">{formulaText(t)}</span>,
+        rows: [...(t.derived.arg != null ? [['Spread', t.derived.arg]] : []), ['Rounded to', plural(t.dp, 'decimal place')]],
+      },
+      {
+        tone: 3,
+        icon: Send,
+        title: 'Publish',
+        lead: 'Automatic',
+        sub: 'as soon as its inputs are published',
+        rows: [['If an input is corrected', 'Recomputed and republished']],
+      },
+    ];
+  const announced = isAnnounced(t);
+  return [
+    {
+      tone: 1,
+      icon: Clock,
+      title: 'Collect',
+      lead: announced ? 'On announcement' : `${fHm(t.time)} WAT`,
+      sub: announced ? 'when a new value is entered' : 'every publication day',
+      rows: [
+        ['Sources, in order', <Ordered items={t.sources} />],
+        ['Quotes no older than', `${t.maxAge} min`],
+        ['Calendar', 'Nigeria (NG)'],
+      ],
+    },
+    {
+      tone: 2,
+      icon: ShieldCheck,
+      title: 'Check',
+      lead: '3 checks',
+      sub: 'all must pass to publish',
+      rows: [
+        { check: `Moves at most ${t.moveTol}% from the previous fixing` },
+        { check: `Sources agree within ${t.crossTol}%` },
+        { check: `At least ${plural(t.minSources, 'valid source')}` },
+      ],
+    },
+    {
+      tone: 0,
+      icon: Sigma,
+      title: 'Choose the value',
+      lead: METHODS[t.method]?.label,
+      sub: { PRIMARY: 'first valid quote, in source order', MANUAL: 'entered by a person, with evidence' }[t.method] ?? 'of the valid quotes',
+      rows: [
+        ['Rounded to', plural(t.dp, 'decimal place')],
+        ['Quoted as', t.unit],
+      ],
+    },
+    t.approval === 'AUTO'
+      ? { tone: 3, icon: Send, title: 'Publish', lead: 'Automatic', sub: 'when every check passes', rows: [['If no fixing', noFixing(t)]] }
+      : { tone: 3, icon: Send, title: 'Publish', lead: 'Second person', sub: 'approves every fixing', rows: [['If no fixing', noFixing(t)]] },
+  ];
+}
+
 function TypeFacts({ t }) {
-  const derived = isDerived(t);
+  const steps = flowSteps(t);
   return (
     <>
       <DetailSection
-        title="1 · What the rate is"
+        title="What the rate is"
         fields={[
           ['Key', <span className="rte-mono">{t.key}</span>],
           ['Name', t.name || '—'],
@@ -177,46 +304,13 @@ function TypeFacts({ t }) {
           ['Version', `v${t.version}`],
         ]}
       />
-      {derived ? (
-        <DetailSection
-          title="How it is derived"
-          fields={[
-            ['Formula', <span className="rte-mono">{formulaText(t)}</span>, { span: 2 }],
-            ['Inputs', t.derived.inputs.join(', ')],
-            ...(t.derived.arg != null ? [['Spread', t.derived.arg]] : []),
-            ['Publication', 'Published automatically when its inputs are published, and recomputed if any of them is corrected.', { wide: true }],
-          ]}
-        />
-      ) : (
-        <>
-          <DetailSection
-            title="2 · When it fixes"
-            fields={[
-              ['Frequency', FREQ.find((x) => x.value === t.freq)?.label],
-              ['Fixing time', isAnnounced(t) ? 'On announcement' : `${fHm(t.time)} WAT`],
-              ['Oldest acceptable quote', `${t.maxAge} min`],
-              ['Publication calendar', 'Nigeria (NG)'],
-            ]}
-          />
-          <DetailSection
-            title="3 · Where it comes from"
-            fields={[
-              ['Permitted sources, in order', t.sources.map((k, i) => `${i + 1} · ${sourceName(k)}`).join('   '), { span: 2 }],
-              ['How the value is chosen', METHODS[t.method]?.label],
-              ['Minimum valid sources', t.minSources],
-            ]}
-          />
-          <DetailSection
-            title="4 · Checks and governance"
-            fields={[
-              ['Move tolerance', `${t.moveTol}%`],
-              ['Source agreement', `${t.crossTol}%`],
-              ['Publication', APPROVAL.find((x) => x.value === t.approval)?.label],
-              ['If no fixing', t.fallback === 'CARRY' ? `Carry the previous fixing, for at most ${t.carryDays} day${t.carryDays === 1 ? '' : 's'}` : 'Block — modules must not proceed'],
-            ]}
-          />
-        </>
-      )}
+      <DetailSection title={isDerived(t) ? 'How it is derived' : 'How it fixes'}>
+        <ol className={`rte-flow rte-flow--${steps.length}`}>
+          {steps.map((x, i) => (
+            <Step key={x.title} n={i + 1} {...x} />
+          ))}
+        </ol>
+      </DetailSection>
     </>
   );
 }
@@ -277,47 +371,41 @@ export function RateTypePage() {
         <ReviewPanel s={s} by={t.pending?.requestedBy ?? t.requestedBy} ownText="You requested this, so you cannot approve it." onApprove={() => decide(true)} onReject={() => decide(false)}>
           {t.pending ? (
             <>
-              <table className="rte-mini">
-                <thead>
-                  <tr>
-                    <th>Field</th>
-                    <th>Now (v{t.version})</th>
-                    <th>Proposed (v{next})</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {diff.map((x) => (
-                    <tr key={x.key}>
-                      <td>{x.label}</td>
-                      <td>{x.from}</td>
-                      <td><b>{x.to}</b></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {tolChange && <Callout tone="warning">A tolerance is being changed. Check it is justified by the rate’s history, not by one awkward day.</Callout>}
+              <ul className="rte-review__diff">
+                {diff.map((x) => (
+                  <li key={x.key}>
+                    <span>{x.label}</span>
+                    <s>{x.from}</s>
+                    <span aria-hidden="true">→</span>
+                    <b>{x.to}</b>
+                    <small>v{t.version} → v{next}</small>
+                  </li>
+                ))}
+              </ul>
+              {tolChange && (
+                <p className="rte-review__warn">
+                  <AlertTriangle size={13} /> A tolerance is being changed. Check it is justified by the rate’s history, not by one awkward day.
+                </p>
+              )}
             </>
           ) : (
-            <table className="rte-mini">
-              <tbody>
-                {[
-                  ['Key', t.key],
-                  ['Family', t.family],
-                  ['Unit', t.unit],
-                  ['Sources', t.sources.map(sourceName).join(' → ')],
-                  ['Method', METHODS[t.method]?.label],
-                ].map(([a, b]) => (
-                  <tr key={a}>
-                    <td>{a}</td>
-                    <td><b>{b}</b></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="rte-review__diff">
+              {[
+                ['Key', t.key],
+                ['Family', t.family],
+                ['Unit', t.unit],
+                ['Sources', t.sources.map(sourceName).join(' → ')],
+                ['Method', METHODS[t.method]?.label],
+              ].map(([a, b]) => (
+                <li key={a}>
+                  <span>{a}</span>
+                  <b>{b}</b>
+                </li>
+              ))}
+            </ul>
           )}
         </ReviewPanel>
       )}
-      {pending && <Callout tone="info">This version is awaiting approval.</Callout>}
       {editing ? (
         <>
           {!isNew && <Callout tone="info">Changes create version {next} and need a second person’s approval.</Callout>}

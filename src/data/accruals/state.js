@@ -126,7 +126,7 @@ function storySeed(today, user) {
   const p = previewAmendment(c5, change, s.ledger, s.fixings, isLockedIn(s));
   s.approvals.unshift({ id: nextApr(s), kind: 'AMEND', cid: 'C5', change, requestedBy: PEOPLE.HEAD, requestedAt: at(today, '08:45'), businessDate: today, reason: 'Rate agreed retroactively in the November facility amendment.', summary: p.summary, delta: p.delta, days: p.rows.length, ppa: p.ppa, beyondWindow: false, status: 'PENDING' });
   // two warnings raised this morning: accrual goes on, but each needs a look (they show in Overview › Needs Attention)
-  const exc = (type, cid, date, message, hhmm) => s.exceptions.unshift({ id: `EXC-${String(++s.seq.exc).padStart(4, '0')}`, type, cls: 'WARNING', cid, date, message, status: 'OPEN', raisedAt: at(today, hhmm), runId: s.runs[0]?.runId, raisedBy: 'Accrual Engine' });
+  const exc = (type, cid, date, message, hhmm) => s.exceptions.unshift({ id: `EXC-${String(++s.seq.exc).padStart(4, '0')}`, type, cls: 'WARNING', cid, date, message, status: 'OPEN', raisedAt: at(today, hhmm), runId: s.runs[0]?.runId, raisedBy: 'Accruals' });
   exc('ACCRUAL_RECON_BREAK', 'C7', addDays(today, -1), `Ledger total for ${dayText(addDays(today, -1))} is NGN 1,250.00 short of the GL movement on 4230 · Fee income`, '07:10');
   exc('BACKDATE_BEYOND_WINDOW', 'C4', addDays(today, -105), `An amendment effective ${dayText(addDays(today, -105))} is 105 days back — beyond the ${BACKDATE_WINDOW_DAYS}-day window`, '08:05');
   return s;

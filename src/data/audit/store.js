@@ -60,6 +60,7 @@ const recheck = () => set({ check: verify(get()) });
 
 const me = () => ({ name: CURRENT_USER.name, role: roleName(currentRoleId()), kind: 'person' });
 export const myName = () => CURRENT_USER.name;
+export const myRole = () => roleName(currentRoleId());
 
 /* ---------- reading the trail ---------- */
 export const moduleOf = (e) => e.module;

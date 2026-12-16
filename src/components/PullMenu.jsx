@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, User, Users } from 'lucide-react';
 import Button from './Button.jsx';
+import { unzoom } from '../utils/pageZoom.js';
 import './PullMenu.css';
 
 const MODES = [
@@ -18,7 +19,7 @@ export default function PullMenu({ onPick }) {
   const toggle = () => {
     if (open) return setPos(null);
     const r = btnRef.current.getBoundingClientRect();
-    setPos({ top: r.bottom + 8, right: window.innerWidth - r.right });
+    setPos(unzoom({ top: r.bottom + 8, right: window.innerWidth - r.right }));
   };
 
   useEffect(() => {

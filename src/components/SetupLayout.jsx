@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import FormLayout from './FormLayout.jsx';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import '../pages/DealPages.css';
 import '../pages/Products.css';
 
@@ -60,7 +60,8 @@ export default function SetupLayout({ areas, area, onArea, progress, errorAreas 
   }, []);
   const all = progress.overall;
   return (
-    <div ref={box} className={`deal-form${wide ? ' deal-form--wide' : ''}`} onInput={() => (typed.current = true)}>
+    <div ref={box} className={`deal-form${wide ? ' deal-form--wide' : ' deal-form--stacked'}`} onInput={() => (typed.current = true)}>
+      {wide ? (
       <aside className="deal-setup" aria-label="Setup">
         <h2>Setup</h2>
         <ul>
@@ -83,11 +84,79 @@ export default function SetupLayout({ areas, area, onArea, progress, errorAreas 
           <small>{`${all.done} of ${all.total} required filled in`}</small>
         </div>
       </aside>
+      ) : (
+        <FormSections areas={areas} area={area} onArea={onArea} progress={progress} errorAreas={errorAreas} />
+      )}
       <div className="deal-form__main">
-        <FormLayout wide={wide} autoFill={false} onSubmit={onSubmit} note={note} actions={actions}>
+        <FormLayout wide={wide} autoFill={false} onSubmit={onSubmit} note={note} actions={actions} head={stepHead(areas, area)}>
           {children}
         </FormLayout>
       </div>
     </div>
+  );
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** The card head a stepper form's FormLayout shows in the stacked layout: the step's name (no "Section 01 of 03" line, 15 Dec 2026). */
+export function stepHead(areas, area) {
+  const shown = open(areas);
+  const at = shown.findIndex((a) => a.id === area);
+  return at < 0 ? undefined : { title: shown[at].label };
+}
+
+/* The stacked layout's step panel (15 Dec 2026, from the Import Letter of Credit reference): "Form sections" with
+   how many sections are complete and the share of required fields filled in, a bar, then one card line per step —
+   its number and name, and a green tick when its required fields are all filled in, otherwise "done/total". The
+   current step is tinted with a purple edge. A step with nothing required counts as complete. */
+export function FormSections({ areas, area, onArea, progress, errorAreas = [], quietEmpty = false }) {
+  const all = progress.overall;
+  const shown = open(areas);
+  const complete = (a) => {
+    const p = progress[a.id] ?? { done: 0, total: 0 };
+    return !errorAreas.includes(a.id) && p.done >= p.total;
+  };
+  const done = shown.filter(complete).length;
+  const pct = all.total ? Math.round((all.done / all.total) * 100) : 100;
+  let n = 0;
+  return (
+    <aside className="fs-panel" aria-label="Form sections">
+      <div className="fs-panel__top">
+        <h2>Form sections</h2>
+        <div className="fs-panel__meta">
+          <span>{`${done} of ${shown.length} sections completed`}</span>
+          <b>{`${pct}%`}</b>
+        </div>
+        <div className="fs-panel__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <span style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      <ul className="fs-panel__list">
+        {areas.map((a) => {
+          const p = progress[a.id] ?? { done: 0, total: 0 };
+          const err = errorAreas.includes(a.id);
+          const no = a.off ? '' : pad2(++n);
+          return (
+            <li key={a.id}>
+              <button type="button" className={`fs-step${a.id === area ? ' is-current' : ''}${a.off ? ' is-off' : ''}`} aria-current={a.id === area ? 'step' : undefined} aria-disabled={a.off ? true : undefined} title={a.off || undefined} onClick={() => !a.off && onArea(a.id)}>
+                <span className="fs-step__no">{no}</span>
+                <span className="fs-step__label">{a.label}</span>
+                {err ? (
+                  <span className="fs-step__count is-error">{p.total ? `${p.done}/${p.total}` : '!'}</span>
+                ) : a.off ? null : complete(a) && p.total > 0 ? (
+                  <span className="fs-step__tick" aria-label="Complete">
+                    <Check size={13} strokeWidth={2.6} />
+                  </span>
+                ) : p.total > 0 ? (
+                  <span className="fs-step__count">{`${p.done}/${p.total}`}</span>
+                ) : quietEmpty ? null : (
+                  <small className="fs-step__opt">Optional</small>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </aside>
   );
 }

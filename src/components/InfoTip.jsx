@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
+import { unzoom } from '../utils/pageZoom.js';
 import './InfoTip.css';
 
 /*
@@ -8,7 +9,7 @@ import './InfoTip.css';
  * name, then what it is for and where it is used. Rendered in a portal with fixed position, so cards, drawers and tables
  * never clip it; it flips below the icon when there is no room above and stays inside the window.
  */
-export default function InfoTip({ text, label, className = 'field__info' }) {
+export default function InfoTip({ text, label, className = 'field__info', icon: Icon = Info, size = 13 }) {
   const id = useId();
   const ref = useRef(null);
   const tipRef = useRef(null);
@@ -22,7 +23,7 @@ export default function InfoTip({ text, label, className = 'field__info' }) {
     const gap = 8;
     const below = a.top - t.height - gap < 8;
     const left = Math.min(Math.max(8, a.left + a.width / 2 - t.width / 2), window.innerWidth - t.width - 8);
-    setPos({ top: below ? a.bottom + gap : a.top - t.height - gap, left, below, arrow: a.left + a.width / 2 - left });
+    setPos(unzoom({ top: below ? a.bottom + gap : a.top - t.height - gap, left, below, arrow: a.left + a.width / 2 - left }));
   }, [open]);
 
   if (!text) return null;
@@ -44,7 +45,7 @@ export default function InfoTip({ text, label, className = 'field__info' }) {
         onClick={(e) => (e.preventDefault(), e.stopPropagation())}
         onKeyDown={(e) => e.key === 'Escape' && hide()}
       >
-        <Info size={13} />
+        <Icon size={size} />
       </span>
       {open &&
         createPortal(

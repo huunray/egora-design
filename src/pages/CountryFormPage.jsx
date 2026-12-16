@@ -83,7 +83,7 @@ export function CountryFormPageForm({ id, onCancel }) {
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   // trial: lets you compare the original layout against the balanced two-column one below — defaults to the original
-  const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const [showWide, setShowWide] = useState(false); // the stacked layout is the default (15 Dec 2026)
   const saveDraft = useFormDraft(values, setValues);
 
   const backTo = isEdit ? `${COUNTRY_BASE}/${id}` : COUNTRY_BASE;
@@ -162,7 +162,7 @@ export function CountryFormPageForm({ id, onCancel }) {
   };
 
   const identificationSection = (
-    <FormSection key="identification" row={1} col={1} cols={2} header={!wide} fold={!wide} title="Identification" description="The official ISO 3166-1 identity of the country.">
+    <FormSection key="identification" row={1} col={1} cols={2} fold={!wide} title="Identification" description="The official ISO 3166-1 identity of the country.">
       <TextField
         label="ISO Code"
         required
@@ -197,7 +197,7 @@ export function CountryFormPageForm({ id, onCancel }) {
   );
 
   const regionalSection = (
-    <FormSection key="regional" row={1} col={2} cols={2} header={!wide} fold={!wide} title="Regional settings" description="How the country behaves in processing: cut-offs and settlement currency.">
+    <FormSection key="regional" row={1} col={2} cols={2} fold={!wide} title="Regional settings" description="How the country behaves in processing: cut-offs and settlement currency.">
       <div className="form-section__full">
         <SelectField
           label="Time Zone"
@@ -234,7 +234,7 @@ export function CountryFormPageForm({ id, onCancel }) {
   );
 
   const validitySection = (
-    <FormSection key="validity" row={2} col={1} header={!wide} fold={!wide} title="Validity" description="When the country can be used on new records.">
+    <FormSection key="validity" row={2} col={1} fold={!wide} title="Validity" description="When the country can be used on new records.">
       <TextField
         label="Effective From"
         type="date"
@@ -258,8 +258,10 @@ export function CountryFormPageForm({ id, onCancel }) {
   );
 
   const messagingSection = (
-    <FormSection key="messaging" row={2} col={2} header={!wide} fold={!wide} optional title="Messaging" description="How addresses in this country print on SWIFT messages.">
-      <div className="form-section__full">
+    <FormSection key="messaging" row={2} col={2} fold={!wide} optional title="Messaging" description="How addresses in this country print on SWIFT messages.">
+      {/* the format and how it prints, side by side (16 Dec 2026), so the section is no taller than the one beside it */}
+      <div className="form-section__full country-msg">
+      <div>
         <TextAreaField
           ref={addressRef}
           label="Address Format"
@@ -277,7 +279,7 @@ export function CountryFormPageForm({ id, onCancel }) {
           ))}
         </div>
       </div>
-      <div className="form-section__full">
+      <div className="country-msg__preview">
         <p className="swift-label">Prints on SWIFT messages as</p>
         <pre className="swift-preview">
           {addressLines.length ? (
@@ -296,6 +298,7 @@ export function CountryFormPageForm({ id, onCancel }) {
             Line {longLine + 1} is longer than {SWIFT_LINE_LIMIT} characters and will be cut off on SWIFT messages.
           </p>
         )}
+      </div>
       </div>
     </FormSection>
   );
@@ -341,6 +344,8 @@ export function CountryFormPageForm({ id, onCancel }) {
       )}
 
       <FormLayout
+        wide={wide}
+        laidOut // this page lays out its own two columns; FormLayout only needs to know which layout is on
         onSubmit={onSubmit}
         note={
           <>
@@ -360,27 +365,13 @@ export function CountryFormPageForm({ id, onCancel }) {
           />
         }
       >
-        {wide ? (
-          <>
-            <div className="form-row">
-              <div className="form-col">{messagingSection}</div>
-              <div className="form-col">
-                {identificationSection}
-                {validitySection}
-                {regionalSection}
-              </div>
-            </div>
-            {additionalInfoSection}
-          </>
-        ) : (
-          <>
+        <>
             {identificationSection}
             {regionalSection}
             {validitySection}
             {messagingSection}
             {additionalInfoSection}
           </>
-        )}
       </FormLayout>
     </div>
   );

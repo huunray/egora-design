@@ -144,7 +144,7 @@ const templatesBase = (today) => [
   }, { usedBy: 1, sends30: 2190, failRate: 0, digest: 'Morning digest at 08:00 for normal priority' }),
   T('accrual.run-incomplete', 'Accrual run incomplete', 'OPERATIONAL', 'accrual.run-incomplete', P.HEAD, 'ACTIVE', 1, {
     INAPP: { title: 'Accrual run {{run.id}} incomplete', body: '{{run.reason}} · {{run.failed}} components failed', action: 'Open Accrual Overview' },
-    EMAIL: { subject: 'Accrual run {{run.id}} incomplete', blocks: [H, { type: 'callout', tone: 'danger', text: '{{run.reason}}. {{run.failed}} components were not accrued for {{run.date}}.' }, { type: 'button', label: 'Open Rate Fixings', link: '/accruals/fixings' }, LEGAL] },
+    EMAIL: { subject: 'Accrual run {{run.id}} incomplete', blocks: [H, { type: 'callout', tone: 'danger', text: '{{run.reason}}. {{run.failed}} components were not accrued for {{run.date}}.' }, { type: 'button', label: 'Open Rate Fixings', link: '/operation/accruals/fixings' }, LEGAL] },
   }, { usedBy: 1, sends30: 4, failRate: 0 }),
   T('message.nack', 'SWIFT message rejected (NACK)', 'OPERATIONAL', 'message.nack', P.OPS, 'ACTIVE', 2, {
     INAPP: { title: '{{message.type}} rejected — {{message.reference}}', body: '{{message.reason}}', action: 'Open Outgoing Messages' },

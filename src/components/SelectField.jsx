@@ -3,6 +3,7 @@ import { useId } from 'react';
 import Dropdown from './Dropdown.jsx';
 import './TextField.css';
 import InfoTip from './InfoTip.jsx';
+import { expandAcronyms } from '../utils/fieldText.js';
 
 // A dropdown field styled like TextField (shares its stylesheet). options: strings or { value, label }.
 // clearable: the empty option can be picked again (e.g. "Bank policy: …"); info: an ⓘ by the label whose tooltip explains the field.
@@ -13,7 +14,7 @@ export default function SelectField({ label, options, placeholder = 'Select…',
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
       <label className="field__label" id={`${id}-label`} htmlFor={id}>
-        {label}
+        {expandAcronyms(label)}
         {required && <span className="field__req">*</span>}
         {info && (
           <InfoTip text={info} label={label} />

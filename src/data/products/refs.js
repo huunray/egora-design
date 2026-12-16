@@ -7,6 +7,7 @@ import { productMethodCodes } from '../settlement.js';
 import { allTradingBooks } from '../tradingBooks.js';
 import { allTeams } from '../teams.js';
 import { lk } from './core.js';
+import { SOURCES } from '../rates/engine.js';
 
 const R = (id, name, o = {}) => ({ id, name, status: 'Active', ...o });
 
@@ -43,12 +44,21 @@ export const pairOk = (name) => {
   const p = pairOf(name);
   return Boolean(p && p.status === 'Active' && p.spotDays != null && calendarOf(p.base) && calendarOf(p.quote));
 };
-export const LK_PAIRS = lk('Currency Pairs', () => pairNames().map((id) => ({ id, name: `Spot lag ${pairOf(id).spotDays} days` })));
-export const LK_CCY = lk('Currencies', () => activeCurrencies().map((c) => ({ id: c.code, name: c.name })));
+const ccyName = (code) => activeCurrencies().find((c) => c.code === code)?.name ?? code;
+export const LK_PAIRS = lk(
+  'Currency Pairs',
+  () =>
+    pairNames().map((id) => {
+      const [base, quote] = id.split('/');
+      return { id, name: `${ccyName(base)} / ${ccyName(quote)}`, spot: `Spot T+${pairOf(id).spotDays}` };
+    }),
+  { flags: (r) => r.id.split('/'), describe: (r) => `${r.name} · ${r.spot}` }
+);
+export const LK_CCY = lk('Currencies', () => activeCurrencies().map((c) => ({ id: c.code, name: c.name })), { flags: (r) => [r.id] });
 export const cashMethods = (keep) => productMethodCodes('CASH', keep);
 export const secMethods = (keep) => productMethodCodes('SECURITY', keep);
-export const METHOD_INFO_CASH = 'From Static Data › Domain Data › Settlement Method: the active methods that settle cash';
-export const METHOD_INFO_SEC = 'From Static Data › Domain Data › Settlement Method: the active methods that settle securities';
+export const METHOD_INFO_CASH = 'How the cash legs of this product’s deals may be paid, such as RTGS, SWIFT through a correspondent, or netting. A deal offers only the methods chosen here; its settlement instruction and payment message follow the method picked on the deal. The list comes from Static Data › Domain Data › Settlement Method (active cash methods only).';
+export const METHOD_INFO_SEC = 'How the securities of this product’s deals are delivered, such as delivery versus payment through the CSD or free of payment. It decides the settlement instruction and the securities message sent for each deal, and whether cash and securities must move together. The list comes from Static Data › Domain Data › Settlement Method (active securities methods only).';
 
 /* ---------- accounting ---------- */
 export const PROFIT_CENTRES = [R('PC_TREASURY', 'Treasury'), R('PC_FX', 'FX desk'), R('PC_MM', 'Money market desk'), R('PC_FI', 'Fixed income desk')];
@@ -92,13 +102,17 @@ export const WHT_CODES = [R('WHT_INT_10', 'Withholding tax on interest, 10%'), R
 export const LK_WHT = lk('WHT Code', () => WHT_CODES);
 
 /* ---------- market data ---------- */
-export const RATE_SOURCES = [R('MKT_FX_RATES_01', 'FX rates, main'), R('MKT_FX_RATES_02', 'FX rates, back-up')];
-export const LK_RATE_SOURCE = lk('Rate Source', () => RATE_SOURCES);
-export const FIXING_SOURCES = [R('FMDQ_NAFEX', 'FMDQ NAFEX fixing'), R('WMR_4PM', 'WM/R 4 PM London')];
-export const LK_FIXING = lk('Fixing Source', () => FIXING_SOURCES);
+// the sources set up under Configuration › Rate Sources (FMDQ, Refinitiv, Bloomberg, CBN, Manual entry)
+// each provider's own mark (public/logos, from their official sites, 16 Dec 2026); Refinitiv is now part of LSEG
+export const SOURCE_LOGOS = { FMDQ: '/logos/fmdq.svg', REFINITIV: '/logos/lseg.svg', LSEG: '/logos/lseg.svg', BLOOMBERG: '/logos/bloomberg.ico', CBN: '/logos/cbn.png' };
+export const RATE_SOURCES = SOURCES.map((x) => R(x.key, x.name, { provides: x.provides, logo: SOURCE_LOGOS[x.key] }));
+// the lookup shows the provider's name in bold, its code in a chip and what it supplies underneath
+export const LK_RATE_SOURCE = lk('Rate Source', () => RATE_SOURCES, { label: (r) => r.name, describe: (r) => r.provides });
+export const FIXING_SOURCES = [R('FMDQ_NAFEX', 'FMDQ NAFEX fixing', { logo: SOURCE_LOGOS.FMDQ }), R('WMR_4PM', 'WM/R 4 PM London', { logo: SOURCE_LOGOS.LSEG })];
+export const LK_FIXING = lk('Fixing Source', () => FIXING_SOURCES, { label: (r) => r.name, describe: (r) => r.id.replace(/_/g, ' ') });
 export const INDICES = [R('NIBOR_3M', 'NIBOR 3 months'), R('SOFR_3M', 'SOFR 3 months'), R('SONIA_3M', 'SONIA 3 months'), R('LIBOR_3M', 'LIBOR 3 months', { status: 'Inactive' })];
 export const LK_INDEX = lk('Reference Index', () => INDICES);
-export const PRICE_SOURCES = [R('FMDQ_LIST', 'FMDQ quotations list'), R('CSD_PRICES', 'CSD prices')];
+export const PRICE_SOURCES = [R('FMDQ_LIST', 'FMDQ quotations list', { logo: SOURCE_LOGOS.FMDQ }), R('CSD_PRICES', 'CSD prices')];
 export const PROFIT_POOLS = [R('POOL_GENERAL', 'General investment pool'), R('POOL_SPECIAL', 'Special investment pool')];
 export const LK_POOL = lk('Profit Pool', () => PROFIT_POOLS);
 
@@ -113,7 +127,6 @@ export const IFRS9 = ['Amortised cost', 'FVOCI', 'FVTPL'];
 export const ACCRUAL_FREQ = ['Daily', 'Monthly'];
 export const BLOCK_OR = ['Block', 'Approver sign-off'];
 export const AMENDABLE_FIELDS = ['Counterparty SSI', 'Our SSI', 'Maturity instruction', 'Deal notes', 'Confirmation method', 'Dealing method'];
-export const CHANGE_AFTER = ['Not allowed', 'New confirmation', 'Allowed with approval'];
 export const AMOUNT_COLUMNS = (v) => [
   { type: 'sel', key: 'ccy', label: 'Currency', options: () => v },
   { type: 'num', key: 'min', label: 'Minimum' },

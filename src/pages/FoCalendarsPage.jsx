@@ -12,6 +12,7 @@ import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import DetailSection from '../components/DetailSection.jsx';
+import { KvChips, KvCode } from '../components/KvTable.jsx';
 import { ALL } from '../components/FilterSelect.jsx';
 import { CalFlag, CalStatus, ClassTag, DateTile, Two, ViewPanel, Waiting, changesFor, rowMenu, sn, useGo } from '../components/CalendarBits.jsx';
 import { CAL_BASE, CONVENTIONS, CURRENCIES, HOLIDAY_NOTE, KINDS, RULE_SETS, SCOPES, calPath, clockName, fDay, fShort, fStamp, fTime, fWeek } from '../data/calendars/config.js';
@@ -800,16 +801,10 @@ export function ChangeTable({ rows, filters = true }) {
           subtitle={c0.id}
           onClose={() => setOpen(null)}
           tags={<CalStatus status={c0.status} />}
-          facts={[
-            ['When', fStamp(c0.at)],
-            ['Calendar', c0.calendars.join(', ')],
-            ['Before', c0.before],
-            ['After', c0.after],
-            ['Reason', c0.reason],
-            ['Impact report', c0.impactRef],
-            ['Asked by', c0.requestedBy],
-            [c0.status === 'Rejected' ? 'Rejected by' : 'Approved by', c0.approver],
-            ...(c0.note ? [['Note', c0.note]] : []),
+          groups={[
+            { title: 'The change', rows: [['Calendar', <KvChips code items={c0.calendars} />], ['Before', c0.before], ['After', c0.after]] },
+            { title: 'Why', rows: [['Reason', c0.reason], ['Impact report', c0.impactRef && <KvCode>{c0.impactRef}</KvCode>]] },
+            { title: 'Who and when', rows: [['Asked by', c0.requestedBy], [c0.status === 'Rejected' ? 'Rejected by' : 'Approved by', c0.approver], ['When', fStamp(c0.at)], c0.note && ['Note', c0.note]] },
           ]}
           footer={isReq && <Button block={false} variant="outline" onClick={() => go(calPath.approval(c0.id))}>Open in My Work</Button>}
         />

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertOctagon, CheckCircle2, CircleDot, Hourglass } from 'lucide-react';
+import { AlertOctagon, AlertTriangle, Ban, CheckCircle2, CircleDot, Handshake, Hourglass, Info, MoreVertical } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
+import Menu from '../components/Menu.jsx';
 import DataTable from '../components/DataTable.jsx';
 import Drawer from '../components/Drawer.jsx';
 import Dropdown from '../components/Dropdown.jsx';
@@ -16,9 +17,10 @@ import StatusPill from '../components/StatusPill.jsx';
 import { ALL } from '../components/FilterSelect.jsx';
 import { FieldGrid } from '../components/DetailSection.jsx';
 import { useToast } from '../components/Toast.jsx';
+import { TickList } from '../components/CalendarBits.jsx';
 import { FixingDrawer, FixingPill, RateClock, ReviewPanel, RPill, Titled, Two } from '../components/RateBits.jsx';
 import { ANSWER, BOARD_STATUS, EXC_CLASS, EXC_STATUS, EXC_TYPES, QUOTE_STATUS, SOURCE_STATE, fDay, fDuration, fMoney, fStamp, fVal, ratePath } from '../data/rates/config.js';
-import { CONDITIONS, MAPPING, SEGMENTS, SOURCES, USD_CLOSE, absMin, allInstruments, boardInForce, getRate, instName, isDerived, nowStamp, quoteRate, sourceName, sourceState, typeOf } from '../data/rates/engine.js';
+import { CONDITIONS, MAPPING, SEGMENTS, SOURCES, USD_CLOSE, absMin, allInstruments, boardInForce, getRate, instName, isDerived, nowStamp, quoteCurrencies, quoteRate, sourceName, sourceState, typeOf } from '../data/rates/engine.js';
 import { rates, useRates } from '../data/rates/store.js';
 import { useFixingParam } from './RateFixingPages.jsx';
 import './RateEngine.css';
@@ -34,7 +36,7 @@ export function SourcesPage() {
   const insts = allInstruments(s, (t) => !isDerived(t));
   return (
     <div className="rte-page">
-      <PageHeader title={<Titled title="Sources" help="Where quotes come from. Each source has its own connector, its own instrument codes, and its own health." />} actions={<RateClock />} />
+      <PageHeader title={<Titled title="Rate Sources" help="Where quotes come from. Each source has its own connector, its own instrument codes, and its own health." />} actions={<RateClock />} />
       <div className="rte-cards">
         {SOURCE_CARDS.map((x) => {
           const st = sourceState(s.cond[x.key]);
@@ -98,20 +100,22 @@ export function SourcesPage() {
 }
 
 /* ---------- §12.4 board rates and quotes ---------- */
-const SIDES = [
-  { value: 'BUY', label: 'Buy USD from us' },
-  { value: 'SELL', label: 'Sell USD to us' },
+// "Counterparty wants to": the two choices for the currency picked above it — "Buy GBP from us" / "Sell GBP to us"
+const sidesFor = (ccy) => [
+  { value: 'BUY', label: `Buy ${ccy} from us` },
+  { value: 'SELL', label: `Sell ${ccy} to us` },
 ];
 export function BoardRatesPage() {
   const s = useRates();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
+  const [ccy, setCcy] = useState('USD');
   const [side, setSide] = useState('BUY');
   const [segment, setSegment] = useState('Corporate');
   const [amount, setAmount] = useState('250000');
   const inForce = boardInForce(s);
   const market = getRate(s, USD_CLOSE, s.date);
-  const rate = quoteRate(s, side, segment);
+  const rate = quoteRate(s, side, segment, ccy);
   const openId = params.get('version');
   const open = s.board.find((b) => b.id === openId);
   const run = (out, ok) => toast(out.error ?? ok);
@@ -165,10 +169,11 @@ export function BoardRatesPage() {
         </Panel>
         <Panel title="Quote for a transaction" actions={<span className="rte-muted">valid 5 minutes · used once</span>}>
           <div className="rte-form">
-            <SelectField label="Counterparty wants to" value={side} options={SIDES} onChange={(e) => setSide(e.target.value)} />
+            <TickList single label="Currency" options={quoteCurrencies(s).map((c) => ({ code: c, name: c }))} value={[ccy]} onChange={([c]) => setCcy(c)} />
+            <SelectField label="Counterparty wants to" value={side} options={sidesFor(ccy)} onChange={(e) => setSide(e.target.value)} />
             <div className="rte-form__row">
               <SelectField label="Segment" value={segment} options={SEGMENTS} onChange={(e) => setSegment(e.target.value)} />
-              <TextField label="Amount (USD)" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <TextField label={`Amount (${ccy})`} type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div className="rte-quote">
               <span>
@@ -182,7 +187,7 @@ export function BoardRatesPage() {
             </div>
             <div className="rte-board__foot">
               <span />
-              <Button block={false} onClick={() => run(rates.issueQuote({ side, segment, amount }), 'Quote issued — valid for 5 minutes')}>Issue quote</Button>
+              <Button block={false} onClick={() => run(rates.issueQuote({ side, segment, amount, ccy }), 'Quote issued — valid for 5 minutes')}>Issue quote</Button>
             </div>
           </div>
         </Panel>
@@ -194,13 +199,13 @@ export function BoardRatesPage() {
           empty="No quotes issued"
           columns={[
             { key: 'ref', header: 'Reference', render: (q) => <b className="rte-mono">{q.ref}</b> },
-            { key: 'side', header: 'Side', render: (q) => `Counterparty ${q.side === 'BUY' ? 'buys' : 'sells'} USD · ${q.segment}` },
-            { key: 'amount', header: 'Amount', align: 'right', render: (q) => `USD ${fMoney(q.amount)}` },
+            { key: 'side', header: 'Side', render: (q) => `Counterparty ${q.side === 'BUY' ? 'buys' : 'sells'} ${q.ccy ?? 'USD'} · ${q.segment}` },
+            { key: 'amount', header: 'Amount', align: 'right', render: (q) => `${q.ccy ?? 'USD'} ${fMoney(q.amount)}` },
             { key: 'rate', header: 'Rate', align: 'right', render: (q) => fVal(q.rate) },
             { key: 'issued', header: 'Issued', render: (q) => fStamp(q.issued) },
             { key: 'expires', header: 'Expires', render: (q) => (q.status === 'VALID' ? `${q.expires.slice(11)} · in ${fDuration(absMin(q.expires) - now)}` : q.expires.slice(11)) },
             { key: 'status', header: 'Status', render: (q) => <RPill map={QUOTE_STATUS} value={q.status} /> },
-            { key: 'actions', header: '', render: (q) => q.status === 'VALID' && <Button variant="outline" block={false} className="rte-btn-sm" onClick={() => run(rates.useQuote(q.ref), `${q.ref} used on a deal`)}>Use on a deal</Button> },
+            { key: 'actions', header: <span className="sr-only">Actions</span>, width: 36, align: 'right', render: (q) => q.status === 'VALID' && <Menu label={`Actions for ${q.ref}`} triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={[{ label: 'Use on a deal', icon: Handshake, onClick: () => run(rates.useQuote(q.ref), `${q.ref} used on a deal`) }]} /> },
           ]}
         />
       </Panel>
@@ -309,7 +314,7 @@ export function HistoryPage() {
         <Panel title={`${instName(s, inst)} · ${t.unit} · last 14 fixings`}>
           <Spark s={s} inst={inst} />
         </Panel>
-        <Panel title={<Titled title="What would a module get?" help="The service never answers with a bare number. The Accrual Engine accepts only FINAL on a reset date; a screen showing an indicative equivalent may accept PREVIOUS." />}>
+        <Panel title={<Titled title="What would a module get?" help="The service never answers with a bare number. Accruals accepts only FINAL on a reset date; a screen showing an indicative equivalent may accept PREVIOUS." />}>
           <div className="rte-lookup">
             <label className="rte-lookup__date">
               <span>Rate for</span>
@@ -360,6 +365,7 @@ const GUIDE = {
   RATE_STALE: ['Propose a new board rate, or collect the carried rate again.'],
   RATE_MAPPING_MISSING: ['Add the source’s code for the instrument.'],
 };
+const CLASS_ICON = { BLOCKING: AlertOctagon, WARNING: AlertTriangle, INFO: Info };
 const ageOf = (s, e) => (e.status === 'RESOLVED' ? null : absMin(nowStamp(s)) - absMin(e.at));
 const STATUS_FILTER = [
   { value: 'open', label: 'Open' },
@@ -458,8 +464,8 @@ export function ExceptionsPage() {
         open={Boolean(e)}
         onClose={() => setParams({})}
         className="rte-drawer"
-        title={e ? `${e.type} · ${e.id}` : ''}
-        subtitle={e ? `${subjectName(s, e.subject)} — ${fDay(e.date)} · raised ${e.at.slice(11)} · owner: ${e.owner ?? 'unassigned'}` : ''}
+        title={e ? EXC_TYPES[e.type]?.label ?? e.type : ''}
+        subtitle={e ? `${e.type} · ${e.id}` : ''}
         footer={
           e && (
             <div className="rte-drawer__foot">
@@ -472,48 +478,85 @@ export function ExceptionsPage() {
         }
       >
         {e && (
-          <div className="rte-view">
-            <div className="rte-view__status rte-pillrow">
-              <RPill map={EXC_CLASS} value={e.cls} />
-              <RPill map={EXC_STATUS} value={e.status} />
-            </div>
-            <dl className="rte-exc">
-              <dt>What happened</dt>
-              <dd>
-                {e.message}
-                {e.detail && <span className="rte-muted"> {e.detail}</span>}
-              </dd>
-              <dt>What it blocks</dt>
-              <dd>{e.blocks}</dd>
-              <dt>What to do next</dt>
-              <dd>
-                <ol className="rte-steps">{guide?.map((g) => <li key={g}>{g}</li>)}</ol>
+          <div className="rte-view rte-xv">
+            <section className={`rte-xv__hero rte-xv--${e.cls.toLowerCase()}`}>
+              <span className="rte-xv__icon">{(() => { const I = CLASS_ICON[e.cls] ?? Info; return <I size={18} />; })()}</span>
+              <div className="rte-xv__lead">
                 <div className="rte-pillrow">
-                  {e.fixingId && <Button variant="outline" block={false} className="rte-btn-sm" onClick={() => navigate(ratePath.fixing(e.fixingId))}>Open the fixing</Button>}
-                  {(isSource || e.type === 'RATE_FIXING_MISSED') && <Button variant="outline" block={false} className="rte-btn-sm" onClick={() => navigate(ratePath.sources())}>Open sources</Button>}
+                  <RPill map={EXC_CLASS} value={e.cls} />
+                  <RPill map={EXC_STATUS} value={e.status} />
                 </div>
-              </dd>
-              {e.resolution && (
-                <>
-                  <dt>Resolution</dt>
-                  <dd>{e.resolution}</dd>
-                </>
-              )}
-              <dt>History</dt>
-              <dd>
-                <ul className="rte-history">
-                  {e.history.map((h, i) => (
-                    <li key={i}>
-                      <b>{h.at.slice(11)}</b> {h.what} — {h.by}
-                    </li>
-                  ))}
-                </ul>
-              </dd>
+                <p>{e.message}</p>
+                {e.detail && <small>{e.detail}</small>}
+              </div>
+            </section>
+
+            <dl className="rte-xv__facts">
+              <div><dt>Rate or source</dt><dd>{subjectName(s, e.subject)}<small>{e.subject}</small></dd></div>
+              <div><dt>Raised</dt><dd>{fStamp(e.at)}<small>by the service</small></dd></div>
+              <div>
+                <dt>Age</dt>
+                <dd className={(() => { const a = ageOf(s, e); const l = EXC_TYPES[e.type]?.age; return a != null && l != null && a > l ? 'rte-bad' : ''; })()}>
+                  {ageOf(s, e) == null ? 'Closed' : fDuration(ageOf(s, e))}
+                  <small>{e.status === 'RESOLVED' ? `resolved ${e.history.at(-1).at.slice(11, 16)}` : EXC_TYPES[e.type]?.age != null ? `limit ${fDuration(EXC_TYPES[e.type].age)}` : 'no limit'}</small>
+                </dd>
+              </div>
+              <div><dt>Owner</dt><dd>{e.owner ?? 'Unassigned'}<small>{e.status === 'RESOLVED' ? (e.owner ? 'owned it' : 'nobody took it') : e.owner ? 'working on it' : 'nobody yet'}</small></dd></div>
             </dl>
-            <div className="rte-noteadd">
-              <TextField label="Add note" value={note} onChange={(x) => setNote(x.target.value)} />
-              <Button variant="outline" block={false} onClick={() => { const out = rates.note(e.id, note); toast(out.error ?? 'Note added'); if (!out.error) setNote(''); }}>Add note</Button>
-            </div>
+
+            <section className="rte-xv__block">
+              <span className="rte-xv__bicon"><Ban size={15} /></span>
+              <div>
+                <h4>What it blocks</h4>
+                <p>{e.blocks}</p>
+              </div>
+            </section>
+
+            {e.resolution && (
+              <section className="rte-xv__block rte-xv__block--done">
+                <span className="rte-xv__bicon"><CheckCircle2 size={15} /></span>
+                <div>
+                  <h4>Resolution</h4>
+                  <p>{e.resolution}</p>
+                </div>
+              </section>
+            )}
+
+            {e.status !== 'RESOLVED' && (
+              <section className="rte-xv__sec">
+                <h4>What to do next</h4>
+                <ol className="rte-xv__steps">
+                  {guide?.map((g, i) => (
+                    <li key={g}><span>{i + 1}</span>{g}</li>
+                  ))}
+                </ol>
+                {(e.fixingId || isSource || e.type === 'RATE_FIXING_MISSED') && (
+                  <div className="rte-pillrow">
+                    {e.fixingId && <Button variant="outline" block={false} className="rte-btn-sm" onClick={() => navigate(ratePath.fixing(e.fixingId))}>Open the fixing</Button>}
+                    {(isSource || e.type === 'RATE_FIXING_MISSED') && <Button variant="outline" block={false} className="rte-btn-sm" onClick={() => navigate(ratePath.sources())}>Open sources</Button>}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section className="rte-xv__sec">
+              <h4>History <span className="rte-xv__count">{e.history.length}</span></h4>
+              <ol className="rte-xv__time">
+                {[...e.history].reverse().map((h, i) => (
+                  <li key={i}>
+                    <span className="rte-xv__dot" />
+                    <div>
+                      <b>{h.what}</b>
+                      <small>{h.by === 'the service' ? 'The service' : h.by} · {fStamp(h.at)}</small>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <div className="rte-xv__note">
+                <TextField value={note} placeholder="Write a note for the record…" aria-label="Note" onChange={(x) => setNote(x.target.value)} onKeyDown={(k) => { if (k.key === 'Enter' && note.trim()) { const out = rates.note(e.id, note); toast(out.error ?? 'Note added'); if (!out.error) setNote(''); } }} />
+                <Button variant="outline" block={false} disabled={!note.trim()} onClick={() => { const out = rates.note(e.id, note); toast(out.error ?? 'Note added'); if (!out.error) setNote(''); }}>Add note</Button>
+              </div>
+            </section>
           </div>
         )}
       </Drawer>

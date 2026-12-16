@@ -3,7 +3,7 @@ import { Landmark } from 'lucide-react';
 import { addDays, daysBetween, rollDate, tenorDays } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
 import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { ACCRUAL_FREQ, BACKDATED, CHANGE_AFTER, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_POOL, LK_WHT, WHT_CODES, calendarOf, cpShort, cpTypeOf, currencyError, wholeError } from './refs.js';
+import { ACCRUAL_FREQ, BACKDATED, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_POOL, LK_WHT, WHT_CODES, calendarOf, cpShort, cpTypeOf, currencyError, wholeError } from './refs.js';
 import { agreementForDeal } from './collateral.js';
 import { cpId, workday } from './fx.js';
 
@@ -23,7 +23,7 @@ const floatNa = (v) => (floating(v) ? null : 'n/a: not floating');
 export const mmDef = {
   key: 'mm',
   base: `${PRODUCTS_BASE}/money-market-placement`,
-  listTo: allProductsPath('mm'),
+  listTo: allProductsPath(),
   title: 'Money Market Placement',
   one: 'Money market product',
   icon: Landmark,
@@ -69,10 +69,10 @@ export const mmDef = {
           title: 'Product',
           whole: true,
           fields: [
+            f.text('code', 'Product Code', { req: true, placeholder: 'e.g. MM_PLC_FIXED_CORP', info: 'The unique code that identifies this product in deal capture, reports, accounting and interfaces. Dealers pick the product by this code when booking a placement or taking, and every deal keeps it for life. Use capital letters, digits and underscores; a code already used by another product is rejected.' }),
+            f.text('name', 'Product Name', { req: true, placeholder: 'e.g. Fixed placement – corporate' }),
             f.sel('type', 'Product Type', categoryTypeOptions('MM'), { req: true, info: TYPE_INFO }),
-            f.text('code', 'Product Code', { req: true, info: 'Capitals, digits and underscores (MMC-001)' }),
-            f.text('name', 'Product Name', { req: true }),
-            f.area('description', 'Description'),
+            f.text('description', 'Description', { placeholder: 'What this product is for' }),
           ],
         },
         {
@@ -81,7 +81,7 @@ export const mmDef = {
           fields: [
             f.radio('direction', 'Direction', ['Placement', 'Taking'], { req: true }),
             f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }),
-            f.looks('currencies', 'Currencies', LK_CCY, { req: true, info: 'Only currencies with an active holiday calendar (MMC-003)' }),
+            f.looks('currencies', 'Currencies', LK_CCY, { req: true, info: 'The currencies in which deals under this product can be booked. Each one needs an active holiday calendar, because Egora uses it to move start, payment and maturity dates onto business days. Deal capture only offers these currencies, and each one also needs its own rate band.' }),
           ],
         },
         {
@@ -100,13 +100,13 @@ export const mmDef = {
           fields: [
             f.sel('rateType', 'Rate Type', (v) => ratesOf(v.type), { req: true }),
             f.sel('dayCount', 'Day Count', DAY_COUNTS, { req: true }),
-            f.look('index', 'Reference Index', LK_INDEX, { req: floating, na: floatNa, info: 'MMC-012' }),
-            f.num('spread', 'Spread (%)', { req: floating, na: floatNa, info: 'MMC-012' }),
+            f.look('index', 'Reference Index', LK_INDEX, { req: floating, na: floatNa, info: 'The market benchmark a floating-rate deal is priced on, such as SOFR. At each reset date Egora fixes the index and adds the spread to set the rate for the next interest period, which then drives accruals and the cash flow schedule. Only an active index can be used.' }),
+            f.num('spread', 'Spread (%)', { req: floating, na: floatNa, info: 'The margin, in percent, added to the reference index to give the all-in rate of a floating deal (for example SOFR + 0.75%). It is applied at every reset, so it directly changes the interest accrued and paid. A floating product cannot be saved without it.' }),
             f.sel('method', 'Interest Method', ['Simple', 'Compound'], { req: true }),
-            f.look('pool', 'Profit Pool', LK_POOL, { when: (v) => ['MM_MUDARABAH', 'MM_WAKALAH'].includes(v.type), info: 'MMC-005' }),
-            f.num('share', 'Investor Profit Share (%)', { when: (v) => v.type === 'MM_MUDARABAH', info: 'MMC-005' }),
-            f.num('indicative', 'Indicative Profit Rate (%)', { when: (v) => ['MM_MUDARABAH', 'MM_WAKALAH'].includes(v.type), info: 'MMC-005' }),
-            f.sel('markup', 'Mark-up Basis', ['Cost plus fixed mark-up', 'Cost plus benchmark'], { when: (v) => v.type === 'MM_CMURABAHA', info: 'MMC-005' }),
+            f.look('pool', 'Profit Pool', LK_POOL, { when: (v) => ['MM_MUDARABAH', 'MM_WAKALAH'].includes(v.type), info: 'The investment pool whose results pay the return on Mudarabah and Wakalah deals. The profit is not fixed: the pool earns it and it is shared out at the end of each period. Every deal under the product is linked to this pool when its profit is declared, so it must be set.' }),
+            f.num('share', 'Investor Profit Share (%)', { when: (v) => v.type === 'MM_MUDARABAH', info: 'The investor’s share of the profit the pool earns, in percent; the bank, as manager (Mudarib), keeps the rest. When the pool’s profit is declared after each period, it is split on this ratio to give the customer’s actual return. Enter more than 0 and up to 100.' }),
+            f.num('indicative', 'Indicative Profit Rate (%)', { when: (v) => ['MM_MUDARABAH', 'MM_WAKALAH'].includes(v.type), info: 'The expected profit rate quoted to the customer when a Mudarabah or Wakalah deal is booked. It is only a guide: the actual return is declared after the period from the pool’s results. Egora uses it for deal capture, projected cash flows and interim accruals until the real rate is declared.' }),
+            f.sel('markup', 'Mark-up Basis', ['Cost plus fixed mark-up', 'Cost plus benchmark'], { when: (v) => v.type === 'MM_CMURABAHA', info: 'How the profit on a Commodity Murabaha is set: the commodity’s cost plus a fixed mark-up, or cost plus a mark-up linked to a benchmark. The mark-up is agreed at the start and stays fixed, giving the deferred sale price paid at maturity. That is why these deals cannot be rolled over.' }),
           ],
         },
       ],
@@ -120,11 +120,11 @@ export const mmDef = {
           whole: true,
           fields: [
             f.sel('maturityEntry', 'Maturity Entry', ['Tenor', 'Date', 'Tenor or date'], { na: callNa }),
-            f.num('notice', 'Notice Period (days)', { na: (v) => (call(v) ? null : 'n/a: term deal'), info: '0 to 30 business days' }),
+            f.num('notice', 'Notice Period (days)', { na: (v) => (call(v) ? null : 'n/a: term deal'), info: 'For call deals, the business days’ notice either side must give to end the deal and have the money repaid. A call deal has no fixed maturity: when notice is given, repayment falls this many business days later and interest runs to that date. Enter 0 to 30.' }),
             f.sel('startRule', 'Start Date Rule', ['Same day (T+0)', 'Next business day (T+1)', 'T+2']),
             f.sel('forwardStart', 'Forward Start', ['Not allowed', 'Allowed']),
             f.sel('calendar', 'Calendar', ['Deal currency', 'Deal currency and local currency']),
-            f.sel('backdated', 'Back-dated Booking', BACKDATED, { info: 'Whether a deal can have a past start date, up to the bank’s allowed window. (MMD-009)' }),
+            f.sel('backdated', 'Back-dated Booking', BACKDATED, { info: 'Whether a dealer can book a deal with a start date in the past, for example one agreed yesterday but captured today. Not allowed blocks it; Within policy window allows it only as far back as bank policy permits; Allowed has no limit. Interest on a back-dated deal runs from its real start date.' }),
             f.sel('instruction', 'Maturity Instruction', ['Required at booking', 'Before maturity'], { na: callNa }),
           ],
         },
@@ -137,7 +137,7 @@ export const mmDef = {
             f.sel('capital', 'Capitalisation', ['None', 'At each payment date']),
             f.sel('payDateRule', 'Payment Date Rule', ['Same day of month', 'End of month']),
             f.sel('resetFreq', 'Rate Reset Frequency', ['Monthly', 'Quarterly', 'Half-yearly'], { na: floatNa }),
-            f.num('fixLag', 'Fixing Lag (days)', { na: floatNa, info: '0 to 10 days' }),
+            f.num('fixLag', 'Fixing Lag (days)', { na: floatNa, info: 'How many days before each reset date the reference index is fixed on a floating deal. The index rate on the fixing date, plus the spread, becomes the rate for the next interest period, so the rate is known before the period starts. Enter 0 to 10 days.' }),
           ],
         },
       ],
@@ -166,10 +166,10 @@ export const mmDef = {
             f.sel('atMaturity', 'Default at Maturity', ['Repay', 'Roll principal', 'Roll principal and interest'], { na: callNa }),
             f.sel('rolloverRate', 'Rollover Rate', ['Dealer enters rate', 'Market rate on the day'], { na: (v) => (call(v) ? 'n/a: call deal' : v.type === 'MM_CMURABAHA' ? 'n/a: cannot roll' : null) }),
             f.sel('liqBy', 'Liquidation By', ['Either party', 'The bank', 'The counterparty']),
-            f.sel('breakCost', 'Break Cost Method', (v) => BREAK[v.direction], { info: 'Reduced rate: the contract rate less 5.00%' }),
-            f.sel('changeAfter', 'Change After Confirm', CHANGE_AFTER),
+            f.sel('breakCost', 'Break Cost Method', (v) => BREAK[v.direction], { info: 'How the cost of ending a deal before maturity is charged when an early liquidation is booked. For a placement: replacement cost (the loss of re-placing the money at today’s rates), a fixed fee, or none. For a taking: interest at a reduced rate (the contract rate less 5.00%), a fixed penalty rate, or no interest.' }),
           ],
         },
+        { title: 'Additional Information', whole: true, fields: [f.kv('attributes', 'Additional Information')] },
       ],
     },
     {
@@ -188,8 +188,8 @@ export const mmDef = {
       ],
     },
   ],
-  blank: () => fillPolicy(mmDef, { code: '', name: '', type: 'MM_TERM', direction: 'Placement', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: 'Fixed', dayCount: 'ACT/365 Fixed', index: '', spread: '', method: 'Simple', pool: '', share: '', indicative: '', markup: '', minTenor: '', maxTenor: '', maturityEntry: '', notice: '', startRule: '', forwardStart: '', calendar: '', payOptions: [], defaultPay: '', capital: '', payDateRule: '', resetFreq: '', fixLag: '', backdated: '', instruction: '', ifrs9: '', accrual: '', income: '', whtApplies: false, wht: '', whtExempt: false, rollover: [], atMaturity: '', rolloverRate: '', liqBy: '', breakCost: '', changeAfter: '', cover: '', pledge: '', release: '' }, mmDef.policyNew),
-  sample: () => ({ code: 'MM_PLC_FIXED_CORP', name: 'Corporate Fixed Placement', cpTypes: ['Corporate'], currencies: ['NGN'], signs: ['Treasury'], description: 'Fixed placements with corporates', capital: 'None', changeAfter: 'New confirmation' }),
+  blank: () => fillPolicy(mmDef, { code: '', name: '', type: 'MM_TERM', direction: 'Placement', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: 'Fixed', dayCount: 'ACT/365 Fixed', index: '', spread: '', method: 'Simple', pool: '', share: '', indicative: '', markup: '', minTenor: '', maxTenor: '', maturityEntry: '', notice: '', startRule: '', forwardStart: '', calendar: '', payOptions: [], defaultPay: '', capital: '', payDateRule: '', resetFreq: '', fixLag: '', backdated: '', instruction: '', ifrs9: '', accrual: '', income: '', whtApplies: false, wht: '', whtExempt: false, rollover: [], atMaturity: '', rolloverRate: '', liqBy: '', breakCost: '', cover: '', pledge: '', release: '' }, mmDef.policyNew),
+  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'MMD-PLC-01' }], code: 'MM_PLC_FIXED_CORP', name: 'Corporate Fixed Placement', cpTypes: ['Corporate'], currencies: ['NGN'], signs: ['Treasury'], description: 'Fixed placements with corporates', capital: 'None' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
@@ -339,7 +339,7 @@ const S = (id, status, o, more) => {
   const c = o.type === 'MM_CALL';
   const nib = NIB.includes(o.type);
   const v = fillPolicy(mmDef, {
-    ...mmDef.blank(), from: '2026-01-05', signs: nib ? ['Treasury', 'Advisory Board'] : ['Treasury', 'Finance'], regime: nib ? 'Full non-interest' : 'Conventional', rateType: RATES[o.type][0], currencies: ['NGN'], capital: 'None', changeAfter: 'New confirmation',
+    ...mmDef.blank(), from: '2026-01-05', signs: nib ? ['Treasury', 'Advisory Board'] : ['Treasury', 'Finance'], regime: nib ? 'Full non-interest' : 'Conventional', rateType: RATES[o.type][0], currencies: ['NGN'], capital: 'None',
     ...(c ? { notice: '2', minTenor: '', maxTenor: '', maturityEntry: '', instruction: '', rollover: [], atMaturity: '', rolloverRate: '' } : {}), ...(o.type === 'MM_SECURED' ? { cover: 'Principal' } : {}), breakCost: '', ...o,
   });
   return seeded(id, status, v, { signs: v.signs, ...more });

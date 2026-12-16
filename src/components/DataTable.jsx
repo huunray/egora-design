@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import Pagination, { PAGE_SIZES } from './Pagination.jsx';
 import './DataTable.css';
@@ -11,15 +11,33 @@ import './DataTable.css';
  * totals: summary rows shown under the table (all pages); a column's `total(row)` renders its cell.
  * compact: tighter cells for wide tables (many numeric columns). rowClass(row) adds a class to a row.
  * Sorting and pagination are handled here so they work across the whole dataset.
+ * Every table opens with an S/N column (8 Dec 2026): added here unless the table already has one (key sn / serial, or a
+ * header S/N, SN, #, No.); serial={false} leaves it off.
  */
+const SERIAL_HEAD = /^(s\/?n|s\.n\.?|s\/no|#|no\.?)$/i;
+const hasSerial = (cols) => cols.some((c) => c.key === 'sn' || c.key === 'serial' || (typeof c.header === 'string' && SERIAL_HEAD.test(c.header.trim())));
+const SERIAL = { key: '__sn', header: 'S/N', width: 56, render: (_r, i) => <span className="muted num">{i + 1}</span> };
 // pageSizes: the rows-per-page choices when they differ from the standard ones
-export default function DataTable({ columns: given, rows, rowKey = 'id', pageSize = 8, pageSizes = PAGE_SIZES, initialSort = null, empty, onRowClick, totals, compact = false, rowClass }) {
+export default function DataTable({ columns: given, rows, rowKey = 'id', pageSize = 8, pageSizes = PAGE_SIZES, initialSort = null, empty, onRowClick, totals, compact = false, rowClass, serial = true }) {
   const [sort, setSort] = useState(initialSort);
-  // the record's own column stays on the left and the row menu on the right while the rest scrolls past
+  // the first column (the S/N) stays on the left and the row menu on the right while the rest scrolls past
   const columns = useMemo(
-    () => given.map((c, i) => (c.sticky || (i > 0 && c.key !== 'actions') ? c : { ...c, sticky: c.key === 'actions' ? 'right' : 'left' })),
-    [given]
+    () => (serial && !hasSerial(given) ? [SERIAL, ...given] : given).map((c, i) => (c.sticky || (i > 0 && c.key !== 'actions') ? c : { ...c, sticky: c.key === 'actions' ? 'right' : 'left' })),
+    [given, serial]
   );
+  // the lines beside the pinned columns only show when the table is wider than its box and scrolls sideways
+  const wrapRef = useRef(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
   const [page, setPage] = useState(1);
   // `pageSize` is the starting size; the rows-per-page dropdown overrides it
   const [size, setSize] = useState(pageSize);
@@ -52,7 +70,7 @@ export default function DataTable({ columns: given, rows, rowKey = 'id', pageSiz
 
   return (
     <>
-      <div className="table-wrap">
+      <div ref={wrapRef} className={`table-wrap${scrolls ? ' is-scrolling' : ''}`}>
         <table className={`table${compact ? ' table--compact' : ''}`}>
           <thead>
             <tr>

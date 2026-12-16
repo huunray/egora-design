@@ -179,6 +179,7 @@ export function PairForm({ id, onCancel }) {
           <TextField label="Point value" required type="number" step="any" min="0" value={values.pointValue} onChange={(e) => set({ pointValue: e.target.value })} error={errorFor('pointValue')} />
           <SelectField label="Rate type" required value={values.rateType} onChange={(e) => set({ rateType: e.target.value })} error={errorFor('rateType')} options={RATE_TYPES.map((r) => ({ value: r, label: r }))} />
           <TextField label="Basis point" required type="number" step="any" value={values.basisPoint} onChange={(e) => set({ basisPoint: e.target.value })} error={errorFor('basisPoint')} />
+          <TextField label="Effective date" type="date" value={values.effectiveDate} onChange={(e) => set({ effectiveDate: e.target.value })} hint="Optional" />
         </FormSection>
 
         <FormSection row={1} col={2} title="Tolerances" description="Limits applied when a deal is booked against this currency pair.">
@@ -186,10 +187,6 @@ export function PairForm({ id, onCancel }) {
           <TextField label="Rate increase tolerance (%)" required type="number" step="any" value={values.rateIncreaseTolerance} onChange={(e) => set({ rateIncreaseTolerance: e.target.value })} error={errorFor('rateIncreaseTolerance')} />
           <TextField label="Amount tolerance round-up" required type="number" step="any" min="0" value={values.amountToleranceRoundUp} onChange={(e) => set({ amountToleranceRoundUp: e.target.value })} error={errorFor('amountToleranceRoundUp')} />
           <TextField label="Amount tolerance round-down" required type="number" step="any" min="0" value={values.amountToleranceRoundDown} onChange={(e) => set({ amountToleranceRoundDown: e.target.value })} error={errorFor('amountToleranceRoundDown')} />
-        </FormSection>
-
-        <FormSection row={1} col={2} title="Validity" description="When this currency pair's set-up takes effect.">
-          <TextField label="Effective date" type="date" value={values.effectiveDate} onChange={(e) => set({ effectiveDate: e.target.value })} hint="Optional" />
         </FormSection>
 
         <FormSection row={2} title="Additional information" optional description="Any extra facts you want to keep, e.g. a quoting source or a review note.">

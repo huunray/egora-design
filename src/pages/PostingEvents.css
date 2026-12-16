@@ -1,0 +1,103 @@
+/* Posting › Events (prefix pst-ev-) */
+.bp-rows__table th.pst-ev-num,
+.pst-ev-num {
+  text-align: right;
+}
+.pst-ev-proposed {
+  margin: 0;
+  color: var(--ink-2, #38383f);
+}
+.pst-ev-changes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pst-ev-changes li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.pst-ev-from {
+  color: var(--ink-3, #57575f);
+  text-decoration: line-through;
+}
+.pst-ev-arrow {
+  color: var(--ink-3, #57575f);
+}
+
+/* New / Edit event: Fee Event sits level with Prompt; trigger events as toggle chips; on the view, as tags */
+.pst-ev-fee {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 10px;
+}
+.pst-ev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pst-ev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #dcdce3);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2, #38383f);
+  cursor: pointer;
+}
+.pst-ev-chip:hover {
+  border-color: var(--purple-200, #d9c8f2);
+}
+.pst-ev-chip.is-on {
+  border-color: var(--purple-600, #7547ad);
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+}
+.pst-ev-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pst-ev-tags > span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-2, #f1f1f4);
+  font-size: 12px;
+  color: var(--ink-2, #38383f);
+}
+
+/* New / Edit event: four fields to a row on the wide layout (two when the sections sit side by side) */
+.pst-ev-row4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.form-layout--wide .pst-ev-row4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pst-ev-span2 {
+  grid-column: span 2;
+}
+@media (max-width: 900px) {
+  .form-layout--wide .pst-ev-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* New event pop-up (16 Dec 2026): two fields to a row, the description across */
+.pst-ev-modal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 16px;
+}
+
+.pst-ev-modal > .form-section__full {
+  grid-column: 1 / -1;
+}

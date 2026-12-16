@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Copy, Eye, ListTree, Lock, MoreVertical, Pencil, Plus, Power } from 'lucide-react';
+import { CircleCheck, Copy, Eye, History, KeyRound, ListTree, Lock, MoreVertical, Pencil, Plus, Power } from 'lucide-react';
+import FactCards from '../components/FactCard.jsx';
 import GroupSection from '../components/GroupSection.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -18,7 +19,7 @@ import ToggleField from '../components/ToggleField.jsx';
 import KeyValueEditor from '../components/KeyValueEditor.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { domainNameError, domainStore, domainTitle, metadataError, useDomainState, valueError } from '../data/domains.js';
-import { formatDate, formatDateTime } from '../utils/format.js';
+import { formatDateTime } from '../utils/format.js';
 import './DomainPages.css';
 
 /*
@@ -60,18 +61,20 @@ function MetadataCell({ list = [] }) {
   );
 }
 
-export default function DomainsValuesPage() {
+// `only`: just that one domain, as a module's own page for a domain it keeps (Configuration › Limits › Limit Types),
+// titled `title` and with no way back to Domain Data. Domains with a `home` are left out of Domain Data's list.
+export default function DomainsValuesPage({ only = null, title = null }) {
   const toast = useToast();
   const navigate = useNavigate();
-  const { domainId } = useParams();
+  const { domainId: routeId } = useParams();
+  const domainId = only ?? routeId;
   const [params] = useSearchParams();
   const { domains: all, history } = useDomainState();
   // domainName was the old registry list; domains are created from this page now
-  const domains = useMemo(() => all.filter((d) => d.id !== 'domainName'), [all]);
+  const domains = useMemo(() => all.filter((d) => d.id !== 'domainName' && (only ? d.id === only : !d.home)), [all, only]);
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(ALL);
-  const [itemQuery, setItemQuery] = useState('');
   const [itemModal, setItemModal] = useState(null); // plain domains: { domainId, id?, value, name, description, metadata }
   const [domainModal, setDomainModal] = useState(null); // { id?, key?, name, description }
   const [statusChange, setStatusChange] = useState(null); // { kind: 'item' | 'domain', domainId, row?, to }
@@ -254,8 +257,10 @@ export default function DomainsValuesPage() {
       domainStore.editDomain(domainModal.id, { ...domainModal, name: domainModal.name.trim() === domainTitle(original) ? original.name : domainModal.name });
       toast(`${domainModal.name.trim()} updated`);
     } else {
+      // Proceed: straight to the new domain's page, its items table empty and ready for Add Item
       const d = domainStore.createDomain(domainModal);
       toast(`${domainTitle(d)} created with key ${d.key}. Add its items.`);
+      navigate(`${DOMAINS_BASE}/${encodeURIComponent(d.id)}`);
     }
     setDomainModal(null);
   };
@@ -269,6 +274,9 @@ export default function DomainsValuesPage() {
 
   // old links (?domain=accountType) open that domain's page
   const linked = params.get('domain');
+  // a domain that moved to its module (Limit Types → Configuration › Limits) opens there from an old Domain Data address
+  const movedTo = !only && all.find((d) => d.id === (routeId ?? linked))?.home;
+  if (movedTo) return <Navigate to={movedTo} replace />;
   if (!domainId && linked && byId(linked)) return <Navigate to={`${DOMAINS_BASE}/${encodeURIComponent(linked)}`} replace />;
 
   const addLabel = 'Add Item';
@@ -281,8 +289,8 @@ export default function DomainsValuesPage() {
     ) : (
       <div className="section-page">
         <PageHeader
-          backTo={DOMAINS_BASE}
-          title={domainTitle(viewing)}
+          backTo={only ? undefined : DOMAINS_BASE}
+          title={title ?? domainTitle(viewing)}
           subtitle={viewing.description}
           status={<StatusCell status={viewing.status} pendingTo={viewing.pendingStatus?.to} />}
           actions={
@@ -313,48 +321,56 @@ export default function DomainsValuesPage() {
             </>
           }
         />
-        <dl className="dm-facts">
-          <div>
-            <dt>Key</dt>
-            <dd>
-              <span className="dm-facts__key">{viewing.key}</span>
-              <button
-                type="button"
-                className="dm-facts__copy"
-                aria-label="Copy key"
-                title="Copy key"
-                onClick={() => {
-                  navigator.clipboard?.writeText(viewing.key).catch(() => {});
-                  toast('Key copied');
-                }}
-              >
-                <Copy size={14} />
-              </button>
-            </dd>
-          </div>
-          <div>
-            <dt>Items</dt>
-            <dd>
-              {viewing.values.length}
-              <span className="dm-facts__sub">{activeCount(viewing) === viewing.values.length ? 'all active' : `${activeCount(viewing)} active · ${viewing.values.length - activeCount(viewing)} inactive`}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Last modified</dt>
-            <dd>
-              {formatDate(String(viewing.updatedAt).slice(0, 10))}
-              <span className="dm-facts__sub">{formatDateTime(viewing.updatedAt).split('·')[1]?.trim()}</span>
-            </dd>
-          </div>
-        </dl>
-        <TableToolbar search={itemQuery} onSearch={setItemQuery} searchPlaceholder={`Search items…`} />
+        <FactCards
+          facts={[
+            {
+              label: 'Key',
+              icon: KeyRound,
+              tone: 'purple',
+              value: (
+                <span className="dm-facts__keyline">
+                  <span className="dm-facts__key">{viewing.key}</span>
+                  <button
+                    type="button"
+                    className="dm-facts__copy"
+                    aria-label="Copy key"
+                    title="Copy key"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(viewing.key).catch(() => {});
+                      toast('Key copied');
+                    }}
+                  >
+                    <Copy size={14} />
+                  </button>
+                </span>
+              ),
+            },
+            { label: 'Items', value: viewing.values.length, icon: ListTree, tone: 'blue' },
+            { label: 'Active', value: !viewing.values.length ? '0' : activeCount(viewing) === viewing.values.length ? 'All active' : `${activeCount(viewing)} of ${viewing.values.length}`, icon: CircleCheck, tone: 'green' },
+            { label: 'Last updated', value: formatDateTime(viewing.updatedAt), icon: History, tone: 'amber' },
+          ]}
+        />
         <DataTable
           columns={itemColumns(viewing)}
-          rows={itemRows}
+          rows={viewing.values}
           pageSize={10}
           onRowClick={(r) => openDetails(viewing, r)}
           rowClass={(r) => (r.status !== 'Active' ? 'row-muted' : '')}
-          empty={<EmptyState icon={ListTree} title={itemNeedle ? `No items match` : `No items yet`} description={itemNeedle ? 'Try another search.' : `Add the first one with ${addLabel}.`} />}
+          empty={
+            <EmptyState
+              icon={ListTree}
+              title="No items yet"
+              description="This domain has no items. Add the first one."
+              action={
+                viewing.status === 'Active' && (
+                  <Button block={false} onClick={() => openNewItem(viewing)}>
+                    <Plus size={16} />
+                    {addLabel}
+                  </Button>
+                )
+              }
+            />
+          }
         />
       </div>
     )
@@ -547,14 +563,14 @@ export default function DomainsValuesPage() {
         size="md"
         icon={domainModal?.id ? Pencil : Plus}
         title={domainModal?.id ? 'Edit Domain' : 'New Domain'}
-        description={domainModal && !domainModal.id ? 'The system makes the key when you save.' : undefined}
+        description={domainModal && !domainModal.id ? 'The system makes the key when you proceed. Add the items on the next page.' : undefined}
         actions={
           <>
             <Button variant="neutral" block={false} onClick={() => setDomainModal(null)}>
               Cancel
             </Button>
             <Button block={false} onClick={saveDomain}>
-              Save
+              {domainModal?.id ? 'Save' : 'Proceed'}
             </Button>
           </>
         }

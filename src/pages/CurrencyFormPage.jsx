@@ -105,7 +105,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   // trial: lets you compare the original layout against the balanced two-column one below — defaults to the original
-  const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const [showWide, setShowWide] = useState(false); // the stacked layout is the default (15 Dec 2026)
   const saveDraft = useFormDraft(values, setValues);
 
   const backTo = isEdit ? `${CURRENCY_BASE}/${id}` : CURRENCY_BASE;
@@ -199,7 +199,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   const wide = canToggleLayout && showWide;
 
   const identitySection = (
-    <FormSection key="identity" row={1} col={1} header={!wide} fold={!wide} title="Identity" description="The ISO 4217 currency and the country that issues it.">
+    <FormSection key="identity" row={1} col={1} fold={!wide} title="Identity" description="The ISO 4217 currency and the country that issues it.">
       <SelectField
         label="Currency"
         required
@@ -237,7 +237,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   );
 
   const settlementSection = (
-    <FormSection key="settlement" row={1} col={2} header={!wide} fold={!wide} title="Settlement conventions" description="When and how deals in this currency settle.">
+    <FormSection key="settlement" row={1} col={2} fold={!wide} title="Settlement conventions" description="When and how deals in this currency settle.">
       <SelectField
         label="Spot Days"
         required
@@ -269,7 +269,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   );
 
   const precisionSection = (
-    <FormSection key="precision" row={1} col={1} header={!wide} fold={!wide} title="Precision" description="Decimal places for amounts and for rates.">
+    <FormSection key="precision" row={1} col={1} fold={!wide} title="Precision" description="Decimal places for amounts and for rates.">
       <TextField
         label="Decimals"
         required
@@ -297,7 +297,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   );
 
   const benchmarkSection = (
-    <FormSection key="benchmark" row={1} col={2} header={!wide} fold={!wide} title="Benchmark" description="The reference rate used for floating-rate pricing.">
+    <FormSection key="benchmark" row={1} col={2} fold={!wide} title="Benchmark" description="The reference rate used for floating-rate pricing.">
       <SelectField
         label="Ref. Index"
         required
@@ -320,7 +320,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   );
 
   const tradingHoursSection = (
-    <FormSection key="hours" row={2} col={1} header={!wide} fold={!wide} title="Trading hours" description="Deals booked after cut-off are flagged for justification.">
+    <FormSection key="hours" row={2} col={1} fold={!wide} title="Trading hours" description="Deals booked after cut-off are flagged for justification.">
       <div className="form-section__full">
         <SelectField
           label="Time Zone"
@@ -339,7 +339,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   );
 
   const classificationSection = (
-    <FormSection key="classification" row={2} col={2} header={!wide} fold={!wide} title="Classification" description="How the currency is grouped, reported and risk-managed.">
+    <FormSection key="classification" row={2} col={2} fold={!wide} title="Classification" description="How the currency is grouped, reported and risk-managed.">
       <SelectField
         label="Currency Type"
         required
@@ -358,14 +358,17 @@ export function CurrencyFormPageForm({ id, onCancel }) {
           </Callout>
         </div>
       )}
-      <ToggleField label="Risk currency" hint="NDF or restricted currency." checked={values.riskCurrency} onChange={(v) => set({ riskCurrency: v })} />
-      <ToggleField label="Reporting currency" hint="Used for consolidated reporting." checked={values.reporting} onChange={(v) => set({ reporting: v })} />
-      <ToggleField label="Active" hint="Inactive currencies can’t be picked for new deals." checked={values.active} onChange={(v) => set({ active: v })} />
+      {/* the three switches share one row (15 Dec 2026) */}
+      <div className="form-section__full toggle-row">
+        <ToggleField label="Risk currency" hint="NDF or restricted currency." checked={values.riskCurrency} onChange={(v) => set({ riskCurrency: v })} />
+        <ToggleField label="Reporting currency" hint="Used for consolidated reporting." checked={values.reporting} onChange={(v) => set({ reporting: v })} />
+        <ToggleField label="Active" hint="Inactive currencies can’t be picked for new deals." checked={values.active} onChange={(v) => set({ active: v })} />
+      </div>
     </FormSection>
   );
 
   const commentSection = (
-    <FormSection key="comment" row={3} header={!wide} fold={!wide} optional title="Comment" description="Notes for other users.">
+    <FormSection key="comment" row={3} fold={!wide} optional title="Comment" description="Notes for other users.">
       <div className="form-section__full">
         <TextAreaField label="Comment" rows={3} value={values.comment} onChange={change('comment')} placeholder="Anything other users should know" />
       </div>
@@ -373,7 +376,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
   );
 
   const additionalInfoSection = (
-    <FormSection key="attributes" row={3} col={2} header={!wide} fold={!wide} optional title="Additional information" description="Any extra facts you want to keep, e.g. a peg or a regulator.">
+    <FormSection key="attributes" row={3} col={2} fold={!wide} optional title="Additional information" description="Any extra facts you want to keep, e.g. a peg or a regulator.">
       <div className="form-section__full">
         <KeyValueEditor rows={values.attributes} onChange={(rows) => set({ attributes: rows })} keyPlaceholder="e.g. Peg" valuePlaceholder="e.g. USD 1:1" />
         {errorFor('attributes') && <p className="field__error">{errors.attributes}</p>}
@@ -408,6 +411,8 @@ export function CurrencyFormPageForm({ id, onCancel }) {
       )}
 
       <FormLayout
+        wide={wide}
+        laidOut // this page lays out its own two columns; FormLayout only needs to know which layout is on
         onSubmit={onSubmit}
         note={
           <>
@@ -427,23 +432,7 @@ export function CurrencyFormPageForm({ id, onCancel }) {
           />
         }
       >
-        {wide ? (
-          <div className="form-row">
-            <div className="form-col">
-              {identitySection}
-              {settlementSection}
-              {commentSection}
-            </div>
-            <div className="form-col">
-              {precisionSection}
-              {benchmarkSection}
-              {tradingHoursSection}
-              {classificationSection}
-              {additionalInfoSection}
-            </div>
-          </div>
-        ) : (
-          <>
+        <>
             {identitySection}
             {settlementSection}
             {precisionSection}
@@ -453,7 +442,6 @@ export function CurrencyFormPageForm({ id, onCancel }) {
             {commentSection}
             {additionalInfoSection}
           </>
-        )}
       </FormLayout>
     </div>
   );

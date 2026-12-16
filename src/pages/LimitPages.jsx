@@ -75,6 +75,7 @@ import { formatDateTime, formatDay } from '../utils/format.js';
 import './CountryPages.css';
 import './AccountingPages.css';
 import './LimitPages.css';
+import LimitTypesView from './LimitTypesPage.jsx';
 
 /*
  * Configuration › Limits › Limit Definitions (SCR-02, with the view-only summary SCR-12): the table of limits, New,
@@ -672,4 +673,9 @@ export function LimitViewPage() {
       <RecycleDialog limit={recycling} onClose={() => setRecycling(null)} onDone={() => navigate(LIMIT_BASE)} />
     </div>
   );
+}
+
+/* Limit Types (7 Dec 2026; its own page since 8 Dec 2026, as it was in Domain Data: table + New / Edit pop-up) */
+export function LimitTypesPage() {
+  return <LimitTypesView />;
 }

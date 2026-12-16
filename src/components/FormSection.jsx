@@ -1,5 +1,4 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
 import { useAppVersion } from '../state/appVersion.js';
 import { WideSlot } from './FormLayout.jsx';
 import './FormSection.css';
@@ -18,10 +17,11 @@ import './FormSection.css';
  */
 export default function FormSection({ id, title, description, optional = false, wide = false, cols, stacked = false, header: headerProp = true, fold: foldProp = true, children }) {
   const version = useAppVersion();
-  // in <FormLayout wide>, sections in a column read as one block (no title), and nothing folds
+  // in <FormLayout wide>, a section in a column keeps its heading too (16 Dec 2026), above its fields
   const slot = useContext(WideSlot);
-  const header = slot === 'col' ? false : headerProp;
-  const fold = slot ? false : foldProp;
+  const header = headerProp;
+  // no accordion on forms (15 Dec 2026): sections never fold; `fold` is kept in the API but ignored
+  const fold = false && foldProp;
   const { open, toggle, ref } = useCollapse();
   const isOpen = !fold || open;
 
@@ -38,7 +38,7 @@ export default function FormSection({ id, title, description, optional = false, 
   }
 
   return (
-    <section id={id} ref={fold ? ref : undefined} className={`form-section${stacked || !header ? ' form-section--stacked' : ''}${isOpen ? '' : ' is-collapsed'}`}>
+    <section id={id} ref={fold ? ref : undefined} className={`form-section${stacked || !header || slot ? ' form-section--stacked' : ''}${isOpen ? '' : ' is-collapsed'}`}>
       {header && (
         <div className="form-section__head">
           <h2>
@@ -69,11 +69,7 @@ export function useCollapse() {
   return { open, toggle: () => setOpen((o) => !o), ref };
 }
 
-export function CollapseButton({ open, onToggle }) {
-  const label = open ? 'Collapse section' : 'Expand section';
-  return (
-    <button type="button" className="form-section__toggle-btn" aria-expanded={open} aria-label={label} title={label} onClick={onToggle}>
-      {open ? <Minus size={16} strokeWidth={2.2} /> : <Plus size={16} strokeWidth={2.2} />}
-    </button>
-  );
+// forms have no accordion since 15 Dec 2026: the fold button is no longer drawn, so every section stays open
+export function CollapseButton() {
+  return null;
 }

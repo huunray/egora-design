@@ -8,18 +8,20 @@ import SelectField from './SelectField.jsx';
 import TextAreaField from './TextAreaField.jsx';
 import TextField from './TextField.jsx';
 import ToggleField from './ToggleField.jsx';
+import KeyValueEditor from './KeyValueEditor.jsx';
 import { isBlank, lookupOf, naText, optsOf, required, rowsOf, show } from '../data/products/core.js';
 import '../pages/Products.css';
 import { Select } from './Dropdown.jsx';
 import { Input } from './DatePicker.jsx';
 import InfoTip from './InfoTip.jsx';
+import { expandAcronyms } from '../utils/fieldText.js';
 
 /* Products: one field of a product form, by its type (text, choice, lookup, tick, rows…). */
 
 // a label with its ⓘ tooltip
 export const FieldInfo = ({ label, info, req }) => (
   <span className="field__label">
-    {label}
+    {expandAcronyms(label)}
     {req && <span className="field__req">*</span>}
     {info && (
       <InfoTip text={info} label={label} />
@@ -37,6 +39,9 @@ export function RadioGroup({ label, info, required: req, options, value, onChang
     </div>
   );
 }
+
+// a typed field with no placeholder of its own prompts with its label ("Enter notice period (days)"); words in capitals stay
+const promptOf = (label) => `Enter ${String(label).split(' ').map((w) => (/^[A-Z][a-z]/.test(w) ? w.toLowerCase() : w)).join(' ')}`;
 
 /**
  * Rows in a table: a small + Add beside the title, × on each row; an empty table opens with one blank row.
@@ -90,7 +95,7 @@ export function RowsEditor({ field, v, value, onChange, error }) {
                           ))}
                         </Select>
                       ) : (
-                        <Input className={`field__input bp-rows__input${c.type === 'num' ? ' is-num' : ''}`} type={c.type === 'date' ? 'date' : 'text'} aria-label={`${c.label}, row ${i + 1}`} value={r[c.key] ?? ''} onChange={(e) => set(i, c.key, e.target.value)} />
+                        <Input className={`field__input bp-rows__input${c.type === 'num' ? ' is-num' : ''}`} type={c.type === 'date' ? 'date' : 'text'} aria-label={`${c.label}, row ${i + 1}`} placeholder={c.type === 'date' ? undefined : c.placeholder ?? (c.type === 'num' ? '0' : promptOf(c.label))} value={r[c.key] ?? ''} onChange={(e) => set(i, c.key, e.target.value)} />
                       )}
                     </td>
                   ))}
@@ -126,6 +131,8 @@ export default function ProductField({ def, field, v, onChange, error }) {
   switch (field.type) {
     case 'rows':
       return <RowsEditor field={field} v={v} value={rowsOf(field, v)} onChange={set} error={error} />;
+    case 'kv':
+      return <KeyValueEditor rows={value ?? []} onChange={set} keyPlaceholder="Attribute name" valuePlaceholder="Attribute value" />;
     case 'ro':
       return <TextField {...common} value={show(field, v)} disabled readOnly />;
     case 'sel':
@@ -153,13 +160,13 @@ export default function ProductField({ def, field, v, onChange, error }) {
         </div>
       );
     case 'area':
-      return <TextAreaField {...common} rows={3} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+      return <TextAreaField {...common} rows={3} placeholder={field.placeholder ?? promptOf(label)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     case 'date':
       return <TextField {...common} type="date" value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     default: {
       // the other half of a linked pair was typed last: this one was worked out
       const auto = field.autoOf && v.basis === 'Discount' && ((v.linked === 'rate' && field.key === 'issuePrice') || (v.linked === 'price' && field.key === 'issueRate'));
-      return <TextField {...common} label={auto ? `${label} (auto)` : label} inputMode={field.type === 'num' ? 'decimal' : undefined} placeholder={field.type === 'time' ? 'HH:MM' : undefined} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+      return <TextField {...common} label={auto ? `${label} (auto)` : label} inputMode={field.type === 'num' ? 'decimal' : undefined} placeholder={field.type === 'time' ? 'HH:MM' : field.placeholder ?? promptOf(label)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
     }
   }
 }

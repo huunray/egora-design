@@ -10,11 +10,15 @@ import './Drawer.css';
 export default function Drawer({ open, onClose, title, subtitle, children, footer, side = 'right', className = '' }) {
   const titleId = useId();
   const closeRef = useRef(null);
+  // pages pass a new onClose each render; keep the latest in a ref so typing in the panel never re-runs the
+  // open effect (which would pull focus to the close button after every key)
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && onCloseRef.current();
     document.addEventListener('keydown', onKey);
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
@@ -22,7 +26,7 @@ export default function Drawer({ open, onClose, title, subtitle, children, foote
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = overflow;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return createPortal(
     <div className={`drawer drawer--${side}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} aria-hidden={!open}>

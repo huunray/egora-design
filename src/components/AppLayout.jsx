@@ -4,6 +4,7 @@ import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import PersonPanel from './PersonPanel.jsx';
 import CategoryTabs from './CategoryTabs.jsx';
+import AutoFieldInfo from './AutoFieldInfo.jsx';
 import { useAppVersion } from '../state/appVersion.js';
 import { hasActivity, setActivityOpen, useActivityOpen } from '../state/activityPanel.js';
 import { groupHolds, navigationFor } from '../config/navigation.js';
@@ -103,6 +104,7 @@ export default function AppLayout() {
           <Outlet />
           <PersonPanel />
         </main>
+        <AutoFieldInfo />
       </div>
     </div>
   );

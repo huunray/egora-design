@@ -14,7 +14,8 @@ export default function CategoryTabs() {
   if (version !== 'v2') return null;
 
   const group = STATIC_DATA_GROUPS.find((g) => g.tables.some((t) => t.to === pathname));
-  if (!group || group.tables.length < 2) return null;
+  const tabs = group?.tables.filter((t) => !t.hidden) ?? [];
+  if (tabs.length < 2) return null;
   const current = group.tables.find((t) => t.to === pathname);
 
   return (
@@ -23,7 +24,7 @@ export default function CategoryTabs() {
         label={`${group.label} screens`}
         value={current.slug}
         onChange={(slug) => navigate(group.tables.find((t) => t.slug === slug).to)}
-        tabs={group.tables.map((t) => ({ value: t.slug, label: t.label, icon: t.icon }))}
+        tabs={tabs.map((t) => ({ value: t.slug, label: t.label, icon: t.icon }))}
       />
     </div>
   );

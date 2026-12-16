@@ -153,7 +153,7 @@ export function ProductMapListPage() {
     <div className="msg-page pmap-page">
       <PageHeader
         backTo={MESSAGING_HOME}
-        title={<TitleInfo info="Which product each incoming SWIFT message (MT or MX) links to.">{SECTION.label}</TitleInfo>}
+        title={<TitleInfo info="Product maps tell Egora which product an incoming SWIFT message belongs to, by message type and sender. When a message arrives, Egora uses its map to look for the matching deal or settlement transfer. Every new map or change goes to another person for approval in My Work before it takes effect.">{SECTION.label}</TitleInfo>}
         actions={
           <Button block={false} onClick={() => navigate(`${BASE}/new`)}>
             <Plus size={16} />
@@ -427,7 +427,7 @@ export function ProductMapFormPage() {
   const colOne = (
     <>
       <SelectField
-        label={<FieldInfo label="Message Type" info="MT or MX (ISO 20022) message" />}
+        label={<FieldInfo label="Message Type" info="The SWIFT message this map is for: a classic MT message or its ISO 20022 (MX) equivalent, such as MT300 for an FX confirmation. When a message of this type arrives from the chosen customer, Egora links it to the product on this map. Messages of other types are not affected." />}
         required
         options={MAP_TYPE_OPTIONS}
         value={v.messageType}
@@ -438,14 +438,14 @@ export function ProductMapFormPage() {
         label="Customer"
         lookup="msgCustomer"
         required
-        info="Use SWIFT CUSTOMER for any sender"
+        info="The bank or customer that sends the message. Choose a named customer to map only their messages, or SWIFT CUSTOMER to apply the map to every sender. Incoming messages from the chosen sender are routed to the product on this map."
         placeholder="Select customer…"
         value={v.customerCode}
         error={err('customerCode')}
         onChange={(code) => setV((x) => ({ ...x, customerCode: code ?? '', customer: code === SWIFT_CUSTOMER.code ? SWIFT_CUSTOMER.name : activeEntities().find((e) => e.shortName === code)?.fullName ?? '' }))}
       />
       <LookupField label="Product" lookup="msgProduct" required placeholder="Select product…" value={v.product} error={err('product')} onChange={(p) => setV((x) => ({ ...x, product: p ?? '', productCategory: targetCategory(p) }))} />
-      <TextField label={<FieldInfo label="Product Category" info="Filled from the product" />} readOnly value={targetCategory(v.product)} />
+      <TextField label={<FieldInfo label="Product Category" info="The product family the chosen product belongs to, such as Foreign Exchange or Money Market. Egora fills it in from the product, so it cannot be typed over. It shows at a glance which business area these messages are routed to." />} readOnly value={targetCategory(v.product)} />
       <div className="pmap-check">
         <Checkbox label="Send to customer after authorisation" checked={v.sendToCustomerAfterAuthorisation} onChange={(e) => set('sendToCustomerAfterAuthorisation')(e.target.checked)} />
       </div>
@@ -475,7 +475,7 @@ export function ProductMapFormPage() {
     <div className="msg-page pmap-page">
       <PageHeader
         backTo={BASE}
-        title={<TitleInfo info="Link an incoming SWIFT message type to a product.">{editing ? 'Edit Product Map' : 'New Product Map'}</TitleInfo>}
+        title={<TitleInfo info="Links one SWIFT message type from a sender to the product its messages belong to. Once approved and effective, incoming messages of that type are matched to that product’s deals or to settlement transfers. Submitting sends the map to another person for approval in My Work.">{editing ? 'Edit Product Map' : 'New Product Map'}</TitleInfo>}
         actions={toggle}
       />
       {blocked && <Callout tone="warning" title="Waiting for approval">This map has a change in My Work. You can change it again once that is decided.</Callout>}

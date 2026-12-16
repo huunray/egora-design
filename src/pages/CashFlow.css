@@ -1,29 +1,372 @@
-/* Configuration › Cash Flow: layouts list left, the chosen layout right */
-.cf-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
-.cf-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.cf-pad { padding: 0 20px 18px; }
+/* Configuration › Cash Flow: cash flow templates (prefix cft-) */
 
-.cf-list ul { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
-.cf-item { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--ink, #1c1b22); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
-.cf-item b { font-size: 13.5px; font-weight: 600; }
-.cf-item small { grid-column: 2 / 4; grid-row: 2; color: var(--ink-3, #6b6680); font-size: 12px; line-height: 1.4; }
-.cf-item:hover { background: var(--surface-2, #f8f8fa); }
-.cf-item.is-on { background: var(--purple-50, #faf7fe); border-color: var(--purple-100, #ece2fa); }
-.cf-item__code { grid-row: 1 / 3; align-self: start; padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--cf-tint, #f1eefa); color: var(--cf-ink, #643a93); }
-.cf-item__count { grid-column: 3; grid-row: 1; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2, #f3f2f6); color: var(--ink-3, #6b6680); font-size: 11.5px; font-weight: 600; text-align: center; }
 
-/* one soft tint per layout */
-.cf-item--bond, .cf-chip--bond { --cf-tint: var(--blue-50, #eef4fd); --cf-ink: var(--blue-ink, #2b5cb8); }
-.cf-item--discount, .cf-chip--discount { --cf-tint: var(--amber-50, #fdf6e7); --cf-ink: var(--amber-ink, #8a5a00); }
-.cf-item--mm, .cf-chip--mm { --cf-tint: var(--green-50, #ecf8f1); --cf-ink: var(--green-ink, #17693d); }
-.cf-item--repo, .cf-chip--repo { --cf-tint: var(--purple-50, #f4eefc); --cf-ink: var(--purple-700, #643a93); }
-.cf-item--fx, .cf-chip--fx { --cf-tint: var(--teal-50, #e9f7f7); --cf-ink: var(--teal-ink, #1d6b6b); }
 
-.cf-chip { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--cf-tint, #f1eefa); color: var(--cf-ink, #643a93); }
+/* Edit in place: Cancel / Save sit in the page header, so the form has no footer */
+.cft-edit .form-layout__foot {
+  display: none;
+}
+.cft-edit .form-layout {
+  max-width: none;
+}
 
-.cf-owner { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: var(--purple-700, #643a93); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
-.cf-owner:hover { text-decoration: underline; }
-
+/* form sections: fields four to a row, as on the Product forms (two on the narrow layout) */
+.cft-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.cft-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cft-span2 {
+  grid-column: span 2;
+  min-width: 0;
+}
 @media (max-width: 900px) {
-  .cf-split { grid-template-columns: 1fr; }
+  .cft-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* preview head: the sample deal on the left, Opens showing on the right */
+.cft-preview__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.cft-preview__bar .cft-preview__deal {
+  margin: 0;
+}
+.cft-preview__scroll {
+  scrollbar-width: thin;
+}
+.cft-opens {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.cft-opens__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-3, #57575f);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* read-only Opens showing: the deal tab's filters, the one it opens on picked out */
+.cft-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--slate-bg, #f1f1f4);
+}
+.cft-tabs span {
+  padding: 4px 11px;
+  border-radius: 7px;
+  color: var(--ink-3, #57575f);
+  font-size: 12px;
+}
+.cft-tabs span.is-active {
+  background: var(--surface, #fff);
+  box-shadow: 0 1px 2px rgba(20, 16, 40, 0.08);
+  color: var(--purple-700, #643a93);
+  font-weight: 600;
+}
+.cft-tabbar {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-2, #e9e7ee);
+}
+
+/* view tables: a flow or column always there, switched on, or left out */
+.cft-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-2, #faf9fc);
+  color: var(--ink-3, #8a8598);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.cft-on.is-on {
+  background: var(--green-bg, #e7f6ee);
+  color: var(--green-ink, #157a43);
+}
+.cft-on.is-always {
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-2, #38383f);
+}
+
+/* Basic Details: the attached products, one per line, each linking to its product */
+.cft-plist {
+  display: grid;
+  gap: 5px;
+}
+.cft-plist a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--ink, #1b1b1f);
+  text-decoration: none;
+}
+.cft-plist a:hover b {
+  color: var(--purple-700, #643a93);
+  text-decoration: underline;
+}
+.cft-plist b {
+  font-weight: 600;
+}
+.cft-plist small {
+  color: var(--ink-3, #57575f);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* the view's Preview card: the table runs edge to edge like the other cards' tables */
+.cft-flush .cft-preview__bar {
+  margin: 0;
+  padding: 12px 20px;
+}
+.cft-flush .cft-preview__scroll {
+  border: 0;
+  border-radius: 0;
+}
+.cft-flush .cft-table th:first-child,
+.cft-flush .cft-table td:first-child {
+  padding-left: 20px;
+}
+.cft-flush .cft-table th:last-child,
+.cft-flush .cft-table td:last-child {
+  padding-right: 20px;
+}
+
+/* Deal Cash Flow Tab: one row per state, its columns as chips */
+.cft-page .prd-table td {
+  vertical-align: middle;
+}
+.cft-page .prd-table td:first-child:has(.cft-on) {
+  width: 140px;
+}
+
+/* flow and column pickers: compact toggle chips in one row; locked ones (lock icon) are always on */
+.cft-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.cft-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink-3, #8a8598);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.cft-chip:hover:not(:disabled) {
+  border-color: var(--purple-200, #ddd0f7);
+}
+.cft-chip.is-on {
+  border-color: var(--purple-100, #efe6fa);
+  background: var(--purple-50, #faf7fe);
+  color: var(--purple-700, #643a93);
+  font-weight: 500;
+}
+.cft-chip.is-locked {
+  border-color: transparent;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-2, #38383f);
+  cursor: default;
+}
+.cft-chip svg {
+  flex: none;
+  opacity: 0.7;
+}
+
+/* read-only chips (view page): left-out ones dashed and struck, so the three states read at a glance */
+.cft-chips.is-read .cft-chip {
+  cursor: default;
+}
+.cft-chip.is-off {
+  border-style: dashed;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+.cft-chips:not(.is-read) .cft-chip.is-off {
+  border-style: solid;
+  text-decoration: none;
+}
+.cft-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 14px 20px 16px;
+}
+.cft-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3, #8a8598);
+  font-size: 11.5px;
+}
+.cft-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cft-key i {
+  width: 9px;
+  height: 9px;
+  border: 1px dashed var(--line, #dcdae2);
+  border-radius: 50%;
+}
+.cft-key i.is-on {
+  border: 1px solid var(--purple-200, #ddd0f7);
+  background: var(--purple-50, #faf7fe);
+}
+
+/* Schedule, Flows and Columns: every field in one row, a little smaller, so the Preview sits higher */
+.cft-row {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 5), minmax(max-content, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+}
+.cft-row--narrow {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .cft-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cft-row .field__label {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cft-row .field__input {
+  height: 32px;
+  padding-left: 10px;
+  font-size: 13px;
+}
+.cft-row .field__chevron {
+  right: 9px;
+}
+.cft-row .ms__trigger {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* too tight for one row (Edit beside the list, or six fields): two even rows of three */
+.form-section__grid:has(> .cft-row) {
+  container-type: inline-size;
+}
+@container (max-width: 980px) {
+  .cft-row--6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 720px) {
+  .cft-row--5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* preview: the deal's Cashflows tab as the template shapes it */
+.cft-preview__deal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--ink-3, #57575f);
+  font-size: 12.5px;
+}
+.cft-preview__deal svg {
+  color: var(--purple-600, #6d3fd0);
+}
+.cft-preview__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line-2, #e9e7ee);
+  border-radius: 10px;
+}
+.cft-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.cft-table th,
+.cft-table td {
+  padding: 7px 9px;
+  text-align: left;
+  white-space: nowrap;
+}
+.cft-table th {
+  background: var(--surface-2, #faf9fc);
+  color: var(--ink-3, #57575f);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.cft-table td {
+  border-top: 1px solid var(--line-2, #e9e7ee);
+  color: var(--ink, #1b1b1f);
+}
+.cft-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cft-table tr.is-more td {
+  color: var(--ink-3, #57575f);
+  font-style: italic;
+}
+.cft-table tr.is-net td,
+.cft-table tfoot td {
+  background: var(--purple-50, #faf7fe);
+  font-weight: 600;
+}
+.cft-status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.cft-status--fixed {
+  background: var(--green-bg, #ecf8f1);
+  color: var(--green-ink, #1e7a4c);
+}
+.cft-status--projected {
+  background: var(--amber-soft, #fdf4e3);
+  color: var(--amber-ink, #925f0a);
+}
+
+/* Description beside Layout: the rest of the row */
+.cft-span3 {
+  grid-column: span 3;
+  min-width: 0;
+}
+.cft-grid--two > .cft-span3 {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .cft-grid > .cft-span3 {
+    grid-column: 1 / -1;
+  }
 }

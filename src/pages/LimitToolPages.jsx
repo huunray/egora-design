@@ -44,9 +44,9 @@ const CHECK_INFO = {
   dealer: 'The dealer entering the deal. Brings in the dealer limit for this product (per deal and per day), the dealer group limit of their team, and the product limit of their desk.',
 };
 const DAY_END_INFO = {
-  rate: 'The USD/NGN rate at the close, used to revalue usage held in the other currency. Try 1,650: NGN usage on USD limits and USD usage on NGN limits both move. 1,500 is today’s bank mid rate.',
-  mvMove: 'A price move, in %, applied to every limit measured on market value (trading books and book groups). Try +6: the FX trading book is at 95% and passes its line.',
-  days: 'How far the business date rolls. Daily measures start again at zero; limits whose expiry date is passed expire; reviews due within 30 days raise a warning. 35 days passes the issuer limit’s expiry on 31 Dec.',
+  rate: 'The USD/NGN rate at the close of the day. The day end uses it to revalue usage held in the other currency: USD deals on NGN limits and NGN deals on USD limits are converted again, so a weaker naira can push a limit over its line without any new deal. Today’s bank mid rate is 1,500.',
+  mvMove: 'How much market prices moved over the day, in %. The day end applies it to every limit measured on market value (trading books and book groups), so their usage rises or falls with prices; a rise can take a limit past its line and raise a passive breach.',
+  days: 'How far the business date moves forward. On the new date daily measures (dealer, settlement, stop-loss) start again at zero, limits past their expiry date expire, and limits with a review due within 30 days raise a review warning.',
 };
 
 /* =====================================================================================================

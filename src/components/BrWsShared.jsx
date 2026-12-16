@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
+import { chipText } from '../utils/chipCase.js';
 
 // Business Rules workspace: small shared pieces (pill, status chip, modal error box, KPI tile, check-results box)
 
@@ -6,6 +7,7 @@ export const Pill = ({ tone = 'grey', children }) => <span className={`br-pill b
 
 const CHIP_ICONS = { green: CheckCircle2, amber: AlertTriangle, red: XCircle, blue: Info, grey: Info };
 export function StatusChip({ tone = 'green', children }) {
+  children = chipText(children);
   const Icon = CHIP_ICONS[tone] ?? Info;
   return (
     <span className={`br-schip br-schip--${tone}`}>

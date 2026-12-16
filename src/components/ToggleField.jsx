@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import './ToggleField.css';
+import { expandAcronyms } from '../utils/fieldText.js';
 
 // On/off switch with a label, for boolean settings.
 export default function ToggleField({ label, checked, onChange, disabled }) {
@@ -18,7 +19,7 @@ export default function ToggleField({ label, checked, onChange, disabled }) {
         <span className="toggle__knob" />
       </button>
       <label htmlFor={id} className="toggle-field__text">
-        <span className="toggle-field__label">{label}</span>
+        <span className="toggle-field__label">{expandAcronyms(label)}</span>
       </label>
     </div>
   );

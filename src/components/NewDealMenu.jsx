@@ -5,6 +5,7 @@ import Button from './Button.jsx';
 import DealProductPicker from './DealProductPicker.jsx';
 import { BATCHES_BASE } from '../config/dealProducts.js';
 import { newDealPath } from '../hooks/useDealActions.jsx';
+import { unzoom } from '../utils/pageZoom.js';
 import './PullMenu.css';
 
 const KINDS = [
@@ -27,7 +28,7 @@ export default function NewDealMenu() {
   const toggle = () => {
     if (open) return setPos(null);
     const r = btnRef.current.getBoundingClientRect();
-    setPos({ top: r.bottom + 8, right: window.innerWidth - r.right });
+    setPos(unzoom({ top: r.bottom + 8, right: window.innerWidth - r.right }));
   };
 
   useEffect(() => {

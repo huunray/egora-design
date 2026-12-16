@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { Fragment, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, AlertCircle, ArrowDownUp, Banknote, Briefcase, Clock, Coins, Gauge, Landmark, Scale, SlidersHorizontal, TrendingUp, Wallet, AlertTriangle, SearchX, ChevronDown, ChevronRight, Download, FolderOpen, ListChevronsDownUp, ListChevronsUpDown, Plus, RefreshCw, Save, Send, CheckCircle2, Upload, Undo2, XCircle, Pencil } from 'lucide-react';
+import { Activity, AlertCircle, ArrowDownUp, Banknote, Briefcase, Clock, Coins, Gauge, Landmark, Scale, TrendingUp, Wallet, AlertTriangle, SearchX, ChevronDown, ChevronRight, Download, FolderOpen, ListChevronsDownUp, ListChevronsUpDown, Plus, RefreshCw, Save, Send, CheckCircle2, Upload, Undo2, XCircle, Pencil } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
@@ -22,6 +21,7 @@ import MultiSelectField from '../components/MultiSelectField.jsx';
 import NewDealMenu from '../components/NewDealMenu.jsx';
 import FactCards from '../components/FactCard.jsx';
 import TableToolbar from '../components/TableToolbar.jsx';
+import FilterPanel from '../components/FilterPanel.jsx';
 import Badge from '../components/Badge.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { CURRENT_USER } from '../data/mockData.js';
@@ -177,52 +177,9 @@ const DealRef = ({ refId }) => (
 const startText = () => `${START.level} (${START.user})`;
 const contextLine = (extra = []) => [ENTITY, `Start level: ${startText()}`, `${formatDay(BD)} intraday`, ...extra];
 
-// "Filters ▾": the screen's less-used filters in one dropdown (a field per row), with Reset and Done
-function FiltersPopover({ count = 0, onReset, children, width = 340 }) {
-  const btn = useRef(null);
-  const pop = useRef(null);
-  const [pos, setPos] = useState(null);
-  const close = () => setPos(null);
-  const toggle = () => {
-    if (pos) return close();
-    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-    const r = btn.current.getBoundingClientRect();
-    const left = Math.max(8, Math.min(r.right - width * z, window.innerWidth - width * z - 8));
-    return setPos({ left: left / z, top: (r.bottom + 6) / z });
-  };
-  useEffect(() => {
-    if (!pos) return undefined;
-    const away = (e) => !pop.current?.contains(e.target) && !btn.current?.contains(e.target) && !e.target.closest?.('.ms__pop, .filter-select__list') && close();
-    const esc = (e) => e.key === 'Escape' && close();
-    document.addEventListener('mousedown', away);
-    document.addEventListener('keydown', esc);
-    return () => (document.removeEventListener('mousedown', away), document.removeEventListener('keydown', esc));
-  }, [pos]);
-  return (
-    <>
-      <button ref={btn} type="button" className={`filter-select fo-filters-btn${count ? ' is-active' : ''}${pos ? ' is-open' : ''}`} aria-expanded={Boolean(pos)} onClick={toggle}>
-        <SlidersHorizontal size={14} />
-        <span className="filter-select__value">Filters</span>
-        {count > 0 && <span className="fo-filters-btn__count">{count}</span>}
-        <ChevronDown size={14} className="filter-select__chevron" />
-      </button>
-      {pos &&
-        createPortal(
-          <div ref={pop} className="fo-pop" role="dialog" aria-label="Filters" style={{ left: pos.left, top: pos.top, width }}>
-            <div className="fo-pop__body">{children}</div>
-            <div className="fo-pop__foot">
-              <button type="button" className="fo-link" onClick={onReset}>
-                Reset
-              </button>
-              <Button block={false} className="btn--sm" onClick={close}>
-                Done
-              </Button>
-            </div>
-          </div>,
-          document.body
-        )}
-    </>
-  );
+// the screen's less-used filters: the shared Filter panel (8 Dec 2026), a field per row, Clear all and Done
+function FiltersPopover({ count = 0, onReset, children }) {
+  return <FilterPanel more={children} count={count} onClearAll={onReset} />;
 }
 function TreeTools({ filters, onExpand, onCollapse, onExport }) {
   return (
@@ -577,7 +534,7 @@ export function DealBlotterPage() {
           extra={
             <>
               <DateRangeFilter label={f.dateType.replace(' date', '')} from={f.from} to={f.to} onChange={({ from, to }) => set({ from, to })} />
-              <FiltersPopover count={moreCount} onReset={resetMore}>
+              <>
                 <SelectField label="View" options={[{ value: DEFAULT_VIEW, label: 'My books: today (default)' }, ...views.map((v) => ({ value: v.id, label: `${v.name}${v.owner !== ME ? ` (${v.owner.split(' ')[0]})` : ''}` }))]} value={f.view} onChange={(e) => applyView(e.target.value)} />
                 <div className="field">
                   <span className="field__label">Quick range</span>
@@ -599,7 +556,7 @@ export function DealBlotterPage() {
                 <SelectField label="Counterparty" options={[ALL_OPTION('All counterparties'), ...counterparties]} value={f.cpty} onChange={(e) => set({ cpty: e.target.value })} />
                 <SelectField label="Dealer" options={[ALL_OPTION('All dealers on my books'), { value: 'me', label: 'Me' }, ...dealers]} value={f.dealer} onChange={(e) => set({ dealer: e.target.value })} />
                 <SelectField label="As-of" options={[{ value: 'live', label: 'Live' }, ...pastBusinessDays(10).map((d) => ({ value: d, label: `${formatDay(d)} (saved at close)` }))]} value={f.asOf} onChange={(e) => set({ asOf: e.target.value })} />
-              </FiltersPopover>
+              </>
             </>
           }
           extraActive={moreCount > 0 || f.from !== BD || f.to !== BD}
