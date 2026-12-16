@@ -22,6 +22,7 @@ import {
   requestRerunApproval,
   useOps,
 } from '../data/eodOps.js';
+import { chipText } from '../utils/chipCase.js';
 
 // "Book X FX Trading" → "Book X"
 export const shortBook = (b) => b.split(' ').slice(0, 2).join(' ');
@@ -32,6 +33,7 @@ export const STAGE_TONE = { Waiting: 'slate', Running: 'blue', Done: 'green', At
 
 // a small status pill with its own tone (for states the shared StatusPill doesn't know)
 export function Tone({ tone, children }) {
+  children = chipText(children);
   return (
     <span className={`pill pill--${tone}`}>
       <span className="pill__dot" />

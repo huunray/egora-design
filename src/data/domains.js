@@ -187,12 +187,9 @@ const PRODUCT_CATEGORIES = [
 ];
 // each method's Categories metadata says which product categories offer it (FX, MM, REPO, DEBT)
 const CONFIRMATION_METHODS = [
-  ['MT300', 'MT300', 'SWIFT FX confirmation', [{ key: 'Categories', value: 'FX' }]],
-  ['FXTR014', 'ISO 20022 fxtr.014', 'ISO 20022 FX confirmation', [{ key: 'Categories', value: 'FX' }]],
-  ['MT320', 'MT320', 'SWIFT money market and repo confirmation', [{ key: 'Categories', value: 'MM, REPO' }]],
-  ['MT515', 'SWIFT MT515', 'SWIFT securities trade confirmation', [{ key: 'Categories', value: 'DEBT' }]],
-  ['PLATFORM', 'Platform', 'Confirmed on the trading platform', [{ key: 'Categories', value: 'REPO, DEBT' }]],
+  // two methods only (15 Dec 2026): Email or SWIFT
   ['EMAIL', 'Email', 'Confirmation sent by email', [{ key: 'Categories', value: 'FX, MM, REPO, DEBT' }]],
+  ['SWIFT', 'SWIFT', 'Confirmation sent as a SWIFT message', [{ key: 'Categories', value: 'FX, MM, REPO, DEBT' }]],
 ];
 // Rates › Rate Types › Owner: the department that owns a rate type (8 Dec 2026)
 const RATE_TYPE_OWNERS = [

@@ -110,7 +110,7 @@ function AccountForm({ id }) {
   const [submitted, setSubmitted] = useState(false);
   const [newId] = useState(() => nextAccountId());
   // trial: lets you compare the original layout against the balanced two-column one below — defaults to the original
-  const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const [showWide, setShowWide] = useState(false); // the stacked layout is the default (15 Dec 2026)
   const saveDraft = useFormDraft(values, setValues);
 
   if (isEdit && !existing) {
@@ -162,7 +162,7 @@ function AccountForm({ id }) {
   const wide = canToggleLayout && showWide;
 
   const identitySection = (
-    <FormSection key="identity" header={!wide} fold={!wide} title="Account Details" description="What the account is, who owns it and where it posts.">
+    <FormSection key="identity" fold={!wide} title="Account Details" description="What the account is, who owns it and where it posts.">
       <TextField label="Account ID" value={isEdit ? existing.accountId : newId} readOnly hint="Generated on save" />
       <TextField label="Core Banking Acct. No." required value={values.number} onChange={change('number')} onBlur={blur('number')} error={errorFor('number')} placeholder="e.g. 1000400001" inputMode="numeric" readOnly={isEdit} hint={isEdit ? 'The number can’t be changed once the account exists.' : '6–20 digits, unique.'} />
       <TextField label="Account Name" required value={values.name} onChange={change('name')} onBlur={blur('name')} error={errorFor('name')} placeholder="e.g. USD Settlement Account – NY" />
@@ -177,7 +177,7 @@ function AccountForm({ id }) {
   );
 
   const referencesSection = (
-    <FormSection key="references" header={!wide} fold={!wide} title="References & routing" description="How the account is identified and routed elsewhere.">
+    <FormSection key="references" fold={!wide} title="References & routing" description="How the account is identified and routed elsewhere.">
       <LookupField label="Role" lookup="roleAll" value={values.role} onChange={set('role')} filter={(r) => r.name === ALL || !entity || entity.roles.includes(r.name)} placeholder="Select Role" hint="ALL, or a role the legal entity holds." />
       {selectOf('Interface Order', 'interfaceOrder', INTERFACE_ORDERS, { required: true })}
       <LookupField label="Parent" lookup="account" value={values.parentId} onChange={set('parentId')} filter={(a) => a.id !== id} error={errorFor('parentId')} placeholder="No parent" />
@@ -190,7 +190,7 @@ function AccountForm({ id }) {
   );
 
   const settleSection = values.accountType === 'Settlement Account' && (
-    <FormSection key="settle" header={!wide} fold={!wide} title="Settle Account Details" description="When the account is active and how it behaves.">
+    <FormSection key="settle" fold={!wide} title="Settle Account Details" description="When the account is active and how it behaves.">
       <TextField label="Active From" required type="date" value={values.activeFrom} onChange={change('activeFrom')} onBlur={blur('activeFrom')} error={errorFor('activeFrom')} />
       <TextField label="Active To" type="date" value={values.activeTo} onChange={change('activeTo')} onBlur={blur('activeTo')} error={errorFor('activeTo')} />
       {selectOf('Account Subtype', 'accountSubtype', SUBTYPES, { required: true })}
@@ -204,7 +204,7 @@ function AccountForm({ id }) {
   );
 
   const checkBalanceSection = (
-    <FormSection key="balance" header={!wide} fold={!wide} title="Check Balance" description="Turn on to check the account’s balance on a schedule.">
+    <FormSection key="balance" fold={!wide} title="Check Balance" description="Turn on to check the account’s balance on a schedule.">
       <div className="form-section__full">
         <Checkbox label="Check Balance" checked={values.checkBalance} onChange={tick('checkBalance')} />
       </div>
@@ -258,6 +258,8 @@ function AccountForm({ id }) {
       )}
 
       <FormLayout
+        wide={wide}
+        laidOut // this page lays out its own two columns; FormLayout only needs to know which layout is on
         onSubmit={onSubmit}
         note={
           <>
@@ -336,18 +338,6 @@ function AccountForm({ id }) {
               />
               {errorFor('attributes') && <p className="field__error">{errors.attributes}</p>}
             </FormSection>
-          </>
-        ) : wide ? (
-          <>
-            <div className="form-row">
-              <div className="form-col">{identitySection}</div>
-              <div className="form-col">
-                {referencesSection}
-                {settleSection}
-                {checkBalanceSection}
-              </div>
-            </div>
-            {additionalInfoSection}
           </>
         ) : (
           <>

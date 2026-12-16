@@ -3,7 +3,7 @@ import { Repeat } from 'lucide-react';
 import { addDays, daysBetween, rollDate, tenorDays } from '../dealMath.js';
 import { SECURITIES, cptySsis, findSecurity, freeHolding } from './deal-refs.js';
 import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, whoseSsiField, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { ACCRUAL_FREQ, CHANGE_AFTER, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_WHT, METHOD_INFO_SEC, PRICE_SOURCES, WHT_CODES, calendarOf, cpByShort, cpShort, cpTypeOf, currencyError, secMethods, wholeError } from './refs.js';
+import { ACCRUAL_FREQ, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_WHT, METHOD_INFO_SEC, PRICE_SOURCES, WHT_CODES, calendarOf, cpByShort, cpShort, cpTypeOf, currencyError, secMethods, wholeError } from './refs.js';
 import { agreementForDeal, haircutFor } from './collateral.js';
 import { workday } from './fx.js';
 
@@ -23,7 +23,7 @@ export const repoDef = {
   icon: Repeat,
   flow: 'summary',
   retire: 'Retire',
-  policyNew: ['rateType', 'dayCount', 'heldIn', 'allocation', 'minTenor', 'maxTenor', 'startRule', 'calendar', 'interestPay', 'method', 'cashSsi', 'secAccount', 'confirm', 'ifrs9', 'accrual', 'rollover', 'atMaturity', 'subApproval', 'termBy', 'breakCost'],
+  policyNew: ['rateType', 'dayCount', 'heldIn', 'allocation', 'minTenor', 'maxTenor', 'startRule', 'calendar', 'interestPay', 'method', 'cashSsi', 'secAccount', 'confirm', 'ifrs9', 'accrual', 'rollover', 'atMaturity', 'termBy', 'breakCost'],
   policy: {
     rateType: 'Fixed',
     dayCount: 'ACT/365 Fixed',
@@ -38,12 +38,11 @@ export const repoDef = {
     method: 'CSD',
     cashSsi: 'Counterparty',
     secAccount: 'Default custody account',
-    confirm: 'MT320',
+    confirm: 'SWIFT',
     ifrs9: 'Amortised cost',
     accrual: 'Daily',
     rollover: ['Cash only', 'Cash plus interest'],
     atMaturity: 'Repurchase',
-    subApproval: 'Back office approval',
     termBy: 'Either by agreement',
     breakCost: 'Replacement cost',
   },
@@ -110,7 +109,6 @@ export const repoDef = {
         {
           title: 'Collateral',
           fields: [
-            f.ro('coupon', 'Coupon Treatment', (v) => (bsb(v) ? 'In forward price' : 'Manufactured payment')),
             f.sel('heldIn', 'Collateral Held In', ['Bank custody account', 'Tri-party agent', 'Counterparty account']),
             f.sel('allocation', 'Auto-allocation Order', ['Lowest haircut first', 'Shortest maturity first', 'Largest holding first']),
           ],
@@ -147,24 +145,22 @@ export const repoDef = {
           whole: true,
           fields: [
             f.multi('rollover', 'Rollover Options', ['Cash only', 'Cash plus interest'], { na: (v) => classicNa(v) ?? (open(v) ? 'n/a: open repo' : null) }),
-            f.sel('subApproval', 'Substitution Approval', ['Back office approval', 'Not needed'], { na: classicNa }),
             f.sel('atMaturity', 'Default at Maturity', ['Repurchase', 'Roll cash'], { na: (v) => (open(v) ? 'n/a: open repo' : null) }),
             f.sel('termBy', 'Termination By', ['Either by agreement', 'The bank', 'The counterparty']),
             f.sel('breakCost', 'Break Cost Method', ['Replacement cost', 'Fixed fee', 'None']),
-            f.sel('changeAfter', 'Change After Confirm', CHANGE_AFTER),
           ],
         },
         { title: 'Additional Information', whole: true, fields: [f.kv('attributes', 'Additional Information')] },
       ],
     },
   ],
-  blank: () => fillPolicy(repoDef, { code: '', name: '', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: '', dayCount: '', index: '', spread: '', heldIn: '', allocation: '', minTenor: '', maxTenor: '', notice: '', startRule: '', calendar: '', interestPay: '', method: '', cashSsi: '', secAccount: '', confirm: '', ifrs9: '', accrual: '', whtApplies: false, wht: '', rollover: [], subApproval: '', atMaturity: '', termBy: '', breakCost: '', changeAfter: '' }, repoDef.policyNew),
-  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'RPD-REV-01' }], code: 'RR_CLASSIC_SME', name: 'SME Reverse Repo', cpTypes: ['SME'], currencies: ['NGN'], signs: ['Treasury'], description: 'Reverse repos with SME customers', changeAfter: 'New confirmation' }),
+  blank: () => fillPolicy(repoDef, { code: '', name: '', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: '', dayCount: '', index: '', spread: '', heldIn: '', allocation: '', minTenor: '', maxTenor: '', notice: '', startRule: '', calendar: '', interestPay: '', method: '', cashSsi: '', secAccount: '', confirm: '', ifrs9: '', accrual: '', whtApplies: false, wht: '', rollover: [], atMaturity: '', termBy: '', breakCost: '' }, repoDef.policyNew),
+  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'RPD-REV-01' }], code: 'RR_CLASSIC_SME', name: 'SME Reverse Repo', cpTypes: ['SME'], currencies: ['NGN'], signs: ['Treasury'], description: 'Reverse repos with SME customers' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
       const next = { ...v, type: val };
-      if (val === 'REPO_BSB') Object.assign(p, { maturity: 'Term', rollover: [], subApproval: '', notice: '' });
+      if (val === 'REPO_BSB') Object.assign(p, { maturity: 'Term', rollover: [], notice: '' });
     }
     if (key === 'maturity') Object.assign(p, val === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: v.notice || '1' } : { notice: '', interestPay: 'At maturity', minTenor: '1 day', maxTenor: '365 days' });
     if (key === 'rateType' && val !== 'Floating') Object.assign(p, { index: '', spread: '' });
@@ -307,7 +303,7 @@ repoDef.sim = {
 /* ---------- seeds ---------- */
 const FI = 'Financial Institution';
 const S = (id, status, o) => {
-  const v = fillPolicy(repoDef, { ...repoDef.blank(), from: '2026-01-05', signs: ['Treasury', 'Finance'], currencies: ['NGN'], changeAfter: 'New confirmation', ...(o.maturity === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: '1' } : {}), ...(o.type === 'REPO_BSB' ? { rollover: [], subApproval: '' } : {}), ...o });
+  const v = fillPolicy(repoDef, { ...repoDef.blank(), from: '2026-01-05', signs: ['Treasury', 'Finance'], currencies: ['NGN'], ...(o.maturity === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: '1' } : {}), ...(o.type === 'REPO_BSB' ? { rollover: [] } : {}), ...o });
   return seeded(id, status, v, { signs: v.signs });
 };
 export const repoStore = createProductStore({

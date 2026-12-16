@@ -1,4 +1,5 @@
 import './SegmentedControl.css';
+import { expandAcronyms } from '../utils/fieldText.js';
 
 /**
  * A small set of mutually exclusive choices shown side by side (e.g. List | Flow diagram, Linear | Parallel).
@@ -22,7 +23,7 @@ export default function SegmentedControl({ options, value, onChange, label, size
             onClick={() => !active && onChange(o.value)}
           >
             {Icon && <Icon size={14} strokeWidth={1.8} />}
-            <span className="segmented__text">{o.label}</span>
+            <span className="segmented__text">{expandAcronyms(o.label)}</span>
           </button>
         );
       })}

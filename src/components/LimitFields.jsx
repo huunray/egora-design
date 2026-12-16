@@ -8,6 +8,7 @@ import Checkbox from './Checkbox.jsx';
 import IconButton from './IconButton.jsx';
 import InfoTip from './InfoTip.jsx';
 import { LIMIT_INFO } from '../data/limitInfo.js';
+import { expandAcronyms } from '../utils/fieldText.js';
 import {
   ON_EXPIRY,
   PANELS,
@@ -65,7 +66,7 @@ function Choice({ label, required, options, value, onChange, disabled, info }) {
   return (
     <div className="field limit-choice" role="radiogroup" aria-label={label}>
       <span className="field__label">
-        {label}
+        {expandAcronyms(label)}
         {required && <span className="field__req">*</span>}
         <InfoTip text={info} label={label} />
       </span>

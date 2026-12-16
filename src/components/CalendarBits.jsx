@@ -16,6 +16,7 @@ import { STATUS_TONE, CLASS_TONE, fDay, fStamp } from '../data/calendars/config.
 import { submit } from '../data/calendars/store.js';
 import { dow } from '../data/calendars/engine.js';
 import '../pages/FoCalendars.css';
+import { chipCase } from '../utils/chipCase.js';
 
 /* Calendars (Configuration): the pieces its screens share. */
 
@@ -33,7 +34,7 @@ export function CalFlag({ cal, all = [], size = 22 }) {
     </span>
   );
 }
-export const ClassTag = ({ cls }) => <span className={`fcl-class fcl-class--${CLASS_TONE[cls]}`}>{cls}</span>;
+export const ClassTag = ({ cls }) => <span className={`fcl-class fcl-class--${CLASS_TONE[cls]}`}>{chipCase(cls)}</span>;
 export const Waiting = ({ label = 'Waiting' }) => <StatusPill tone="amber" label={label} />;
 export const Two = ({ main, sub, mono }) => (
   <span className="fcl-two">

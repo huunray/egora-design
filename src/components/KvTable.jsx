@@ -1,4 +1,5 @@
 import './KvTable.css';
+import { chipText } from '../utils/chipCase.js';
 
 /**
  * A record's facts as a two-column table: label on the left, value on the right.
@@ -34,7 +35,7 @@ export default function KvTable({ groups, rows, wide = false, className = '' }) 
 export const KvCode = ({ children }) => <code className="kvt__code">{children}</code>;
 
 // a short status-like value: amber, or red with tone="hard"
-export const KvTag = ({ tone, children }) => <span className={tone ? `kvt__tag is-${tone}` : 'kvt__tag'}>{children}</span>;
+export const KvTag = ({ tone, children }) => <span className={tone ? `kvt__tag is-${tone}` : 'kvt__tag'}>{chipText(children)}</span>;
 
 // a list value as soft chips; `code` sets them bold, like a code
 export const KvChips = ({ items = [], code = false }) =>

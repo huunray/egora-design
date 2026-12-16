@@ -166,6 +166,88 @@ Object.assign(FLAGS, {
   ),
 });
 
+// more issuing countries, so every currency in the ISO list shows its flag (16 Dec 2026)
+const nordic = (bg, cross, inner) => (
+  <>
+    <rect width="30" height="20" fill={bg} />
+    <path d="M11 0 V20 M0 10 H30" stroke={cross} strokeWidth={inner ? 5 : 3.4} />
+    {inner && <path d="M11 0 V20 M0 10 H30" stroke={inner} strokeWidth="2.6" />}
+  </>
+);
+Object.assign(FLAGS, {
+  SE: nordic('#006AA7', '#FECC00'),
+  DK: nordic('#C8102E', '#fff'),
+  NO: nordic('#BA0C2F', '#fff', '#00205B'),
+  NZ: (
+    <>
+      <rect width="30" height="20" fill="#012169" />
+      <g transform="scale(0.5)">
+        <path d="M0 0 L30 20 M30 0 L0 20" stroke="#fff" strokeWidth="4" />
+        <path d="M0 0 L30 20 M30 0 L0 20" stroke="#C8102E" strokeWidth="1.4" />
+        <path d="M15 0 V20 M0 10 H30" stroke="#fff" strokeWidth="6" />
+        <path d="M15 0 V20 M0 10 H30" stroke="#C8102E" strokeWidth="3.4" />
+      </g>
+      {[[22, 5], [25.5, 9], [19.5, 10], [22, 15.5]].map(([x, y]) => (
+        <circle key={x + '-' + y} cx={x} cy={y} r="1.1" fill="#C8102E" stroke="#fff" strokeWidth="0.5" />
+      ))}
+    </>
+  ),
+  SA: (
+    <>
+      <rect width="30" height="20" fill="#006C35" />
+      <rect x="8" y="7" width="14" height="2" rx="1" fill="#fff" />
+      <rect x="9" y="12" width="12" height="1.2" fill="#fff" />
+    </>
+  ),
+  KW: (
+    <>
+      <rect width="30" height="6.67" fill="#007A3D" />
+      <rect y="6.67" width="30" height="6.67" fill="#fff" />
+      <rect y="13.33" width="30" height="6.67" fill="#CE1126" />
+      <polygon points="0,0 8,6.67 8,13.33 0,20" fill="#000" />
+    </>
+  ),
+  BH: (
+    <>
+      <rect width="30" height="20" fill="#CE1126" />
+      <polygon points="0,0 9,0 12,2 9,4 12,6 9,8 12,10 9,12 12,14 9,16 12,18 9,20 0,20" fill="#fff" />
+    </>
+  ),
+  BR: (
+    <>
+      <rect width="30" height="20" fill="#009C3B" />
+      <polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00" />
+      <circle cx="15" cy="10" r="4" fill="#002776" />
+    </>
+  ),
+  MX: (
+    <>
+      <rect width="10" height="20" fill="#006847" />
+      <rect x="10" width="10" height="20" fill="#fff" />
+      <rect x="20" width="10" height="20" fill="#CE1126" />
+      <circle cx="15" cy="10" r="2" fill="#8C6A2B" />
+    </>
+  ),
+  KR: (
+    <>
+      <rect width="30" height="20" fill="#fff" />
+      <path d="M11 10 a4 4 0 0 1 8 0 z" fill="#CD2E3A" />
+      <path d="M11 10 a4 4 0 0 0 8 0 z" fill="#0047A0" />
+      {[[5, 4], [25, 4], [5, 16], [25, 16]].map(([x, y]) => (
+        <rect key={x + '-' + y} x={x - 2} y={y - 1.5} width="4" height="3" fill="#000" />
+      ))}
+    </>
+  ),
+  // the West African CFA franc is shared by eight countries: the BCEAO's green and gold
+  XOF: (
+    <>
+      <rect width="30" height="20" fill="#0B7A3E" />
+      <circle cx="15" cy="10" r="5" fill="#F2C230" />
+      <circle cx="15" cy="10" r="2.6" fill="#0B7A3E" />
+    </>
+  ),
+});
+
 export default function Flag({ code, size = 20, className = '' }) {
   const art = FLAGS[code?.toUpperCase()];
   const height = Math.round((size * 2) / 3);

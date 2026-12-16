@@ -117,3 +117,19 @@
 .field__info { display: inline-grid; margin-left: 5px; color: var(--ink-3, #8a8598); vertical-align: -2px; cursor: help; }
 .field__info:hover,
 .field__info:focus-visible { color: var(--purple-700, #643a93); outline: none; }
+
+/* disabled and locked (system-filled) fields read as off at a glance: near-white, faded (16 Dec 2026).
+   A lookup's input is read-only only because it opens a picker, so it keeps the normal white look. */
+.field__input:disabled,
+.field__input:read-only:not(select, button, .lookup-field__control .field__input),
+.dd-trigger:disabled {
+  /* the outline stays clearly visible through the fade (16 Dec 2026) */
+  border-color: var(--ink-4, #a3a1ad);
+  background: var(--surface-3, #fcfcfd);
+  color: var(--ink-3, #6b6b75);
+  opacity: 0.6;
+}
+
+.lookup-field__control .field__input:read-only:not(:disabled) {
+  background: var(--surface, #fff);
+}

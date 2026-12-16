@@ -56,6 +56,8 @@ import { BP_SECTIONS } from './businessProcess.js';
 import { DEALING_SECTIONS, dealingSectionAt } from './dealingTools.js';
 import { MARKET_RISK_SECTIONS } from './marketRisk.js';
 import { LIMIT_BASE, LIMIT_SECTIONS, limitSectionAt } from './limits.js';
+import { POSTING_SECTIONS } from './posting.js';
+import { useOpenExceptions, usePendingEvents, usePendingJournals, usePendingRules } from '../data/posting/store.js';
 import { STATIC_DATA_GROUPS } from './staticData.js';
 import { RATE_SECTIONS, RATE_SOURCES_PATH } from '../data/rates/config.js';
 import { useExceptionBadge, useFixingBadge } from '../data/rates/store.js';
@@ -150,6 +152,7 @@ const MR_ICONS = {
 const MESSAGING_ICONS = { 'gpi-tracker': Radar, 'product-map': Route, incoming: MailOpen, outgoing: Send, exceptions: AlertOctagon, setup: Settings2, senders: SendToBack, templates: FileStack, catalogue: Library };
 
 const RATE_BADGES = { fixings: useFixingBadge, exceptions: useExceptionBadge };
+const POSTING_BADGES = { events: { useBadge: usePendingEvents }, rules: { useBadge: usePendingRules }, journals: { useBadge: usePendingJournals }, exceptions: { useBadge: useOpenExceptions, badgeTone: 'red' } };
 
 // Items with `children` render as collapsible groups; everything else is a direct link.
 // Child icons aren't shown in the sidebar — they're used for page-level visuals (e.g. empty states).
@@ -268,6 +271,14 @@ export const NAVIGATION = [
       { label: 'Accruals', to: ACCRUAL_SECTIONS[0].to, icon: Hourglass, sectionAt: accrualSectionAt, children: ACCRUAL_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab })) },
     ],
   },
+  // Posting (Posting Module Build Spec, 14 Dec 2026): its own sidebar module since 15 Dec 2026 (was Operation › Posting);
+  // its five pages are the sub-menu
+  {
+    id: 'posting',
+    label: 'Posting',
+    icon: FileStack,
+    children: POSTING_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(POSTING_BADGES[s.seg] ?? {}) })),
+  },
   // Messaging: Financial Messages (Kachasi spec v103) — the landing page, then its four screens
   {
     id: 'messaging',
@@ -309,7 +320,7 @@ export const NAVIGATION = [
 // does the page on screen belong to this menu entry? Its own address, a fold-out's resolver, or any of its pages
 const bare = (to) => (to ?? '').split('?')[0];
 export const entryHolds = (c, pathname, search = '') =>
-  pathname.startsWith(bare(c.match ?? c.to)) || Boolean(c.sectionAt?.(pathname, search)) || Boolean(c.children?.some((g) => pathname.startsWith(bare(g.match ?? g.to))));
+  pathname.startsWith(bare(c.match ?? c.to)) || Boolean(c.sectionAt?.(pathname, search)) || Boolean(c.children?.some((g) => (g.match ?? g.to) && pathname.startsWith(bare(g.match ?? g.to))));
 // the entry of a sidebar group that holds the page (Configuration › Limits…), or null
 export const entryAt = (group, pathname, search = '') => group?.children?.find((c) => entryHolds(c, pathname, search)) ?? null;
 export const groupHolds = (group, pathname, search = '') => Boolean(entryAt(group, pathname, search));

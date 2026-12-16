@@ -407,3 +407,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Messaging: the address format on the left, how it prints on SWIFT on the right (16 Dec 2026) */
+.country-msg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  align-items: start;
+}
+
+.country-msg .swift-label {
+  margin: 0 0 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-2, #3d3d45);
+}
+
+.country-msg .swift-preview {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .country-msg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

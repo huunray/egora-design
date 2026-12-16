@@ -951,6 +951,12 @@
 }
 
 /* a live count on a sub-menu link (Business Rules › Approvals) */
+/* a red count (Posting › Exceptions open) */
+.subpanel__badge.subpanel__badge--red {
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #b42318);
+}
+
 .subpanel__badge {
   margin-left: auto;
   min-width: 18px;

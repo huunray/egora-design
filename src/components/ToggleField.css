@@ -69,3 +69,17 @@
   line-height: 1.45;
   color: var(--ink-3);
 }
+
+/* switches that belong together on one row, e.g. Risk · Reporting · Active on a currency (15 Dec 2026) */
+.toggle-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .toggle-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

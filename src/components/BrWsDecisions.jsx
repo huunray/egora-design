@@ -613,7 +613,7 @@ function Assistant({ rule, vocabulary, taken, onPut, onBuild }) {
             <>
               <span className="br-assist2__name">{out.decision.name}</span>
               <div className="br-assist2__row">
-                <span className="br-assist2__tag is-if">IF</span>
+                <span className="br-assist2__tag is-if">If</span>
                 <span className="br-assist2__chips">
                   {conds.map((c, i) => (
                     <span key={i} className="br-assist2__chip">
@@ -623,7 +623,7 @@ function Assistant({ rule, vocabulary, taken, onPut, onBuild }) {
                 </span>
               </div>
               <div className="br-assist2__row">
-                <span className="br-assist2__tag is-then">THEN</span>
+                <span className="br-assist2__tag is-then">Then</span>
                 <span className="br-assist2__chips">
                   {actions.map((a, i) => (
                     <span key={i} className="br-assist2__chip is-then">

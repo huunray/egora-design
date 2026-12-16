@@ -103,13 +103,16 @@ export const LK_WHT = lk('WHT Code', () => WHT_CODES);
 
 /* ---------- market data ---------- */
 // the sources set up under Configuration › Rate Sources (FMDQ, Refinitiv, Bloomberg, CBN, Manual entry)
-export const RATE_SOURCES = SOURCES.map((x) => R(x.key, x.name));
-export const LK_RATE_SOURCE = lk('Rate Source', () => RATE_SOURCES);
-export const FIXING_SOURCES = [R('FMDQ_NAFEX', 'FMDQ NAFEX fixing'), R('WMR_4PM', 'WM/R 4 PM London')];
-export const LK_FIXING = lk('Fixing Source', () => FIXING_SOURCES);
+// each provider's own mark (public/logos, from their official sites, 16 Dec 2026); Refinitiv is now part of LSEG
+export const SOURCE_LOGOS = { FMDQ: '/logos/fmdq.svg', REFINITIV: '/logos/lseg.svg', LSEG: '/logos/lseg.svg', BLOOMBERG: '/logos/bloomberg.ico', CBN: '/logos/cbn.png' };
+export const RATE_SOURCES = SOURCES.map((x) => R(x.key, x.name, { provides: x.provides, logo: SOURCE_LOGOS[x.key] }));
+// the lookup shows the provider's name in bold, its code in a chip and what it supplies underneath
+export const LK_RATE_SOURCE = lk('Rate Source', () => RATE_SOURCES, { label: (r) => r.name, describe: (r) => r.provides });
+export const FIXING_SOURCES = [R('FMDQ_NAFEX', 'FMDQ NAFEX fixing', { logo: SOURCE_LOGOS.FMDQ }), R('WMR_4PM', 'WM/R 4 PM London', { logo: SOURCE_LOGOS.LSEG })];
+export const LK_FIXING = lk('Fixing Source', () => FIXING_SOURCES, { label: (r) => r.name, describe: (r) => r.id.replace(/_/g, ' ') });
 export const INDICES = [R('NIBOR_3M', 'NIBOR 3 months'), R('SOFR_3M', 'SOFR 3 months'), R('SONIA_3M', 'SONIA 3 months'), R('LIBOR_3M', 'LIBOR 3 months', { status: 'Inactive' })];
 export const LK_INDEX = lk('Reference Index', () => INDICES);
-export const PRICE_SOURCES = [R('FMDQ_LIST', 'FMDQ quotations list'), R('CSD_PRICES', 'CSD prices')];
+export const PRICE_SOURCES = [R('FMDQ_LIST', 'FMDQ quotations list', { logo: SOURCE_LOGOS.FMDQ }), R('CSD_PRICES', 'CSD prices')];
 export const PROFIT_POOLS = [R('POOL_GENERAL', 'General investment pool'), R('POOL_SPECIAL', 'Special investment pool')];
 export const LK_POOL = lk('Profit Pool', () => PROFIT_POOLS);
 
@@ -124,7 +127,6 @@ export const IFRS9 = ['Amortised cost', 'FVOCI', 'FVTPL'];
 export const ACCRUAL_FREQ = ['Daily', 'Monthly'];
 export const BLOCK_OR = ['Block', 'Approver sign-off'];
 export const AMENDABLE_FIELDS = ['Counterparty SSI', 'Our SSI', 'Maturity instruction', 'Deal notes', 'Confirmation method', 'Dealing method'];
-export const CHANGE_AFTER = ['Not allowed', 'New confirmation', 'Allowed with approval'];
 export const AMOUNT_COLUMNS = (v) => [
   { type: 'sel', key: 'ccy', label: 'Currency', options: () => v },
   { type: 'num', key: 'min', label: 'Minimum' },

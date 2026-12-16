@@ -18,6 +18,7 @@ import { useLegalEntities } from '../data/legalEntities.js';
 import { LE_BASE } from './useEntityActions.jsx';
 import { BOOKS_BASE } from './useBookActions.jsx';
 import { AI_BASE } from './useAdditionalInfoActions.jsx';
+import { CASH_FLOW_BASE, findTemplate as findCfTemplate } from '../data/cashflowTemplates.js';
 import { CONTACT_BASE } from './useContactActions.jsx';
 import { findAttribute } from '../data/additionalInfo.js';
 import { findContact } from '../data/contacts.js';
@@ -42,6 +43,7 @@ import useLimitCrumbs from './useLimitCrumbs.js';
 import useBrCrumbs from './useBrCrumbs.js';
 import useMessagingCrumbs from './useMessagingCrumbs.js';
 import useAccrualCrumbs from './useAccrualCrumbs.js';
+import usePostingCrumbs from './usePostingCrumbs.js';
 import useNotifyCrumbs from './useNotifyCrumbs.js';
 import useFoCalendarCrumbs from './useFoCalendarCrumbs.js';
 import useRateCrumbs from './useRateCrumbs.js';
@@ -101,6 +103,7 @@ export default function useBreadcrumbs() {
   const brTrail = useBrCrumbs();
   const messagingTrail = useMessagingCrumbs();
   const accrualTrail = useAccrualCrumbs();
+  const postingTrail = usePostingCrumbs();
   const notifyTrail = useNotifyCrumbs();
   const calendarTrail = useFoCalendarCrumbs();
   const rateTrail = useRateCrumbs();
@@ -111,6 +114,7 @@ export default function useBreadcrumbs() {
   if (brTrail) return brTrail;
   if (messagingTrail) return messagingTrail;
   if (accrualTrail) return accrualTrail;
+  if (postingTrail) return postingTrail;
   if (notifyTrail) return notifyTrail;
   if (calendarTrail) return calendarTrail;
   if (rateTrail) return rateTrail;
@@ -333,6 +337,10 @@ export default function useBreadcrumbs() {
       return action === 'edit' ? [...trail, listCrumb, { label: name, to: `${CURRENCY_SECTION}/${table}/${id}` }, { label: 'Edit' }] : [...trail, listCrumb, { label: name }];
     }
   }
+
+  // Configuration › Cash Flow: New and a template's view
+  const cft = at(`${CASH_FLOW_BASE}/:id`);
+  if (cft) return [HOME, { label: 'Configuration' }, { label: 'Cash Flow', to: CASH_FLOW_BASE }, { label: cft.params.id === 'new' ? 'New' : findCfTemplate(cft.params.id)?.code ?? 'Not found' }];
 
   const route = NAV_ROUTES.find((r) => r.to === pathname);
   if (route) return [HOME, ...(route.group ? [{ label: route.group }] : []), ...(route.parent ? [route.parent] : []), { label: route.title ?? route.label }];

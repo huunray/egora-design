@@ -3,7 +3,7 @@ import { Landmark } from 'lucide-react';
 import { addDays, daysBetween, rollDate, tenorDays } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
 import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { ACCRUAL_FREQ, BACKDATED, CHANGE_AFTER, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_POOL, LK_WHT, WHT_CODES, calendarOf, cpShort, cpTypeOf, currencyError, wholeError } from './refs.js';
+import { ACCRUAL_FREQ, BACKDATED, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_POOL, LK_WHT, WHT_CODES, calendarOf, cpShort, cpTypeOf, currencyError, wholeError } from './refs.js';
 import { agreementForDeal } from './collateral.js';
 import { cpId, workday } from './fx.js';
 
@@ -167,7 +167,6 @@ export const mmDef = {
             f.sel('rolloverRate', 'Rollover Rate', ['Dealer enters rate', 'Market rate on the day'], { na: (v) => (call(v) ? 'n/a: call deal' : v.type === 'MM_CMURABAHA' ? 'n/a: cannot roll' : null) }),
             f.sel('liqBy', 'Liquidation By', ['Either party', 'The bank', 'The counterparty']),
             f.sel('breakCost', 'Break Cost Method', (v) => BREAK[v.direction], { info: 'How the cost of ending a deal before maturity is charged when an early liquidation is booked. For a placement: replacement cost (the loss of re-placing the money at today’s rates), a fixed fee, or none. For a taking: interest at a reduced rate (the contract rate less 5.00%), a fixed penalty rate, or no interest.' }),
-            f.sel('changeAfter', 'Change After Confirm', CHANGE_AFTER),
           ],
         },
         { title: 'Additional Information', whole: true, fields: [f.kv('attributes', 'Additional Information')] },
@@ -189,8 +188,8 @@ export const mmDef = {
       ],
     },
   ],
-  blank: () => fillPolicy(mmDef, { code: '', name: '', type: 'MM_TERM', direction: 'Placement', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: 'Fixed', dayCount: 'ACT/365 Fixed', index: '', spread: '', method: 'Simple', pool: '', share: '', indicative: '', markup: '', minTenor: '', maxTenor: '', maturityEntry: '', notice: '', startRule: '', forwardStart: '', calendar: '', payOptions: [], defaultPay: '', capital: '', payDateRule: '', resetFreq: '', fixLag: '', backdated: '', instruction: '', ifrs9: '', accrual: '', income: '', whtApplies: false, wht: '', whtExempt: false, rollover: [], atMaturity: '', rolloverRate: '', liqBy: '', breakCost: '', changeAfter: '', cover: '', pledge: '', release: '' }, mmDef.policyNew),
-  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'MMD-PLC-01' }], code: 'MM_PLC_FIXED_CORP', name: 'Corporate Fixed Placement', cpTypes: ['Corporate'], currencies: ['NGN'], signs: ['Treasury'], description: 'Fixed placements with corporates', capital: 'None', changeAfter: 'New confirmation' }),
+  blank: () => fillPolicy(mmDef, { code: '', name: '', type: 'MM_TERM', direction: 'Placement', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: 'Fixed', dayCount: 'ACT/365 Fixed', index: '', spread: '', method: 'Simple', pool: '', share: '', indicative: '', markup: '', minTenor: '', maxTenor: '', maturityEntry: '', notice: '', startRule: '', forwardStart: '', calendar: '', payOptions: [], defaultPay: '', capital: '', payDateRule: '', resetFreq: '', fixLag: '', backdated: '', instruction: '', ifrs9: '', accrual: '', income: '', whtApplies: false, wht: '', whtExempt: false, rollover: [], atMaturity: '', rolloverRate: '', liqBy: '', breakCost: '', cover: '', pledge: '', release: '' }, mmDef.policyNew),
+  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'MMD-PLC-01' }], code: 'MM_PLC_FIXED_CORP', name: 'Corporate Fixed Placement', cpTypes: ['Corporate'], currencies: ['NGN'], signs: ['Treasury'], description: 'Fixed placements with corporates', capital: 'None' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
@@ -340,7 +339,7 @@ const S = (id, status, o, more) => {
   const c = o.type === 'MM_CALL';
   const nib = NIB.includes(o.type);
   const v = fillPolicy(mmDef, {
-    ...mmDef.blank(), from: '2026-01-05', signs: nib ? ['Treasury', 'Advisory Board'] : ['Treasury', 'Finance'], regime: nib ? 'Full non-interest' : 'Conventional', rateType: RATES[o.type][0], currencies: ['NGN'], capital: 'None', changeAfter: 'New confirmation',
+    ...mmDef.blank(), from: '2026-01-05', signs: nib ? ['Treasury', 'Advisory Board'] : ['Treasury', 'Finance'], regime: nib ? 'Full non-interest' : 'Conventional', rateType: RATES[o.type][0], currencies: ['NGN'], capital: 'None',
     ...(c ? { notice: '2', minTenor: '', maxTenor: '', maturityEntry: '', instruction: '', rollover: [], atMaturity: '', rolloverRate: '' } : {}), ...(o.type === 'MM_SECURED' ? { cover: 'Principal' } : {}), breakCost: '', ...o,
   });
   return seeded(id, status, v, { signs: v.signs, ...more });

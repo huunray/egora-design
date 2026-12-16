@@ -9,7 +9,7 @@ import './InfoTip.css';
  * name, then what it is for and where it is used. Rendered in a portal with fixed position, so cards, drawers and tables
  * never clip it; it flips below the icon when there is no room above and stays inside the window.
  */
-export default function InfoTip({ text, label, className = 'field__info' }) {
+export default function InfoTip({ text, label, className = 'field__info', icon: Icon = Info, size = 13 }) {
   const id = useId();
   const ref = useRef(null);
   const tipRef = useRef(null);
@@ -45,7 +45,7 @@ export default function InfoTip({ text, label, className = 'field__info' }) {
         onClick={(e) => (e.preventDefault(), e.stopPropagation())}
         onKeyDown={(e) => e.key === 'Escape' && hide()}
       >
-        <Info size={13} />
+        <Icon size={size} />
       </span>
       {open &&
         createPortal(

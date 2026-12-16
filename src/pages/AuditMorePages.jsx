@@ -12,9 +12,10 @@ import SegmentedControl from '../components/SegmentedControl.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import TableToolbar from '../components/TableToolbar.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { ActivityFor, AuditDesk, ChangeTable, ClassTag, FindingFields, FindingPanel, FindingStatus, FlagTag, Outcome, ReasonDialog, Ref, Two, exportFinding, hasTrail, pageTitle, rowMenu, sn, useDesk, useFindingForm, useRaised } from '../components/AuditBits.jsx';
-import { SAVED_QUERIES, SEVERITY_TONE, auditPath, fDay, fStamp, fTime, minsBetween, plural } from '../data/audit/config.js';
-import { audit, batchRun, changedFields, coverage, daySeals, eodBlockedByAudit, eventById, flagOf, flagState, isChanged, isUnknown, moduleOf, newestFirst, oldestFirst, outcomeOf, recordOf, records, sealOf, useAudit, waitOf } from '../data/audit/store.js';
+import SignedExportModal, { buildExport } from '../components/SignedExport.jsx';
+import { ActivityFor, ActorIcon, AuditDesk, ChangeTable, ClassTag, FindingFields, FindingPanel, FindingStatus, FlagTag, Outcome, ReasonDialog, Ref, Two, exportFinding, hasTrail, pageTitle, rowMenu, sn, useDesk, Wait, useFindingForm, useRaised } from '../components/AuditBits.jsx';
+import { SAVED_QUERIES, SEVERITY_TONE, auditPath, fDay, fSpan, fStamp, fTime, fWeekday, minsBetween, nowIso, plural } from '../data/audit/config.js';
+import { CLASSES, audit, myName, myRole, batchRun, changedFields, coverage, daySeals, eodBlockedByAudit, eventById, flagOf, flagState, isChanged, isUnknown, moduleOf, newestFirst, oldestFirst, outcomeOf, recordOf, records, sealOf, useAudit, waitOf } from '../data/audit/store.js';
 import { OPS_BASE } from '../data/eodOps.js';
 import { INSTITUTION } from '../data/mockData.js';
 
@@ -35,6 +36,7 @@ function Trace() {
   }, [s.events]);
   const [id, list] = ids.find(([k]) => k === params.get('id')) ?? ids[0];
   const hops = oldestFirst(list);
+  const days = [...new Set(hops.map((e) => e.at.slice(0, 10)))];
   const start = new Date(hops[0].at).getTime();
   const span = Math.max(1, new Date(hops.at(-1).at).getTime() - start);
   const hours = Math.round(minsBetween(hops[0].at, hops.at(-1).at) / 60);
@@ -47,20 +49,44 @@ function Trace() {
         </div>
       </Panel>
       <Panel title={<span><span className="adt-mono">{id}</span>{` · ${plural(hops.length, 'hop')} · ${hours} h end to end`}</span>}>
-        <ul className="adt-hops">
-          {hops.map((e) => (
-            <li key={e.id}>
-              <button type="button" onClick={() => desk.open(e.id)}>
-                <Two main={e.who.kind === 'person' ? moduleOf(e) : e.who.name} sub={e.technical.action} />
-                <span className="adt-hops__bar">
-                  <i className={isUnknown(e) ? 'is-bad' : undefined} style={{ left: `${((new Date(e.at).getTime() - start) / span) * 97}%` }} />
-                </span>
-                <Two main={fStamp(e.at)} sub={e.who.name} />
-                <ClassTag kind={e.kind} />
-              </button>
-            </li>
+        <div className="adt-line adt-line--trace">
+          {days.map((d) => (
+            <section key={d}>
+              <h3>{fWeekday(d)}</h3>
+              <ul>
+                {hops
+                  .filter((e) => e.at.startsWith(d))
+                  .map((e) => {
+                    const i = hops.indexOf(e);
+                    const flag = flagOf(s, e);
+                    return (
+                      <li key={e.id}>
+                        <button type="button" onClick={() => desk.open(e.id)}>
+                          <time>{fTime(e.at)}</time>
+                          <ActorIcon kind={e.who.kind} bad={isUnknown(e) || Boolean(flag)} />
+                          <span className="adt-two">
+                            <b>
+                              {e.text}
+                              {flag && <FlagTag flag={flag} />}
+                            </b>
+                            <small className="adt-hop__where">{[e.who.name, moduleOf(e), e.technical.action, CLASSES[e.kind]].join(' · ')}</small>
+                            <Wait s={s} e={e} />
+                          </span>
+                          <span className={`adt-hop__bar${isUnknown(e) ? ' is-bad' : ''}`} title={`${Math.round(((new Date(e.at).getTime() - start) / span) * 100)}% of the way`}>
+                            <i style={{ width: `${Math.max(2, ((new Date(e.at).getTime() - start) / span) * 100)}%` }} />
+                          </span>
+                          <span className="adt-hop__step">
+                            <b>Hop {i + 1}</b>
+                            <small>{i ? `+${fSpan(minsBetween(hops[i - 1].at, e.at))}` : 'Start'}</small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </Panel>
     </>
   );
@@ -480,12 +506,29 @@ export const AuditCoveragePage = () => (
 /* ---------- exports and reports ---------- */
 function Exports() {
   const s = useAudit();
-  const toast = useToast();
   const list = records(s).filter((r) => r.type !== 'User');
   const [ref, setRef] = useState(() => list.find((r) => r.type === 'Deal')?.ref ?? list[0].ref);
   const r = list.find((x) => x.ref === ref) ?? list[0];
   const events = oldestFirst(r.events);
   const days = daySeals(s).filter((d) => events.some((e) => e.at.startsWith(d.day)));
+  const [signed, setSigned] = useState(null);
+  const generate = () => {
+    const at = nowIso();
+    const n = s.events.filter((e) => e.record.ref === 'Export').length + 1;
+    setSigned(
+      buildExport({
+        id: `EXP/${at.slice(0, 10).replaceAll('-', '')}/${String(n).padStart(4, '0')}`,
+        at,
+        by: { name: myName(), role: myRole() },
+        record: r,
+        events,
+        days,
+        sealOf: (id) => sealOf(s, id),
+        intact: !events.some((e) => isChanged(s, e.id)),
+      })
+    );
+    audit.signedExport(r.ref);
+  };
   const facts = [
     ['Tenant', INSTITUTION.name],
     ['Entity', `${r.ref}${r.name ? ` · ${r.name}` : ''}`],
@@ -518,14 +561,7 @@ function Exports() {
                 </li>
               ))}
             </ul>
-            <Button
-              onClick={() => {
-                audit.signedExport(r.ref);
-                toast(`Export of ${r.ref} generated and recorded`);
-              }}
-            >
-              Generate Signed Export (PDF + JSON)
-            </Button>
+            <Button onClick={generate}>Generate Signed Export (PDF + JSON)</Button>
           </div>
         </Panel>
         <Panel title="Saved Queries and Schedules">
@@ -540,6 +576,7 @@ function Exports() {
           />
         </Panel>
       </div>
+      <SignedExportModal x={signed} onClose={() => setSigned(null)} />
     </>
   );
 }

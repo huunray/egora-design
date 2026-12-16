@@ -1,3 +1,4 @@
+import { chipCase } from '../utils/chipCase.js';
 import './StatusPill.css';
 
 const TONES = {
@@ -120,7 +121,7 @@ export default function StatusPill({ status, tone, label }) {
   return (
     <span className={`pill pill--${tone ?? TONES[status] ?? 'slate'}`}>
       <span className="pill__dot" />
-      {label ?? status}
+      {chipCase(label ?? status)}
     </span>
   );
 }

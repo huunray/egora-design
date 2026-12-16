@@ -1,0 +1,122 @@
+/* Operation › Deals › Posting › GL hand-off (prefix pst-ho-) */
+
+.pst-ho-link {
+  color: var(--purple-700, #643a93);
+  text-decoration: none;
+}
+.pst-ho-link:hover {
+  text-decoration: underline;
+}
+.pst-ho-refused {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--red-ink, #c62828);
+}
+.pst-ho-refused a {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--purple-700, #643a93);
+}
+.pst-ho-actions {
+  display: flex;
+  gap: 8px;
+}
+.pst-ho-meta {
+  margin: -6px 0 0;
+}
+
+/* the Create batch slide-in */
+.pst-ho-drawer .drawer__panel {
+  width: min(640px, 100vw);
+}
+.pst-ho-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 24px 24px;
+}
+.pst-ho-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pst-ho-err {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #c62828);
+  font-size: 12.5px;
+}
+.pst-ho-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line, #dcdae2);
+  border-radius: 12px;
+  list-style: none;
+  overflow: hidden;
+}
+.pst-ho-list li + li {
+  border-top: 1px solid var(--line-2, #eceaf1);
+}
+.pst-ho-list label {
+  display: grid;
+  grid-template-columns: 18px 96px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pst-ho-list li:hover label {
+  background: var(--purple-50, #faf7fe);
+}
+.pst-ho-list input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--purple-600, #7547ad);
+}
+.pst-ho-list__all label {
+  grid-template-columns: 18px 1fr;
+  background: var(--surface-2, #fafafb);
+  font-weight: 600;
+}
+.pst-ho-list__event {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pst-ho-list__deal {
+  color: var(--ink-3, #57575f);
+}
+.pst-ho-list__amt {
+  min-width: 150px;
+  text-align: right;
+  font-weight: 600;
+}
+.pst-ho-list__none {
+  padding: 14px 12px;
+  font-size: 12.5px;
+  color: var(--ink-3, #57575f);
+}
+.pst-ho-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  font-size: 12.5px;
+  color: var(--ink-2, #38383f);
+}
+.pst-ho-foot--end {
+  justify-content: flex-end;
+}
+.pst-ho-foot__btns {
+  display: flex;
+  gap: 8px;
+}

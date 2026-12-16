@@ -3,16 +3,19 @@ import { useId, useState } from 'react';
 import DatePicker from './DatePicker.jsx';
 import './TextField.css';
 import InfoTip from './InfoTip.jsx';
+import { expandAcronyms } from '../utils/fieldText.js';
 
 export default function TextField({ label, type = 'text', required, error, inputRef, info, ...props }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const isPassword = type === 'password';
+  // a description or a comment is always a text area on a row of its own (15 Dec 2026)
+  const isDescription = type === 'text' && typeof label === 'string' && /(description|comments?|notes?|remarks?|narrative)$/i.test(label.trim());
 
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
       <label className="field__label" id={`${id}-label`} htmlFor={id}>
-        {label}
+        {expandAcronyms(label)}
         {required && <span className="field__req">*</span>}
         {info && (
           <InfoTip text={info} label={label} />
@@ -35,6 +38,8 @@ export default function TextField({ label, type = 'text', required, error, input
             ariaLabel={props['aria-label']}
             onChange={(v) => props.onChange?.({ target: { value: v, name: props.name }, currentTarget: { value: v, name: props.name } })}
           />
+        ) : isDescription ? (
+          <textarea ref={inputRef} id={id} className="field__input field__textarea" rows={3} required={required} aria-invalid={error ? true : undefined} {...props} />
         ) : (
           <input ref={inputRef} id={id} className="field__input" type={isPassword && visible ? 'text' : type} required={required} aria-invalid={error ? true : undefined} {...props} />
         )}

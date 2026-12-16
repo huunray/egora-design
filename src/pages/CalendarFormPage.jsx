@@ -103,7 +103,7 @@ export function CalendarForm({ id, onCancel }) {
   const [submitted, setSubmitted] = useState(false);
   const [confirmNone, setConfirmNone] = useState(false);
   // trial: lets you compare the original layout against the balanced two-column one below — defaults to the original
-  const [showWide, setShowWide] = useState(true); // the two-column layout is the default
+  const [showWide, setShowWide] = useState(false); // the stacked layout is the default (15 Dec 2026)
   const saveDraft = useFormDraft(values, setValues);
 
   if ((isEdit && !existing) || !CAN_EDIT_CALENDARS) {
@@ -191,7 +191,7 @@ export function CalendarForm({ id, onCancel }) {
   const wide = canToggleLayout && showWide;
 
   const calendarDetailsSection = (
-    <FormSection key="details" row={1} col={1} id="cal-name" header={!wide} fold={!wide} title="Calendar details" description="Who this calendar is for and how it appears across the application.">
+    <FormSection key="details" row={1} col={1} id="cal-name" fold={!wide} title="Calendar details" description="Who this calendar is for and how it appears across the application.">
       <SelectField
         label="ISO Code"
         required
@@ -236,7 +236,7 @@ export function CalendarForm({ id, onCancel }) {
   );
 
   const nonBusinessDaysSection = (
-    <FormSection key="nonbusiness" row={1} col={2} header={!wide} fold={!wide} title={<>Non-Business Days <span className="field__req">*</span></>} description="The recurring weekly weekend pattern for this calendar.">
+    <FormSection key="nonbusiness" row={1} col={2} fold={!wide} title={<>Non-Business Days <span className="field__req">*</span></>} description="The recurring weekly weekend pattern for this calendar.">
       <div className="form-section__full">
         <div className="day-grid" role="group" aria-label="Non-business days">
           {WEEKDAYS.map((day, i) => (
@@ -277,6 +277,8 @@ export function CalendarForm({ id, onCancel }) {
       )}
 
       <FormLayout
+        wide={wide}
+        laidOut // this page lays out its own two columns; FormLayout only needs to know which layout is on
         onSubmit={onSubmit}
         note={
           <>
@@ -296,17 +298,10 @@ export function CalendarForm({ id, onCancel }) {
           />
         }
       >
-        {wide ? (
-          <div className="form-row">
-            <div className="form-col">{calendarDetailsSection}</div>
-            <div className="form-col">{nonBusinessDaysSection}</div>
-          </div>
-        ) : (
-          <>
+        <>
             {calendarDetailsSection}
             {nonBusinessDaysSection}
           </>
-        )}
 
         <GenericDates row={2} col={1} values={values} onChange={(g) => set('generic', g)} />
         <SpecificDates row={2} col={2} rows={values.specific} onChange={(s) => set('specific', s)} />

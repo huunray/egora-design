@@ -271,9 +271,11 @@ async function fillLookup(wrap, el) {
     await sleep(30);
     [...sheet.querySelectorAll('.lookup__buttons button')].pop()?.click();
   } else {
-    const rows = [...sheet.querySelectorAll('tbody tr')];
+    // a single pick: the pop-up lists one card per record and a click picks it (15 Dec 2026)
+    const rows = [...sheet.querySelectorAll('button.lookup__option')];
     const row = (/classification/i.test(labelOf(el)) && (rows.find((r) => /corporate|company/i.test(r.textContent)) ?? rows.find((r) => !/individual|central bank/i.test(r.textContent)))) || rows[0];
-    row?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    if (row) row.click();
+    else sheet.querySelector('.lookup__close')?.click();
   }
   await waitFor(() => !document.querySelector('.lookup__sheet'));
   await sleep(40);

@@ -98,7 +98,7 @@ function SubLink({ c, active, badge }) {
     <li>
       <NavLink to={c.to} title={c.label} className={`subpanel__link subpanel__link--sub${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
         {c.label}
-        {badge > 0 && <span className="subpanel__badge">{badge}</span>}
+        {badge > 0 && <span className={`subpanel__badge${c.badgeTone ? ` subpanel__badge--${c.badgeTone}` : ""}`}>{badge}</span>}
       </NavLink>
     </li>
   );

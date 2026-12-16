@@ -14,13 +14,14 @@ import '../pages/Products.css';
 import { Select } from './Dropdown.jsx';
 import { Input } from './DatePicker.jsx';
 import InfoTip from './InfoTip.jsx';
+import { expandAcronyms } from '../utils/fieldText.js';
 
 /* Products: one field of a product form, by its type (text, choice, lookup, tick, rows…). */
 
 // a label with its ⓘ tooltip
 export const FieldInfo = ({ label, info, req }) => (
   <span className="field__label">
-    {label}
+    {expandAcronyms(label)}
     {req && <span className="field__req">*</span>}
     {info && (
       <InfoTip text={info} label={label} />
@@ -131,7 +132,7 @@ export default function ProductField({ def, field, v, onChange, error }) {
     case 'rows':
       return <RowsEditor field={field} v={v} value={rowsOf(field, v)} onChange={set} error={error} />;
     case 'kv':
-      return <KeyValueEditor rows={value ?? []} onChange={set} addLabel="Add information" keyPlaceholder="Attribute" valuePlaceholder="Value" />;
+      return <KeyValueEditor rows={value ?? []} onChange={set} keyPlaceholder="Attribute name" valuePlaceholder="Attribute value" />;
     case 'ro':
       return <TextField {...common} value={show(field, v)} disabled readOnly />;
     case 'sel':

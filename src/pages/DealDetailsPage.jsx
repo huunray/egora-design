@@ -249,9 +249,10 @@ export default function DealDetailsPage() {
                 width: 60,
                 align: 'right',
                 render: (s) => (
-                  <button type="button" className="deal-eye" aria-label={`View ${s.kind}`} title="View service" onClick={(e) => (e.stopPropagation(), setService(s))}>
-                    <Eye size={17} strokeWidth={1.7} absoluteStrokeWidth />
-                  </button>
+                  // row actions are always the ⋯ menu, never an icon button (16 Dec 2026)
+                  <span onClick={(e) => e.stopPropagation()}>
+                    <Menu label={`Actions for ${s.kind}`} triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={[{ label: 'View', icon: Eye, onClick: () => setService(s) }]} />
+                  </span>
                 ),
               },
             ]}
@@ -290,9 +291,9 @@ export default function DealDetailsPage() {
                 width: 36,
                 align: 'right',
                 render: (m) => (
-                  <button type="button" className="deal-eye" aria-label={`View ${m.type}`} title="View message" onClick={(e) => (e.stopPropagation(), setMessage(m))}>
-                    <Eye size={17} strokeWidth={1.7} absoluteStrokeWidth />
-                  </button>
+                  <span onClick={(e) => e.stopPropagation()}>
+                    <Menu label={`Actions for ${m.type}`} triggerClassName="row-action" trigger={<MoreVertical size={16} />} items={[{ label: 'View', icon: Eye, onClick: () => setMessage(m) }]} />
+                  </span>
                 ),
               },
             ]}

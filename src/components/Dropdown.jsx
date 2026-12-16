@@ -4,6 +4,9 @@ import { Check, ChevronDown, Search } from 'lucide-react';
 import { unzoom } from '../utils/pageZoom.js';
 import { installLabelFix } from './labelOpensDesigned.js';
 import './Dropdown.css';
+import { expandAcronyms } from '../utils/fieldText.js';
+import { flagFor } from '../utils/flagFor.js';
+import Flag from './Flag.jsx';
 
 installLabelFix();
 
@@ -27,7 +30,7 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
   const [active, setActive] = useState(-1);
   const typed = useRef({ text: '', at: 0 });
   const str = (v) => (v == null ? '' : String(v));
-  const items = useMemo(() => [...(clearable && options.length ? [{ value: '', label: placeholder, placeholder: true }] : []), ...options.map((o) => ({ ...o, value: str(o.value) }))], [options, placeholder, clearable, required]);
+  const items = useMemo(() => [...(clearable && options.length ? [{ value: '', label: placeholder, placeholder: true }] : []), ...options.map((o) => ({ ...o, value: str(o.value), label: expandAcronyms(o.label), flagCode: flagFor(o) }))], [options, placeholder, clearable, required]);
   const chosen = items.find((o) => o.value === str(value) && !o.placeholder);
   const long = searchable ?? options.length > 8;
   const shown = useMemo(() => (q.trim() ? items.filter((o) => !o.placeholder && String(o.label).toLowerCase().includes(q.trim().toLowerCase())) : items), [items, q]);
@@ -138,7 +141,7 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
       <button
         ref={btnRef}
         type="button"
-        className={`${className} dd-trigger${open ? ' is-open' : ''}${chosen ? '' : ' is-placeholder'}`}
+        className={`${className} dd-trigger${open ? ' is-open' : ''}${chosen && !(chosen.value === '' && /^select/i.test(String(chosen.label))) ? '' : ' is-placeholder'}`}
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -152,7 +155,10 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
         onClick={() => (open ? close() : show())}
         onKeyDown={onKey}
       >
-        <span className="dd-trigger__text">{chosen ? chosen.label : placeholder}</span>
+        <span className="dd-trigger__text">
+          {chosen?.flagCode && <Flag code={chosen.flagCode} size={18} className="dd-flag" />}
+          {chosen ? chosen.label : placeholder}
+        </span>
         <ChevronDown className="dd-trigger__chev" size={16} aria-hidden="true" />
       </button>
       {open &&
@@ -181,7 +187,10 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => pick(o)}
                   >
-                    <span>{o.label}</span>
+                    <span className={o.flagCode ? 'dd-opt__text' : undefined}>
+                      {o.flagCode && <Flag code={o.flagCode} size={18} className="dd-flag" />}
+                      {o.label}
+                    </span>
                     {on && <Check size={14} aria-hidden="true" />}
                   </li>
                 );

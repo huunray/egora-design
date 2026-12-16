@@ -21,6 +21,14 @@
   box-shadow: 0 12px 28px rgba(27, 27, 31, 0.12);
   overflow: hidden;
 }
+/* SearchSelectField: the list floats over the page so no panel clips it */
+.ms__pop--float {
+  position: fixed;
+  z-index: 300;
+  top: auto;
+  right: auto;
+  min-width: 0;
+}
 .ms__search {
   padding: 8px;
   border-bottom: 1px solid var(--line-soft, #eeedf2);
@@ -138,12 +146,14 @@
   align-items: center;
   gap: 3px;
   padding: 1px 4px 1px 8px;
-  border: 1px solid var(--purple-100, #ece6fb);
+  /* picked items: plain white chips, a very faint line, regular text in the normal colour (16 Dec 2026) */
+  border: 1px solid var(--line-2, #ecebf0);
   border-radius: 999px;
-  background: var(--purple-50, #f6f2fe);
+  background: var(--surface, #fff);
   font-size: 12px;
+  font-weight: 400;
   line-height: 18px;
-  color: var(--purple-700);
+  color: var(--ink-2, #3d3d45);
 }
 .ms__chip button {
   display: grid;
@@ -157,8 +167,12 @@
   color: inherit;
   cursor: pointer;
 }
+.ms__chip button {
+  color: var(--ink-4, #a3a1ad);
+}
 .ms__chip button:hover {
-  background: var(--purple-100, #ece6fb);
+  background: var(--slate-bg, #f3f3f6);
+  color: var(--ink, #1b1b1f);
 }
 .ms__more {
   padding: 1px 8px;
@@ -166,4 +180,17 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* a locked option: always ticked, can't be cleared */
+.ms__option.is-locked {
+  cursor: default;
+}
+.ms__option.is-locked .ms__box {
+  opacity: 0.55;
+}
+.ms__lock {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3, #8a8598);
 }

@@ -115,8 +115,9 @@ export const debtProductDef = {
             f.sel('method', 'Settlement Method', (v) => secMethods([v.method]), { req: true, info: METHOD_INFO_SEC }),
             f.look('csd', 'Default CSD', LK_CSD, { req: true }),
             whoseSsiField(), // Counterparty is selected by default
-            f.tick('autoConfirm', 'Auto-Confirmation'),
             confirmField('DEBT', { req: true }),
+            // the tick box last, so the four full-size fields sit in two even rows (15 Dec 2026)
+            f.tick('autoConfirm', 'Auto-Confirmation'),
           ],
         },
         {
@@ -141,7 +142,6 @@ export const debtProductDef = {
             f.sel('sale', 'Sale Before Maturity', ['Allowed', 'Allowed with approval', 'Not allowed'], { req: true }),
             f.sel('reclass', 'Reclassification', ['Not allowed', 'Allowed with approval'], { req: true }),
             f.sel('pledge', 'Pledge as Collateral', ['Allowed', 'Not allowed'], { req: true }),
-            f.sel('amend', 'Amendment Approval', ['Always', 'Above threshold'], { req: true }),
             f.sel('cancel', 'Cancellation Window', ['Same day', 'Until settlement', 'Not allowed'], { req: true }),
           ],
         },
@@ -149,7 +149,7 @@ export const debtProductDef = {
       ],
     },
   ],
-  blank: () => ({ code: '', name: '', type: 'Bond', coupons: [], directions: ['Buy', 'Sell'], entities: [], markets: [], from: today(), to: '', description: '', quote: 'Clean price', discountBasis: '', yieldConv: 'Street', priceDp: '6', yieldDp: '4', amountDp: '2', tick: '', negative: false, cpTypes: [], desks: [], books: [], short: false, backValue: '', ccys: [], method: 'CSD', csd: '', ssi: 'Counterparty', autoConfirm: false, confirm: 'MT515', premium: 'Effective interest', accrual: 'Daily', asset: '', tax: 'Exempt', wht: '', coupon: 'Automatic', fixing: '', maturity: 'Automatic', option: 'Approver decides', sale: 'Allowed', reclass: 'Not allowed', pledge: 'Allowed', amend: 'Always', cancel: 'Same day' }),
+  blank: () => ({ code: '', name: '', type: 'Bond', coupons: [], directions: ['Buy', 'Sell'], entities: [], markets: [], from: today(), to: '', description: '', quote: 'Clean price', discountBasis: '', yieldConv: 'Street', priceDp: '6', yieldDp: '4', amountDp: '2', tick: '', negative: false, cpTypes: [], desks: [], books: [], short: false, backValue: '', ccys: [], method: 'CSD', csd: '', ssi: 'Counterparty', autoConfirm: false, confirm: 'SWIFT', premium: 'Effective interest', accrual: 'Daily', asset: '', tax: 'Exempt', wht: '', coupon: 'Automatic', fixing: '', maturity: 'Automatic', option: 'Approver decides', sale: 'Allowed', reclass: 'Not allowed', pledge: 'Allowed', cancel: 'Same day' }),
   sample: () => ({ attributes: [{ key: 'Desk reference', value: 'DID-BND-01' }], code: 'DI_STATE_BOND', name: 'State Government Bond', coupons: ['Fixed'], entities: [bankEntities()[0]?.id].filter(Boolean), markets: ['Primary', 'Secondary'], description: 'Bonds of state governments', cpTypes: ['Financial Institution'], desks: ['TEAM-001'], books: ['TBK000120'], ccys: [{ ccy: 'NGN', min: '1000', max: '5000000000', lag: '2' }], csd: 'CSD_LOCAL_01', asset: 'Corporate', backValue: '2'}),
   onChange(key, val, v) {
     const p = {};

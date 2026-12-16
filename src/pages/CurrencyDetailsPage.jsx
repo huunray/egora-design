@@ -375,9 +375,11 @@ function CurrencyFieldsForm({ values, change, set, touch, errorFor, isEdit, coun
         <TextField label="Trading Cut-off" type="time" value={values.tradingCutoff} onChange={change('tradingCutoff')} hint="Optional" />
         <SelectField label="Currency Type" required value={values.type} onChange={change('type')} onBlur={touch('type')} error={errorFor('type')} options={CURRENCY_TYPES} placeholder="Major, Minor or Exotic" />
         <TextField label="Financial Center" value={values.financialCenter} onChange={change('financialCenter')} placeholder="e.g. New York" />
-        <ToggleField label="Risk currency" checked={values.riskCurrency} onChange={set('riskCurrency')} />
-        <ToggleField label="Reporting currency" checked={values.reporting} onChange={set('reporting')} />
-        <ToggleField label="Active" checked={values.active} onChange={set('active')} />
+        <div className="form-section__full toggle-row">
+          <ToggleField label="Risk currency" checked={values.riskCurrency} onChange={set('riskCurrency')} />
+          <ToggleField label="Reporting currency" checked={values.reporting} onChange={set('reporting')} />
+          <ToggleField label="Active" checked={values.active} onChange={set('active')} />
+        </div>
       </div>
       <div className="country-edit-extra">
         <TextAreaField label="Comment" rows={3} value={values.comment} onChange={change('comment')} placeholder="Anything other users should know" />

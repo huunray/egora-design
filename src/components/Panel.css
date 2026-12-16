@@ -26,6 +26,19 @@
   font-weight: 700;
 }
 
+.panel__title-row:has(.panel__help) { gap: 6px; }
+
+.panel__help {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-3, #8a8496);
+  cursor: help;
+  border-radius: 999px;
+  outline: none;
+}
+.panel__help:hover,
+.panel__help:focus-visible { color: var(--purple-700, #643a93); }
+
 .panel__count {
   padding: 2px 9px;
   border-radius: 999px;

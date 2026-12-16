@@ -1,0 +1,99 @@
+/* Operation › Deals › Posting › Exceptions (prefix pst-ex-): the list and the slide-in */
+
+.pst-ex-problem {
+  color: var(--ink-2, #38383f);
+}
+.pst-ex-drawer .drawer__panel {
+  width: min(660px, 100vw);
+}
+.pst-ex-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 24px 24px;
+}
+.pst-ex-h {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--purple-700, #643a93);
+}
+.pst-ex-sub {
+  margin: 12px 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pst-ex-wrong {
+  padding: 10px 14px;
+  border: 1px solid var(--red-line, #f5c2c2);
+  border-left: 4px solid var(--red-ink, #c62828);
+  border-radius: 10px;
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #c62828);
+  font-size: 13px;
+  font-weight: 500;
+}
+.pst-ex-err {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--red-bg, #fdecec);
+  color: var(--red-ink, #c62828);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.pst-ex-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pst-ex-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pst-ex-steps__no {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--purple-100, #efe6fa);
+  color: var(--purple-700, #643a93);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pst-ex-none {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--amber-bg, #fff4e0);
+  color: var(--amber-ink, #a35f00);
+  font-size: 12.5px;
+}
+.pst-ex-none a,
+.pst-ex-body a {
+  color: var(--purple-700, #643a93);
+}
+.pst-ex-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.pst-ex-foot__gap {
+  flex: 1;
+}
+.pst-ex-foot .btn {
+  text-decoration: none;
+}

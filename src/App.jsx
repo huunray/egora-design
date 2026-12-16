@@ -106,8 +106,9 @@ import { AccrualComponentsPage, AccrualComponentPage, AccrualNewComponentPage, A
 import { BrAiGovernancePage, BrExplainPage, BrVocabularyPage } from './pages/BrInsightPages.jsx';
 import BusinessProcessRoutes from './pages/BusinessProcessRoutes.jsx';
 import LimitRoutes from './pages/LimitRoutes.jsx';
+import PostingRoutes from './pages/PostingRoutes.jsx';
 import ProductRoutes, { ChargeRoutes, CollateralRoutes, DebtRoutes } from './pages/ProductRoutes.jsx';
-import CashFlowPage from './pages/CashFlowPage.jsx';
+import CashFlowRoutes from './pages/CashFlowPages.jsx';
 import MarketRiskRoutes from './pages/MarketDataPages.jsx';
 import { AUDIT_BASE } from './data/audit/config.js';
 import { AuditActorsPage, AuditControlsPage, AuditEntitiesPage, AuditEntityPage, AuditExplorerPage, AuditOverviewPage } from './pages/AuditPages.jsx';
@@ -129,7 +130,7 @@ import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
 const BUILT_ROUTES = new Set([CAL_BASE, ...FO_ROUTE_LIST.map(([seg]) => `/operation/${seg}`), '/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
 const isBuilt = (path) =>
   BUILT_ROUTES.has(path) || path === CHARGES_BASE || path === CASH_FLOW_BASE || path === COLLATERAL_BASE || path === DEBT_BASE ||
-  path.startsWith('/administration/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/', `${RATE_BASE}/`, RATE_SOURCES_PATH].some((p) => path.startsWith(p));
+  path.startsWith('/administration/') || path.startsWith('/posting/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/', `${RATE_BASE}/`, RATE_SOURCES_PATH].some((p) => path.startsWith(p));
 
 // old System Role Authorities addresses open the matching role
 function OldRoleAuthorities() {
@@ -336,6 +337,9 @@ export default function App() {
           <Route path={`${MARKET_RISK_BASE}/*`} element={<MarketRiskRoutes />} />
           <Route path={`${OLD_LIMIT_BASE}/*`} element={<OldLimitAddress />} />
           <Route path="/configuration/limits/*" element={<LimitRoutes />} />
+          {/* Posting, its own sidebar module (15 Dec 2026; was Operation › Posting) */}
+          <Route path="/posting/*" element={<PostingRoutes />} />
+          <Route path="/operation/posting/*" element={<Navigate to="/posting" replace />} />
           <Route path="/workflow/batch-deals/:ref" element={<BatchDealDetailsPage mode="review" />} />
           {/* Configuration › Accounting: hidden for now (config/features.js) */}
           {ACCOUNTING_ENABLED && (
@@ -459,7 +463,7 @@ export default function App() {
           <Route path={`${CHARGES_BASE}/*`} element={<ChargeRoutes />} />
           <Route path={`${COLLATERAL_BASE}/*`} element={<CollateralRoutes />} />
           <Route path={`${DEBT_BASE}/*`} element={<DebtRoutes />} />
-          <Route path={CASH_FLOW_BASE} element={<CashFlowPage />} />
+          <Route path={`${CASH_FLOW_BASE}/*`} element={<CashFlowRoutes />} />
           {NAV_ROUTES.filter((r) => !isBuilt(r.to)).map((r) => (
             <Route key={r.to} path={r.to} element={<PlaceholderPage />} />
           ))}

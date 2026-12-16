@@ -902,3 +902,190 @@
   gap: 12px;
 }
 
+
+/* ---------- the stacked layout's Form sections panel (15 Dec 2026, from the Import Letter of Credit reference) ---------- */
+.deal-form--stacked {
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.fs-panel {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line-2, #ebe9f0);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  box-shadow: 0 1px 3px rgba(27, 27, 31, 0.04);
+}
+
+.fs-panel__top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 14px;
+  border-bottom: 1px solid var(--line-2, #ebe9f0);
+}
+
+.fs-panel__top h2 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink, #1b1b1f);
+}
+
+.fs-panel__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-3, #6b6b75);
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-panel__meta b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--purple-700, #643a93);
+}
+
+.fs-panel__bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3, #eeecf3);
+}
+
+.fs-panel__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--purple-600, #7a4bb8);
+  transition: width 0.25s;
+}
+
+.fs-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px 10px 14px;
+  overflow: hidden;
+  border: 1px solid var(--line-2, #ebe9f0);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--ink, #1b1b1f);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.fs-step:hover {
+  border-color: var(--purple-200, #d9c8ee);
+}
+
+.fs-step:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--purple-100);
+}
+
+.fs-step.is-current {
+  border-color: var(--purple-300, #c4a8e6);
+  background: var(--purple-50, #f7f2fd);
+}
+
+.fs-step.is-current::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--purple-600, #7a4bb8);
+}
+
+.fs-step.is-off {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fs-step__no {
+  flex: none;
+  min-width: 16px;
+  font-size: 11.5px;
+  color: var(--ink-3, #6b6b75);
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-step__label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fs-step.is-current .fs-step__label,
+.fs-step.is-current .fs-step__no {
+  color: var(--purple-700, #643a93);
+}
+
+.fs-step__tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--green-bg, #e8f6ee);
+  color: var(--green-ink, #1f7a4a);
+}
+
+.fs-step__count {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--slate-bg, #f1f1f4);
+  color: var(--ink-3, #6b6b75);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-step__count.is-error {
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+
+.fs-step__opt {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--ink-3, #8a8598);
+}
+
+@media (max-width: 1100px) {
+  .deal-form--stacked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fs-panel {
+    position: static;
+  }
+}

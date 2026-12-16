@@ -1,0 +1,99 @@
+/* Audit › Exports and Reports: the signed export as paper (builds on .doc-paper in DocumentDrawer.css) */
+.sx-frame {
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* a broken seal: the stamp turns red */
+.doc-paper__stamp.sx-stamp--bad {
+  border-color: rgba(192, 38, 38, 0.55);
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(192, 38, 38, 0.4);
+  color: rgba(192, 38, 38, 0.8);
+}
+
+.sx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+.sx-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e6e8ee;
+  color: #6b6b75;
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.sx-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #f0f1f5;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.sx-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.sx-table td:first-child {
+  color: #6b6b75;
+}
+
+.sx-table td b,
+.sx-table td small {
+  display: block;
+}
+
+.sx-table td b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sx-table td small {
+  color: #6b6b75;
+  font-size: 0.88em;
+}
+
+.sx-nowrap {
+  white-space: nowrap;
+}
+
+.sx-hash {
+  color: #44444c;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* the signature block: label above value, one per row */
+.doc-paper__box.sx-sig dl {
+  grid-template-columns: 1fr;
+}
+
+.doc-paper__box.sx-sig dl > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  justify-content: initial;
+}
+
+.doc-paper__box.sx-sig dd {
+  font-weight: 500;
+  text-align: left;
+}
+
+.sx-anchor {
+  display: inline-flex;
+  gap: 6px;
+  margin: 0 14px 4px 0;
+  white-space: nowrap;
+}
+
+.sx-table .sx-hash {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

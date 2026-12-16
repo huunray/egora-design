@@ -141,6 +141,10 @@ export function ProductListPage({ family }) {
   );
 }
 
+const TILE_SECTIONS = /^(scope|dates and tenor|dates|tenor|settlement.*)$/i;
+// Additional Information (attribute / value rows): a two-column table once it holds something
+const asPairs = (x) => x.columns?.length === 2 && x.columns[0] === 'Attribute' && x.rows.length > 0;
+
 /* ---------- form ---------- */
 // lead: a control that takes the place of the read-only Product Type (the New Product form's Product Type dropdown)
 // `badge`: shown after the status pill on the title line (New Product: the category in use)
@@ -290,6 +294,16 @@ export function ProductForm({ def, rec, onDone, children, lead, title, subtitle,
             const plain = s.fields.filter((x) => !x.full && x.type !== 'area');
             const full = s.fields.filter((x) => x.full || x.type === 'area');
             const half = Math.ceil(plain.length / 2);
+            // Additional information on the stacked layout (15 Dec 2026): the app's one look: title and Optional on the
+            // left, + Add attribute top right, attribute | value rows across the full width
+            if (!wide && s.fields.length === 1 && s.fields[0].type === 'kv')
+              return (
+                <FormSection key={s.title} title="Additional information" optional>
+                  <div className="form-section__full">
+                    <ProductField def={def} field={s.fields[0]} v={ctx} onChange={set} error={err(s.fields[0].key)} />
+                  </div>
+                </FormSection>
+              );
             // a section marked `whole` keeps its fields together, four to a row like the rest of the form, under its title (not split into two halves)
             // so does a short section on the wide layout: its few fields sit evenly in one row instead of two halves with a gap
             if (s.whole || (wide && plain.length > 0 && plain.length <= 4))
@@ -516,6 +530,9 @@ function ProductView({ def, id }) {
     const list = agreementsOn(r.id);
     tabs.push({ id: 'used', label: 'Used by Agreements', count: list.length, sections: [{ title: 'Used by Agreements', columns: ['Agreement', 'Name', 'Type', 'How', 'Status'], rows: list.map((x) => [x.id, x.v.name, x.v.type, x.how, listStatus(x)]), onRow: (i) => navigate(recordPath(DEFS.agreement, list[i].id)) }] });
   }
+  // the product view's sections (14 Dec 2026): scope, dates and tenor, and settlement as designed boxes; every other
+  // section of fields as a two-column table
+  const shown = tabs.map((t) => ({ ...t, sections: t.sections.map((x) => (asPairs(x) ? { title: x.title, fields: x.rows, as: 'table' } : x.fields ? { ...x, as: TILE_SECTIONS.test(x.title) ? 'tiles' : 'table' } : x)) }));
   const name = r.v.code || r.v.name || r.id;
   const banner = { ...r, activity: r.activity };
   return (
@@ -577,7 +594,7 @@ function ProductView({ def, id }) {
           <RecordHero visual={<def.icon size={26} strokeWidth={1.7} />} tag={h.tag} title={h.title} subtitle={h.subtitle} badge={<ProductStatus def={def} r={r} />} />
           <FactCards facts={def.facts(r, used.length).map(([label, value, kind]) => ({ label, value: kind === 'date' ? day(value) : value }))} />
           {ready && <ReadinessPanel items={ready.map((x) => ({ state: x.ok ? 'done' : 'open', text: x.text }))} status={ready.every((x) => x.ok) ? (def.readyText?.[0] ?? 'Deals can use this product') : (def.readyText?.[1] ?? 'Deals may be refused until these are done')} />}
-          <RecordTabs label={def.title} tabs={tabs} />
+          <RecordTabs label={def.title} tabs={shown} />
           <RecordActivity items={toTimelineItems(r.activity, formatDateTime)} />
           {r.status === 'Draft' && (
             <section className="country-danger">

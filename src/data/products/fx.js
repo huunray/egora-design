@@ -5,7 +5,7 @@ import { addBusinessDays, addMonths, rollDate } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
 import { domainById, valueName } from '../domains.js';
 import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, whoseSsiField, allFields, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { CHANGE_AFTER, CP_TYPES, FIXING_SOURCES, LK_FIXING, LK_PAIRS, LK_RATE_SOURCE, METHOD_INFO_CASH, RATE_SOURCES, calendarOf, cashMethods, cpByShort, cpShort, cpTypeOf, pairOk, pairOf } from './refs.js';
+import { CP_TYPES, FIXING_SOURCES, LK_FIXING, LK_PAIRS, LK_RATE_SOURCE, METHOD_INFO_CASH, RATE_SOURCES, calendarOf, cashMethods, cpByShort, cpShort, cpTypeOf, pairOk, pairOf } from './refs.js';
 
 /* ---------- FX Type: the bank's own list (Static Data › Domain Data › fxType), each mapped to one of Egora's engines ---------- */
 export const fxTypes = () => (domainById('fxType')?.values ?? []).filter((x) => x.fields).map((x) => ({ code: x.fields.code, name: x.fields.name, engine: x.fields.engine, status: x.status }));
@@ -117,7 +117,6 @@ export const fxDef = {
           whole: true,
           fields: [
             f.sel('liquidation', 'Liquidation Method', ['Weighted average', 'FIFO', 'LIFO'], { info: 'How the deals being liquidated are matched: weighted average cost, first in first out, or last in first out' }),
-            f.sel('changeAfter', 'Change After Confirm', CHANGE_AFTER),
             f.sel('realised', 'Realised P&L', ['At settlement', 'At trade date']),
             f.sel('extRate', 'Extension Rate Basis', ['Current market rate'], { info: 'The rate used when a forward deal is extended to a later date. Egora prices the extension at today’s market rate, so the profit or loss to date is recognised rather than rolled into the new date. Extending at the old deal rate (a historical rate) is not allowed.', na: (v) => (spot(v) ? 'n/a: spot' : null) }),
           ],
@@ -127,10 +126,10 @@ export const fxDef = {
     },
   ],
   blank: () => {
-    const v = { code: '', name: '', type: 'FX_SPOT', cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refSide: 'Mid', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', minTenor: '', maxTenor: '', methods: [], ssi: 'Counterparty', confirm: '', fixSource: '', settleCcy: '', realised: '', liquidation: '', extRate: '', changeAfter: '' };
+    const v = { code: '', name: '', type: 'FX_SPOT', cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refSide: 'Mid', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', minTenor: '', maxTenor: '', methods: [], ssi: 'Counterparty', confirm: '', fixSource: '', settleCcy: '', realised: '', liquidation: '', extRate: '' };
     return fillPolicy(fxDef, v, fxDef.policyNew);
   },
-  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'FXD-SPOT-01' }], code: 'FX_SPOT_SME', name: 'SME Spot', cpTypes: ['SME'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals with SME customers', rateSource: 'FMDQ', liquidation: 'Weighted average', changeAfter: 'New confirmation' }),
+  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'FXD-SPOT-01' }], code: 'FX_SPOT_SME', name: 'SME Spot', cpTypes: ['SME'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals with SME customers', rateSource: 'FMDQ', liquidation: 'Weighted average' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
@@ -316,7 +315,7 @@ export const cpId = cpByShort;
 const FI = 'Financial Institution';
 const S = (id, status, o, more) => {
   const type = o.type;
-  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'FMDQ', signs: ['Treasury', 'Finance'], confirm: 'MT300', liquidation: 'Weighted average', changeAfter: 'New confirmation', ...o });
+  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'FMDQ', signs: ['Treasury', 'Finance'], confirm: 'SWIFT', liquidation: 'Weighted average', ...o });
   return seeded(id, status, v, { signs: v.signs, ...more });
 };
 const seed = () => [
