@@ -70,7 +70,7 @@ export function Section({ s, open, fixed = false }) {
     );
   const meta = s.fields
     .map(([, x]) => x)
-    .filter((x) => typeof x === 'string' && x !== '—' && x !== 'n/a')
+    .filter((x) => typeof x === 'string' && x !== '—' && x !== 'n/a' && x !== 'Not required')
     .slice(0, 2)
     .join(' · ');
   // s.as (the product view pages, 14 Dec 2026): 'table' draws the fields as a two-column label | value table,

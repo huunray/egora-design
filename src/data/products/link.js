@@ -54,7 +54,7 @@ export function mmProductFor(productId, subId) {
 function repoSetup(r) {
   const old = REPO_PRODUCTS.find((o) => o.code === r.v.code);
   const band = bandOf(r.v, r.v.currencies[0]);
-  return { currency: r.v.currencies[0], rate: inBand(19, band), tenor: '30 days', cpty: SAMPLE_CPTY[r.v.cpTypes[0]] ?? 'ZENITH', investmentType: r.v.direction === 'Repo' ? 'Interbank repo' : 'Interbank reverse repo', ...(old ?? {}), id: old?.id ?? r.id, legacyId: old?.id, productRef: r.id, name: r.v.name, code: r.v.code, kind: r.v.type === 'REPO_BSB' ? 'Buy/sell-back' : 'Classic', term: r.v.maturity === 'Open' ? 'open' : 'term', direction: r.v.direction, dayCount: 'ACT/365 Fixed', band };
+  return { currency: r.v.currencies[0], rate: inBand(19, band), tenor: '30 days', cpty: SAMPLE_CPTY[r.v.cpTypes[0]] ?? 'ZENITH', investmentType: r.v.direction === 'Repo' ? 'Interbank repo' : 'Interbank reverse repo', ...(old ?? {}), id: old?.id ?? r.id, legacyId: old?.id, productRef: r.id, name: r.v.name, code: r.v.code, kind: r.v.type === 'REPO_BSB' ? 'Sell and buy back' : 'Classic', term: r.v.maturity === 'Open' ? 'open' : 'term', direction: r.v.direction, dayCount: 'ACT/365 Fixed', band };
 }
 export const repoList = () => repoStore.getAll().filter((r) => open(r)).map(repoSetup);
 export function repoProductFor(subId) {

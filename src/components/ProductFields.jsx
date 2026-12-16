@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import Checkbox from './Checkbox.jsx';
 import LookupField from './LookupField.jsx';
@@ -9,7 +9,7 @@ import TextAreaField from './TextAreaField.jsx';
 import TextField from './TextField.jsx';
 import ToggleField from './ToggleField.jsx';
 import KeyValueEditor from './KeyValueEditor.jsx';
-import { isBlank, lookupOf, naText, optsOf, required, rowsOf, show } from '../data/products/core.js';
+import { PERIOD_UNITS, isBlank, lookupOf, naText, optsOf, parsePeriod, periodText, required, rowsOf, show } from '../data/products/core.js';
 import '../pages/Products.css';
 import { Select } from './Dropdown.jsx';
 import { Input } from './DatePicker.jsx';
@@ -35,6 +35,39 @@ export function RadioGroup({ label, info, required: req, options, value, onChang
     <div className={`field${error ? ' field--error' : ''}`}>
       <FieldInfo label={label} info={info} req={req} />
       <SegmentedControl fill label={label} options={options} value={value} onChange={onChange} disabled={disabled} />
+      {error && <p className="field__error">{error}</p>}
+    </div>
+  );
+}
+
+// a period: the unit (Days, Weeks, Months, Years) picked first, then the number typed beside it, right-aligned
+export function PeriodField({ label, info, required: req, value, onChange, error, disabled }) {
+  const id = useId();
+  const { n, unit } = parsePeriod(value);
+  const [typed, setTyped] = useState(n);
+  const [unitNow, setUnit] = useState(unit);
+  // follow the value when it changes from outside (a reset, a type change)
+  const shown = periodText(typed, unitNow) === (value ?? '') ? typed : n;
+  const put = (num, u) => {
+    setTyped(num);
+    setUnit(u);
+    onChange(periodText(num, u));
+  };
+  return (
+    <div className={`field${error ? ' field--error' : ''}`}>
+      <label htmlFor={`${id}-unit`}>
+        <FieldInfo label={label} info={info} req={req} />
+      </label>
+      <div className="prd-period">
+        <Select id={`${id}-unit`} className="field__input field__select" aria-label={`${label}, unit`} value={unitNow} disabled={disabled} onChange={(e) => put(shown, e.target.value)}>
+          {PERIOD_UNITS.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
+        </Select>
+        <Input className="field__input prd-period__num" inputMode="numeric" placeholder="0" aria-label={`${label}, number`} value={shown} disabled={disabled} onChange={(e) => put(e.target.value.replace(/\D/g, ''), unitNow)} />
+      </div>
       {error && <p className="field__error">{error}</p>}
     </div>
   );
@@ -127,7 +160,8 @@ export default function ProductField({ def, field, v, onChange, error }) {
   const off = typeof field.disabled === 'function' ? Boolean(field.disabled(v)) : Boolean(field.disabled);
   const label = field.labelFn ? field.labelFn(v) : field.label;
   const common = { label, required: req, error, info: field.info };
-  if (na) return <TextField label={label} info={field.info} value={na} disabled readOnly />;
+  // a field that doesn't apply (term deal, spot, fixed rate…) is greyed out and reads "Not required"
+  if (na) return <TextField label={label} info={field.info} value="Not required" disabled readOnly />;
   switch (field.type) {
     case 'rows':
       return <RowsEditor field={field} v={v} value={rowsOf(field, v)} onChange={set} error={error} />;
@@ -137,6 +171,8 @@ export default function ProductField({ def, field, v, onChange, error }) {
       return <TextField {...common} value={show(field, v)} disabled readOnly />;
     case 'sel':
       return <SelectField {...common} clearable={!req && !isBlank(field.options)} placeholder="Select…" options={optsOf(field, v)} value={value ?? ''} disabled={off} onChange={(e) => set(e.target.value)} />;
+    case 'period':
+      return <PeriodField {...common} value={value} disabled={off} onChange={set} />;
     case 'radio':
       return <RadioGroup {...common} options={optsOf(field, v)} value={value} disabled={off} onChange={set} />;
     case 'multi':

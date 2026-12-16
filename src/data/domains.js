@@ -180,7 +180,7 @@ const EXPLICIT = {
 // (FX → SPOT: FX Spot, FORWARD: FX Forward…). Picking a category on the product form offers its types.
 const md = (pairs) => pairs.map(([key, value]) => ({ key, value }));
 const PRODUCT_CATEGORIES = [
-  ['FX', 'Foreign Exchange', 'Spot, forwards, swaps and non-deliverables', md([['FX_SPOT', 'Spot'], ['FX_FORWARD', 'Outright Forward'], ['FX_SWAP', 'FX Swap'], ['FX_NDF', 'Non-Deliverable Forward (NDF)'], ['FX_NDS', 'Non-Deliverable Swap (NDS)']])],
+  ['FX', 'Foreign Exchange', 'Spot, forwards, swaps and non-deliverables', md([['FX_SPOT', 'Spot'], ['FX_FORWARD', 'Outright'], ['FX_SWAP', 'FX Swap'], ['FX_NDF', 'Non-Deliverable Forward (NDF)'], ['FX_NDS', 'Non-Deliverable Swap (NDS)']])],
   ['MM', 'Money Market', 'Placements and takings', md([['MM_TERM', 'Term'], ['MM_CALL', 'Call'], ['MM_SECURED', 'Secured'], ['MM_MUDARABAH', 'Mudarabah'], ['MM_WAKALAH', 'Wakalah'], ['MM_CMURABAHA', 'Commodity murabaha']])],
   ['REPO', 'Repurchase Agreements', 'Repo and reverse repo', md([['REPO_CLASSIC', 'Classic repo'], ['REPO_BSB', 'Buy/sell-back']])],
   ['DEBT', 'Debt Instruments', 'Bonds, bills, commercial paper and notes', md([['BOND', 'Bond'], ['TBILL', 'Treasury bill'], ['CP', 'Commercial paper'], ['PN', 'Promissory note']])],
@@ -657,7 +657,7 @@ const STRUCTURED_DOMAINS = [
     ],
     rows: [
       fxTypeRow('FX_SPOT', 'Spot', 'Spot', 2),
-      fxTypeRow('FX_FORWARD', 'Outright Forward', 'Forward', 3),
+      fxTypeRow('FX_FORWARD', 'Outright', 'Forward', 3),
       fxTypeRow('FX_SWAP', 'FX Swap', 'Swap', 1),
       fxTypeRow('FX_NDF', 'Non-Deliverable Forward (NDF)', 'NDF', 1),
       fxTypeRow('FX_NDS', 'Non-Deliverable Swap (NDS)', 'NDS', 1),

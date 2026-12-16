@@ -2,7 +2,7 @@
 import { Landmark } from 'lucide-react';
 import { addDays, daysBetween, rollDate, tenorDays } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
-import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
+import { periodDays, CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
 import { ACCRUAL_FREQ, BACKDATED, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_POOL, LK_WHT, WHT_CODES, calendarOf, cpShort, cpTypeOf, currencyError, wholeError } from './refs.js';
 import { agreementForDeal } from './collateral.js';
 import { cpId, workday } from './fx.js';
@@ -42,7 +42,7 @@ export const mmDef = {
     payDateRule: 'Same day of month',
     resetFreq: 'Quarterly',
     fixLag: '2',
-    backdated: 'Within policy window',
+    backdated: 'Within a set window',
     instruction: 'Required at booking',
     ifrs9: 'Amortised cost',
     accrual: 'Daily',
@@ -90,8 +90,8 @@ export const mmDef = {
           fields: [
             f.date('from', 'Effective From', { req: true }),
             f.date('to', 'Effective To'),
-            f.sel('minTenor', 'Minimum Tenor', MM_TENORS, { na: callNa }),
-            f.sel('maxTenor', 'Maximum Tenor', MM_TENORS, { na: callNa }),
+            f.period('minTenor', 'Minimum Tenor', { na: callNa }),
+            f.period('maxTenor', 'Maximum Tenor', { na: callNa, info: 'Type the number, then pick Days, Weeks, Months or Years. It can be longer than 365 days.' }),
           ],
         },
         {
@@ -124,7 +124,7 @@ export const mmDef = {
             f.sel('startRule', 'Start Date Rule', ['Same day (T+0)', 'Next business day (T+1)', 'T+2']),
             f.sel('forwardStart', 'Forward Start', ['Not allowed', 'Allowed']),
             f.sel('calendar', 'Calendar', ['Deal currency', 'Deal currency and local currency']),
-            f.sel('backdated', 'Back-dated Booking', BACKDATED, { info: 'Whether a dealer can book a deal with a start date in the past, for example one agreed yesterday but captured today. Not allowed blocks it; Within policy window allows it only as far back as bank policy permits; Allowed has no limit. Interest on a back-dated deal runs from its real start date.' }),
+            f.sel('backdated', 'Back-dated Booking', BACKDATED, { info: 'Whether a dealer can book a deal with a start date in the past, for example one agreed yesterday but captured today. Not allowed blocks it; Within a set window allows it only a limited number of days back; Allowed has no limit. Interest on a back-dated deal runs from its real start date.' }),
             f.sel('instruction', 'Maturity Instruction', ['Required at booking', 'Before maturity'], { na: callNa }),
           ],
         },
@@ -162,7 +162,7 @@ export const mmDef = {
           title: 'Lifecycle',
           whole: true,
           fields: [
-            f.multi('rollover', 'Rollover Options', ['Principal only', 'Principal + interest'], { na: (v) => (call(v) ? 'n/a: call deal' : v.type === 'MM_CMURABAHA' ? 'n/a: cannot roll' : null) }),
+            // rollover is chosen on the deal (Maturity Instruction), not set on the product (16 Dec 2026)
             f.sel('atMaturity', 'Default at Maturity', ['Repay', 'Roll principal', 'Roll principal and interest'], { na: callNa }),
             f.sel('rolloverRate', 'Rollover Rate', ['Dealer enters rate', 'Market rate on the day'], { na: (v) => (call(v) ? 'n/a: call deal' : v.type === 'MM_CMURABAHA' ? 'n/a: cannot roll' : null) }),
             f.sel('liqBy', 'Liquidation By', ['Either party', 'The bank', 'The counterparty']),
@@ -223,7 +223,7 @@ export const mmDef = {
     }
     if (v.type === 'MM_MUDARABAH' && (num(v.share) == null || num(v.share) <= 0 || num(v.share) > 100)) e.share = 'Investor share between 0 and 100% (MMC-005)';
     if (v.type === 'MM_CMURABAHA' && !v.markup) e.markup = 'Choose the mark-up basis (MMC-005)';
-    if (!call(v) && v.minTenor && v.maxTenor && tenorDays(v.maxTenor) < tenorDays(v.minTenor)) e.maxTenor = 'Must not be shorter than the minimum tenor';
+    if (!call(v) && v.minTenor && v.maxTenor && periodDays(v.maxTenor) < periodDays(v.minTenor)) e.maxTenor = 'Must not be shorter than the minimum tenor';
     if (call(v)) e.notice = wholeError(v.notice, 0, 30, 'Notice 0 to 30 business days');
     if (floating(v)) e.fixLag = wholeError(v.fixLag, 0, 10, 'Fixing lag 0 to 10 days');
     if (v.defaultPay && !isBlank(v.payOptions) && !v.payOptions.includes(v.defaultPay)) e.defaultPay = 'Choose one of the payment options';
@@ -293,7 +293,7 @@ mmDef.sim = {
     c('Dates', !wk, wk ? 'The start date is not a business day' : call(v) ? 'The start date is a business day' : 'The start date is a business day, and maturity is moved to one', 'MMD-001', 'Use a business day as the start date.');
     if (!call(v)) {
       const t = tenorDays(d.tenor);
-      const ok = t >= tenorDays(v.minTenor || '1 day') && t <= tenorDays(v.maxTenor || '365 days');
+      const ok = t >= periodDays(v.minTenor || '1 day') && t <= periodDays(v.maxTenor || '365 days');
       c('Dates', ok, ok ? 'The tenor is in range' : 'The tenor is outside the product’s range', 'MMD-002', 'Use a tenor inside the range, or change Minimum and Maximum Tenor on General › Dates and Tenor.');
     }
     c('Amount', p > 0, p > 0 ? 'The principal is above zero' : 'Enter a principal above zero', 'MMD-003', 'Amount and rate limits are rules in the Rules Engine.');

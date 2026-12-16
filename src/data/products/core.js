@@ -13,7 +13,7 @@ export const allProductsPath = (key) => `${PRODUCTS_BASE}/all${key ? `?type=${ke
 // there). Categories come from Static Data › Domain Data › Product Category (FX, MM, REPO, DEBT).
 export const productTypeField = (label) => ({ type: 'ro', key: 'productType', label: 'Product Category', value: () => label });
 export const categoryItem = (code) => valuesOf('productCategory', { all: true }).find((c) => c.value === code) ?? null;
-// Product Type: the category's metadata (FX → FX_SPOT: Spot, FX_FORWARD: Outright Forward…). `valueAs: 'label'` keeps a
+// Product Type: the category's metadata (FX → FX_SPOT: Spot, FX_FORWARD: Outright…). `valueAs: 'label'` keeps a
 // product type that still saves the display text (Debt: 'Treasury bill'); the value the record already has stays offered.
 export const categoryTypeOptions = (code, { valueAs = 'key' } = {}) => (v) => {
   const list = (categoryItem(code)?.metadata ?? []).map((m) => ({ value: valueAs === 'label' ? m.value : m.key, label: m.value || m.key }));
@@ -30,9 +30,12 @@ export const confirmOptions = (category) => (v) => {
     .filter((x) => (x.metadata?.find((m) => m.key === 'Categories')?.value ?? '').split(',').map((c) => c.trim()).includes(category))
     .map((x) => ({ value: x.value, label: x.name }));
   const all = valuesOf('confirmationMethod', { all: true });
-  return v?.confirm && !list.some((o) => o.value === v.confirm) ? [...list, { value: v.confirm, label: all.find((x) => x.value === v.confirm)?.name ?? v.confirm }] : list;
+  // a value no longer offered still shows, so it can be seen and removed
+  const extra = [].concat(v?.confirm ?? []).filter((c) => c && !list.some((o) => o.value === c));
+  return [...list, ...extra.map((c) => ({ value: c, label: all.find((x) => x.value === c)?.name ?? c }))];
 };
-export const confirmField = (category, o = {}) => ({ type: 'sel', key: 'confirm', label: 'Confirmation Method', options: confirmOptions(category), info: 'From Static Data › Domain Data › Confirmation Method', ...o });
+// SWIFT, Email, or both (16 Dec 2026)
+export const confirmField = (category, o = {}) => ({ type: 'multi', key: 'confirm', label: 'Confirmation Method', options: confirmOptions(category), info: 'SWIFT, Email, or both. From Static Data › Domain Data › Confirmation Method', ...o });
 
 /* ---------- describing fields ---------- */
 // key, label and: req, info (ⓘ tooltip), when(v) → shown, na(v) → "n/a: …" text (greyed), disabled(v), policy handled by the product
@@ -55,6 +58,22 @@ export const f = {
   ro: (key, label, value, o = {}) => ({ type: 'ro', key, label, value, ...o }),
   // Additional Information: attribute / value pairs, as on every other create screen
   kv: (key, label, o = {}) => ({ type: 'kv', key, label, span: 2, ...o }), // half the row: Attribute and Value line up with the columns above
+  // a number and a unit (Days, Weeks, Months, Years), kept as text like "18 months" (16 Dec 2026)
+  period: make('period'),
+};
+
+/* ---------- periods: "1 day", "2 weeks", "18 months", "3 years" ---------- */
+export const PERIOD_UNITS = ['Days', 'Weeks', 'Months', 'Years'];
+const UNIT_DAYS = { day: 1, week: 7, month: 30, year: 365 };
+export const parsePeriod = (s) => {
+  const m = String(s ?? '').trim().match(/^(\d+)\s*(day|week|month|year)s?$/i);
+  return m ? { n: m[1], unit: `${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()}s` } : { n: '', unit: 'Days' };
+};
+export const periodText = (n, unit) => (n === '' || n == null ? '' : `${n} ${unit.toLowerCase().replace(/s$/, '')}${Number(n) === 1 ? '' : 's'}`);
+// in days, for comparing (a month counts as 30 days, a year as 365)
+export const periodDays = (s) => {
+  const m = String(s ?? '').trim().match(/^(\d+)\s*(day|week|month|year)/i);
+  return m ? Number(m[1]) * UNIT_DAYS[m[2].toLowerCase()] : 0;
 };
 // a lookup over any list of records
 export const lk = (title, items, { id = 'id', label = (r) => r[id], columns, describe = (r) => r.name ?? '', search = (r) => Object.values(r).filter((x) => typeof x === 'string').join(' '), filters, flags } = {}) => ({
@@ -97,7 +116,7 @@ export const rowsOf = (field, v) => (field.value ? field.value(v) : (v[field.key
 // how a value reads
 export function show(field, v, value = v[field.key], row) {
   if (field.type === 'ro') return (field.value ? call(field.value, v) : value) || '—';
-  if (naText(field, v)) return 'n/a';
+  if (naText(field, v)) return 'Not required';
   if (field.type === 'tick') return value ? 'Yes' : 'No';
   if (field.type === 'switch') return value ? 'On' : 'Off';
   if (field.type === 'kv') return (value ?? []).filter((a) => a.key?.trim()).map((a) => `${a.key}: ${a.value}`).join('; ') || '—';

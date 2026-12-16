@@ -119,7 +119,7 @@ export const LK_POOL = lk('Profit Pool', () => PROFIT_POOLS);
 /* ---------- shared choices ---------- */
 export const DAY_COUNTS = ['ACT/365 Fixed', 'ACT/360', '30/360'];
 export const BUSINESS_DAYS = ['Following', 'Modified Following', 'Preceding', 'Unadjusted'];
-export const BACKDATED = ['Not allowed', 'Within policy window', 'Allowed'];
+export const BACKDATED = ['Not allowed', 'Within a set window', 'Allowed'];
 export const APPROVAL_RULE = ['Always', 'Above threshold', 'Not needed'];
 export const FREQ = ['Monthly', 'Quarterly', 'Half-yearly', 'Yearly'];
 export const ROUNDING = ['Half up, 2 decimals', 'Down, 2 decimals', 'Up, 2 decimals'];

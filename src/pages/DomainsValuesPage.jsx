@@ -208,8 +208,6 @@ export default function DomainsValuesPage({ only = null, title = null }) {
       actionsCol,
     ];
   };
-  const itemNeedle = itemQuery.trim().toLowerCase();
-  const itemRows = viewing ? viewing.values.filter((v) => !itemNeedle || matchesItem(v, itemNeedle)) : [];
 
   /* ---------- add / edit item ---------- */
   const itemDomain = itemModal ? byId(itemModal.domainId) : null;

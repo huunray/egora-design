@@ -136,3 +136,7 @@
 /* New Product: the category in use, on the title line after the Draft pill */
 .prd-category { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border: 1px solid var(--purple-200, #d9c8ee); border-radius: 999px; background: var(--purple-50, #faf7fe); color: var(--purple-700, #643a93); font-size: 13px; font-weight: 600; line-height: 1; }
 .prd-category svg { flex-shrink: 0; }
+
+/* a period: number and unit side by side (Minimum / Maximum Tenor) */
+.prd-period { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.prd-period .prd-period__num { text-align: right; }

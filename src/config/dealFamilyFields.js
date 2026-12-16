@@ -112,7 +112,7 @@ const REPO = [
   { key: 'rate', label: 'Repo Rate (%)', type: 'rate', dp: 4, req: true, tab: 'terms', group: 'Rate and Interest' },
   ro('dayCount', 'Day Count', (v) => v.dayCount, { tab: 'terms', group: 'Rate and Interest' }),
   ro('repoInterest', 'Repo Interest', (v, f) => (f.open ? 'Accrues until notice' : amt(f.interest)), { num: true, tab: 'terms', group: 'Rate and Interest' }),
-  ro('repurchaseAmount', (v) => (v.kind === 'Buy/sell-back' ? 'Repurchase Amount (forward price)' : 'Repurchase Amount'), (v, f) => (f.open ? 'On notice' : amt(f.repurchase)), { num: true, tab: 'terms', group: 'Rate and Interest' }),
+  ro('repurchaseAmount', (v) => (v.kind === 'Sell and buy back' ? 'Repurchase Amount (forward price)' : 'Repurchase Amount'), (v, f) => (f.open ? 'On notice' : amt(f.repurchase)), { num: true, tab: 'terms', group: 'Rate and Interest' }),
   { ...common.notes, tab: 'terms', group: 'Deal Notes' },
 
   { key: 'maturityInstruction', label: 'Maturity Instruction', type: 'select', options: REPO_MATURITY_INSTRUCTIONS, req: true, tab: 'settlement', group: 'Maturity' },
