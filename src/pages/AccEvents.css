@@ -1,0 +1,374 @@
+/* Accounting › Accounting Events (21 Dec 2026) */
+.ace-page { display: flex; flex-direction: column; gap: 16px; }
+
+/* the event: its name, then key · description, muted */
+.ace-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ace-name b { font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-name small { font-size: 12px; color: var(--ink-3, #6b6b75); white-space: normal; }
+.ace-rule { font-weight: 600; letter-spacing: 0.01em; }
+
+/* view: named amounts beside treatment by classification */
+.ace-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; } /* both panels as tall as the taller one */
+@media (max-width: 1100px) { .ace-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* form: named amounts rows (grow down, + Add amount top right) */
+.ace-rows { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.ace-rows__bar { position: absolute; top: -41px; right: 0; display: flex; justify-content: flex-end; }
+.ace-rows__bar .btn { height: 30px; padding: 0 10px; font-size: 12.5px; gap: 4px; }
+.ace-rows__head,
+.ace-rows__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 34px; gap: 10px; align-items: start; }
+.ace-rows__row .icon-btn { margin-top: 6px; }
+
+/* form: one line per classification — name, Posted / Not posted, where it goes or why not */
+.ace-treat { display: flex; flex-direction: column; gap: 10px; }
+.ace-treat__head,
+.ace-treat__row { display: grid; grid-template-columns: 150px 220px minmax(0, 1fr); gap: 12px; align-items: center; }
+.ace-treat__row > b { font-size: 13px; font-weight: 600; color: var(--ink, #1b1b1f); }
+
+.ace-rows__head,
+.ace-treat__head { font-size: 12.5px; color: var(--ink-3, #6b6b75); }
+.ace-rows__head > span,
+.ace-treat__head > span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* the row fields carry no label of their own (the column heads name them) */
+.ace-rows__row .field > .field__label,
+.ace-treat__row .field > .field__label { display: none; }
+.ace-rows__row .field,
+.ace-treat__row .field { margin: 0; }
+
+/* 21 Dec 2026: Named amounts says what it holds under its title, Add amount beside that line */
+.ace-rows__bar { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -6px; }
+.ace-desc { margin: 0; font-size: 13px; color: var(--ink-3, #6b6b75); }
+
+/* Posted / Not posted: radio buttons */
+.ace-radios { display: flex; align-items: center; gap: 18px; min-height: 38px; }
+.ace-radio { display: inline-flex; align-items: center; gap: 7px; color: var(--ink, #1b1b1f); font-size: 13px; cursor: pointer; }
+.ace-radio input { width: 15px; height: 15px; margin: 0; accent-color: var(--purple-600, #6b4fd8); cursor: pointer; }
+
+/* compact rows (21 Dec 2026): shorter inputs and dropdowns, tighter spacing in Named amounts and Treatment */
+.ace-rows { gap: 6px; }
+.ace-treat { gap: 6px; }
+.ace-rows__row,
+.ace-treat__row { gap: 8px; }
+.form-layout .ace-rows .ace-rows__row .field__input:not(textarea),
+.form-layout .ace-treat .ace-treat__row .field__input:not(textarea),
+.form-layout .ace-treat .ace-treat__row .dd-trigger { height: 32px; min-height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
+.ace-rows__row { align-items: center; }
+.ace-rows__row .icon-btn { margin-top: 0; }
+.ace-radios { min-height: 34px; gap: 16px; }
+.ace-treat__head,
+.ace-rows__head { margin-bottom: -2px; }
+
+/* ---------- the event slide-over (21 Dec 2026): facts, then the three blocks stacked, Retire · Edit at the foot ---------- */
+.ace-drawer .drawer__panel { width: min(720px, 96vw); }
+.ace-drawer .drawer__foot { display: flex; justify-content: flex-end; gap: 8px; }
+.ace-drawer .drawer__body { padding: 16px 24px 24px; }
+.ace-drawer__title { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ace-dw { display: flex; flex-direction: column; gap: 18px; }
+/* the four facts in one row (21 Dec 2026) */
+.ace-dw .fact-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ace-dw .fact-card--icon { min-width: 0; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-2, #ebe9f0); border-radius: 12px; }
+.ace-dw .fact-card__icon { width: 30px; height: 30px; border-radius: 9px; }
+.ace-dw .fact-card__value { font-size: 13.5px; white-space: normal; overflow-wrap: anywhere; }
+
+.ace-dw__block { border: 1px solid var(--line-2, #ebe9f0); border-radius: 12px; background: var(--surface, #fff); overflow: hidden; }
+.ace-dw__block > h3 { display: flex; align-items: center; gap: 6px; margin: 0; padding: 12px 14px; font-size: 13.5px; font-weight: 600; color: var(--ink, #1b1b1f); border-bottom: 1px solid var(--line-2, #ebe9f0); }
+.ace-dw__count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; background: var(--purple-50, #f7f2fd); color: var(--purple-700, #643a93); font-size: 11px; font-weight: 600; }
+
+.ace-dw__table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ace-dw__table th { padding: 8px 14px; background: var(--surface-2, #f7f6fa); color: var(--ink-3, #6b6b75); font-size: 11.5px; font-weight: 600; text-align: left; }
+.ace-dw__table td { padding: 9px 14px; border-top: 1px solid var(--line-2, #ebe9f0); color: var(--ink-2, #3b3b45); vertical-align: middle; }
+.ace-dw__table td b { font-weight: 600; color: var(--ink, #1b1b1f); }
+
+.ace-dw__rules { margin: 0; padding: 0; list-style: none; }
+.ace-dw__rules li { display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; border-top: 1px solid var(--line-2, #ebe9f0); }
+.ace-dw__rules li:first-child { border-top: 0; }
+.ace-dw__rule-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ace-dw__rule-top b { font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink, #1b1b1f); }
+.ace-dw__rule-sub { font-size: 12px; color: var(--ink-3, #6b6b75); }
+.ace-dw__entries { font-size: 12.5px; color: var(--ink-2, #3b3b45); }
+
+/* the four facts, compact (21 Dec 2026): small tile, one line each for label and value */
+.ace-dw .fact-cards { gap: 6px; }
+.ace-dw .fact-card--icon { gap: 8px; padding: 7px 10px; border-radius: 10px; }
+.ace-dw .fact-card__icon { width: 24px; height: 24px; border-radius: 7px; }
+.ace-dw .fact-card__icon svg { width: 13px; height: 13px; }
+.ace-dw .fact-card__label { font-size: 9.5px; white-space: nowrap; }
+.ace-dw .fact-card__value { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+
+/* ---------- Accounting › Posting Rules (21 Dec 2026) ---------- */
+/* the rule slide-over: wider, the two fact tables side by side */
+.ace-drawer--rule .drawer__panel { width: min(900px, 96vw); }
+.ace-dw__pair { display: flex; flex-direction: column; gap: 12px; } /* stacked, one above the other (21 Dec 2026) */
+
+/* the form: small hints under a field */
+.ace-hint { margin: 5px 0 0; font-size: 12px; line-height: 1.4; color: var(--ink-3, #6b6b75); }
+.ace-radios--wrap { flex-wrap: wrap; row-gap: 6px; }
+.ace-title-chip { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Conditions and Entries: title + description on the left, buttons on the right */
+.ace-subhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+.ace-subhead h4 { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-subhead__btns { display: inline-flex; gap: 8px; flex-shrink: 0; }
+.ace-add.btn { height: 30px; padding: 0 10px; font-size: 12.5px; gap: 4px; }
+
+.ace-cond { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr) 34px; gap: 8px; align-items: center; }
+.ace-entry { display: grid; grid-template-columns: 90px minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.3fr) 34px; gap: 8px; align-items: center; }
+.ace-cond--head,
+.ace-entry--head { font-size: 12.5px; color: var(--ink-3, #6b6b75); margin-bottom: -2px; }
+.ace-cond .field > .field__label,
+.ace-entry .field > .field__label { display: none; }
+.ace-cond .field,
+.ace-entry .field { margin: 0; }
+.form-layout .ace-rows .ace-cond .field__input:not(textarea),
+.form-layout .ace-rows .ace-entry .field__input:not(textarea),
+.form-layout .ace-rows .ace-cond .dd-trigger,
+.form-layout .ace-rows .ace-entry .dd-trigger { height: 32px; min-height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
+.ace-gl { font-size: 12.5px; color: var(--ink-2, #3b3b45); overflow-wrap: anywhere; }
+/* a radio group is a block of its own (a full row), labelled like a field */
+.ace-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ace-field .ace-hint { margin-top: 0; }
+.ace-title-chip .status-pill,
+.ace-title-chip [class*="pill"] { text-transform: none; letter-spacing: 0; }
+.ace-drawer--rule .ace-dw__table th { white-space: nowrap; }
+/* posting rules list: long cells wrap onto a second line so Status stays in view */
+.ace-wrap { display: block; white-space: normal; line-height: 1.4; }
+.ace-page .table td .ace-name { white-space: normal; }
+.ace-subhead { align-items: center; }
+
+/* the small row buttons (Add condition, Add entry, Use the standard entries, Add amount): smaller, compact, subtle grey stroke (21 Dec 2026) */
+.ace-add.btn,
+.ace-rows__bar .btn {
+  height: 26px;
+  padding: 0 9px;
+  gap: 4px;
+  border: 1px solid var(--line, #dcdae3);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #3b3b45);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.ace-add.btn svg,
+.ace-rows__bar .btn svg { width: 13px; height: 13px; color: var(--ink-3, #6b6b75); }
+.ace-add.btn:hover:not(:disabled),
+.ace-rows__bar .btn:hover:not(:disabled) { border-color: var(--line-3, #c9c6d3); background: var(--surface-2, #f7f6fa); color: var(--ink, #1b1b1f); }
+.ace-subhead__btns { gap: 6px; }
+
+/* ---------- New posting rule: stepper view, entry lines, preview (22 Dec 2026) ---------- */
+.ace-modes { display: inline-flex; gap: 6px; }
+.ace-modes.is-steps .layout-toggle.is-active:not(.ace-steps-btn) { background: transparent; border-color: var(--line, #e4e2ea); color: var(--ink-3, #6b6b75); }
+
+/* the stepper: a fine rounded bar over each step, a small ring and its name (22 Dec 2026, from the user's reference).
+   Done = green bar and a green tick; current = purple bar and a purple ring with a dot and a soft halo; ahead = grey. */
+.ace-stepper { list-style: none; margin: 2px 0 22px; padding: 0; display: flex; gap: 8px; }
+.ace-stepper li { flex: 1; min-width: 0; position: relative; padding-top: 10px; }
+.ace-stepper li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; border-radius: 2px; background: var(--line, #ebe9f0); transition: background 0.2s; }
+.ace-stepper li.is-done::before { background: var(--green, #1f9d55); opacity: 0.75; }
+.ace-stepper li.is-now::before { background: linear-gradient(90deg, var(--purple-600, #6a4bd6), var(--purple-200, #d9cdf7)); }
+.ace-stepper li.is-error::before { background: var(--red-ink, #b42318); opacity: 0.5; }
+.ace-stepper button { display: flex; align-items: center; gap: 7px; width: 100%; padding: 2px 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink-3, #8a8894); text-align: left; }
+.ace-stepper__dot { flex-shrink: 0; width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; border: 1.25px solid var(--line-3, #cfccd8); background: var(--surface, #fff); transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+.ace-stepper__label { font-size: 12px; letter-spacing: 0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.15s; }
+.ace-stepper button:hover .ace-stepper__label { color: var(--ink, #1b1b1f); }
+.ace-stepper button:hover .ace-stepper__dot { border-color: var(--purple-500, #7c5ce0); }
+.ace-stepper li.is-done .ace-stepper__dot { background: var(--green-bg, #e7f6ee); border-color: var(--green, #1f9d55); color: var(--green-ink, #157a43); }
+.ace-stepper li.is-done .ace-stepper__label { color: var(--ink-2, #44434d); }
+.ace-stepper li.is-now .ace-stepper__dot { border-color: var(--purple-600, #6a4bd6); box-shadow: 0 0 0 3px var(--purple-50, #f3effe); }
+.ace-stepper li.is-now .ace-stepper__dot::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--purple-600, #6a4bd6); }
+.ace-stepper li.is-now .ace-stepper__label { color: var(--ink, #1b1b1f); font-weight: 600; }
+.ace-stepper li.is-error .ace-stepper__dot { border-color: var(--red-ink, #b42318); background: var(--red-bg, #fdf1f1); }
+.ace-stepper li.is-error .ace-stepper__label { color: var(--red-ink, #b42318); }
+
+/* entry lines: one coloured edge on the right, red for a debit and green for a credit */
+.ace-line { position: relative; padding: 6px 12px 6px 8px; border: 1px solid var(--line, #eceaf1); border-radius: 8px; background: var(--surface, #fff); }
+.ace-line::after { content: ''; position: absolute; top: -1px; bottom: -1px; right: -1px; width: 3px; border-radius: 0 8px 8px 0; }
+.ace-line.is-dr::after { background: var(--red, #e5484d); }
+.ace-line.is-cr::after { background: var(--green, #30a46c); }
+.ace-entry--head { padding: 0 12px 0 8px; }
+.ace-side { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line, #e4e2ea); border-radius: 7px; background: var(--surface-2, #f7f6fa); width: max-content; }
+.ace-side button { height: 26px; min-width: 34px; padding: 0 8px; border: 0; border-radius: 5px; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink-3, #6b6b75); cursor: pointer; }
+.ace-side button:hover:not(.is-on) { color: var(--ink, #1b1b1f); }
+.ace-side button.is-on.is-dr { background: var(--red-bg, #fdf1f1); color: var(--red-ink, #b42318); box-shadow: 0 0 0 1px var(--red-line, #f3c9c9); }
+.ace-side button.is-on.is-cr { background: var(--green-bg, #eefaf3); color: var(--green-ink, #18794e); box-shadow: 0 0 0 1px var(--green-line, #bfe5cf); }
+
+/* preview: one column in step order — a header band, then numbered cards (22 Dec 2026) */
+.ace-pv { display: flex; flex-direction: column; gap: 12px; }
+.ace-pv__hero { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--purple-100, #ece6fd); border-radius: 12px; background: linear-gradient(120deg, var(--purple-50, #f6f3ff) 0%, var(--surface, #fff) 70%); }
+.ace-pv__icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--surface, #fff); border: 1px solid var(--purple-100, #ece6fd); color: var(--purple-600, #6a4bd6); box-shadow: 0 1px 2px rgba(60, 36, 100, 0.06); }
+.ace-pv__heroText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ace-pv__heroText > small { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--purple-700, #5a3fc0); }
+.ace-pv__heroText > b { font-size: 15.5px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-pv__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.ace-pv__tags > span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--line, #eceaf1); color: var(--ink-2, #44434d); }
+.ace-pv__chips { display: inline-flex; gap: 6px; flex-shrink: 0; align-self: flex-start; }
+
+.ace-pv__card { border: 1px solid var(--line, #eceaf1); border-radius: 12px; padding: 14px 16px 16px; background: var(--surface, #fff); transition: border-color 0.15s, box-shadow 0.15s; }
+.ace-pv__card:hover { border-color: var(--line-2, #e1dee8); box-shadow: 0 2px 10px rgba(60, 36, 100, 0.05); }
+.ace-pv__card.is-error { border-color: var(--red-line, #f3c9c9); }
+.ace-pv__card > header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ace-pv__no { flex-shrink: 0; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--surface-2, #f5f4f8); color: var(--ink-3, #6b6b75); }
+.ace-pv__card.is-error .ace-pv__no { background: var(--red-bg, #fdf1f1); color: var(--red-ink, #b42318); }
+.ace-pv__card h3 { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-pv__card > header > .ace-pv__edit { margin-left: auto; }
+.ace-pv__edit { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border: 1px solid var(--line-2, #dedbe6); border-radius: 6px; background: var(--surface, #fff); font: inherit; font-size: 12px; color: var(--ink-2, #44434d); cursor: pointer; }
+.ace-pv__edit svg { color: var(--ink-3, #6b6b75); }
+.ace-pv__edit:hover { border-color: var(--purple-200, #d9cdf7); color: var(--purple-700, #5a3fc0); background: var(--purple-50, #f5f1ff); }
+.ace-pv__edit:hover svg { color: var(--purple-600, #6a4bd6); }
+.ace-pv__bad { margin: -4px 0 10px; font-size: 12.5px; color: var(--red-ink, #b42318); }
+.ace-pv__none { margin: 0; font-size: 12.5px; color: var(--ink-3, #8a8894); }
+.ace-pv__card > .ace-pv__none { padding: 10px 12px; border: 1px dashed var(--line-2, #e1dee8); border-radius: 8px; }
+
+/* the entries workspace (form and preview): a subtle grey box with a dotted background, set apart from the text above */
+.ace-ws { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding: 12px 12px 14px; border: 1px solid var(--line, #eceaf1); border-radius: 12px; background-color: var(--surface-2, #f8f7fa); background-image: radial-gradient(var(--line-2, #dcd9e3) 1px, transparent 1.2px); background-size: 14px 14px; }
+.ace-ws .ace-entry--head { padding-bottom: 2px; }
+
+.ace-pv__ws { margin-top: 0; }
+.ace-pv__row { display: grid; grid-template-columns: 52px minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.3fr); gap: 10px; align-items: center; font-size: 13px; color: var(--ink, #1b1b1f); }
+.ace-pv__row.ace-line { padding: 9px 14px 9px 10px; }
+.ace-pv__row--head { padding: 0 14px 2px 10px; font-size: 12px; color: var(--ink-3, #6b6b75); }
+.ace-pv__row b { font-weight: 600; }
+.ace-pv__side { justify-self: start; font-size: 11.5px; font-weight: 700; border-radius: 5px; padding: 2px 8px; }
+.ace-pv__side.is-dr { background: var(--red-bg, #fdf1f1); color: var(--red-ink, #b42318); }
+.ace-pv__side.is-cr { background: var(--green-bg, #eefaf3); color: var(--green-ink, #18794e); }
+.ace-pv__muted { color: var(--ink-3, #6b6b75); }
+.ace-pv__foot { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-3, #6b6b75); }
+.ace-gap { display: block !important; width: 34px; height: 1px; }
+
+/* stepper Back / Next: under the card, one at each end */
+.ace-stepnav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.ace-stepnav__btn { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px 0 10px; border: 1px solid var(--line-2, #e1dee8); border-radius: 8px; background: var(--surface, #fff); font: inherit; font-size: 13px; font-weight: 600; color: var(--ink, #1b1b1f); cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
+.ace-stepnav__btn.is-next { padding: 0 10px 0 14px; }
+.ace-stepnav__btn svg { color: var(--ink-3, #8a8894); }
+.ace-stepnav__btn:hover { border-color: var(--purple-200, #d9cdf7); background: var(--purple-50, #f5f1ff); color: var(--purple-700, #5a3fc0); }
+.ace-stepnav__btn:hover svg { color: var(--purple-600, #6a4bd6); }
+
+/* preview: the conditions as a table (Field on the event · Test · Value), joined by If / And; empty = a small note with an icon */
+.ace-pv__count { font-size: 11.5px; color: var(--ink-3, #6b6b75); padding: 2px 8px; border-radius: 999px; background: var(--surface-2, #f5f4f8); }
+.ace-pv__tbl { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line, #eceaf1); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.ace-pv__tbl th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3, #6b6b75); background: var(--surface-2, #f8f7fa); padding: 8px 12px; border-bottom: 1px solid var(--line, #eceaf1); }
+.ace-pv__tbl td { padding: 9px 12px; color: var(--ink-2, #44434d); border-top: 1px solid var(--line, #f0eef4); vertical-align: middle; }
+.ace-pv__tbl tbody tr:first-child td { border-top: 0; }
+.ace-pv__tbl tbody tr:hover td { background: var(--surface-2, #fbfafd); }
+.ace-pv__tbl td b { font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-pv__tbl .ace-pv__join { width: 56px; }
+.ace-pv__join span { display: inline-block; min-width: 34px; text-align: center; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: var(--purple-50, #f5f1ff); color: var(--purple-700, #5a3fc0); }
+.ace-pv__test { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-2, #e1dee8); background: var(--surface, #fff); color: var(--ink-2, #44434d); }
+.ace-pv__test.is-not { border-color: var(--amber-line, #f1d9a6); background: var(--amber-bg, #fff8ea); color: var(--amber-ink, #92600a); }
+.ace-pv__empty { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line-2, #e1dee8); border-radius: 10px; }
+.ace-pv__emptyIcon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2, #f5f4f8); color: var(--ink-3, #6b6b75); flex-shrink: 0; }
+.ace-pv__empty > span:last-child { display: flex; flex-direction: column; gap: 1px; }
+.ace-pv__empty b { font-size: 13px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-pv__empty small { font-size: 12px; color: var(--ink-3, #6b6b75); }
+
+/* New / Edit event (23 Dec 2026): a very faint line between sections */
+.ace-evpage.ace-page .form-layout .form-section + .form-section { border-top: 1px solid var(--line-faint, #f1eff5); padding-top: 26px; margin-top: 26px; }
+
+/* Customer accounts: Name used in rules · What it is · Required / optional · Comes from · Used by · remove */
+.ace-acc__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) 170px 140px 90px 34px; gap: 10px; align-items: center; }
+.ace-acc__row--head { font-size: 12.5px; color: var(--ink-3, #6b6b75); margin-bottom: -2px; }
+.ace-acc__row .field { margin: 0; }
+.ace-acc__row .field > .field__label { display: none; }
+.form-layout .ace-acc .ace-acc__row .field__input { height: 32px; min-height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
+.ace-acc__row > span { font-size: 13px; color: var(--ink-2, #44434d); }
+.ace-acc__name { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; color: var(--ink, #1b1b1f); }
+.ace-acc__row > .ace-acc__muted { color: var(--ink-4, #a3a0ad); }
+.ace-acc__empty { padding: 18px 14px; border: 1px dashed var(--line-2, #e1dee8); border-radius: 10px; background: var(--surface-2, #fafafb); text-align: center; font-size: 13px; color: var(--ink-3, #6b6b75); }
+.ace-acc__foot { display: flex; margin-top: 4px; }
+.ace-acc__insert { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--purple-100, #ece6fd); border-radius: 7px; background: var(--purple-50, #f5f1ff); font: inherit; font-size: 12.5px; font-weight: 500; color: var(--purple-700, #5a3fc0); cursor: pointer; }
+.ace-acc__insert:hover { border-color: var(--purple-200, #d9cdf7); }
+/* Customer accounts as a table, also when empty: heads on a faint band, rows split by hairlines, one empty line (23 Dec 2026) */
+.ace-acc__table { border: 1px solid var(--line, #ebe9f0); border-radius: 10px; overflow: hidden; }
+.ace-acc__table .ace-acc__row { padding: 7px 12px; }
+.ace-acc__table .ace-acc__row + .ace-acc__row,
+.ace-acc__table .ace-acc__none { border-top: 1px solid var(--line, #ebe9f0); }
+.ace-acc__table .ace-acc__row--head { margin: 0; padding: 9px 12px; background: var(--surface-2, #fafafb); }
+.ace-acc__none { padding: 16px 12px; text-align: center; font-size: 13px; color: var(--ink-4, #a3a0ad); }
+
+/* New posting rule (23 Dec 2026): the event's product in a read-only box, the same height as the Event drop-down */
+.ace-evbox { display: flex; align-items: center; gap: 8px; background: var(--surface-2, #fafafb); border-color: var(--line, #ebe9f0); cursor: default; overflow: hidden; white-space: nowrap; }
+.ace-evbox > b { font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-evbox > span { color: var(--ink-3, #6b6b75); overflow: hidden; text-overflow: ellipsis; }
+.ace-evbox > b + span::before { content: '·'; margin-right: 8px; color: var(--ink-4, #a3a0ad); }
+/* finer (23 Dec 2026): no label, a light preview line rather than a field */
+.ace-evbox__gap { visibility: hidden; }
+.ace-evbox { background: transparent; border: 1px dashed var(--line-2, #e1dee8); box-shadow: none; font-size: 12.5px; gap: 6px; }
+.ace-evbox > b { font-weight: 500; color: var(--ink-2, #44434d); }
+.ace-evbox > span { color: var(--ink-4, #a3a0ad); }
+.ace-evbox > b + span::before { margin-right: 6px; }
+/* finer still (23 Dec 2026): no box at all — the product as a faint white chip, the event name in light grey beside it */
+.ace-evbox { border: 0; padding-left: 0; padding-right: 0; background: none; font-size: 12px; gap: 8px; }
+.ace-evbox > b { padding: 2px 9px; border: 1px solid var(--line, #ebe9f0); border-radius: 999px; background: var(--surface, #fff); font-weight: 500; font-size: 12px; color: var(--ink-2, #44434d); }
+.ace-evbox > b + span::before { content: none; }
+/* 23 Dec 2026: back in a box — a faint fill, no stroke; product as plain text, event name light grey */
+.ace-evbox { border: 0; padding-left: 12px; padding-right: 12px; background: var(--surface-2, #f7f6f9); border-radius: 8px; }
+.ace-evbox > b { padding: 0; border: 0; background: none; }
+.ace-evbox > b + span::before { content: '·'; margin-right: 6px; color: var(--ink-4, #c2bfca); }
+/* 23 Dec 2026: a touch stronger so the box shows */
+.ace-evbox { background: color-mix(in srgb, var(--line, #dcdae2) 60%, transparent); }
+/* 23 Dec 2026: a faint purple fill (the grey was lost against the card); set firmly so field styles cannot override it */
+.ace-page .form-layout .field__input.ace-evbox,
+.ace-page .field__input.ace-evbox { background: var(--purple-100, #efe6fa); border: 0; box-shadow: none; }
+.ace-page .field__input.ace-evbox > b { color: var(--purple-700, #5a3fc0); font-weight: 500; }
+.ace-page .field__input.ace-evbox > span { color: var(--purple-500, #7f52b5); opacity: 0.8; }
+.ace-page .field__input.ace-evbox > b + span::before { color: var(--purple-500, #7f52b5); }
+/* 23 Dec 2026: fainter purple, dark text */
+.ace-page .form-layout .field__input.ace-evbox,
+.ace-page .field__input.ace-evbox { background: color-mix(in srgb, var(--purple-100, #efe6fa) 60%, var(--surface, #fff)); }
+.ace-page .field__input.ace-evbox > b { color: var(--ink, #1b1b1f); }
+.ace-page .field__input.ace-evbox > span { color: var(--ink, #1b1b1f); opacity: 1; }
+.ace-page .field__input.ace-evbox > b + span::before { color: var(--ink-3, #6b6b75); }
+
+/* Entries by transaction group (23 Dec 2026, as Posting › Posting rules): a white table per group on the dotted board */
+.ace-ws--groups { gap: 10px; }
+.ace-grp { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 12px; border: 1px solid var(--line, #e6e3ec); border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 1px 3px rgba(27, 27, 31, 0.05); }
+.ace-grp__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 -12px 4px; padding: 9px 14px; border-bottom: 1px solid var(--line, #eeecf2); font-size: 12.5px; color: var(--ink-3, #5e5a6e); }
+.ace-grp__tag { padding: 3px 9px; border-radius: 6px; background: var(--purple-100, #efe6fa); color: var(--purple-700, #5b2e9e); font-size: 11px; font-weight: 700; }
+.ace-grp__count { font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-grp__adds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ace-entry--g { grid-template-columns: 90px minmax(0, 1.2fr) minmax(0, 1.1fr) 64px minmax(0, 1.3fr) 34px; }
+.ace-entry--g .is-num { text-align: right; }
+.ace-in { width: 100%; min-width: 0; }
+.form-layout .ace-rows .ace-entry .ace-in { height: 32px; min-height: 32px; padding: 0 10px; font-size: 13px; }
+.ace-in--num { text-align: right; font-variant-numeric: tabular-nums; }
+.ace-dashed { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 11px; border: 1px dashed var(--purple-300, #b79be0); border-radius: 8px; background: var(--surface, #fff); color: var(--purple-700, #5b2e9e); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ace-dashed:hover { background: var(--purple-50, #f4effb); }
+.ace-dashed--wide { width: 100%; padding: 8px 12px; }
+.ace-pv__row--g { grid-template-columns: 52px minmax(0, 1.1fr) minmax(0, 1.2fr) 56px minmax(0, 1.3fr); }
+.ace-pv__row--g .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ace-bc-drawer .drawer__panel { width: min(520px, 96vw); }
+
+/* Conditions from Business Rules (23 Dec 2026): a lookup top right, the attached rules as a small table (heads kept when empty) */
+.ace-brpick .dd, .ace-brpick > * { min-width: 240px; }
+.form-layout .ace-brpick .field__input, .form-layout .ace-brpick .dd-trigger { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; font-size: 12.5px; }
+.ace-brt { border: 1px solid var(--line, #ebe9f0); border-radius: 10px; overflow: hidden; }
+.ace-brt__row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.7fr) minmax(0, 0.8fr) 100px 70px; gap: 10px; align-items: center; padding: 8px 12px; font-size: 13px; color: var(--ink-2, #44434d); }
+.ace-brt__row + .ace-brt__row, .ace-brt__none { border-top: 1px solid var(--line, #ebe9f0); }
+.ace-brt__row--head { padding: 9px 12px; background: var(--surface-2, #fafafb); font-size: 12.5px; color: var(--ink-3, #6b6b75); }
+.ace-brt__name { display: grid; gap: 1px; min-width: 0; }
+.ace-brt__name b { font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-brt__name small { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; color: var(--ink-3, #6b6b75); }
+.ace-brt__acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.ace-brt__open { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; color: var(--ink-3, #6b6b75); }
+.ace-brt__open:hover { background: var(--purple-50, #f5f1ff); color: var(--purple-700, #5a3fc0); }
+.ace-brt__none { padding: 16px 12px; text-align: center; font-size: 13px; color: var(--ink-4, #a3a0ad); }
+
+/* Release (23 Dec 2026, as Posting › Posting rules): How the groups run in a soft purple card, then a white card per group */
+.ace-run { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border: 1px solid var(--purple-100, #efe6fa); border-radius: 12px; background: color-mix(in srgb, var(--purple-100, #efe6fa) 45%, var(--surface, #fff)); }
+.ace-run__head, .ace-rgrp__head { display: flex; align-items: center; gap: 10px; }
+.ace-run__head > span:last-child, .ace-rgrp__head > span:last-child { display: grid; gap: 1px; }
+.ace-run__head b, .ace-rgrp__head b { font-size: 13.5px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-run__head small, .ace-rgrp__head small { font-size: 12px; color: var(--ink-3, #6b6b75); }
+.ace-run__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--purple-700, #5b2e9e); color: #fff; }
+.ace-run__chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; padding: 9px 12px; border-radius: 9px; background: var(--surface, #fff); }
+.ace-run__step { display: inline-flex; align-items: center; }
+.ace-run__arrow { margin: 0 8px; color: var(--ink-3, #8a8894); }
+.ace-run__chip { padding: 3px 9px; border: 1px solid var(--purple-200, #d9cdf7); border-radius: 6px; background: var(--purple-100, #efe6fa); font-size: 12px; font-weight: 500; color: var(--purple-700, #5b2e9e); white-space: nowrap; }
+.ace-run__sum { margin-left: 12px; font-size: 12px; color: var(--ink-3, #6b6b75); }
+.ace-run__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ace-run .field, .ace-rgrp .field { margin: 0; }
+.ace-rgrp { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border: 1px solid var(--line, #ebe9f0); border-radius: 12px; background: var(--surface, #fff); }
+.ace-rgrp__badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2, #f4f3f7); font-size: 13px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.ace-rgrp__row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1000px) { .ace-run__row, .ace-rgrp__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

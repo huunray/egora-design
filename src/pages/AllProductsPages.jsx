@@ -17,7 +17,8 @@ import './Products.css';
 
 /* Configuration › Products › All Products (2 Dec 2026): every product in one table. New Product (7 Dec 2026) opens a menu
    of the product categories (Static Data › Domain Data › Product Category), like New Deal; the category picked opens
-   its own New Product form, which names the category under its title and has Change category (like Change product). */
+   its own New Product form, which names the category under its title. Change category was removed (16 Dec 2026): go back and
+   pick New Product again to change it. */
 
 const TYPE_OPTIONS = PRODUCT_FAMILIES.map((p) => ({ value: p.key, label: p.label }));
 const NEW_PATH = `${PRODUCTS_BASE}/all/new`;
@@ -103,7 +104,6 @@ export function AllProductsNewPage() {
           {category}
         </span>
       }
-      actions={(leave) => <NewProductMenu change={family.key} to={(key) => `${NEW_PATH}?type=${key}`} onPick={leave} />}
     />
   );
 }

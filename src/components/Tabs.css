@@ -157,3 +157,25 @@
 .panel.tabs-hug { width: fit-content; max-width: 100%; }
 .tabs-hug .tabs { display: inline-flex; }
 .tabs-hug .tabs__tab { flex: 0 0 auto; padding: 0 16px; }
+
+/* the same track for a page with only a few tabs (22 Dec 2026: Posting › Journals, a desk's view): it hugs its tabs
+   instead of running the full width, and the tabs are lower and sized to their names */
+.deal-tabs.deal-tabs--fit {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+}
+
+.deal-tabs--fit .tabs {
+  padding: 2px;
+  border-radius: 9px;
+}
+
+.deal-tabs--fit .tabs__tab {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12.5px;
+}

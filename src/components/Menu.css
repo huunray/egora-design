@@ -1,4 +1,5 @@
-.menu__trigger {
+/* zero weight: the trigger's own class (btn--primary, row-action, icon-btn…) always wins, whatever order the CSS loads in */
+:where(.menu__trigger) {
   display: inline-flex;
   padding: 0;
   border: 0;

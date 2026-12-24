@@ -14,7 +14,7 @@ import { allTradingBooks } from './tradingBooks.js';
  * user approves it (ACC-010). Every action is written to the immutable audit log.
  */
 
-export const ACC_BASE = '/configuration/accounting';
+export const ACC_BASE = '/configuration/accounting'; // Configuration › Accounting again since 21 Dec 2026
 export const ALL = 'ALL';
 export const TODAY = '2026-10-27';
 
@@ -187,36 +187,52 @@ const approvedActivity = (at, by = ADMIN, approver = SUP) => [
 ];
 
 // [id, name, description, classification, gaap, ccy, org, status, extra trading books]
+// extras (22 Dec 2026): the Nigerian trading books also post to an IFRS 9 book, and five Egora books to the Local GAAP book, so a trading book shows one book per standard
 const BOOK_SPEC = [
-  ['ACB-001', 'Rates_AMC', 'Rates Book – Amortised Cost', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active'],
-  ['ACB-002', 'FX_Trading', 'FX Trading Positions', 'Trading', 'IFRS 9', 'USD', 'E', 'Active'],
-  ['ACB-003', 'MoneyMarket_AMC', 'Money Market Book – Amortised Cost', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active'],
+  ['ACB-001', 'Rates_AMC', 'Rates Book – Amortised Cost', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active', ['TBK000090', 'TBK000086']],
+  ['ACB-002', 'FX_Trading', 'FX Trading Positions', 'Trading', 'IFRS 9', 'USD', 'E', 'Active', ['TBK000108', 'TBK000082']],
+  ['ACB-003', 'MoneyMarket_AMC', 'Money Market Book – Amortised Cost', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active', ['TBK000107', 'TBK000100', 'TBK000098', 'TBK000096', 'TBK000092', 'TBK000091', 'TBK000076']],
   ['ACB-004', 'Credit_AMC', 'Credit Book – Amortised Cost', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active'],
   ['ACB-005', 'Equities_FVTPL', 'Equities Book – Fair Value', 'FairValue', 'IFRS 9', 'USD', 'E', 'Active'],
   ['ACB-006', 'Commodities_FVTPL', 'Commodities Book – Fair Value', 'FairValue', 'IFRS 9', 'USD', 'E', 'Active'],
   ['ACB-007', 'Deriv_FVTPL', 'Derivatives at Fair Value', 'FairValue', 'IFRS 9', 'USD', 'E', 'Active'],
   ['ACB-008', 'Hedge_FVTPL', 'Hedge Accounting Book', 'FairValue', 'IFRS 9', 'USD', 'E', 'Active'],
-  ['ACB-009', 'Bond_OCI', 'Amortized Value (Available For Sale)', 'AmortizedValue', 'IFRS 9', 'USD', 'E', 'Active', ['TBK000120']],
-  ['ACB-010', 'Loans_AMC', 'Loans Book – Amortized Cost', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active'],
-  ['ACB-011', 'NG_Treasury_LocalGAAP', 'Nigeria Treasury Book – Local GAAP', 'AmortizedCost', 'Local GAAP', 'NGN', 'M', 'Active'],
+  ['ACB-009', 'Bond_OCI', 'Amortized Value (Available For Sale)', 'AmortizedValue', 'IFRS 9', 'USD', 'E', 'Active', ['TBK000120', 'TBK000089', 'TBK000085', 'TBK000084', 'TBK000109']],
+  ['ACB-010', 'Loans_AMC', 'Loans Book – Amortized Cost', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active', ['TBK000106']],
+  ['ACB-011', 'NG_Treasury_LocalGAAP', 'Nigeria Treasury Book – Local GAAP', 'AmortizedCost', 'Local GAAP', 'NGN', 'M', 'Active', ['TBK000125', 'TBK000123', 'TBK000122', 'TBK000120', 'TBK000115']],
   ['ACB-012', 'US_Trading_USGAAP', 'US Trading Book – US GAAP', 'Trading', 'US GAAP', 'USD', 'E', 'Active'],
   ['ACB-013', 'Bond_HTM', 'Amortized Cost (Held To Maturity)', 'AmortizedCost', 'IFRS 9', 'USD', 'E', 'Active'],
   ['ACB-014', 'Bond_OCI_LocalGAAP', 'Local regulatory view', 'AmortizedValue', 'Local GAAP', 'NGN', 'M', 'Suspended', ['TBK000109']],
+  // more books (22 Dec 2026): every standard has a few, so Link accounting book on a trading book has real choices
+  ['ACB-016', 'US_Rates_USGAAP', 'US Rates Book – US GAAP', 'AmortizedCost', 'US GAAP', 'USD', 'E', 'Active'],
+  ['ACB-017', 'US_AFS_USGAAP', 'Available-for-sale securities – US GAAP', 'AmortizedValue', 'US GAAP', 'USD', 'E', 'Active'],
+  ['ACB-018', 'US_Deriv_USGAAP', 'Derivatives at fair value – US GAAP', 'FairValue', 'US GAAP', 'USD', 'E', 'Active'],
+  ['ACB-019', 'US_MoneyMarket_USGAAP', 'Money market – US GAAP', 'AmortizedCost', 'US GAAP', 'USD', 'E', 'Active'],
+  ['ACB-020', 'Rates_HTM_IAS39', 'Held to maturity – IAS 39', 'AmortizedCost', 'IAS 39', 'USD', 'E', 'Active'],
+  ['ACB-021', 'Securities_AFS_IAS39', 'Available for sale – IAS 39', 'AmortizedValue', 'IAS 39', 'USD', 'E', 'Active'],
+  ['ACB-022', 'Trading_HFT_IAS39', 'Held for trading – IAS 39', 'Trading', 'IAS 39', 'USD', 'E', 'Active'],
+  ['ACB-023', 'Deriv_FVTPL_IAS39', 'Derivatives at fair value – IAS 39', 'FairValue', 'IAS 39', 'USD', 'E', 'Active'],
+  ['ACB-024', 'NG_Trading_LocalGAAP', 'Nigeria trading book – Local GAAP', 'Trading', 'Local GAAP', 'NGN', 'M', 'Active'],
+  ['ACB-025', 'NG_FX_LocalGAAP', 'Nigeria FX positions – Local GAAP', 'FairValue', 'Local GAAP', 'NGN', 'M', 'Active'],
+  ['ACB-026', 'NG_MoneyMarket_LocalGAAP', 'Nigeria money market – Local GAAP', 'AmortizedCost', 'Local GAAP', 'NGN', 'M', 'Active'],
+  ['ACB-027', 'NG_Investments_LocalGAAP', 'Nigeria investment securities – Local GAAP', 'AmortizedValue', 'Local GAAP', 'NGN', 'M', 'Active'],
 ];
-const SEED_BOOKS = BOOK_SPEC.map(([id, name, description, classification, gaap, currency, , status, extra = []], i) => {
-  const at = `2026-0${i < 10 ? 5 : 6}-${String(10 + i).padStart(2, '0')}T09:30:00`;
+const SEED_BOOKS = BOOK_SPEC.map(([id, name, description, classification, gaap, currency, org, status, extra = []], i) => {
+  const at = i < 14 ? `2026-0${i < 10 ? 5 : 6}-${String(10 + i).padStart(2, '0')}T09:30:00` : `2026-07-${String(i - 4).padStart(2, '0')}T09:30:00`;
   return {
     id, name, description, classification, gaap, currency, status,
+    org: org === 'M' ? meristem() : egora(), lotCost: classification === 'AmortizedValue' ? 'Weighted average' : 'FIFO', pendingLinks: [],
     extraTradingBooks: extra, approval: 'Approved', pending: null, createdBy: ADMIN, createdAt: at, updatedAt: at,
     activity: status === 'Suspended' ? [{ id: `${id}-s`, action: 'Status changed', by: ADMIN, at: '2026-09-02T10:00:00', changes: [{ field: 'Status', from: 'Active', to: 'Suspended' }] }, ...approvedActivity(at)] : approvedActivity(at),
   };
 });
 // One waiting for a second person, made by the Accounting Admin
 SEED_BOOKS.push({
-  id: 'ACB-015', name: 'Deriv_USGAAP', description: 'Derivatives – US GAAP view', classification: 'Trading', gaap: 'US GAAP', currency: 'USD', status: 'Active',
+  id: 'ACB-015', name: 'Deriv_USGAAP', description: 'Derivatives – US GAAP view', classification: 'Trading', gaap: 'US GAAP', currency: 'USD', status: 'Active', org: egora(), lotCost: 'FIFO', pendingLinks: [],
   extraTradingBooks: [], approval: 'Pending approval', pending: { type: 'create', by: ADMIN, at: '2026-10-26T15:12:00' }, createdBy: ADMIN, createdAt: '2026-10-26T15:12:00', updatedAt: '2026-10-26T15:12:00',
   activity: [{ id: 'ACB-015-c', action: 'Created and submitted for approval', by: ADMIN, at: '2026-10-26T15:12:00' }],
 });
+SEED_BOOKS.sort((a, b) => a.id.localeCompare(b.id)); // ACB-015 in its place among the others
 
 /* ---------- seed: accounting events (SCR-02, Table 15 + product-specific events) ---------- */
 
@@ -537,7 +553,7 @@ const fail = (error) => ({ ok: false, error });
 
 /* ---------- books ---------- */
 
-export const BOOK_FIELDS = { name: 'Name', description: 'Description', classification: 'Classification', gaap: 'Financial Standard', currency: 'Functional Currency', status: 'Status' };
+export const BOOK_FIELDS = { name: 'Name', org: 'Processing organisation', description: 'Description', classification: 'Classification', gaap: 'Accounting standard', currency: 'Functional currency', lotCost: 'Lot cost method', status: 'Status' };
 const showField = (k, v) => v || '—';
 const diffOf = (fields, before, after) =>
   Object.keys(fields)
@@ -580,7 +596,7 @@ export function validateBook(v, exceptId) {
   }
   return e;
 }
-const pickBook = (v) => ({ name: v.name.trim(), description: (v.description ?? '').trim(), classification: v.classification, gaap: v.gaap, currency: v.currency, status: v.status });
+const pickBook = (v) => ({ name: v.name.trim(), org: v.org, description: (v.description ?? '').trim(), classification: v.classification, gaap: v.gaap, currency: v.currency, lotCost: v.lotCost, status: v.status ?? 'Active' });
 const nextBookId = () => `ACB-${String(1 + Math.max(0, ...state.books.map((b) => Number(b.id.slice(4)) || 0))).padStart(3, '0')}`;
 const patchBook = (id, fn) => set({ books: state.books.map((b) => (b.id === id ? fn(b) : b)) });
 
@@ -591,7 +607,7 @@ export function createBook(values) {
   // trading books picked on the New book page are linked from the start
   const extra = [...new Set(values.tradingBooks ?? [])];
   const names = allTradingBooks().filter((t) => extra.includes(t.id)).map((t) => t.name);
-  set({ books: [{ id, ...data, extraTradingBooks: extra, approval: 'Pending approval', pending: { type: 'create', by: actor().name, at }, createdBy: actor().name, createdAt: at, updatedAt: at, activity: [activity('Created and submitted for approval', names.length ? { note: `Linked trading books: ${names.join(', ')}` } : {})] }, ...state.books] });
+  set({ books: [{ id, ...data, pendingLinks: [], extraTradingBooks: extra, approval: 'Pending approval', pending: { type: 'create', by: actor().name, at }, createdBy: actor().name, createdAt: at, updatedAt: at, activity: [activity('Created and submitted for approval', names.length ? { note: `Linked trading books: ${names.join(', ')}` } : {})] }, ...state.books] });
   log({ entity: 'Accounting Book', entityId: id, name: data.name, action: 'Create', changes: [...diffOf(BOOK_FIELDS, {}, data), ...(names.length ? [{ field: 'Linked trading books', before: '—', after: names.join(', ') }] : [])] });
   return id;
 }
@@ -674,6 +690,36 @@ export function unlinkTradingBook(bookId, tradingBookId) {
   const t = allTradingBooks().find((x) => x.id === tradingBookId);
   patchBook(bookId, (x) => ({ ...x, extraTradingBooks: x.extraTradingBooks.filter((y) => y !== tradingBookId), activity: [activity('Trading book unlinked', { note: t?.name }), ...x.activity] }));
   log({ entity: 'Accounting Book', entityId: bookId, name: b.name, action: 'Update', changes: [{ field: 'Linked trading books', before: t?.name ?? tradingBookId, after: '—' }] });
+}
+
+/* ---------- Accounting Books redo (21 Dec 2026): status, lot cost, link / unlink sent for approval ---------- */
+
+export const LOT_COST_METHODS = ['FIFO', 'Weighted average', 'Specific lot'];
+export const ACC_STANDARDS = () => [...new Set(['IFRS 9', 'IAS 39', ...gaaps()])];
+// what each classification means: shown under it in the dropdown, and as Measurement on the book
+export const CLASS_LOOK = {
+  Trading: { measurement: 'Fair value through profit or loss', hint: 'Fair value through profit or loss. Held to trade. Revalued every day. All gains and losses go to profit or loss.' },
+  FairValue: { measurement: 'Fair value through profit or loss (designated)', hint: 'Fair value through profit or loss, by choice. Revalued every day. Gains and losses go to profit or loss.' },
+  AmortizedValue: { measurement: 'Fair value through OCI', hint: 'Fair value through OCI. Held to collect and sell. Gains wait in OCI until the deal is sold.' },
+  AmortizedCost: { measurement: 'Amortized cost', hint: 'Held to collect. Earns interest at the effective rate. Fair value is disclosed, never posted.' },
+};
+// Active ⇄ Suspended (no new postings while suspended)
+export function setBookStatus(id, status) {
+  const b = findBook(id);
+  patchBook(id, (x) => ({ ...x, status, updatedAt: nowIso(), activity: [activity(status === 'Suspended' ? 'Suspended' : 'Made active again', { changes: [{ field: 'Status', from: x.status, to: status }] }), ...x.activity] }));
+  log({ entity: 'Accounting Book', entityId: id, name: b.name, action: 'Status change', changes: [{ field: 'Status', before: b.status, after: status }] });
+}
+// a link or an unlink waits for approval; the trading book keeps posting as before until it is approved
+export const pendingLinkOf = (bookId, tradingBookId) => findBook(bookId)?.pendingLinks?.find((l) => l.tradingBookId === tradingBookId) ?? null;
+export function requestLink(bookId, tradingBookId, type, reason = '') {
+  const b = findBook(bookId);
+  const t = allTradingBooks().find((x) => x.id === tradingBookId);
+  if (!b || !t) return fail('Not found.');
+  if (pendingLinkOf(bookId, tradingBookId)) return fail(`A change to ${t.name} is already waiting for approval.`);
+  const req = { tradingBookId, type, reason, by: actor().name, at: nowIso() };
+  patchBook(bookId, (x) => ({ ...x, pendingLinks: [...(x.pendingLinks ?? []), req], activity: [activity(type === 'link' ? 'Link sent for approval' : 'Unlink sent for approval', { note: reason ? `${t.name}: ${reason}` : t.name }), ...x.activity] }));
+  log({ entity: 'Accounting Book', entityId: bookId, name: b.name, action: 'Update', changes: [{ field: type === 'link' ? 'Link trading book (pending approval)' : 'Unlink trading book (pending approval)', before: '—', after: t.name }] });
+  return ok();
 }
 
 /* ---------- events ---------- */

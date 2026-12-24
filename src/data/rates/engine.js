@@ -29,14 +29,6 @@ export const MAPPING = {
   'IR.MPR': { CBN: 'MPR' },
   'REG.CUSTOMS.USDNGN': { CBN: 'Customs FX rate' },
 };
-// demonstration only: how each source is behaving (§12.3)
-export const CONDITIONS = [
-  { value: 'healthy', label: 'Healthy' },
-  { value: 'down', label: 'Down' },
-  { value: 'stale', label: 'Sending stale quotes' },
-  { value: 'wrong', label: 'Sending a wrong value' },
-];
-export const sourceState = (cond) => (cond === 'down' ? 'DOWN' : cond === 'healthy' ? 'UP' : 'DEGRADED');
 export const SEGMENTS = ['Corporate', 'SME', 'Retail'];
 export const PEOPLE = { RATES: 'Chinedu Okafor', HEAD: 'Femi Adewale' };
 
@@ -620,6 +612,8 @@ export function seedState(start, user) {
   const sofr = s.types.find((t) => t.key === 'IR.TSOFR');
   sofr.pending = { draft: { ...strip(structuredClone(sofr)), crossTol: 0.75 }, requestedBy: PEOPLE.RATES, at: stamp(start, 9 * 60 + 5) };
   seedExceptions(s, start, days);
+  // each source shows one health status (§12.3): the history above was collected while all were healthy
+  [['REFINITIV', 'down'], ['BLOOMBERG', 'stale'], ['CBN', 'wrong']].forEach(([src, cond]) => setCondition(s, src, cond));
   return s;
 }
 export { IMPACT };

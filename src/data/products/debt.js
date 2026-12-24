@@ -2,7 +2,7 @@
 import { FileText, ScrollText } from 'lucide-react';
 import { addDays, addMonths, daysBetween } from '../dealMath.js';
 import { PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, createProductStore, whoseSsiField, f, isBlank, lk, money, nextId, num, refStatus, round, seeded, today } from './core.js';
-import { CP_TYPES, LK_BOOKS, LK_CCY, LK_ENTITY, LK_TEAM, LK_WHT, METHOD_INFO_SEC, WHT_CODES, bankEntities, calendarOf, currencyCodes, secMethods, wholeError } from './refs.js';
+import { CP_TYPES, LK_BOOKS, LK_CCY, LK_ENTITY, LK_TEAM, METHOD_INFO_SEC, WHT_CODES, bankEntities, calendarOf, currencyCodes, secMethods, wholeError } from './refs.js';
 import { allTradingBooks } from '../tradingBooks.js';
 import { calendarsStore } from '../holidayCalendars.js';
 import { DEBT_HOLDINGS } from '../../config/dealFamilies.js';
@@ -121,17 +121,6 @@ export const debtProductDef = {
           ],
         },
         {
-          title: 'Accounting and Tax',
-          whole: true,
-          fields: [
-            f.sel('premium', 'Premium / Discount Method', ['Effective interest', 'Straight line'], { req: true }),
-            f.sel('accrual', 'Accrual Posting', ['Daily', 'Monthly'], { req: true }),
-            f.sel('asset', 'Regulatory Asset Class', ['Sovereign', 'Central bank', 'Bank', 'Corporate'], { req: true }),
-            f.sel('tax', 'Tax Treatment', ['Exempt', 'Taxable'], { req: true }),
-            f.look('wht', 'Withholding Tax Code', LK_WHT, { req: (v) => v.tax === 'Taxable', na: (v) => (v.tax === 'Taxable' ? null : 'n/a: exempt'), message: 'Withholding tax code required when Taxable' }),
-          ],
-        },
-        {
           title: 'Lifecycle',
           whole: true,
           fields: [
@@ -149,7 +138,7 @@ export const debtProductDef = {
       ],
     },
   ],
-  blank: () => ({ code: '', name: '', type: 'Bond', coupons: [], directions: ['Buy', 'Sell'], entities: [], markets: [], from: today(), to: '', description: '', quote: 'Clean price', discountBasis: '', yieldConv: 'Street', priceDp: '6', yieldDp: '4', amountDp: '2', tick: '', negative: false, cpTypes: [], desks: [], books: [], short: false, backValue: '', ccys: [], method: 'CSD', csd: '', ssi: 'Counterparty', autoConfirm: false, confirm: 'SWIFT', premium: 'Effective interest', accrual: 'Daily', asset: '', tax: 'Exempt', wht: '', coupon: 'Automatic', fixing: '', maturity: 'Automatic', option: 'Approver decides', sale: 'Allowed', reclass: 'Not allowed', pledge: 'Allowed', cancel: 'Same day' }),
+  blank: () => ({ code: '', name: '', type: 'Bond', coupons: [], directions: ['Buy', 'Sell'], entities: [], markets: [], from: today(), to: '', description: '', quote: 'Clean price', discountBasis: '', yieldConv: 'Street', priceDp: '6', yieldDp: '4', amountDp: '2', tick: '', negative: false, cpTypes: [], desks: [], books: [], short: false, backValue: '', ccys: [], method: 'CSD', csd: '', ssi: 'Counterparty', autoConfirm: false, confirm: ['SWIFT'], premium: 'Effective interest', accrual: 'Daily', asset: '', tax: 'Exempt', wht: '', coupon: 'Automatic', fixing: '', maturity: 'Automatic', option: 'Approver decides', sale: 'Allowed', reclass: 'Not allowed', pledge: 'Allowed', cancel: 'Same day' }),
   sample: () => ({ attributes: [{ key: 'Desk reference', value: 'DID-BND-01' }], code: 'DI_STATE_BOND', name: 'State Government Bond', coupons: ['Fixed'], entities: [bankEntities()[0]?.id].filter(Boolean), markets: ['Primary', 'Secondary'], description: 'Bonds of state governments', cpTypes: ['Financial Institution'], desks: ['TEAM-001'], books: ['TBK000120'], ccys: [{ ccy: 'NGN', min: '1000', max: '5000000000', lag: '2' }], csd: 'CSD_LOCAL_01', asset: 'Corporate', backValue: '2'}),
   onChange(key, val, v) {
     const p = {};
@@ -161,7 +150,6 @@ export const debtProductDef = {
     const e = {};
     if (v.code && debtProductStore.getAll().some((r) => r.id !== rec?.id && r.v.code === v.code)) e.code = 'Code already exists (DIC-001)';
     else if (v.code && !/^[A-Z0-9_]+$/.test(v.code)) e.code = 'Use capital letters, digits and underscores only';
-    if ((v.entities ?? []).some((id) => !bankEntities().some((x) => x.id === id && x.status === 'Active'))) e.entities = 'Legal entity not active (DIC-005)';
     if (v.to && v.from && v.to <= v.from) e.to = 'Effective To after From (DIC-006)';
     ['priceDp', 'yieldDp', 'amountDp'].forEach((k) => (e[k] = wholeError(v[k], 0, 12, 'Decimals 0 to 12 (DIC-008)')));
     e.backValue = wholeError(v.backValue, 0, 30, 'Back-value 0 to 30');
@@ -191,7 +179,6 @@ export const debtProductDef = {
     const books = v.books.map((id) => allTradingBooks().find((b) => b.id === id)).filter(Boolean);
     const items = [];
     const add = (ok, text) => items.push({ ok, text });
-    add(v.entities.every((id) => bankEntities().some((x) => x.id === id)), 'Legal entities are active');
     add(v.ccys.every((c) => calendarOf(c.ccy)), 'Every currency has an active calendar');
     add(books.length === v.books.length && books.length > 0, `${books.length} trading ${books.length === 1 ? 'book' : 'books'} set`);
     add(refStatus(CSDS, v.csd) === 'Active', `Default CSD ${v.csd || 'not set'}`);

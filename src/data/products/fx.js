@@ -4,8 +4,24 @@ import { ArrowLeftRight } from 'lucide-react';
 import { addBusinessDays, addMonths, rollDate } from '../dealMath.js';
 import { cptySsis } from '../../config/dealFamilies.js';
 import { domainById, valueName } from '../domains.js';
-import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, whoseSsiField, allFields, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { CP_TYPES, FIXING_SOURCES, LK_FIXING, LK_PAIRS, LK_RATE_SOURCE, METHOD_INFO_CASH, RATE_SOURCES, calendarOf, cashMethods, cpByShort, cpShort, cpTypeOf, pairOk, pairOf } from './refs.js';
+import { rateStore } from '../rates/store.js';
+import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, whoseSsiField, allFields, createProductStore, f, fillPolicy, isBlank, lk, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
+import { FIXING_SOURCES, LK_FIXING, LK_PAIRS, LK_RATE_SOURCE, METHOD_INFO_CASH, RATE_SOURCES, calendarOf, cashMethods, cpByShort, cpShort, cpTypeOf, pairOk, pairOf } from './refs.js';
+
+/* ---------- FX scope and pricing (16 Dec 2026 review) ---------- */
+// FX deals are with these three counterparty types only
+export const FX_CP_TYPES = ['Financial Institution', 'Central Bank', 'Corporate'];
+// Reference Rate: the benchmark pricing starts from, one of the FX rate types set up in Rates › Rate Types
+const fxRateTypes = () =>
+  (rateStore.get()?.types ?? [])
+    .filter((t) => ['FX fixing', 'Derived'].includes(t.family) && / per /.test(t.unit ?? ''))
+    .map((t) => ({ id: t.key, name: t.name, family: t.family, unit: t.unit, status: t.state === 'ACTIVE' ? 'Active' : 'Inactive' }));
+export const LK_REF_RATE = lk('Reference Rate', fxRateTypes, {
+  label: (r) => r.name,
+  describe: (r) => `${r.family} · ${r.unit}`,
+  columns: [{ key: 'id', header: 'Rate Type' }, { key: 'name', header: 'Name' }, { key: 'family', header: 'Family' }, { key: 'status', header: 'Status' }],
+});
+const refRateName = (key) => fxRateTypes().find((t) => t.id === key)?.name ?? key;
 
 /* ---------- FX Type: the bank's own list (Static Data › Domain Data › fxType), each mapped to one of Egora's engines ---------- */
 export const fxTypes = () => (domainById('fxType')?.values ?? []).filter((x) => x.fields).map((x) => ({ code: x.fields.code, name: x.fields.name, engine: x.fields.engine, status: x.status }));
@@ -15,6 +31,9 @@ export const engineOf = (v) => fxTypeOf(v?.type)?.engine ?? 'Spot';
 export const fxTypeName = (v) => fxTypeOf(v?.type)?.name ?? v?.type ?? '';
 export const TENORS = { Spot: ['TOD', 'TOM', 'Spot'], Forward: ['1W', '1M', '2M', '3M', '6M', '9M', '1Y'], Swap: ['1W', '1M', '2M', '3M', '6M', '9M', '1Y'], NDF: ['1M', '2M', '3M', '6M', '9M', '1Y'], NDS: ['1M', '2M', '3M', '6M', '9M', '1Y'] };
 export const tenorsOf = (v) => TENORS[engineOf(v)];
+// the tenors as the form shows them: full names, not TOD, TOM, 1W… (16 Dec 2026)
+export const TENOR_NAMES = { TOD: 'Today', TOM: 'Tomorrow', Spot: 'Spot', '1W': '1 Week', '1M': '1 Month', '2M': '2 Months', '3M': '3 Months', '6M': '6 Months', '9M': '9 Months', '1Y': '1 Year' };
+const tenorOptions = (v) => tenorsOf(v).map((t) => ({ value: t, label: TENOR_NAMES[t] ?? t }));
 const ORDER = ['TOD', 'TOM', 'Spot', '1W', '1M', '2M', '3M', '6M', '9M', '1Y'];
 const spot = (v) => engineOf(v) === 'Spot';
 // non-deliverable: an NDF or an NDS
@@ -61,9 +80,9 @@ export const fxDef = {
           title: 'Scope',
           whole: true,
           fields: [
-            f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }),
+            f.multi('cpTypes', 'Counterparty Types', FX_CP_TYPES, { req: true }),
             f.looks('pairs', 'Currency Pairs', LK_PAIRS, { req: true, info: 'The currency pairs dealers can trade on this product, such as USD/NGN. Deal capture offers only these pairs, and each brings its spot lag and both currencies’ holiday calendars to set value dates. A pair can be added only when it is active and has its spot lag and calendars set up.' }),
-            f.sel('directions', 'Directions', ['Buy Only', 'Sell Only', 'Both'], { req: true }),
+            f.sel('directions', 'Directions', ['Buy', 'Sell', 'Both'], { req: true, info: 'Buy: the bank buys the base currency. Sell: the bank sells it. Both: either.' }),
           ],
         },
         {
@@ -80,12 +99,17 @@ export const fxDef = {
           title: 'Pricing',
           whole: true,
           fields: [
-            f.look('rateSource', 'Rate Source', LK_RATE_SOURCE, { req: true }),
-            f.sel('refSide', 'Reference Rate Side', ['Bid', 'Mid', 'Offer'], { req: true }),
+            f.look('refRate', 'Reference Rate', LK_REF_RATE, { req: true, info: 'The benchmark rate pricing starts from, taken from Rates › Rate Types (for example USD/NGN market close).' }),
             f.sel('marginMethod', 'Margin Method', ['Rate points', 'Percent of rate', 'Fixed amount'], { req: true, info: 'How the margin the Rules Engine sets is applied' }),
             f.sel('points', 'Forward Points Source', ['Pair forward points curve'], { req: true, when: (v) => !spot(v) }),
             f.sel('broken', 'Broken-date Method', ['Linear by days', 'Flat to nearest tenor'], { req: true, when: (v) => !spot(v) }),
           ],
+        },
+        {
+          // the Rate Source is there for currency revaluation (16 Dec 2026)
+          title: 'Revaluation',
+          whole: true,
+          fields: [f.look('rateSource', 'Rate Source', LK_RATE_SOURCE, { req: true, info: 'Where the rates used to revalue this product’s currency positions come from.' })],
         },
       ],
     },
@@ -116,7 +140,7 @@ export const fxDef = {
           title: 'Lifecycle',
           whole: true,
           fields: [
-            f.sel('liquidation', 'Liquidation Method', ['Weighted average', 'FIFO', 'LIFO'], { info: 'How the deals being liquidated are matched: weighted average cost, first in first out, or last in first out' }),
+            f.sel('liquidation', 'Liquidation Method', ['Average', 'FIFO', 'LIFO'], { info: 'How the deals being liquidated are matched: weighted average cost, first in first out, or last in first out' }),
             f.sel('realised', 'Realised P&L', ['At settlement', 'At trade date']),
             f.sel('extRate', 'Extension Rate Basis', ['Current market rate'], { info: 'The rate used when a forward deal is extended to a later date. Egora prices the extension at today’s market rate, so the profit or loss to date is recognised rather than rolled into the new date. Extending at the old deal rate (a historical rate) is not allowed.', na: (v) => (spot(v) ? 'n/a: spot' : null) }),
           ],
@@ -126,10 +150,10 @@ export const fxDef = {
     },
   ],
   blank: () => {
-    const v = { code: '', name: '', type: 'FX_SPOT', cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refSide: 'Mid', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', minTenor: '', maxTenor: '', methods: [], ssi: 'Counterparty', confirm: '', fixSource: '', settleCcy: '', realised: '', liquidation: '', extRate: '' };
+    const v = { code: '', name: '', type: 'FX_SPOT', cpTypes: [], pairs: [], from: today(), to: '', directions: 'Both', signs: [], description: '', rateSource: '', refRate: '', points: 'Pair forward points curve', broken: 'Linear by days', marginMethod: 'Rate points', minTenor: '', maxTenor: '', methods: [], ssi: 'Counterparty', confirm: [], fixSource: '', settleCcy: '', realised: '', liquidation: '', extRate: '' };
     return fillPolicy(fxDef, v, fxDef.policyNew);
   },
-  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'FXD-SPOT-01' }], code: 'FX_SPOT_SME', name: 'SME Spot', cpTypes: ['SME'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals with SME customers', rateSource: 'FMDQ', liquidation: 'Weighted average' }),
+  sample: () => ({ attributes: [{ key: 'Desk reference', value: 'FXD-SPOT-01' }], code: 'FX_SPOT_CORP_02', name: 'Corporate Spot (branch desk)', cpTypes: ['Corporate'], pairs: ['USD/NGN'], signs: ['Treasury'], description: 'Spot deals booked by the branch desk', rateSource: 'FMDQ', refRate: 'FX.USDNGN.CLOSE', liquidation: 'Average' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
@@ -226,9 +250,9 @@ fxDef.sim = {
   ],
   sample(v) {
     const want = v.cpTypes[0];
-    const pick = { 'Financial Institution': 'ZENITH', 'Central Bank': 'CBN', Corporate: 'DANGOTE', SME: 'NBL', Individual: 'INDV-001' }[want] ?? 'ZENITH';
+    const pick = { 'Financial Institution': 'ZENITH', 'Central Bank': 'CBN', Corporate: 'DANGOTE' }[want] ?? 'ZENITH';
     const t = tenorsOf(v);
-    return { cpty: cpByCode(pick), direction: v.directions === 'Buy Only' ? 'buys' : 'sells', pair: v.pairs[0] ?? '', amount: '1,000,000.00', tradeDate: workday(), tenor: spot(v) ? 'Spot' : t.includes('6M') ? '6M' : t[0], brokenDate: '' };
+    return { cpty: cpByCode(pick), direction: v.directions === 'Buy' ? 'buys' : 'sells', pair: v.pairs[0] ?? '', amount: '1,000,000.00', tradeDate: workday(), tenor: spot(v) ? 'Spot' : t.includes('6M') ? '6M' : t[0], brokenDate: '' };
   },
   describe: (d) => `${d.direction === 'sells' ? 'Bank sells' : 'Bank buys'} ${d.pair.split('/')[0]} ${d.amount} ${d.pair}, ${d.tenor}, ${cpShort(d.cpty)}`,
   run(v, d, rec) {
@@ -243,7 +267,7 @@ fxDef.sim = {
     c('Product', rec.status !== 'Inactive', rec.status === 'Inactive' ? 'The product is inactive' : 'The product can be used', null, 'Pick a product that is not retired.');
     c('Product', v.from <= d.tradeDate && (!v.to || v.to >= d.tradeDate), v.from <= d.tradeDate ? 'The product is effective on the trade date' : 'The product is not effective on the trade date', null, 'Use a trade date inside the product’s effective dates.');
     c('Counterparty', v.cpTypes.includes(type), v.cpTypes.includes(type) ? `${type} is an allowed counterparty type` : `Counterparty type not allowed: ${type}`, 'FXD-016', 'Pick a counterparty of an allowed type, or add its type under General › Counterparty Types.');
-    const dirOk = v.directions === 'Both' || (v.directions === 'Sell Only') === sells;
+    const dirOk = v.directions === 'Both' || (v.directions === 'Sell') === sells;
     c('Deal event', dirOk, dirOk ? 'The direction is allowed' : 'The direction is not allowed', null, 'Use an allowed direction, or change Directions on General.');
     c('Dates', pairOk(d.pair), pairOk(d.pair) ? `${d.pair} is active with calendars` : `${d.pair} is inactive or has no calendar`, 'FXC-003', 'Set up and activate a holiday calendar for that currency in Static Data › Holiday Calendars.');
     const list = tenorsOf(v);
@@ -274,7 +298,7 @@ fxDef.sim = {
     const n = (x) => money(x, dp);
     const fixing = vd ? minusBusiness(vd, fixDefaults.lag) : '';
     const prices = [
-      [`Spot rate (${v.refSide.toLowerCase()})`, n(mid), `${v.rateSource}, ${d.pair}`],
+      [`Spot rate (${refRateName(v.refRate) || 'reference rate'})`, n(mid), `Reference rate, ${d.pair}`],
       ...(spot(v) ? [] : [[`${d.tenor} forward points`, n(pts), d.tenor === 'Broken' ? 'Interpolation between tenors' : `Pair forward points curve, ${d.tenor} tenor`]]),
       ...(['Swap', 'NDS'].includes(engine) ? [['Near leg rate (spot)', n(mid), 'The near leg settles at spot']] : []),
       ['Dealer rate', n(dealer), spot(v) ? 'Spot rate, no forward points' : `Spot ${n(mid)} + points ${n(pts)}`],
@@ -287,7 +311,7 @@ fxDef.sim = {
     const q = money(round(amount * cust));
     const entries = [
       ['E01', 'Deal booked', `Memo: Dr FX ${sells ? 'sold' : 'bought'} ${base} ${money(amount)} / Cr commitment ${quote} ${q}`, 'Posting engine'],
-      ['E02', 'Confirmation', v.confirm ? `${valueName('confirmationMethod', v.confirm)} to ${cpShort(d.cpty)}` : 'No confirmation method set', 'Confirmation Method'],
+      ['E02', 'Confirmation', [].concat(v.confirm ?? []).filter(Boolean).length ? `${[].concat(v.confirm).filter(Boolean).map((c) => valueName('confirmationMethod', c)).join(' and ')} to ${cpShort(d.cpty)}` : 'No confirmation method set', 'Confirmation Method'],
       ...(ndf(v) ? [['E11', 'Fixed', `Difference against ${v.fixSource || fixDefaults.source}`, 'NDF settings'], ['E12', 'Cash settled', `Net ${v.settleCcy || fixDefaults.ccy} on the value date`, 'Cash settlement']] : [['E05', 'Settled', `${sells ? 'Pay' : 'Receive'} ${base} ${money(amount)}, ${sells ? 'receive' : 'pay'} ${quote} ${q}`, `${(v.methods ?? []).join(', ')}`]]),
       ['E07', 'Revalued', 'As set up in the posting engine', 'Posting engine'],
     ];
@@ -315,18 +339,18 @@ export const cpId = cpByShort;
 const FI = 'Financial Institution';
 const S = (id, status, o, more) => {
   const type = o.type;
-  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'FMDQ', signs: ['Treasury', 'Finance'], confirm: 'SWIFT', liquidation: 'Weighted average', ...o });
+  const v = fillPolicy(fxDef, { ...fxDef.blank(), description: '', from: '2026-01-05', rateSource: 'FMDQ', refRate: 'FX.USDNGN.CLOSE', signs: ['Treasury', 'Finance'], confirm: ['SWIFT'], liquidation: 'Average', ...o });
   return seeded(id, status, v, { signs: v.signs, ...more });
 };
 const seed = () => [
   S('PRD-000301', 'Active', { code: 'FX_SPOT_INTERBANK', name: 'Interbank Spot', type: 'FX_SPOT', cpTypes: [FI, 'Central Bank'], pairs: ['USD/NGN', 'EUR/USD', 'GBP/USD'] }, { version: 3 }),
-  S('PRD-000302', 'Active', { code: 'FX_FWD_CORP', name: 'Corporate Outright Forward', type: 'FX_FORWARD', cpTypes: ['Corporate'], pairs: ['USD/NGN', 'EUR/USD'] }),
+  S('PRD-000302', 'Active', { code: 'FX_FWD_CORP', name: 'Corporate Outright', type: 'FX_FORWARD', cpTypes: ['Corporate'], pairs: ['USD/NGN', 'EUR/USD'] }),
   S('PRD-000303', 'Active', { code: 'FX_SWAP_INTERBANK', name: 'Interbank Swap', type: 'FX_SWAP', cpTypes: [FI], pairs: ['USD/NGN', 'EUR/USD', 'GBP/USD'] }, { version: 2 }),
   S('PRD-000304', 'Active', { code: 'FX_NDF_INTERBANK', name: 'Interbank NDF', type: 'FX_NDF', cpTypes: [FI], pairs: ['USD/NGN'], from: '2026-11-02', fixSource: 'FMDQ_NAFEX', settleCcy: 'USD' }),
-  S('PRD-000305', 'Active', { code: 'FX_SPOT_CORP', name: 'Corporate Spot', type: 'FX_SPOT', cpTypes: ['Corporate', 'SME'], pairs: ['USD/NGN', 'EUR/USD', 'GBP/USD'], confirm: 'EMAIL' }),
-  S('PRD-000306', 'Pending approval', { code: 'FX_FWD_SME', name: 'SME Outright Forward', type: 'FX_FORWARD', cpTypes: ['SME'], pairs: ['USD/NGN'], confirm: 'EMAIL' }),
+  S('PRD-000305', 'Active', { code: 'FX_SPOT_CORP', name: 'Corporate Spot', type: 'FX_SPOT', cpTypes: ['Corporate'], pairs: ['USD/NGN', 'EUR/USD', 'GBP/USD'], confirm: ['SWIFT', 'EMAIL'] }),
+  S('PRD-000306', 'Pending approval', { code: 'FX_FWD_CORP_GBP', name: 'Corporate Outright (GBP)', type: 'FX_FORWARD', cpTypes: ['Corporate'], pairs: ['GBP/USD'], confirm: ['EMAIL'] }),
   S('PRD-000307', 'Active', { code: 'FX_NDS_INTERBANK', name: 'Interbank NDS', type: 'FX_NDS', cpTypes: [FI], pairs: ['USD/NGN'], fixSource: 'FMDQ_NAFEX', settleCcy: 'USD' }),
-  S('PRD-000308', 'Draft', { code: 'FX_FWD_RETAIL', name: 'Retail Outright Forward', type: 'FX_FORWARD', cpTypes: ['Individual'], pairs: ['USD/NGN'], from: '2026-12-15', confirm: '' }),
+  S('PRD-000308', 'Draft', { code: 'FX_FWD_CBN', name: 'Central Bank Outright', type: 'FX_FORWARD', cpTypes: ['Central Bank'], pairs: ['USD/NGN'], from: '2026-12-15', confirm: [] }),
 ];
 export const fxStore = createProductStore({ seed, newId: (_v, all) => nextId('PRD-', 6, all.filter((r) => r.id.startsWith('PRD-0003')), 301), def: () => fxDef });
 fxDef.store = fxStore;

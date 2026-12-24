@@ -1,0 +1,50 @@
+/* Posting › Event log record and Post an event (22 Dec 2026) — prefix pse-. Colours come from the theme tokens. */
+
+/* the record: panels stacked on the right of the list */
+.pse-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pse-main > .panel { margin: 0; }
+.pse-body { padding: 0 24px 20px; }
+.pse-body--top { padding-bottom: 12px; }
+.pse-detail { display: block; max-width: 520px; white-space: normal; font-size: 12.5px; line-height: 1.45; color: var(--ink-2, #44434d); }
+.pse-lines { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--ink-2, #44434d); white-space: nowrap; }
+.pse-lines em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink, #1b1b1f); margin-left: 4px; }
+.pse-lines small { font-size: 11px; color: var(--ink-3, #8a8894); }
+.pse-side { display: inline-block; min-width: 24px; text-align: center; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 0 4px; }
+.pse-side.is-dr { background: var(--red-bg, #fdf1f1); color: var(--red-ink, #b42318); }
+.pse-side.is-cr { background: var(--green-bg, #e7f6ee); color: var(--green-ink, #157a43); }
+
+/* Post an event: the settlement radios beside the customer account */
+.pse-settle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+
+/* what the engine will do, under the form card */
+.pse-engine { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.pse-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pse-path__lead { font-size: 12.5px; color: var(--ink-3, #6b6b75); margin-right: 4px; }
+.pse-path__step { display: inline-flex; align-items: center; gap: 6px; }
+.pse-path__arrow { color: var(--ink-3, #a3a1ad); font-size: 12px; }
+.pse-path__chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px solid var(--line, #eceaf1); border-radius: 999px; background: var(--surface, #fff); font-size: 12px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.pse-none { margin: 0; font-size: 12.5px; color: var(--ink-3, #6b6b75); }
+.pse-book { border: 1px solid var(--line, #eceaf1); border-radius: 12px; background: var(--surface, #fff); overflow: hidden; }
+.pse-book > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line, #f0eef4); }
+.pse-book > header > .pill { flex-shrink: 0; white-space: nowrap; }
+.pse-book__name { display: flex; flex-direction: column; gap: 1px; }
+.pse-book > header b { font-size: 13.5px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.pse-book > header small { font-size: 11.5px; color: var(--ink-3, #6b6b75); }
+.pse-checks { list-style: none; margin: 0; padding: 10px 16px; display: flex; flex-direction: column; gap: 5px; }
+.pse-checks li { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2, #44434d); }
+.pse-checks svg { flex-shrink: 0; margin-top: 2px; color: var(--green-ink, #157a43); }
+.pse-checks li.is-skip svg { color: var(--ink-3, #8a8894); }
+.pse-checks li.is-bad { color: var(--red-ink, #b42318); }
+.pse-checks li.is-bad svg { color: var(--red-ink, #b42318); }
+.pse-jnl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; }
+.pse-jnl th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--ink-3, #6b6b75); background: var(--surface-2, #f8f7fa); padding: 7px 16px; border-top: 1px solid var(--line, #f0eef4); }
+.pse-jnl td { padding: 8px 16px; border-top: 1px solid var(--line, #f0eef4); color: var(--ink-2, #44434d); }
+.pse-jnl .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pse-jnl td.is-num { color: var(--ink, #1b1b1f); }
+.pse-jnl th:first-child { width: 90px; }
+.pse-jnl th:last-child { width: 200px; }
+/* Post an event: The event's fields side by side in one row (22 Dec 2026); two a row in the two-column layout */
+.pse-row { display: grid; grid-template-columns: repeat(var(--pse-cols, 4), minmax(0, 1fr)); gap: 16px; align-items: start; }
+.form-layout--wide .pse-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* smaller hints under the Post an event fields (22 Dec 2026) */
+.pse-row .ace-hint, .pse-settle .ace-hint { margin-top: 4px; font-size: 11px; line-height: 1.35; }

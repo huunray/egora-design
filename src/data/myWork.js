@@ -59,9 +59,11 @@ const atToday = (hhmm) => {
 
 /**
  * Every item that needs the user, most urgent first.
- * kind: 'sla' (approval SLA breached or under 90 min) | 'approval' | 'due' (settles today) | 'returned' | 'assigned'
+ * kind: 'sla' (approval SLA breached or under 90 min) | 'approval' | 'due' (settles today) | 'exception' (an open rate exception) | 'returned' | 'assigned'
+ * Blocking rate exceptions come first, warnings after today's settlements, information last but one.
  */
-export function attentionItems(tasks, { picked, settled }) {
+const EXC_RANK = { BLOCKING: -1000, WARNING: 150, INFO: 250 };
+export function attentionItems(tasks, { picked, settled }, exceptions = []) {
   const waiting = tasks.filter(isWaiting).map((t, i) => {
     const left = SLA_LEFT[i % SLA_LEFT.length];
     return { id: t.id, kind: left <= SLA_RISK_MIN ? 'sla' : 'approval', task: t, title: t.product, ref: t.ref, by: t.user, meta: `${t.from} → ${t.to}`, left, rank: left };
@@ -73,8 +75,9 @@ export function attentionItems(tasks, { picked, settled }) {
     ...tasks.filter((t) => t.status === 'Rejected').map((t) => ({ id: t.id, kind: 'returned', task: t, title: t.product, ref: t.ref, by: t.user, meta: `Returned to ${t.to}`, rank: 200 })),
     { id: 'rt-ntb', kind: 'returned', title: 'Treasury Bill purchase', ref: 'NTB2026/0000812', by: 'Grace Williams', meta: 'Settlement account doesn’t match the trading book', at: ago(19 * HOUR), rank: 201 },
   ];
+  const exc = exceptions.map((e, i) => ({ ...e, ref: e.id, kind: 'exception', rank: (EXC_RANK[e.cls] ?? 150) + i / 100 }));
   const assigned = ASSIGNMENTS.map((a, i) => ({ ...a, kind: 'assigned', meta: a.detail, picked: picked.includes(a.id), rank: 300 + i }));
-  return [...waiting, ...due, ...returned, ...assigned].sort((a, b) => a.rank - b.rank || (a.kind === 'approval') - (b.kind === 'approval'));
+  return [...waiting, ...due, ...exc, ...returned, ...assigned].sort((a, b) => a.rank - b.rank || (a.kind === 'approval') - (b.kind === 'approval'));
 }
 
 /* ---------- what's coming up ---------- */

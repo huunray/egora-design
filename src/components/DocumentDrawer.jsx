@@ -7,7 +7,7 @@ import Button from './Button.jsx';
 import { formatDate } from '../utils/format.js';
 import './DocumentDrawer.css';
 
-// Operation › Deals › a deal › Documents › View: one document in a slide-out from the right — its information in a
+// Operation › Deals › a deal › Documents › View (and a collateral agreement's Documents tab, 17 Dec 2026): one document in a slide-out from the right — its information in a
 // box, then a preview of the document itself (expandable), and Download.
 const day = (iso) => (iso ? formatDate(iso) : '—');
 
@@ -35,7 +35,7 @@ export function DocPaper({ doc, large = false }) {
       <div className="doc-paper__title">
         <h4>{p.title}</h4>
         <span>
-          Relating to deal <b>{p.related}</b>
+          Relating to {p.relatedKind ?? 'deal'} <b>{p.related}</b>
         </span>
       </div>
       <div className="doc-paper__parties">
@@ -103,9 +103,10 @@ export default function DocumentDrawer({ doc, onClose }) {
         ['Attachment Status', <span key="s" className={`doc-status${has || doc.link ? ' is-on' : ''}`}>{doc.status}</span>],
         ['File Name', doc.file ?? '—'],
         ['Issuing Party', doc.issuer],
-        ['Service', `${doc.service.name} · ${doc.service.code}`],
+        doc.service && ['Service', `${doc.service.name} · ${doc.service.code}`],
+        ...(doc.more ?? []),
         ['Document Source', doc.source],
-      ]
+      ].filter(Boolean)
     : [];
   return (
     <>

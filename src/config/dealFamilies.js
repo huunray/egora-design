@@ -173,7 +173,7 @@ export const REPO_PRODUCTS = [
   rp('rr-classic-interbank', 'Classic reverse repo, term', 'RR_CLASSIC_INTERBANK', { kind: 'Classic', term: 'term', direction: 'Reverse repo', rate: 19, tenor: '30 days', cpty: 'ZENITH', investmentType: 'Interbank reverse repo' }),
   rp('rp-classic-interbank', 'Classic repo, term', 'RP_CLASSIC_INTERBANK', { kind: 'Classic', term: 'term', direction: 'Repo', rate: 18, tenor: '30 days', cpty: 'ACCESS', investmentType: 'Interbank repo' }),
   rp('rr-classic-open', 'Classic reverse repo, open', 'RR_CLASSIC_OPEN', { kind: 'Classic', term: 'open', direction: 'Reverse repo', rate: 18, cpty: 'ACCESS', investmentType: 'Interbank reverse repo' }),
-  rp('rr-bsb-interbank', 'Buy/sell-back, term', 'RR_BSB_INTERBANK', { kind: 'Buy/sell-back', term: 'term', direction: 'Reverse repo', rate: 19.5, tenor: '14 days', cpty: 'ZENITH', investmentType: 'Interbank reverse repo' }),
+  rp('rr-bsb-interbank', 'Sell and buy back, term', 'RR_BSB_INTERBANK', { kind: 'Sell and buy back', term: 'term', direction: 'Reverse repo', rate: 19.5, tenor: '14 days', cpty: 'ZENITH', investmentType: 'Interbank reverse repo' }),
   rp('cbn-slf', 'CBN Standing Lending Facility', 'RP_CBN_SLF', { kind: 'Classic', term: 'term', direction: 'Repo', rate: 30.75, tenor: '1 day', cpty: 'CBN', investmentType: 'CBN standing facility' }),
 ];
 

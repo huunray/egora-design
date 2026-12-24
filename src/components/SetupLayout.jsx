@@ -37,7 +37,9 @@ export function StepButtons({ areas, area, onArea }) {
  * areas: [{ id, label, off? }] · progress: { [id]: { done, total }, overall } · errors: ids of the areas with an error.
  * onQuickFill: pressing Tab once before typing anything fills the fields still blank with the page's sample.
  */
-export default function SetupLayout({ areas, area, onArea, progress, errorAreas = [], wide, onSubmit, note, actions, onQuickFill, children }) {
+// plain: a one-page form with no step panel on the left (Revaluation Settings, 16 Dec 2026)
+// below: shown under the form card (FormLayout below)
+export default function SetupLayout({ areas, area, onArea, progress, errorAreas = [], wide, onSubmit, note, actions, onQuickFill, plain = false, below, children }) {
   const fill = useRef(onQuickFill);
   fill.current = onQuickFill;
   const typed = useRef(false);
@@ -60,8 +62,8 @@ export default function SetupLayout({ areas, area, onArea, progress, errorAreas 
   }, []);
   const all = progress.overall;
   return (
-    <div ref={box} className={`deal-form${wide ? ' deal-form--wide' : ' deal-form--stacked'}`} onInput={() => (typed.current = true)}>
-      {wide ? (
+    <div ref={box} className={`deal-form${wide ? ' deal-form--wide' : ' deal-form--stacked'}${plain ? ' deal-form--plain' : ''}`} onInput={() => (typed.current = true)}>
+      {plain ? null : wide ? (
       <aside className="deal-setup" aria-label="Setup">
         <h2>Setup</h2>
         <ul>
@@ -88,7 +90,7 @@ export default function SetupLayout({ areas, area, onArea, progress, errorAreas 
         <FormSections areas={areas} area={area} onArea={onArea} progress={progress} errorAreas={errorAreas} />
       )}
       <div className="deal-form__main">
-        <FormLayout wide={wide} autoFill={false} onSubmit={onSubmit} note={note} actions={actions} head={stepHead(areas, area)}>
+        <FormLayout wide={wide} autoFill={false} onSubmit={onSubmit} note={note} actions={actions} head={plain ? undefined : stepHead(areas, area)} below={below}>
           {children}
         </FormLayout>
       </div>

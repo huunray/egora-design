@@ -11,7 +11,7 @@ import StatusPill from '../components/StatusPill.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { FixingDrawer, FixingPill, ManualModal, RateClock, Titled, Two } from '../components/RateBits.jsx';
 import { FIXING_STATUS, fDay, fDuration, fHm, fPct, fVal } from '../data/rates/config.js';
-import { CONDITIONS, instName, isAnnounced, isDerived, previousFixing, sourceName, typeOf } from '../data/rates/engine.js';
+import { instName, isAnnounced, isDerived, previousFixing, sourceName, typeOf } from '../data/rates/engine.js';
 import { rates, useRates } from '../data/rates/store.js';
 import './RateEngine.css';
 
@@ -132,7 +132,7 @@ export function FixingDeskPage() {
       />
       {degraded.length > 0 && (
         <Callout tone="warning" title="Source conditions">
-          {degraded.map(([k, c]) => `${sourceName(k)} ${c === 'down' ? 'down' : CONDITIONS.find((x) => x.value === c)?.label.toLowerCase()}`).join(' · ')}. Fixings will fall back, cross-check or wait.
+          {degraded.map(([k, c]) => `${sourceName(k)} ${c === 'down' ? 'down' : c === 'stale' ? 'sending stale quotes' : 'sending a wrong value'}`).join(' · ')}. Fixings will fall back, cross-check or wait.
         </Callout>
       )}
       {earlier.length > 0 && (

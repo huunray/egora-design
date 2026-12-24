@@ -87,11 +87,13 @@ button.page-header__back {
 /* stacked layout: the header sits over the form card, at the card's width and centred like it (not at the page's left);
    the two-column layout keeps it where it is. Never on a page whose form sits beside a side panel (the progress /
    form-sections panel of products, deals and setups, .deal-form): there the header stays at the left, over the panel,
-   and its buttons at the far right (16 Dec 2026). */
+   and its buttons at the far right (16 Dec 2026). The same for any page whose form card sits right under its header
+   (Security Policy and other settings forms), subtitle kept. */
 .page-header--form:not(:has(~ .deal-form, ~ * .deal-form)):has(~ .form-layout:not(.form-layout--wide), ~ * .form-layout:not(.form-layout--wide)),
-:has(> .page-header--form ~ .form-layout:not(.form-layout--wide)) > .callout {
+:has(> .page-header--form ~ .form-layout:not(.form-layout--wide)) > .callout,
+.page-header:has(~ .form-layout:not(.form-layout--wide)) {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1160px;
+  max-width: 928px;
   margin-inline: auto;
 }

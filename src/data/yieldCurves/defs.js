@@ -2,7 +2,7 @@
 // on the Products engine (stepper form, list, view, four-eyes approval in Home › My Work).
 import { Calculator, LineChart } from 'lucide-react';
 import { createProductStore, f, isBlank, nextId, num, seeded } from '../products/core.js';
-import { LK_ENTITY, bankEntities } from '../products/refs.js';
+import { bankEntities } from '../products/refs.js';
 import { fxStore } from '../products/fx.js';
 import { mmStore } from '../products/mm.js';
 import { LK_CALENDAR, defaultEntity, itemByCode, itemStore } from '../marketData/defs.js';
@@ -41,6 +41,11 @@ export const curveDef = {
   icon: LineChart,
   flow: 'classic',
   retire: 'Deactivate',
+  splitTables: true, // the view shows each long table as two side by side
+  // the form is one page with no step panel (17 Dec 2026): curve details, the FX forward fields, build checks, then the
+  // instruments (curve points) last
+  plain: true,
+  formOrder: ['Curve Details', 'FX Forward Curves Only', 'Build Checks', 'Curve Points (pillars)'],
   tabs: [
     {
       id: 'general',
@@ -61,7 +66,6 @@ export const curveDef = {
             f.look('calendar', 'Calendar', LK_CALENDAR, { req: true }),
             f.sel('bdc', 'Business-Day Convention', ['Following', 'Modified following', 'Preceding'], { req: true }),
             f.sel('dataClass', 'Data Class', ['Official EOD only', 'Official EOD and Intraday'], { req: true }),
-            f.looks('entities', 'Legal Entities', LK_ENTITY, { req: true }),
             f.sel('owner', 'Curve Owner', ['Middle Office', 'Treasury', 'Market Risk'], { req: true }),
           ],
         },
@@ -157,8 +161,27 @@ export const curveStore = createProductStore({
     curve('CRV-000013', 'Active', { code: 'NGN.NIBOR.3M.PROJ', desc: 'NGN NIBOR 3M projection curve for floating cash flows', purpose: 'Index projection', currency: 'NGN', index: 'NGN.NIBOR.3M', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('ON', 'Deposit (simple rate)', 'NGN.NIBOR.ON'), P('3M', 'Deposit (simple rate)', 'NGN.NIBOR.3M'), P('6M', 'Deposit (simple rate)', 'NGN.NIBOR.6M'), P('1Y', 'Deposit (simple rate)', 'NGN.NIBOR.1Y')] }),
     curve('CRV-000014', 'Active', { code: 'USDNGN.FWD', desc: 'USD/NGN forward curve: official close plus forward points', purpose: 'FX forward', currency: 'USD/NGN', method: 'FX spot plus points', interpolation: 'Linear on points', dataClass: 'Official EOD and Intraday', spotItem: 'USDNGN.OFFICIAL.CLOSE', pointFactor: '1', pillars: ['1M', '3M', '6M', '1Y'].map((t) => P(t, 'FX points', 'USDNGN.FWD.POINTS')) }),
     curve('CRV-000015', 'Active', { code: 'NGN.GOVT.YIELD', desc: 'FGN government bill and bond yield curve', purpose: 'Government bond yield', currency: 'NGN', method: 'From yields', interpolation: 'Linear on yields', pillars: [P('3M', 'Bill or bond yield', 'NGN.GOVT.YLD.3M'), P('6M', 'Bill or bond yield', 'NGN.GOVT.YLD.6M'), P('1Y', 'Bill or bond yield', 'NGN.GOVT.YLD.1Y'), P('2Y', 'Bill or bond yield', 'NGN.GOVT.YLD.2Y', 'ACT/365F', 'Annual'), P('5Y', 'Bill or bond yield', 'NGN.GOVT.YLD.5Y', 'ACT/365F', 'Annual'), P('10Y', 'Bill or bond yield', 'NGN.GOVT.YLD.10Y', 'ACT/365F', 'Annual')] }),
+    // 17 Dec 2026: more curves so the list reads like a real treasury's (each Active one has published inputs in ops.js)
+    curve('CRV-000016', 'Active', { code: 'GBP.SONIA.OIS', desc: 'GBP discount curve from SONIA deposits and OIS par rates', purpose: 'Discount', currency: 'GBP', method: BOOT, interpolation: 'Log-linear on discount factors', calendar: 'GBLO', pillars: [P('1M', 'Deposit (simple rate)', 'GBP.SONIA.1M'), P('3M', 'Deposit (simple rate)', 'GBP.SONIA.3M'), P('6M', 'Deposit (simple rate)', 'GBP.SONIA.6M'), P('1Y', 'OIS or par swap (annual)', 'GBP.SONIA.OIS.1Y', 'ACT/365F', 'Annual'), P('2Y', 'OIS or par swap (annual)', 'GBP.SONIA.OIS.2Y', 'ACT/365F', 'Annual')] }),
+    curve('CRV-000017', 'Active', { code: 'EUR.ESTR.OIS', desc: 'EUR discount curve from €STR deposits and OIS par rates', purpose: 'Discount', currency: 'EUR', method: BOOT, interpolation: 'Log-linear on discount factors', calendar: 'TARGET', pillars: [P('1M', 'Deposit (simple rate)', 'EUR.ESTR.1M', 'ACT/360'), P('3M', 'Deposit (simple rate)', 'EUR.ESTR.3M', 'ACT/360'), P('6M', 'Deposit (simple rate)', 'EUR.ESTR.6M', 'ACT/360'), P('1Y', 'OIS or par swap (annual)', 'EUR.ESTR.OIS.1Y', 'ACT/360', 'Annual'), P('2Y', 'OIS or par swap (annual)', 'EUR.ESTR.OIS.2Y', 'ACT/360', 'Annual')] }),
+    curve('CRV-000018', 'Active', { code: 'NGN.TBILL.DISC', desc: 'NGN treasury bill discount curve from bill discount rates', purpose: 'Discount', currency: 'NGN', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('1M', 'Bill (discount rate)', 'NGN.TBILL.1M'), P('3M', 'Bill (discount rate)', 'NGN.TBILL.3M'), P('6M', 'Bill (discount rate)', 'NGN.TBILL.6M'), P('1Y', 'Bill (discount rate)', 'NGN.TBILL.1Y')] }),
+    curve('CRV-000019', 'Active', { code: 'NGN.REPO.DISC', desc: 'NGN repo discount curve from interbank repo rates', purpose: 'Discount', currency: 'NGN', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('ON', 'Deposit (simple rate)', 'NGN.REPO.ON'), P('1M', 'Deposit (simple rate)', 'NGN.REPO.1M'), P('3M', 'Deposit (simple rate)', 'NGN.REPO.3M'), P('6M', 'Deposit (simple rate)', 'NGN.REPO.6M', 'ACT/365F', 'Simple', 'No')] }),
+    curve('CRV-000020', 'Active', { code: 'USD.MM.DISC', desc: 'USD money market discount curve from interbank deposit rates', purpose: 'Discount', currency: 'USD', method: BOOT, interpolation: 'Linear on zero rates', calendar: 'USNY', pillars: [P('ON', 'Deposit (simple rate)', 'USD.DEP.ON', 'ACT/360'), P('1M', 'Deposit (simple rate)', 'USD.DEP.1M', 'ACT/360'), P('3M', 'Deposit (simple rate)', 'USD.DEP.3M', 'ACT/360'), P('6M', 'Deposit (simple rate)', 'USD.DEP.6M', 'ACT/360'), P('1Y', 'Deposit (simple rate)', 'USD.DEP.1Y', 'ACT/360')] }),
+    curve('CRV-000021', 'Draft', { code: 'NGN.OMO.DISC', desc: 'NGN discount curve from CBN open market operation bill rates', purpose: 'Discount', currency: 'NGN', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('3M', 'Bill (discount rate)', 'NGN.OMO.3M'), P('6M', 'Bill (discount rate)', 'NGN.OMO.6M'), P('1Y', 'Bill (discount rate)', 'NGN.OMO.1Y')] }),
+    curve('CRV-000022', 'Active', { code: 'NGN.NIBOR.1M.PROJ', desc: 'NGN NIBOR 1M projection curve for monthly floating cash flows', purpose: 'Index projection', currency: 'NGN', index: 'NGN.NIBOR.1M', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('ON', 'Deposit (simple rate)', 'NGN.NIBOR.ON'), P('1M', 'Deposit (simple rate)', 'NGN.NIBOR.1M'), P('1Y', 'Deposit (simple rate)', 'NGN.NIBOR.1Y')] }),
+    curve('CRV-000023', 'Pending approval', { code: 'NGN.NIBOR.6M.PROJ', desc: 'NGN NIBOR 6M projection curve for semi-annual floating cash flows', purpose: 'Index projection', currency: 'NGN', index: 'NGN.NIBOR.6M', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('ON', 'Deposit (simple rate)', 'NGN.NIBOR.ON'), P('6M', 'Deposit (simple rate)', 'NGN.NIBOR.6M'), P('1Y', 'Deposit (simple rate)', 'NGN.NIBOR.1Y')] }),
+    curve('CRV-000024', 'Active', { code: 'NGN.NITTY.3M.PROJ', desc: 'NGN NITTY 3M projection curve for treasury-bill-linked floating notes', purpose: 'Index projection', currency: 'NGN', index: 'NGN.NITTY.3M', method: BOOT, interpolation: 'Linear on zero rates', pillars: [P('1M', 'Deposit (simple rate)', 'NGN.NITTY.1M'), P('3M', 'Deposit (simple rate)', 'NGN.NITTY.3M'), P('6M', 'Deposit (simple rate)', 'NGN.NITTY.6M'), P('1Y', 'Deposit (simple rate)', 'NGN.NITTY.1Y', 'ACT/365F', 'Simple', 'No')] }),
+    curve('CRV-000025', 'Active', { code: 'USD.SOFR.3M.PROJ', desc: 'USD term SOFR 3M projection curve for USD floating cash flows', purpose: 'Index projection', currency: 'USD', index: 'USD.SOFR.3M', method: BOOT, interpolation: 'Log-linear on discount factors', calendar: 'USNY', pillars: [P('1M', 'Deposit (simple rate)', 'USD.SOFR.1M', 'ACT/360'), P('3M', 'Deposit (simple rate)', 'USD.SOFR.3M', 'ACT/360'), P('6M', 'Deposit (simple rate)', 'USD.SOFR.6M', 'ACT/360'), P('1Y', 'OIS or par swap (annual)', 'USD.SOFR.OIS.1Y', 'ACT/360', 'Annual')] }),
+    curve('CRV-000026', 'Active', { code: 'EUR.EURIBOR.3M.PROJ', desc: 'EUR EURIBOR 3M projection curve for EUR floating cash flows', purpose: 'Index projection', currency: 'EUR', index: 'EUR.EURIBOR.3M', method: BOOT, interpolation: 'Linear on zero rates', calendar: 'TARGET', pillars: [P('1M', 'Deposit (simple rate)', 'EUR.EURIBOR.1M', 'ACT/360'), P('3M', 'Deposit (simple rate)', 'EUR.EURIBOR.3M', 'ACT/360'), P('6M', 'Deposit (simple rate)', 'EUR.EURIBOR.6M', 'ACT/360'), P('1Y', 'Deposit (simple rate)', 'EUR.EURIBOR.1Y', 'ACT/360')] }),
+    curve('CRV-000027', 'Active', { code: 'NGN.TBILL.YIELD', desc: 'NGN treasury bill yield curve from NTB primary and secondary market yields', purpose: 'Government bond yield', currency: 'NGN', method: 'From yields', interpolation: 'Linear on yields', pillars: [P('1M', 'Bill or bond yield', 'NGN.TBILL.YLD.1M'), P('3M', 'Bill or bond yield', 'NGN.TBILL.YLD.3M'), P('6M', 'Bill or bond yield', 'NGN.TBILL.YLD.6M'), P('9M', 'Bill or bond yield', 'NGN.TBILL.YLD.9M'), P('1Y', 'Bill or bond yield', 'NGN.TBILL.YLD.1Y')] }),
+    curve('CRV-000028', 'Active', { code: 'USD.UST.YIELD', desc: 'US Treasury yield curve for USD bond pricing', purpose: 'Government bond yield', currency: 'USD', method: 'From yields', interpolation: 'Linear on yields', calendar: 'USNY', pillars: [P('3M', 'Bill or bond yield', 'USD.UST.YLD.3M', 'ACT/360'), P('1Y', 'Bill or bond yield', 'USD.UST.YLD.1Y', 'ACT/360'), P('2Y', 'Bill or bond yield', 'USD.UST.YLD.2Y', 'ACT/ACT', 'Annual'), P('5Y', 'Bill or bond yield', 'USD.UST.YLD.5Y', 'ACT/ACT', 'Annual'), P('10Y', 'Bill or bond yield', 'USD.UST.YLD.10Y', 'ACT/ACT', 'Annual')] }),
+    curve('CRV-000029', 'Active', { code: 'NGN.EUROBOND.YIELD', desc: 'FGN USD Eurobond yield curve', purpose: 'Government bond yield', currency: 'USD', method: 'From yields', interpolation: 'Linear on yields', calendar: 'USNY', pillars: [P('2Y', 'Bill or bond yield', 'FGN.EURO.YLD.2Y', 'ACT/365F', 'Annual'), P('5Y', 'Bill or bond yield', 'FGN.EURO.YLD.5Y', 'ACT/365F', 'Annual'), P('10Y', 'Bill or bond yield', 'FGN.EURO.YLD.10Y', 'ACT/365F', 'Annual')] }),
+    curve('CRV-000030', 'Draft', { code: 'NGN.STATE.YIELD', desc: 'Nigerian state government bond yield curve', purpose: 'Government bond yield', currency: 'NGN', method: 'From yields', interpolation: 'Linear on yields', pillars: [P('3Y', 'Bill or bond yield', 'NGN.STATE.YLD.3Y', 'ACT/365F', 'Annual'), P('7Y', 'Bill or bond yield', 'NGN.STATE.YLD.7Y', 'ACT/365F', 'Annual')] }),
+    curve('CRV-000031', 'Active', { code: 'EURNGN.FWD', desc: 'EUR/NGN forward curve: official close plus forward points', purpose: 'FX forward', currency: 'EUR/NGN', method: 'FX spot plus points', interpolation: 'Linear on points', spotItem: 'EURNGN.OFFICIAL.CLOSE', pointFactor: '1', pillars: ['1M', '3M', '6M', '1Y'].map((t) => P(t, 'FX points', `EURNGN.FWD.${t}`)) }),
+    curve('CRV-000032', 'Active', { code: 'GBPNGN.FWD', desc: 'GBP/NGN forward curve: official close plus forward points', purpose: 'FX forward', currency: 'GBP/NGN', method: 'FX spot plus points', interpolation: 'Linear on points', spotItem: 'GBPNGN.OFFICIAL.CLOSE', pointFactor: '1', pillars: ['1M', '3M', '6M', '1Y'].map((t) => P(t, 'FX points', `GBPNGN.FWD.${t}`)) }),
+    curve('CRV-000033', 'Inactive', { code: 'EURUSD.FWD', desc: 'EUR/USD forward curve: spot plus forward points (no longer traded)', purpose: 'FX forward', currency: 'EUR/USD', method: 'FX spot plus points', interpolation: 'Linear on points', calendar: 'TARGET', spotItem: 'EURUSD.SPOT', pointFactor: '0.0001', pillars: ['1M', '3M', '6M'].map((t) => P(t, 'FX points', `EURUSD.FWD.${t}`)) }),
   ],
-  newId: (_v, all) => nextId('CRV-', 6, all, 16),
+  newId: (_v, all) => nextId('CRV-', 6, all, 34),
   def: () => curveDef,
 });
 curveDef.store = curveStore;
@@ -268,10 +291,8 @@ export const pricingDef = {
     const rows = v.links ?? [];
     if (rows.some((r) => !r.use || !r.key || !r.curve || !r.cls)) e.links = 'Fill in every column of every row';
     else if (new Set(rows.map((r) => `${r.use}|${r.key}`)).size !== rows.length) e.links = 'One row per use and key';
-    else {
-      const gap = usedCurrencies().find((c) => !rows.some((r) => r.use === 'Discount curve' && r.key === c));
-      if (gap) e.links = `Currency ${gap} is used by an active product and has no discount curve (YCP-010)`;
-    }
+    // 17 Dec 2026: no longer blocks the save when a currency an active product uses has no discount curve (YCP-010;
+    // the user did not want that error)
     if (!isBlank(v.history) && !(num(v.history) >= 5 && num(v.history) <= 30)) e.history = '5 to 30 years';
     return e;
   },

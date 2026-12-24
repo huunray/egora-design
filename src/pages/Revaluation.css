@@ -1,9 +1,4 @@
 /* Configuration › Market Risks › Revaluation Monitor (rv-); shares the Workbench's toolbar, filters and tiles (mdg-) */
-.rv-tiles { grid-template-columns: 1.6fr repeat(6, minmax(0, 1fr)); }
-.rv-tile--run { cursor: default; }
-.rv-tile--run:hover { border-color: var(--line-2, #ece9f0); }
-.rv-tile--run small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-tile--run b { color: var(--purple-600, #6d3fb0); font-size: 17px; }
 .rv-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ink-3, #6b6680); font-size: 12px; font-weight: 500; }
 .rv-steps span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .rv-steps svg { color: var(--green, #1f9d55); }
@@ -12,7 +7,89 @@
 .rv-wide { grid-column: 1 / -1; }
 .rv-drawer .drawer__panel { width: min(980px, 96vw); }
 .rv-drawer .rv-view .panel { box-shadow: none; }
+.rv-drawer .drawer__body { padding: 4px 24px 24px; }
+/* the valuation under the item table lines up with it: no inner side padding of its own in the slide-in */
+.rv-drawer .rv-view .panel__head, .rv-drawer .rv-view__pad { padding-left: 0; padding-right: 0; }
 
-@media (max-width: 1100px) {
-  .rv-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
+/* 16 Dec 2026: revaluation types as faint chips, product over its type, a rerun's progress, the two view pages */
+.rv-types { display: flex; flex-wrap: wrap; gap: 4px; }
+.rv-types span { padding: 1px 8px; border: 1px solid var(--line-2, #e3e0ea); border-radius: 999px; background: var(--surface, #fff); font-size: 11.5px; color: var(--ink-2, #3b3848); white-space: nowrap; }
+.rv-two { display: grid; gap: 1px; }
+.rv-two small { font-size: 11.5px; color: var(--ink-3, #6b6680); }
+.rv-busy { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: var(--purple-50, #f7f2fd); color: var(--purple-700, #643a93); font-size: 12px; font-weight: 500; }
+.rv-spin { animation: rv-spin 0.9s linear infinite; }
+@keyframes rv-spin { to { transform: rotate(360deg); } }
+.rv-bar-line { display: block; height: 4px; overflow: hidden; border-radius: 999px; background: var(--purple-100, #efe6fa); }
+.rv-bar-line span { display: block; height: 100%; border-radius: inherit; background: var(--purple-500, #8b5cd6); transition: width 0.16s linear; }
+.panel.rv-flash { animation: rv-flash 1.8s ease-out; }
+@keyframes rv-flash { 0% { box-shadow: 0 0 0 3px var(--purple-200, #d9c8ee); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.rv-summary .prd-table tbody tr { cursor: pointer; }
+.rv-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.rv-rerun { display: grid; gap: 14px; }
+.rv-rerun .kvt { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .rv-spin, .panel.rv-flash, .rv-skel, .rv-skel-tile { animation: none; } }
+.rv-item { display: grid; gap: 14px; }
+.rv-item .kvt { margin: 0; }
+/* a Run Summary line opens a slimmer slide-in than an item */
+.rv-drawer.rv-drawer--slim .drawer__panel { width: min(560px, 96vw); }
+/* scrolled to from the Run Summary: keep the panel's title clear of the top bar */
+.mdg-page .panel { scroll-margin-top: 84px; }
+
+/* 17 Dec 2026: the Run tab — the run's figures as the standard fact cards, two tabs (Run summary, Needs attention),
+ * search and one Filter with small actions on the right, an empty state before the day's run, a skeleton while it runs */
+.fact-cards.rv-cards { display: flex; flex-wrap: wrap; gap: 12px; }
+.rv-cards > .fact-card { flex: 1 0 auto; }
+.rv-cards .fact-card__label { white-space: nowrap; }
+@media (max-width: 1400px) { .fact-cards.rv-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rv-card { font: inherit; text-align: left; cursor: pointer; }
+.rv-card:disabled { cursor: default; }
+.rv-card.is-on { box-shadow: 0 0 0 1.5px var(--purple-400, #a37ddb); }
+.rv-cards .fact-card__value { font-variant-numeric: tabular-nums; }
+.rv-cards .fact-card__icon, .rv-facts .fact-card__icon { width: 26px; height: 26px; border-radius: 8px; }
+.rv-cards .fact-card__icon svg, .rv-facts .fact-card__icon svg { width: 13px; height: 13px; }
+.rv-subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; box-shadow: inset 0 -1px 0 var(--line, #ecebf0); }
+.rv-subbar .tabs { box-shadow: none; }
+.rv-subbar .rv-steps { padding: 6px 24px 6px 0; }
+.rv-steps__run { color: var(--ink-2, #3b3848); font-weight: 600; }
+.rv-notes { display: grid; gap: 8px; padding: 14px 16px 0; }
+.rv-acts { display: inline-flex; align-items: center; gap: 2px; }
+.rv-act { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--ink-2, #3b3848); font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.rv-act svg { color: var(--ink-3, #6b6680); }
+.rv-act:hover:not(:disabled) { background: var(--purple-50, #f7f2fd); color: var(--purple-700, #643a93); }
+.rv-act:hover:not(:disabled) svg { color: var(--purple-600, #6d3fb0); }
+.rv-act:disabled { color: var(--ink-4, #b3afbf); cursor: default; }
+.rv-act:disabled svg { color: inherit; }
+.rv-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 16px 12px; padding: 10px 14px; border-radius: 10px; background: var(--purple-50, #f7f2fd); color: var(--purple-600, #6d3fb0); }
+.rv-progress b { color: var(--ink, #1c1b22); font-size: 13px; font-weight: 600; }
+.rv-progress .rv-bar-line { flex: 0 1 240px; background: var(--purple-100, #efe6fa); }
+.rv-progress small { color: var(--ink-3, #6b6680); font-size: 12.5px; }
+.rv-progress em { margin-left: auto; color: var(--purple-700, #643a93); font-size: 12.5px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rv-skel, .rv-skel-tile { background: linear-gradient(90deg, var(--surface-3, #efeef3) 0%, var(--surface-2, #f7f7f9) 50%, var(--surface-3, #efeef3) 100%); background-size: 200% 100%; animation: rv-shimmer 1.2s ease-in-out infinite; }
+.rv-skel { display: inline-block; max-width: 100%; height: 10px; border-radius: 6px; vertical-align: middle; }
+.rv-card--skel .fact-card__text { gap: 8px; }
+@keyframes rv-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.rv-empty { display: flex; flex-direction: column; align-items: center; padding: 40px 24px 48px; text-align: center; }
+.rv-empty__icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 14px; border-radius: 16px; background: var(--purple-50, #f7f2fd); color: var(--purple-600, #6d3fb0); box-shadow: 0 0 0 6px var(--purple-25, #fcfaff); }
+.rv-empty h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.rv-empty p { max-width: 440px; margin: 0 0 18px; color: var(--ink-3, #6b6680); font-size: 13.5px; line-height: 1.5; }
+.rv-empty__steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+.rv-empty__steps li { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; border: 1px solid var(--line-2, #ece9f0); border-radius: 999px; background: var(--surface, #fff); color: var(--ink-2, #3b3848); font-size: 12.5px; }
+.rv-empty__steps b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--purple-100, #efe6fa); color: var(--purple-700, #643a93); font-size: 11px; font-weight: 600; }
+/* the slide-ins' key figures as the same fact cards; on the white panel they take a faint line */
+.rv-facts .fact-cards { gap: 10px; }
+.rv-facts--3 .fact-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rv-facts--2 .fact-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rv-facts .fact-card--icon { border: 1px solid var(--line-2, #ece9f0); }
+.rv-facts .fact-card--icon:hover { transform: none; }
+
+/* 17 Dec 2026: the Settings slide-in (one bank-wide set; no Settings tab) */
+.rv-drawer.rv-drawer--set .drawer__panel { width: min(720px, 96vw); }
+.rv-set .field__label { white-space: nowrap; }
+.rv-set { display: grid; gap: 18px; padding-top: 4px; }
+.rv-set__group { display: grid; gap: 10px; padding: 14px 16px 16px; border: 1px solid var(--line-2, #ece9f0); border-radius: 12px; background: var(--surface, #fff); }
+.rv-set__group h4 { margin: 0; color: var(--ink-3, #6b6680); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.rv-set__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.rv-set__f--wide { grid-column: 1 / -1; }
+.rv-set__f.is-changed .field__label::after { content: 'Changed'; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--purple-50, #f7f2fd); color: var(--purple-700, #643a93); font-size: 10.5px; font-weight: 500; }
+.rv-set__draft { justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--surface-2, #f6f6f8); color: var(--ink-3, #6b6680); font-size: 12px; }
+@media (max-width: 640px) { .rv-set__grid { grid-template-columns: 1fr; } }

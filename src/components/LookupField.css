@@ -453,3 +453,14 @@
   padding: 0 14px;
   font-size: 13px;
 }
+
+/* no flag of its own in a list of flagged records: a quiet globe the size of a flag */
+.lookup__flags--none {
+  justify-content: center;
+  width: 24px;
+  height: 17px;
+  border-radius: 3px;
+  background: var(--surface-2, #f6f6f8);
+  color: var(--ink-3, #8a8797);
+  box-shadow: 0 0 0 1px rgba(27, 27, 31, 0.08);
+}

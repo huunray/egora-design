@@ -56,6 +56,10 @@ export function PlainTable({ columns, rows, onRow, numeric = [] }) {
 
 export function Section({ s, open, fixed = false }) {
   const [, icon, tone] = lookOf(s.title);
+  // s.box: a plain box with no fold (a curve's FX forward fields and build checks side by side, 17 Dec 2026)
+  if (s.box) return <div className="rt-box">{s.node}</div>;
+  // s.bare: the node as it is, with its own card (a collateral agreement's Documents tab, 17 Dec 2026)
+  if (s.bare) return s.node;
   if (s.columns)
     return (
       <AccordionCard icon={icon} tone={tone} title={s.title} meta={`${s.rows.length} ${s.rows.length === 1 ? 'row' : 'rows'}`} defaultOpen={open} fixed={fixed}>
@@ -70,19 +74,30 @@ export function Section({ s, open, fixed = false }) {
     );
   const meta = s.fields
     .map(([, x]) => x)
-    .filter((x) => typeof x === 'string' && x !== '—' && x !== 'n/a')
+    .filter((x) => typeof x === 'string' && x !== '—' && x !== 'n/a' && x !== 'Not required')
     .slice(0, 2)
     .join(' · ');
   // s.as (the product view pages, 14 Dec 2026): 'table' draws the fields as a two-column label | value table,
   // 'tiles' as designed boxes; without it, the view pages' faint-box grid
-  if (s.as === 'table')
+  if (s.as === 'table') {
+    const rows = s.fields.map(([label, value]) => [label, isEmpty(value) ? <span className="rt-none">Not set</span> : value]);
+    // s.split (Yield Curves, 17 Dec 2026): a long table as two tables side by side, the first taking the odd one
+    const half = Math.ceil(rows.length / 2);
     return (
       <AccordionCard icon={icon} tone={tone} title={s.title} meta={meta} defaultOpen={open} fixed={fixed}>
         <div className="acc-section">
-          <KvTable wide rows={s.fields.map(([label, value]) => [label, isEmpty(value) ? <span className="rt-none">Not set</span> : value])} />
+          {s.split && rows.length > 4 ? (
+            <div className="kvt-split">
+              <KvTable rows={rows.slice(0, half)} />
+              <KvTable rows={rows.slice(half)} />
+            </div>
+          ) : (
+            <KvTable wide rows={rows} />
+          )}
         </div>
       </AccordionCard>
     );
+  }
   if (s.as === 'tiles')
     return (
       <AccordionCard icon={icon} tone={tone} title={s.title} meta={meta} defaultOpen={open} fixed={fixed}>

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, Check, ChevronDown, Hourglass, Stamp, Undo2, UserPlus } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, ChevronDown, Hourglass, Stamp, Undo2, UserPlus } from 'lucide-react';
 import SegmentedControl from './SegmentedControl.jsx';
 import { useToast } from './Toast.jsx';
 import { useWorkflowTasks } from '../data/dashboardData.js';
+import { useRateExceptions } from '../data/rates/store.js';
 import {
   ASSIGNMENTS,
   DRAFTS,
@@ -31,6 +32,7 @@ const KINDS = {
   approval: { label: 'Waiting for approval', icon: Stamp, hue: 0 },
   sla: { label: 'SLA at risk', icon: Hourglass, hue: 4 },
   due: { label: 'Due today', icon: CalendarClock, hue: 3 },
+  exception: { label: 'Rate exception', icon: AlertTriangle, hue: 4 },
   assigned: { label: 'Assigned to me', icon: UserPlus, hue: 1 },
   returned: { label: 'Returned to me', icon: Undo2, hue: 5 },
 };
@@ -89,7 +91,8 @@ const cutOff = (hhmm) => {
 export default function MyWork() {
   const tasks = useWorkflowTasks();
   const work = useMyWork();
-  const items = useMemo(() => attentionItems(tasks, work), [tasks, work]);
+  const exceptions = useRateExceptions();
+  const items = useMemo(() => attentionItems(tasks, work, exceptions), [tasks, work, exceptions]);
   const [filter, setFilter] = useState(null);
 
   const onFilter = (k) => {
@@ -275,6 +278,9 @@ function AttentionRow({ item: i }) {
     const late = cutOff(i.cutOff) < new Date();
     tag = { tone: late ? 'red' : 'amber', text: late ? `Missed ${i.cutOff}` : `By ${i.cutOff}` };
     action = { label: 'Settle', run: () => (myWorkStore.settle(i.id), toast(`${i.ref} marked as settled`)) };
+  } else if (i.kind === 'exception') {
+    tag = { tone: i.cls === 'BLOCKING' ? 'red' : i.cls === 'WARNING' ? 'amber' : 'grey', text: i.clsLabel };
+    action = { label: 'Open', run: () => navigate(i.path) };
   } else if (i.kind === 'returned') {
     tag = { tone: 'grey', text: 'Returned' };
     action = { label: 'Fix', run: () => navigate(path ?? '/operation/my-deals') };

@@ -1,3 +1,4 @@
+// PARKED 21 Dec 2026: Accounting Books were redone in src/pages/AccBookPages.jsx. Not routed; kept in case the user wants it back.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookCopy, Eye, FileSpreadsheet, MoreVertical, Pencil, Plus, SearchX, Trash2 } from 'lucide-react';

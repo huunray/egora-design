@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { BookOpen, Check, CircleAlert, Loader2, Copy, Eye, GitBranch, Layers, MoreVertical, Pencil, Play, Plus, Scale, SearchX, Workflow, X, Zap } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Loader2, Copy, Eye, GitBranch, Layers, MoreVertical, Pencil, Play, Plus, Scale, SearchX, Workflow, X, Zap } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
 import Button from '../components/Button.jsx';
@@ -16,20 +16,20 @@ import Drawer from '../components/Drawer.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import FormSection from '../components/FormSection.jsx';
-import SegmentedControl from '../components/SegmentedControl.jsx';
 import InfoTip from '../components/InfoTip.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import FactCards from '../components/FactCard.jsx';
 import RecordActivity from '../components/ActivityPanel.jsx';
-import SetupLayout, { StepButtons, isLastStep } from '../components/SetupLayout.jsx';
+import SetupLayout from '../components/SetupLayout.jsx';
 import { useWideLayout } from '../components/LayoutToggle.jsx';
-import DetailSection, { FieldGrid } from '../components/DetailSection.jsx';
+import DetailSection from '../components/DetailSection.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { activeRuleFor, businessDate, findRule, ruleActions, ruleUid, sampleOf, usePosting, usePostingUser } from '../data/posting/store.js';
-import { addPairTo, addSingleTo, balanceAll, ensureRelease, entriesProblems, entriesText, findings, generate, groupsUsed, newRuleDraft, releaseText, ruleIdFor } from '../data/posting/engine.js';
+import { addPairTo, addSingleTo, balanceAll, ensureRelease, entriesProblems, entriesText, findings, generate, groupsUsed, newRuleDraft, releaseText } from '../data/posting/engine.js';
 import { ACCOUNTS, CUTOFF, DUP_ACTIONS, DUP_MATCH, FUNDS, GROUPS, MAPPING, MAPPING_KEYS, MODES, NOTIFY, NOTIFY_LABELS, ON_FAIL, ORDERS, POSTING_BASE, RESOLVERS, RULE_STATES, accountName, fmtDate, fmtNum, modeWords, servicesOf } from '../data/posting/reference.js';
 import { Facts, GroupBlock, Mono, Num, PstStatus, ReviewPanel, Two, activityOf, useSentForApproval } from './PostingBits.jsx';
 import './PostingRules.css';
+import './AccEvents.css'; // the stepper on top, as in Configuration › Accounting › Posting Rules
 
 /* Operation › Posting › Posting rules (spec §8): the list, the rule view, and New posting rule in seven steps. */
 
@@ -342,17 +342,57 @@ export function PostingRuleViewPage() {
 }
 
 /* =====================================================================================================
- * New posting rule: six steps (§8.3; the spec's Event and Details are one step) on the standard step form — Setup menu on the left, the step's fields on
- * the right, Back · Next bottom left, Cancel · Save as draft · Submit for approval bottom right.
+ * New posting rule: six steps (§8.3; the spec's Event and Details are one step). Since 22 Dec 2026 the steps run as a stepper across the top of the
+ * card (as in Configuration › Accounting › Posting Rules), no Form sections panel; Back · Next under the card; Cancel · Save as draft · Submit for approval bottom right.
  * ===================================================================================================== */
-const STEPS = ['Event and details', 'Entries', 'Release', 'Duplicates and notifications', 'Simulate', 'Submit'];
-const SIM = 5; // the Simulate step
+// 22 Dec 2026: no Simulate step (Simulate is a button in the action bar, opening a side panel); the last step is Summary
+const STEPS = ['Event and details', 'Entries', 'Release', 'Duplicates and notifications', 'Summary'];
 const LAST = STEPS.length;
 const seg = (list) => list.map((x) => ({ value: x, label: x }));
 const toSim = (sample) => ({ ref: sample.ref, amounts: Object.fromEntries(Object.entries(sample.amounts ?? {}).map(([k, v]) => [k, String(v)])) });
 const fromSim = (sim, event) => ({ ref: sim.ref, ccy: event?.ccy ?? 'NGN', amounts: Object.fromEntries(Object.entries(sim.amounts).map(([k, v]) => [k, Number(String(v).replace(/,/g, '')) || 0])) });
 // what a simulation was run on: the amounts and everything in the rule that changes the result
 const simKey = (sim, d) => JSON.stringify([sim.ref, sim.amounts, d.entries, d.release, d.dup]);
+
+function RuleStepper({ step, bad, onStep }) {
+  return (
+    <ol className="ace-stepper" aria-label="Steps">
+      {STEPS.map((label, i) => {
+        const n = i + 1;
+        const cls = bad.includes(n) ? 'is-error' : n === step ? 'is-now' : n < step ? 'is-done' : '';
+        return (
+          <li key={label} className={cls}>
+            <button type="button" aria-current={n === step ? 'step' : undefined} onClick={() => onStep(n)}>
+              <span className="ace-stepper__dot" aria-hidden="true">{cls === 'is-done' && <Check size={9} strokeWidth={3.4} />}</span>
+              <span className="ace-stepper__label">{label}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function StepNav({ step, onStep }) {
+  return (
+    <div className="ace-stepnav">
+      {step > 1 ? (
+        <button type="button" className="ace-stepnav__btn" onClick={() => onStep(step - 1)}>
+          <ChevronLeft size={15} />
+          Back
+        </button>
+      ) : (
+        <span />
+      )}
+      {step < LAST && (
+        <button type="button" className="ace-stepnav__btn is-next" onClick={() => onStep(step + 1)}>
+          Next
+          <ChevronRight size={15} />
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function PostingRuleWizardPage() {
   const { id } = useParams();
@@ -377,6 +417,7 @@ export function PostingRuleWizardPage() {
   const [problems, setProblems] = useState([]);
   const [tried, setTried] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
   const event = s.events.find((e) => e.key === draft.event);
   const [sim, setSim] = useState(() => toSim(draft.simulation ? { ref: draft.simulation.ref, amounts: draft.simulation.amounts } : sampleOf(event)));
   const [ran, setRan] = useState(() => (draft.simulation ? simKey(toSim(draft.simulation), draft) : null));
@@ -424,10 +465,6 @@ export function PostingRuleWizardPage() {
     if (n === 1) return [!(event && event.status === 'Active') && 'Choose an active event.', !draft.name.trim() && 'Rule needs a name.', !draft.effective && 'Choose the date the rule applies from.'].filter(Boolean);
     if (n === 2) return entriesProblems(draft.entries, event, sample);
     if (n === 4) return draft.dup.action !== 'Allow' && !(Number(draft.dup.window) > 0) ? ['Window must be above zero unless the action is Allow.'] : [];
-    if (n === SIM) {
-      if (ran !== simNow) return ['Press Simulate to generate the entries for these amounts.'];
-      return result.blocking ? ['Fix the blocking findings before you continue.'] : [];
-    }
     return [];
   };
   const showProblems = (p) => {
@@ -453,10 +490,10 @@ export function PostingRuleWizardPage() {
       }
     }
     let d = ensureRelease(draft);
-    if (target > SIM) d = { ...d, simulation: { ref: simSample.ref, amounts: simSample.amounts } };
+    if (target === LAST) d = { ...d, simulation: { ref: simSample.ref, amounts: simSample.amounts } };
     d = ruleActions.saveDraft(d, user).rule;
     setDraft(d);
-    if (target > SIM) setRan(simKey(sim, d));
+    if (target === LAST) setRan(simKey(sim, d));
     if (id) return go(target, d);
     // the first save of a new rule moves it to its own address (the same page stays on screen)
     navigate(editPath(d, target), { replace: true });
@@ -491,12 +528,9 @@ export function PostingRuleWizardPage() {
     2: { done: ok[1] ? 1 : 0, total: 1 },
     3: { done: used.filter((g) => draft.release.groups?.[g]).length, total: Math.max(used.length, 1) },
     4: { done: ok[3] ? 1 : 0, total: 1 },
-    5: { done: ok[4] ? 1 : 0, total: 1 },
-    6: { done: ok.every(Boolean) ? 1 : 0, total: 1 },
+    5: { done: ok.every(Boolean) ? 1 : 0, total: 1 },
   };
   progress.overall = before.reduce((t, n) => ({ done: t.done + progress[n].done, total: t.total + progress[n].total }), { done: 0, total: 0 });
-  const areas = STEPS.map((label, i) => ({ id: String(i + 1), label }));
-  const onArea = (x) => goTo(Number(x));
 
   return (
     <div className={`pst-page prd-form${wide ? ' country-page--wide' : ''}`}>
@@ -528,14 +562,14 @@ export function PostingRuleWizardPage() {
         </div>
       )}
       <SetupLayout
-        areas={areas}
-        area={String(step)}
-        onArea={onArea}
+        plain
+        areas={[{ id: 'rule', label: 'Rule' }]}
+        area="rule"
+        onArea={() => {}}
         progress={progress}
-        errorAreas={problems.length ? [String(step)] : []}
         wide={wide}
         onSubmit={(e) => (e.preventDefault(), step === LAST && submit())}
-        note={<StepButtons areas={areas} area={String(step)} onArea={onArea} />}
+        below={<StepNav step={step} onStep={goTo} />}
         actions={
           <>
             <Button type="button" block={false} variant="outline" onClick={() => navigate(draft.id ? rulePath(draft) : BASE)}>
@@ -544,12 +578,17 @@ export function PostingRuleWizardPage() {
             <Button type="button" block={false} variant="neutral" onClick={saveDraft}>
               Save as draft
             </Button>
-            <Button type="submit" block={false} disabled={!isLastStep(areas, String(step))}>
+            <Button type="button" block={false} variant="outline" onClick={() => setSimOpen(true)}>
+              <Play size={14} />
+              Simulate
+            </Button>
+            <Button type="submit" block={false} disabled={step !== LAST}>
               Submit for approval
             </Button>
           </>
         }
       >
+        <RuleStepper step={step} bad={problems.length ? [step] : []} onStep={goTo} />
         {step === 1 && <StepEvent draft={draft} event={event} events={activeEvents} other={other} locked={lockedEvent} tried={tried} pickEvent={pickEvent} set={set} />}
         {step === 2 && (
           <FormSection title="Entries" stacked fold={false} header={false}>
@@ -560,25 +599,11 @@ export function PostingRuleWizardPage() {
         )}
         {step === 3 && <StepRelease draft={draft} set={set} setGroupRel={setGroupRel} />}
         {step === 4 && <StepDuplicates draft={draft} set={set} />}
-        {step === SIM && <StepSimulate draft={draft} event={event} sim={sim} setSim={(x) => (setSim(x), setProblems([]))} run={runSim} ran={ran} simNow={simNow} result={result} />}
-        {step === LAST && (
-          <FormSection title="Review" stacked fold={false}>
-            <div className="form-section__full">
-              <FieldGrid
-                columns={3}
-                fields={[
-                  ['Rule', draft.name],
-                  ['Rule ID', <Mono key="id">{draft.id || ruleIdFor(draft.event, s.rules.map((r) => r.id))}</Mono>],
-                  ['Version', `v${draft.version}`],
-                  ['Event', <Two key="ev" top={event?.label} sub={draft.event} bold={false} />],
-                  ['Effective', fmtDate(draft.effective)],
-                  ['Entries', `${entriesText(draft)} · ${releaseText(draft)}`],
-                ]}
-              />
-            </div>
-          </FormSection>
-        )}
+        {step === LAST && <RuleSummary draft={draft} event={event} sample={simSample} result={result} other={other} onEdit={goTo} />}
       </SetupLayout>
+      <Drawer open={simOpen} onClose={() => setSimOpen(false)} title="Simulate" className="pst-sim-drawer">
+        {simOpen && <StepSimulate draft={draft} event={event} sim={sim} setSim={(x) => (setSim(x), setProblems([]))} run={runSim} ran={ran} simNow={simNow} result={result} />}
+      </Drawer>
     </div>
   );
 }
@@ -799,40 +824,44 @@ function EntriesCanvas({ draft, event, sample, setEntry, setEntries }) {
   );
 }
 
-/* ---------- 3 Release: per group, then across groups ---------- */
+/* ---------- 3 Release: the transaction groups as compact grey boxes, two to a row (there can be many), then across groups ---------- */
 function StepRelease({ draft, set, setGroupRel }) {
   const used = groupsUsed(draft.entries);
+  const shownGroups = used.filter((g) => draft.release.groups[g]);
   return (
     <>
-      {used.map((g) => {
-        const c = draft.release.groups[g];
-        if (!c) return null;
-        const cash = draft.entries.some((e) => e.g === g && e.res === 'NOSTRO');
-        const n = draft.entries.filter((e) => e.g === g).length;
-        const afterOptions = used.filter((x) => x !== g).map((x) => ({ value: x, label: `Group ${x}` }));
-        return (
-          <FormSection key={g} title={`Transaction group ${g} · ${n} entr${n === 1 ? 'y' : 'ies'}`} stacked fold={false}>
-            <div className="form-section__full pst-rl-row2">
-              <SelectField label="Release mode" options={MODES.map((m) => ({ value: m.value, label: `${m.label} · ${modeShort(m.value)}` }))} value={c.mode} onChange={(e) => setGroupRel(g, { mode: e.target.value })} />
-              <TextField label="Wait time (s)" inputMode="numeric" disabled={c.mode !== 'SYNC'} value={c.mode === 'SYNC' ? c.wait : ''} placeholder={c.mode === 'SYNC' ? '' : 'SYNC only'} onChange={(e) => setGroupRel(g, { wait: e.target.value.replace(/\D/g, '') })} />
-            </div>
-            <div className="form-section__full pst-rl-row3">
-              <TextField label="Auto-retries" inputMode="numeric" value={c.retries} onChange={(e) => setGroupRel(g, { retries: e.target.value.replace(/\D/g, '') })} />
-              <SelectField label="Release only after" placeholder="None" clearable disabled={!afterOptions.length} value={c.after || ''} options={afterOptions} onChange={(e) => setGroupRel(g, { after: e.target.value })} />
-              <div className="field">
-                <span className="field__label">Funds check</span>
-                <SegmentedControl fill label={`Group ${g} funds check`} options={seg(FUNDS)} value={c.funds} onChange={(v) => setGroupRel(g, { funds: v })} />
+      <FormSection title="Transaction groups" stacked fold={false}>
+        <div className="form-section__full pst-rlg-list fl-solo">
+          {shownGroups.map((g, i) => {
+            const c = draft.release.groups[g];
+            // one group, or the last of an odd number, spreads to the end with its fields on one row
+            const wide = shownGroups.length % 2 === 1 && i === shownGroups.length - 1;
+            const cash = draft.entries.some((e) => e.g === g && e.res === 'NOSTRO');
+            const n = draft.entries.filter((e) => e.g === g).length;
+            const afterOptions = used.filter((x) => x !== g).map((x) => ({ value: x, label: `Group ${x}` }));
+            return (
+              <div key={g} className={`pst-rlg${wide ? ' pst-rlg--wide' : ''}`} role="group" aria-label={`Transaction group ${g}`}>
+                <b className="pst-rlg__head">
+                  Group {g} <span>· {n} entr{n === 1 ? 'y' : 'ies'}</span>
+                </b>
+                <div className="pst-rlg__row fl-own">
+                  <SelectField label="Release mode" options={MODES.map((m) => ({ value: m.value, label: `${m.label} · ${modeShort(m.value)}`, short: m.label }))} value={c.mode} onChange={(e) => setGroupRel(g, { mode: e.target.value })} />
+                  <TextField label="Wait time (s)" inputMode="numeric" disabled={c.mode !== 'SYNC'} value={c.mode === 'SYNC' ? c.wait : ''} placeholder={c.mode === 'SYNC' ? '' : 'SYNC only'} onChange={(e) => setGroupRel(g, { wait: e.target.value.replace(/\D/g, '') })} />
+                  <TextField label="Auto-retries" inputMode="numeric" value={c.retries} onChange={(e) => setGroupRel(g, { retries: e.target.value.replace(/\D/g, '') })} />
+                  <SelectField label="Release only after" placeholder="None" clearable disabled={!afterOptions.length} value={c.after || ''} options={afterOptions} onChange={(e) => setGroupRel(g, { after: e.target.value })} />
+                  <SelectField label="Funds check" options={seg(FUNDS)} value={c.funds} onChange={(e) => setGroupRel(g, { funds: e.target.value })} />
+                </div>
+                {cash && c.mode !== 'SYNC' && (
+                  <p className="pst-rl-warn">
+                    <CircleAlert size={14} />
+                    Cash entries are normally SYNC so the deal step cannot complete without the money.
+                  </p>
+                )}
               </div>
-            </div>
-            {cash && c.mode !== 'SYNC' && (
-              <p className="form-section__full pst-rl-warn">
-                <CircleAlert size={14} />
-                Cash entries are normally SYNC so the deal step cannot complete without the money.
-              </p>
-            )}
-          </FormSection>
-        );
-      })}
+            );
+          })}
+        </div>
+      </FormSection>
       <FormSection title="Across groups" stacked fold={false}>
         <div className="form-section__full pst-rl-row3">
           <SelectField label="Order across groups" options={seg(ORDERS)} value={draft.release.order} onChange={(e) => set({ release: { ...draft.release, order: e.target.value } })} />
@@ -855,14 +884,14 @@ function StepDuplicates({ draft, set }) {
   return (
     <>
       <FormSection title="Business duplicates" stacked fold={false}>
-        <div className="form-section__full pst-rl-row3 pst-rl-row3--dup">
+        <div className="form-section__full pst-rl-row3 pst-rl-row3--dup fl-solo">
           <SelectField label="Business-duplicate action" options={seg(DUP_ACTIONS)} value={draft.dup.action} onChange={(e) => set({ dup: { ...draft.dup, action: e.target.value } })} />
           <TextField label="Window (minutes)" inputMode="numeric" disabled={allow} value={allow ? '' : draft.dup.window} onChange={(e) => set({ dup: { ...draft.dup, window: e.target.value.replace(/\D/g, '') } })} error={badWindow ? 'Window must be above zero unless the action is Allow.' : undefined} />
           <TextField label="Match on" value={DUP_MATCH} readOnly />
         </div>
       </FormSection>
       <FormSection title="Notifications" stacked fold={false}>
-        <div className="form-section__full pst-notify">
+        <div className="form-section__full pst-notify fl-solo">
           {Object.keys(NOTIFY).map((k) => (
             <div key={k} className="pst-notify__row">
               <span className="pst-notify__when">
@@ -888,7 +917,105 @@ function StepDuplicates({ draft, set }) {
   );
 }
 
-/* ---------- 5 Simulate: amounts in, press Simulate (or Enter), entries out ---------- */
+/* ---------- 5 Summary (22 Dec 2026): fact cards, then What it posts on the left (the entries for the sample, as the last
+   Simulate left it) and Checks · How it runs on the right; Edit opens the step ---------- */
+const CHECKS = [
+  ['Every group balances', /does not balance/],
+  ['Every account resolves', /does not resolve|closed in the general ledger|choose an account/],
+  ['Every amount comes from the event', /is not carried/],
+  ['The rule has a name', /needs a name/],
+  ['There is a debit and a credit', /at least one debit/],
+  ['Every group has a release setup', /no release configuration/],
+];
+const modeName = (m) => modeWords(m).split(':')[0];
+function RuleSummary({ draft, event, sample, result, other, onEdit }) {
+  const used = groupsUsed(draft.entries);
+  const rel = draft.release ?? {};
+  const checks = CHECKS.map(([label, re]) => {
+    const hits = result.list.filter((x) => re.test(x.text));
+    return { label, tone: !hits.length ? 'ok' : hits.some((x) => x.block) ? 'bad' : 'warn', notes: hits.map((x) => x.text) };
+  });
+  if (other) checks.push({ label: 'Replaces an active rule', tone: 'warn', notes: [`${other.name} (${other.id} v${other.version}) is retired on approval.`] });
+  const edit = (n) => (
+    <button type="button" className="pst-sum__edit" onClick={() => onEdit(n)}>
+      Edit
+    </button>
+  );
+  return (
+    <div className="pst-sum">
+      <FactCards
+        facts={[
+          { label: 'Event', value: event?.label ?? draft.event, icon: Zap, tone: 'purple' },
+          { label: 'Rule', value: draft.name || '—', icon: Workflow, tone: 'blue' },
+          { label: 'Entries', value: entriesText(draft), icon: Layers, tone: 'green' },
+          { label: 'Effective from', value: fmtDate(draft.effective), icon: GitBranch, tone: 'amber' },
+        ]}
+      />
+      <div className="pst-sum__cols">
+        <section className="pst-sum__box">
+          <header className="pst-sum__head">
+            <span>
+              <b>What it posts</b>
+              <small>
+                On the sample <Mono>{sample.ref}</Mono>
+              </small>
+            </span>
+            {edit(2)}
+          </header>
+          <div className="pst-canvas pst-canvas--ro">
+            {result.groups.length ? result.groups.map((g) => <GroupBlock key={g.g} group={g} mode={modeWords(rel.groups?.[g.g]?.mode)} />) : <p className="pst-muted">The sample amounts generate no entries.</p>}
+          </div>
+        </section>
+        <div className="pst-sum__side">
+          <section className="pst-sum__box">
+            <header className="pst-sum__head">
+              <b>Checks</b>
+            </header>
+            <ul className="pst-checks">
+              {checks.map((c) => (
+                <li key={c.label} className={`is-${c.tone}`}>
+                  {c.tone === 'ok' ? <Check size={14} strokeWidth={2.5} /> : <CircleAlert size={14} />}
+                  <span>
+                    {c.label}
+                    {c.notes.map((n) => (
+                      <small key={n}>{n}</small>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="pst-sum__box">
+            <header className="pst-sum__head">
+              <b>How it runs</b>
+              {edit(3)}
+            </header>
+            <div className="pst-runs">
+              {used.map((g, i) => (
+                <span key={g} className="pst-runs__step">
+                  {i > 0 && <ChevronRight size={13} className="pst-runs__arrow" />}
+                  <span className="pst-runs__chip">
+                    {g} · {rel.groups?.[g] ? modeName(rel.groups[g].mode) : 'Not set'}
+                  </span>
+                </span>
+              ))}
+            </div>
+            <Facts
+              panel
+              rows={[
+                ['Order across groups', rel.order],
+                ['If a group does not post', rel.onFail],
+                ['Duplicates', draft.dup?.action === 'Allow' ? 'Allow' : `${draft.dup?.action} within ${draft.dup?.window} min`],
+              ]}
+            />
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Simulate (a side panel from the Simulate button since 22 Dec 2026): amounts in, press Simulate (or Enter), entries out ---------- */
 const SIM_ROWS = [0, 1, 2, 3];
 function StepSimulate({ draft, event, sim, setSim, run: done, ran, simNow, result }) {
   const fresh = ran === simNow;

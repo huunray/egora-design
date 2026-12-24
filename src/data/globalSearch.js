@@ -19,6 +19,7 @@ import { CURRENCY_BASE } from '../hooks/useCurrencyActions.jsx';
 import { LE_BASE } from '../hooks/useEntityActions.jsx';
 import { PAIRS_BASE } from '../hooks/usePairActions.jsx';
 import { accountsStore } from './accounts.js';
+import { EVENT_NEW_PATH, ROLE_NEW_PATH, rolePath, roleGlSummary, RULE_NEW_PATH, accEventPath, accEventsSnapshot, findAccEvent, rulePath as postingRulePath, ruleAppliesTo, ruleEntriesText } from './accEvents.js';
 import { accrualStore, componentPath } from './accruals/store.js';
 import { allAttributes } from './additionalInfo.js';
 import { ROLES_BASE, USERS_BASE } from './adminAccess.js';
@@ -73,10 +74,14 @@ export const KINDS = [
   ['calendar', 'Calendars'],
   ['people', 'People and Roles'],
   ['audit', 'Audit'],
+  ['accounting', 'Accounting'],
   ['dashboard', 'Dashboards'],
 ].map(([id, label]) => ({ id, label }));
 
 const NEW = [
+  ['New Accounting Event', EVENT_NEW_PATH],
+  ['New Posting Rule', RULE_NEW_PATH],
+  ['New Account Role', ROLE_NEW_PATH],
   ['New Cash Flow Template', `${CASH_FLOW_BASE}/new`],
   ['New Account', `${ACCOUNTS_BASE}/new`],
   ['New Legal Entity', `${LE_BASE}/new`],
@@ -137,6 +142,9 @@ export function buildIndex({ teams = [], dashboards = [], transfers = [] }) {
     }
   };
 
+  from(() => accEventsSnapshot().events.forEach((e) => add('accounting', e.name, ['Accounting event', e.key, e.category, e.status], accEventPath(e.key), e.description, e.sentBy, ...e.amounts.map((x) => x.name))));
+  from(() => accEventsSnapshot().rules.forEach((r) => add('accounting', r.name, ['Posting rule', r.id, r.product, r.status], postingRulePath(r.id), findAccEvent(r.event)?.name, ruleAppliesTo(r), ruleEntriesText(r))));
+  from(() => accEventsSnapshot().roles.forEach((r) => add('accounting', r.name, ['Account role', r.code, r.status], rolePath(r.code), r.description, roleGlSummary(r))));
   from(() => dealsStore.getAll().forEach((d) => add('deal', d.ref, [findProduct(d.productId)?.label ?? findProduct(d.productId)?.name, d.counterpartyName, d.status], dealPath(d.ref), d.currency, d.createdBy)));
   from(() => batchesStore.getAll().forEach((b) => add('deal', b.ref, ['Batch', b.product, b.subType, b.status], batchPath(b.ref), b.fileName, b.uploadedBy)));
   from(() => live(entitiesStore.getAll()).forEach((e) => add('entity', e.fullName, [e.shortName, e.leId, e.countryOfResidence], `${LE_BASE}/${e.id}`, e.typeCode)));

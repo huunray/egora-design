@@ -78,7 +78,7 @@ export function WideColumns({ left, right }) {
 const BAL = ['fl-grid', 'fl-half', 'fl-third', 'fl-whole', 'fl-secs', 'fl-sec-half'];
 const fieldsIn = (c) => (c.matches('.field, .toggle-field') ? 1 : 0) + c.querySelectorAll('.field, .toggle-field').length;
 const isWide = (c) =>
-  c.matches('.field__textarea, textarea') ||
+  c.matches('.field__textarea, textarea, .fl-own') ||
   Boolean(c.querySelector('textarea, table, .callout, .kv, .bp-rows')) ||
   fieldsIn(c) !== 1;
 
@@ -109,8 +109,9 @@ function balance(form, wide) {
     if (f.parentElement) grids.add(f.parentElement);
     if (f.parentElement?.parentElement) grids.add(f.parentElement.parentElement);
   });
+  // .fl-own: a compact row that sets its own columns (e.g. a posting rule's transaction groups, one row each)
   grids.forEach((el) => {
-    if (el === form || el.matches('.form-section, .field, .toggle-field, .form-row, .form-col, .form-layout__sections') || el.closest('table, [role="dialog"], .lookup')) return;
+    if (el === form || el.matches('.form-section, .field, .toggle-field, .form-row, .form-col, .form-layout__sections, .fl-own') || el.closest('table, [role="dialog"], .lookup')) return;
     if (!getComputedStyle(el).display.includes('grid')) return;
     const shown = [...el.children].filter((c) => getComputedStyle(c).display !== 'none');
     // a grid that places its own controls between fields (base ⇄ quote with a swap button) keeps its own layout
@@ -233,11 +234,12 @@ function usePinnedFoot(formRef, footRef, on) {
 
 /**
  * head: { title } — a heading at the top of the card in the stacked layout (a stepper form's step name).
+ * below: shown under the card, above the pinned action bar (the posting rule stepper's Back · Next, 22 Dec 2026).
  * Not drawn in the two-column layout.
  * laidOut: the page arranges its own two columns (Country, Currency, Account, Calendar); FormLayout still gets
  * `wide` so the right layout's styles apply, but leaves the children as they are.
  */
-export default function FormLayout({ onSubmit, children, note, actions, wide = false, autoFill = true, head, laidOut = false }) {
+export default function FormLayout({ onSubmit, children, note, actions, wide = false, autoFill = true, head, laidOut = false, below }) {
   const formRef = useRef(null);
   const { pathname, search } = useLocation();
   const isNew = /\/new(-[a-z]+)?$/.test(pathname);
@@ -262,7 +264,7 @@ export default function FormLayout({ onSubmit, children, note, actions, wide = f
   }, [isNew, autoFill, pathname, search]);
 
   return (
-    <div className={`form-layout${hasFoot ? ' form-layout--pinned' : ''}${wide && !cards ? ' form-layout--wide' : ''}${dense && !wide && !cards ? ' form-layout--dense' : ''}`}>
+    <div className={`form-layout${hasFoot ? ' form-layout--pinned' : ''}${wide && !cards ? ' form-layout--wide' : ''}${dense && !wide && !cards ? ' form-layout--dense' : ''}${below ? ' form-layout--below' : ''}`}>
       <form ref={formRef} className="form-layout__card" onSubmit={onSubmit} noValidate>
         {head && !wide && !cards && (
           <header className="form-layout__head">
@@ -277,6 +279,7 @@ export default function FormLayout({ onSubmit, children, note, actions, wide = f
           </footer>
         )}
       </form>
+      {below}
 
       {inHeader &&
         createPortal(

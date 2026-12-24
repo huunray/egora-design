@@ -743,3 +743,91 @@
   border-radius: 12px;
   overflow: hidden;
 }
+
+/* 3 Release: the transaction groups as a grid of grey boxes (there can be many), two to a row; one group, or the
+   last of an odd number, spreads to the end with its fields on one row. Across groups runs full width below. */
+.pst-rlg-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pst-rlg {
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line-soft, #ecebf0);
+  border-radius: 10px;
+  background: var(--surface-2, #f6f6f8);
+}
+.pst-rlg--wide {
+  grid-column: 1 / -1;
+}
+.pst-rlg__head {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink, #1b1b1f);
+}
+.pst-rlg__head span {
+  font-weight: 400;
+  color: var(--ink-3, #6b6b74);
+}
+/* in a half box: release mode and wait time, then the other three */
+.pst-rlg__row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: start;
+}
+.pst-rlg__row > :nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.pst-rlg__row > :nth-child(n + 3) {
+  grid-column: span 2;
+}
+/* in a wide box: all five on one row */
+.pst-rlg--wide .pst-rlg__row {
+  grid-template-columns: minmax(0, 1.9fr) repeat(4, minmax(0, 1fr));
+}
+.pst-rlg--wide .pst-rlg__row > * {
+  grid-column: auto;
+}
+.pst-rlg .field__label {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pst-rlg .pst-rl-warn {
+  margin-top: 8px;
+}
+@media (max-width: 1100px) {
+  .pst-rlg-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- New posting rule › Summary (22 Dec 2026): fact cards, What it posts | Checks · How it runs ---------- */
+.pst-sum { display: flex; flex-direction: column; gap: 16px; }
+.pst-sum__cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.pst-sum__side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pst-sum__box { min-width: 0; border: 1px solid var(--line, #ebe8f1); border-radius: 12px; background: var(--surface, #fff); padding: 14px 16px 16px; }
+.pst-sum__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.pst-sum__head > span { display: grid; gap: 2px; }
+.pst-sum__head b { font-size: 14px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.pst-sum__head small { font-size: 12px; color: var(--ink-3, #5e5a6e); }
+.pst-sum__edit { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--purple-700, #5a3fc0); cursor: pointer; }
+.pst-sum__edit:hover { text-decoration: underline; }
+.pst-sum .pst-canvas { margin: 0; }
+.pst-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.pst-checks li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink-2, #44434d); }
+.pst-checks li > svg { flex-shrink: 0; margin-top: 2px; }
+.pst-checks li > span { display: grid; gap: 2px; }
+.pst-checks small { font-size: 11.5px; line-height: 1.4; }
+.pst-checks .is-ok > svg { color: var(--green, #1f9d55); }
+.pst-checks .is-warn { color: var(--amber-ink, #b45309); }
+.pst-checks .is-bad { color: var(--red-ink, #b42318); }
+.pst-runs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin-bottom: 10px; }
+.pst-runs__step { display: inline-flex; align-items: center; }
+.pst-runs__arrow { margin: 0 6px; color: var(--ink-4, #a3a0ad); }
+.pst-runs__chip { padding: 3px 9px; border: 1px solid var(--purple-200, #d9cdf7); border-radius: 7px; background: var(--purple-50, #f5f1ff); font-size: 12px; font-weight: 500; color: var(--purple-700, #5a3fc0); white-space: nowrap; }
+@media (max-width: 1100px) { .pst-sum__cols { grid-template-columns: minmax(0, 1fr); } }
+/* Simulate side panel: wide enough for the result table */
+.pst-sim-drawer .drawer__panel { width: min(860px, 96vw); }

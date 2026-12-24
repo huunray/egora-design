@@ -70,7 +70,7 @@ import {
   validateValue,
 } from '../data/marketData/ops.js';
 import { YcPage } from './YieldCurvePages.jsx';
-import { RvPage } from './RevaluationPages.jsx';
+import { RvPage, RvSettingsNewPage } from './RevaluationPages.jsx';
 import './CountryPages.css';
 import './Products.css';
 import './MarketData.css';
@@ -1405,7 +1405,9 @@ export default function MarketRiskRoutes() {
       {record('yield-curves-and-pricing/curves', 'ycCurve')}
       {record('yield-curves-and-pricing/pricing', 'ycPricing')}
       <Route path="revaluation" element={<RvPage />} />
-      {record('revaluation/settings', 'rvSettings')}
+      {/* New opens from a menu of the product categories (16 Dec 2026) */}
+      <Route path="revaluation/settings/new" element={<RvSettingsNewPage />} />
+      <Route path="revaluation/settings/:id" element={<ProductViewPage family="rvSettings" />} />
       <Route path="*" element={<PlaceholderPage />} />
     </Routes>
   );

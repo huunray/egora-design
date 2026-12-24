@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BellRing, BookUser, Briefcase, Building2, CalendarRange, Clock3, CornerDownLeft, Database, FilePlus2, Gauge, Hourglass, Landmark, LayoutDashboard, ListChecks, MessagesSquare, Package, PanelsTopLeft, ScanEye, Search, SearchX, Wallet, Workflow, X } from 'lucide-react';
+import { BookOpen, ArrowRight, BellRing, BookUser, Briefcase, Building2, CalendarRange, Clock3, CornerDownLeft, Database, FilePlus2, Gauge, Hourglass, Landmark, LayoutDashboard, ListChecks, MessagesSquare, Package, PanelsTopLeft, ScanEye, Search, SearchX, Wallet, Workflow, X } from 'lucide-react';
 import { buildIndex, plain, recentItems, remember, search } from '../data/globalSearch.js';
 import { useDashboards } from '../data/dashboards.js';
 import { useTeams } from '../data/teams.js';
@@ -28,6 +28,7 @@ const LOOK = {
   calendar: [CalendarRange, 2],
   people: [BookUser, 3],
   audit: [ScanEye, 0],
+  accounting: [BookOpen, 4],
   dashboard: [LayoutDashboard, 5],
 };
 const SHOWN = 4; // per group until it is opened out

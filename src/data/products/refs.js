@@ -104,7 +104,8 @@ export const LK_WHT = lk('WHT Code', () => WHT_CODES);
 /* ---------- market data ---------- */
 // the sources set up under Configuration › Rate Sources (FMDQ, Refinitiv, Bloomberg, CBN, Manual entry)
 // each provider's own mark (public/logos, from their official sites, 16 Dec 2026); Refinitiv is now part of LSEG
-export const SOURCE_LOGOS = { FMDQ: '/logos/fmdq.svg', REFINITIV: '/logos/lseg.svg', LSEG: '/logos/lseg.svg', BLOOMBERG: '/logos/bloomberg.ico', CBN: '/logos/cbn.png' };
+const LOGO = (f) => `${import.meta.env.BASE_URL}logos/${f}`;
+export const SOURCE_LOGOS = { FMDQ: LOGO('fmdq.svg'), REFINITIV: LOGO('lseg.svg'), LSEG: LOGO('lseg.svg'), BLOOMBERG: LOGO('bloomberg.ico'), CBN: LOGO('cbn.png') };
 export const RATE_SOURCES = SOURCES.map((x) => R(x.key, x.name, { provides: x.provides, logo: SOURCE_LOGOS[x.key] }));
 // the lookup shows the provider's name in bold, its code in a chip and what it supplies underneath
 export const LK_RATE_SOURCE = lk('Rate Source', () => RATE_SOURCES, { label: (r) => r.name, describe: (r) => r.provides });
@@ -119,7 +120,7 @@ export const LK_POOL = lk('Profit Pool', () => PROFIT_POOLS);
 /* ---------- shared choices ---------- */
 export const DAY_COUNTS = ['ACT/365 Fixed', 'ACT/360', '30/360'];
 export const BUSINESS_DAYS = ['Following', 'Modified Following', 'Preceding', 'Unadjusted'];
-export const BACKDATED = ['Not allowed', 'Within policy window', 'Allowed'];
+export const BACKDATED = ['Not allowed', 'Within a set window', 'Allowed'];
 export const APPROVAL_RULE = ['Always', 'Above threshold', 'Not needed'];
 export const FREQ = ['Monthly', 'Quarterly', 'Half-yearly', 'Yearly'];
 export const ROUNDING = ['Half up, 2 decimals', 'Down, 2 decimals', 'Up, 2 decimals'];

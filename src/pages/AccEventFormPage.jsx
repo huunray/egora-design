@@ -1,3 +1,4 @@
+// PARKED 21 Dec 2026: Accounting Events was redone (src/pages/AccEventPages.jsx, src/data/accEvents.js). This earlier version is kept, unrouted, in case the user wants it back.
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check } from 'lucide-react';

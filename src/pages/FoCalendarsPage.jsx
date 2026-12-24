@@ -64,7 +64,7 @@ function Attention({ s, onHoliday }) {
   useEffect(
     () => () => {
       setTimeout(() => {
-        if (!window.location.pathname.startsWith(CAL_BASE)) attentionOpen = false;
+        if (!window.location.pathname.replace(/^\/egora-design(?=\/)/, '').startsWith(CAL_BASE)) attentionOpen = false;
       }, 0);
     },
     []

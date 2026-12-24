@@ -14,6 +14,7 @@ import { membersOfTeam, findTeam, useTeams } from '../data/teams.js';
 import { PRODUCTS_BASE, allProductsPath, day, isLive, plural } from '../data/products/core.js';
 import { DEFS, recordPath } from '../data/products/index.js';
 import { COLLATERAL_BASE, COLLATERAL_POLICY, agreementDef, agreementForDeal, agreementStatus, agreementStore, agreementsOn, daysTo, hasContract, haircutDef, haircutStore } from '../data/products/collateral.js';
+import './AgreementDocuments.jsx'; // the agreement view's Documents tab
 import { debtProductDef, instrumentDef } from '../data/products/debt.js';
 import { CASH_FLOW_BASE, CHARGES_BASE } from '../config/navigation.js';
 import { DEBT_BASE } from '../data/products/debt.js';

@@ -1,10 +1,12 @@
 // Posting (Posting Module Build Spec, 14 Dec 2026): its own sidebar module since 15 Dec 2026, five pages.
-// Events opens first. Badges: what waits for approval; Exceptions in red, what is open.
+// Overview opens first since 22 Dec 2026 (Overview · Event log before Journals). Badges: what waits for approval; Exceptions in red, what is open.
 import { POSTING_BASE } from '../data/posting/reference.js';
 
 export const POSTING_SECTIONS = [
-  { seg: 'events', label: 'Events', singular: 'Event' },
-  { seg: 'rules', label: 'Posting rules', singular: 'Posting rule' },
+  { seg: 'overview', label: 'Overview', singular: 'Overview' }, // 22 Dec 2026
+  { seg: 'log', label: 'Event log', singular: 'Event' }, // 22 Dec 2026: events received; Post an event lives here
+  { seg: 'events', label: 'Events', singular: 'Event', hidden: true }, // off the Posting menu 21 Dec 2026
+  { seg: 'rules', label: 'Posting rules', singular: 'Posting rule' }, // back on the Posting menu 22 Dec 2026 (the original wizard rules); Configuration › Accounting keeps its own Posting Rules
   { seg: 'journals', label: 'Journals', singular: 'Journal' },
   { seg: 'handoff', label: 'GL hand-off', singular: 'Batch' },
   { seg: 'exceptions', label: 'Exceptions', singular: 'Exception' },

@@ -93,6 +93,8 @@ export const LEDGER_BOOKS = [
   ['ACB-012', 'US Trading Book – US GAAP', 'US GAAP', 'GL 4101 – US Trading', 'USD'],
 ].map(([id, name, scheme, ledger, currency]) => ({ id, name, scheme, ledger, currency }));
 export const findLedgerBook = (id) => LEDGER_BOOKS.find((a) => a.id === id);
+// two books with no accounting book yet (22 Dec 2026): the Trading books list warns about them (BK-08)
+const NO_LEDGER = ['Commodities Trading Book', 'Futures Clearing Book'];
 const LEDGER_FOR_ACTIVITY = {
   'Trading – Rates': 'ACB-001',
   'Trading – FX': 'ACB-002',
@@ -154,7 +156,7 @@ const SPEC = [
   ['Credit Trading Book', 'Trading – Credit', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'mjohnson', ['GBLON', 'USNYC'], 410, null, ['Corporate Bonds', 'Eurobonds']],
   ['Equities Trading Book', 'Trading – Equities', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON'], 275, null, ['Equities', 'ETF']],
   ['Government Bonds Book', 'Investment – Securities', 'IFRS', 'FVOCI', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'jdoe', ['USNYC'], 188, 0, ['FGN Bonds', 'Eurobonds', 'Treasury Bills']],
-  ['Eurozone Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'EUR', 'Europe/Berlin', '18:00', 'Active', 'mjohnson', ['DEFRA', 'FRPAR'], 320, 0, ['Eurobonds', 'Interest Rate Swap']],
+  ['Eurozone Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'EUR', 'Europe/Berlin', '18:00', 'Inactive', 'mjohnson', ['DEFRA', 'FRPAR'], 0, 0, ['Eurobonds', 'Interest Rate Swap']],
   ['Sterling Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'GBP', 'Europe/London', '17:30', 'Active', 'asmith', ['GBLON'], 210, 0, ['Interest Rate Swap', 'Forward Rate Agreement']],
   ['FX Forwards Book', 'Trading – FX', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 640, 1, ['FX Forward', 'NDF', 'FX Swap']],
   ['FX Options Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 95, 1, ['FX Option']],
@@ -173,12 +175,42 @@ const SPEC = [
   ['Structured Products Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 38, null, ['Interest Rate Swap', 'FX Option']],
   ['Asia Rates Book', 'Trading – Rates', 'IFRS', 'AC', 'E', 'USD', 'Asia/Singapore', '17:00', 'Active', 'asmith', ['SGSIN'], 260, null, ['Eurobonds']],
   ['Test Book (Sandbox)', 'Trading – Rates', 'GAAP', 'FV', 'E', 'USD', 'Europe/London', '23:59', 'Inactive', 'mjohnson', ['GBLON'], 0, null, ['FGN Bonds']],
+  // more books (21 Dec 2026): so pickers that filter books by product (e.g. a posting rule's Trading book) have plenty to choose from
+  ['Lagos Money Market Desk', 'Trading – Money Market', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '16:00', 'Active', 'jdoe', ['NGLAG'], 420, null, ['MM Placement', 'Call Deposit']],
+  ['Interbank Placements Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '16:00', 'Active', 'asmith', ['GBLON'], 380, null, ['MM Placement']],
+  ['Interbank Takings Book', 'Trading – Money Market', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '16:00', 'Active', 'mjohnson', ['NGLAG'], 290, null, ['Call Deposit']],
+  ['Term Deposits Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '17:00', 'Active', 'jdoe', ['GBLON'], 240, null, ['MM Placement', 'Call Deposit']],
+  ['Liquidity Management Book', 'Trading – Money Market', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'asmith', ['NGLAG'], 610, null, ['MM Placement', 'Call Deposit', 'Repo']],
+  ['Dollar Money Market Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'mjohnson', ['USNYC'], 175, null, ['MM Placement']],
+  ['Euro Money Market Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'EUR', 'Europe/Berlin', '17:00', 'Active', 'jdoe', ['DEFRA'], 130, null, ['MM Placement', 'Call Deposit']],
+  ['Sterling Money Market Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'GBP', 'Europe/London', '16:30', 'Active', 'asmith', ['GBLON'], 115, null, ['MM Placement', 'Call Deposit']],
+  ['Corporate Deposits Book', 'Trading – Money Market', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '16:00', 'Active', 'mjohnson', ['NGLAG'], 340, null, ['Call Deposit']],
+  ['Abuja Treasury Desk', 'Trading – Money Market', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '16:00', 'Active', 'jdoe', ['NGLAG'], 205, null, ['MM Placement', 'Call Deposit']],
+  ['FGN Bonds Trading Book', 'Trading – Rates', 'IFRS', 'FVTPL', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'asmith', ['NGLAG'], 470, null, ['FGN Bonds']],
+  ['FGN Bonds Investment Book', 'Investment – Securities', 'IFRS', 'FVOCI', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'jdoe', ['NGLAG'], 320, null, ['FGN Bonds']],
+  ['Held to Maturity Bonds Book', 'Investment – Securities', 'IFRS', 'AC', 'E', 'USD', 'Europe/London', '17:00', 'Active', 'mjohnson', ['GBLON'], 140, null, ['FGN Bonds', 'Eurobonds', 'Corporate Bonds']],
+  ['Sovereign Eurobonds Book', 'Trading – Credit', 'IFRS', 'FVOCI', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 160, null, ['Eurobonds']],
+  ['Treasury Bills Trading Book', 'Trading – Rates', 'IFRS', 'FVTPL', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'jdoe', ['NGLAG'], 520, null, ['Treasury Bills']],
+  ['Treasury Bills Investment Book', 'Investment – Securities', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'mjohnson', ['NGLAG'], 300, null, ['Treasury Bills']],
+  ['Liquid Assets Book', 'Investment – Securities', 'IFRS', 'FVOCI', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'asmith', ['NGLAG'], 260, null, ['Treasury Bills', 'FGN Bonds']],
+  ['US Treasury Bills Book', 'Investment – Securities', 'IFRS', 'AC', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'jdoe', ['USNYC'], 90, null, ['Treasury Bills']],
+  ['Corporate FX Sales Book', 'Trading – FX', 'IFRS', 'FVTPL', 'M', 'NGN', 'Africa/Lagos', '17:00', 'Active', 'mjohnson', ['NGLAG'], 730, null, ['FX Spot', 'FX Forward']],
+  ['FX Swaps Book', 'Trading – FX', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 310, null, ['FX Swap']],
+  ['NDF Trading Book', 'Trading – FX', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'jdoe', ['GBLON', 'USNYC'], 180, null, ['NDF']],
+  ['Rates Derivatives Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'mjohnson', ['GBLON', 'USNYC'], 145, null, ['Interest Rate Swap', 'Forward Rate Agreement']],
+  ['Cross Currency Swaps Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'Europe/London', '23:59', 'Active', 'asmith', ['GBLON', 'USNYC'], 70, null, ['Cross Currency Swap']],
+  ['Futures Clearing Book', 'Trading – Derivatives', 'IFRS', 'FVTPL', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'jdoe', ['USNYC'], 55, null, ['Futures']],
+  ['Repo Funding Book', 'Trading – Money Market', 'IFRS', 'AC', 'M', 'NGN', 'Africa/Lagos', '16:00', 'Active', 'mjohnson', ['NGLAG'], 190, null, ['Repo']],
+  ['Reverse Repo Book', 'Trading – Money Market', 'IFRS', 'AC', 'E', 'USD', 'America/New_York', '17:00', 'Active', 'asmith', ['USNYC'], 120, null, ['Repo']],
 ];
 // traders (system user ids), cycling through the dealing-room users; the Nigeria FX Book has eight
 const TRADER_POOL = ['USR-0005', 'USR-0006', 'USR-0007', 'USR-0008', 'USR-0009', 'USR-0010', 'USR-0011', 'USR-0012'];
 const tradersFor = (i) => (i === 17 ? TRADER_POOL : [TRADER_POOL[i % 8], ...(i % 3 === 0 ? [TRADER_POOL[(i + 3) % 8]] : [])]);
 // one book waiting for a checker (sent by someone else, so the signed-in user can approve it)
-const PENDING_ROW = 22;
+const PENDING_ROW = 3;
+// the first page of the list shows every status (22 Dec 2026): a Draft and a Closed book among the first ten
+const DRAFT_ROW = 7;
+const CLOSED_ROW = 9;
 
 const day = (i) => {
   const d = new Date(Date.UTC(2025, 4, 18 - i));
@@ -224,7 +256,7 @@ const SEED = SPEC.map(([name, businessActivity, financialStandard, accountingCat
     usage: { deals, valuationRuns: deals ? Math.ceil(deals / 150) : 0, limits: deals > 500 ? 2 : deals ? 1 : 0 },
     activity: [{ id: `${id}-c`, action: 'Created', by, at: created }],
     // read only by the hidden Accounting module
-    ledgerBookId: owner === 'M' ? 'ACB-011' : timeZone === 'America/New_York' ? 'ACB-012' : LEDGER_FOR_ACTIVITY[businessActivity],
+    ledgerBookId: NO_LEDGER.includes(name) ? '' : owner === 'M' ? 'ACB-011' : timeZone === 'America/New_York' ? 'ACB-012' : LEDGER_FOR_ACTIVITY[businessActivity],
     productCategory: LEGACY_PRODUCT_CATEGORY[businessActivity] ?? 'Fixed Income',
   };
   if (status === 'Inactive') {
@@ -245,6 +277,17 @@ const SEED = SPEC.map(([name, businessActivity, financialStandard, accountingCat
     rec.updatedBy = 'jdoe';
     rec.updatedAt = '2026-11-10T15:20:00';
     rec.activity = [{ id: `${id}-p`, action: 'Submitted for approval', by: 'jdoe', at: '2026-11-10T15:20:00', changes: [{ field: 'Traders', from: '1 trader', to: '2 traders' }] }, ...rec.activity];
+  }
+  if (i === DRAFT_ROW) {
+    rec.approval = 'Draft';
+    rec.usage = { deals: 0, valuationRuns: 0, limits: 0 };
+    rec.activity = [{ id: `${id}-s`, action: 'Saved as draft', by, at: created }];
+  }
+  if (i === CLOSED_ROW) {
+    rec.status = 'Closed';
+    rec.closedReason = 'Options moved to the Rates Derivatives Book.';
+    rec.updatedAt = '2026-12-01T11:20:00';
+    rec.activity = [{ id: `${id}-x`, action: 'Closed', by: 'asmith', at: rec.updatedAt, note: rec.closedReason, changes: [{ field: 'Status', from: 'Active', to: 'Closed' }] }, ...rec.activity];
   }
   return rec;
 });
@@ -355,6 +398,11 @@ export const booksStore = {
   },
   remove(id) {
     set(state.filter((b) => b.id !== id));
+  },
+  // close a trading book (22 Dec 2026): no new deals; the reason is kept in its activity
+  close(id, reason) {
+    const before = findBook(id);
+    set(state.map((b) => (b.id === id ? { ...b, status: 'Closed', closedReason: reason, updatedBy: ME_USER, updatedAt: now(), activity: [entry('Closed', { note: reason, changes: [{ field: 'Status', from: before.status, to: 'Closed' }] }), ...b.activity] } : b)));
   },
 };
 

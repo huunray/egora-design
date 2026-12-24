@@ -64,19 +64,19 @@
    whatever that ends up being — and hands the extra space to the Address Format textarea, its
    first field, instead of a guessed-at fixed size. The SWIFT preview below it keeps its own
    natural size and just sits lower on the now-taller card. */
-.country-page--wide .form-row .form-col:first-child > .form-section {
+.country-page--wide:not(.prd-form) .form-row .form-col:first-child > .form-section {
   display: flex;
   flex-direction: column;
   flex: 1;
 }
 
-.country-page--wide .form-row .form-col:first-child > .form-section > .form-section__grid {
+.country-page--wide:not(.prd-form) .form-row .form-col:first-child > .form-section > .form-section__grid {
   flex: 1;
   grid-template-rows: 1fr auto;
   min-height: 0;
 }
 
-.country-page--wide .form-row .form-col:first-child .form-section__full:first-child {
+.country-page--wide:not(.prd-form) .form-row .form-col:first-child .form-section__full:first-child {
   display: flex;
   flex-direction: column;
   flex: 1;

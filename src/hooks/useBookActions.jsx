@@ -7,7 +7,7 @@ import Button from '../components/Button.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { booksStore, referencesForBook } from '../data/tradingBooks.js';
 
-export const BOOKS_BASE = '/static-data/trading-books/trading-books';
+export const BOOKS_BASE = '/configuration/trading-books'; // moved from Static Data on 20 Dec 2026
 
 // Mock permission: only users with "Treasury Static Data Maintainer" see New, Edit, Deactivate and Delete.
 export const CAN_MAINTAIN_BOOKS = true;

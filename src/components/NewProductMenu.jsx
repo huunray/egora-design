@@ -9,8 +9,10 @@ import { PRODUCT_FAMILIES, categoryOptions } from '../data/products/catalog.js';
  * is just one more line. Picking one opens that category's New Product form.
  * `change`: the New Product form's "Change category" button (like a new deal's Change product); the category in use is
  * left out, and `onPick` decides how to leave the form (it asks first when there are unsaved changes).
+ * `newLabel`: the button's words when it is not New Product (New settings in Revaluation); `compact`: the small + beside a
+ * record's title instead of a button.
  */
-export default function NewProductMenu({ to, change = null, onPick }) {
+export default function NewProductMenu({ to, change = null, onPick, newLabel = 'New Product', compact = false }) {
   const navigate = useNavigate();
   const items = categoryOptions()
     .filter((o) => o.value !== change)
@@ -21,14 +23,18 @@ export default function NewProductMenu({ to, change = null, onPick }) {
     }));
   return (
     <Menu
-      label={change ? 'Change category' : 'New Product'}
-      triggerClassName={`btn btn--${change ? 'neutral' : 'primary'} btn--inline btn--sm`}
+      label={change ? 'Change category' : newLabel}
+      triggerClassName={compact ? 'prd-plus' : `btn btn--${change ? 'neutral' : 'primary'} btn--inline btn--sm`}
       trigger={
+        compact ? (
+          <Plus size={16} />
+        ) : (
         <>
           {change ? <Repeat size={14} /> : <Plus size={15} />}
-          {change ? 'Change category' : 'New Product'}
+          {change ? 'Change category' : newLabel}
           <ChevronDown size={15} />
         </>
+        )
       }
       items={items}
     />

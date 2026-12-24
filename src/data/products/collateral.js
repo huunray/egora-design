@@ -21,7 +21,7 @@ const margin = (v) => (v.marginApplies || meta(v)[1]) === 'Yes';
 const noMargin = (v) => (margin(v) ? null : 'n/a: no margin');
 const swap = (v) => (v.swapRequired || (meta(v)[2] === 'Required' ? 'Yes' : 'No')) === 'Yes';
 const swapNa = (v) => (meta(v)[2] === 'Not used' ? 'n/a: not used for custody' : swap(v) ? null : 'n/a: no swap required');
-export const DOC_TYPES = ['Signed contract', 'Template', 'Legal opinion', 'Approval memo', 'Lien letter', 'Pledge confirmation', 'Other'];
+export const DOC_TYPES = ['Signed contract', 'Template', 'Annex', 'Legal opinion', 'Approval memo', 'Credit approval', 'Board resolution', 'Authorised signatories', 'Lien letter', 'Pledge confirmation', 'Other'];
 export const daysTo = (iso) => Math.round((new Date(`${iso}T00:00:00`) - new Date(`${today()}T00:00:00`)) / 864e5);
 export const hasContract = (v) => (v.documents ?? []).some((d) => d.type === 'Signed contract' && d.file);
 export const agreementStatus = (r) => (r.status === 'Active' && r.v.review && r.v.review < today() ? 'Expired' : r.status);
@@ -204,8 +204,8 @@ export const agreementDef = {
             f.sel('reuse', 'Re-use of Collateral', ['Not permitted', 'Permitted']),
             f.look('team', 'Notify Team', LK_TEAM),
             f.sel('swapRequired', 'Swap Required', ['Yes', 'No'], { na: (v) => (meta(v)[2] === 'Not used' ? 'n/a: not used for custody' : null) }),
-            f.num('swapNotice', 'Swap Notice (days)', { na: swapNa, info: 'How many business days’ notice must be given before pledged collateral is swapped for other securities, for example when it nears maturity. Collateral monitoring raises the swap this far ahead so the notify team can act. Left blank, the bank policy of 10 business days applies.' }),
-            f.num('swapBuffer', 'Swap-by Buffer (days)', { na: swapNa, info: 'How many business days before the due date the replacement collateral must actually be in place. It sets the swap-by date inside the notice period, leaving time to settle the new securities. It must be fewer days than the swap notice; left blank, the bank policy of 2 business days applies.' }),
+            f.num('swapNotice', 'Swap Notice (days)', { na: swapNa, info: 'How many business days’ notice must be given before pledged collateral is swapped for other securities, for example when it nears maturity. Collateral monitoring raises the swap this far ahead so the notify team can act. Left blank, 10 business days apply.' }),
+            f.num('swapBuffer', 'Swap-by Buffer (days)', { na: swapNa, info: 'How many business days before the due date the replacement collateral must actually be in place. It sets the swap-by date inside the notice period, leaving time to settle the new securities. It must be fewer days than the swap notice; left blank, 2 business days apply.' }),
           ],
         },
       ],
@@ -258,7 +258,33 @@ export const agreementDef = {
   retireMsg: (r) => `${r.id} will no longer be available for new records or deals.`,
   task: { subject: 'Collateral agreement', from: 'Treasury Ops' },
 };
-const A = (id, status, o) => seeded(id, status, fillPolicy(agreementDef, { ...agreementDef.blank(), entity: bankEntities()[0]?.id ?? '', signed: o.scope === 'Standard' ? '' : '2025-06-12', review: '2027-06-30', netting: o.scope === 'Standard' ? '' : 'Held', documents: o.scope === 'Standard' ? [{ type: 'Template', file: `${o.name}.pdf`, ver: '1', signed: '', expiry: '' }] : [{ type: 'Signed contract', file: `${o.name}.pdf`, ver: '1', signed: '2025-06-12', expiry: '' }], directions: AGREEMENT_TYPES[o.type][3], marginApplies: '', swapRequired: '', ...o }));
+// the papers each seeded agreement keeps on file (17 Dec 2026): a standard one its template, annex, legal opinion and
+// approval memo; a bank-specific one the signed contract and annex, legal opinion, credit approval, the counterparty's
+// board resolution and signatory list (a central bank pledge adds the lien letter and pledge confirmation)
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const paper = (type, file, signed, expiry = '', ver = '1') => ({ type, file, ver, signed, expiry });
+function seedDocs(status, o) {
+  const n = slug(o.name);
+  if (o.scope === 'Standard')
+    return [
+      paper('Template', `${n}_template.pdf`, '2025-03-03', '', '2'),
+      paper('Annex', `${n}_annex_eligible_collateral.pdf`, '2025-03-03', '', '2'),
+      paper('Legal opinion', `${n}_legal_opinion.pdf`, '2025-02-20', '2027-02-20'),
+      paper('Approval memo', `${n}_approval_memo.pdf`, '2025-02-27'),
+    ];
+  const signed = o.signed ?? '2025-06-12';
+  const pending = status === 'Pending approval';
+  return [
+    paper('Signed contract', `${n}_signed_agreement.pdf`, signed),
+    paper('Annex', `${n}_annex_eligible_collateral.pdf`, signed),
+    ...(o.type === 'Central bank pledge' ? [paper('Lien letter', `${n}_lien_letter.pdf`, signed), paper('Pledge confirmation', `${n}_cscs_pledge_confirmation.pdf`, '2025-06-13')] : []),
+    paper('Legal opinion', pending ? '' : `${n}_legal_opinion.pdf`, pending ? '' : '2025-05-22', pending ? '' : '2027-05-22'),
+    paper('Credit approval', `${n}_credit_approval.pdf`, '2025-05-29'),
+    paper('Board resolution', `${n}_board_resolution.pdf`, '2025-04-28'),
+    paper('Authorised signatories', `${n}_authorised_signatories.pdf`, '2025-06-02', '2027-06-30'),
+  ];
+}
+const A = (id, status, o) => seeded(id, status, fillPolicy(agreementDef, { ...agreementDef.blank(), entity: bankEntities()[0]?.id ?? '', signed: o.scope === 'Standard' ? '' : '2025-06-12', review: '2027-06-30', netting: o.scope === 'Standard' ? '' : 'Held', documents: o.scope === 'Standard' ? [{ type: 'Template', file: `${o.name}.pdf`, ver: '1', signed: '', expiry: '' }] : [{ type: 'Signed contract', file: `${o.name}.pdf`, ver: '1', signed: '2025-06-12', expiry: '' }], directions: AGREEMENT_TYPES[o.type][3], documents: seedDocs(status, o), marginApplies: '', swapRequired: '', ...o }));
 export const agreementStore = createProductStore({
   seed: () => [
     A('COL-AGR-000300', 'Active', { name: 'CBN Pledge Facility', scope: 'Bank-specific', type: 'Central bank pledge', cpty: cpByShort('CBN'), schedule: 'HCS-000103' }),

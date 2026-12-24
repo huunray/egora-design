@@ -67,43 +67,88 @@
 
 /* Yield Curves and Pricing */
 .ycp-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.ycp-points { display: flex; flex-direction: column; gap: 14px; }
+.ycp-points { display: flex; flex-direction: column; gap: 16px; padding: 4px 20px 20px; }
 .ycp-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 /* Points and Graph: a compact bar (two pickers, then quiet read-only facts), the table, then the graph */
 .ycp-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; }
 .ycp-bar__pick { width: 170px; }
 .ycp-bar__pick--wide { width: 290px; }
-.ycp-bar__meta { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 10px 36px; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--surface-2, #f8f8fa); }
-.ycp-bar__meta div { display: grid; gap: 3px; min-width: 0; }
-.ycp-bar__meta dt { color: var(--ink-3, #6b6680); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.ycp-bar__meta dd { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink, #1c1a24); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .ycp-result { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
 .ycp-result--green { background: var(--green-bg, #e7f6ee); color: var(--green-ink, #157a43); }
 .ycp-result--amber { background: var(--amber-bg, #fff4e0); color: var(--amber-ink, #a35f00); }
 .ycp-result--red { background: var(--red-bg, #fdecec); color: var(--red-ink, #c62828); }
 .ycp-err { color: var(--ink-3, #6b6680); font-size: 12px; font-weight: 400; }
 .ycp-points .mdg-form { padding: 0; }
-.ycp-graph { position: relative; max-width: 860px; margin: 0; padding: 14px 16px 8px; border: 1px solid var(--line-2, #ece9f0); border-radius: 12px; background: var(--surface, #fff); }
-.ycp-graph svg { display: block; width: 100%; height: auto; overflow: visible; }
-.ycp-graph figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; font-size: 11.5px; color: var(--ink-3, #6b6680); }
-.ycp-graph figcaption b { color: var(--ink, #1c1a24); font-size: 13px; font-weight: 600; }
-.ycp-legend { display: inline-flex; align-items: center; gap: 6px; }
 .ycp-grid { stroke: var(--line-2, #eeecf2); stroke-width: 1; stroke-dasharray: 2 4; }
 .ycp-base { stroke: var(--line, #e4e2ea); stroke-width: 1; }
-.ycp-tick { fill: var(--ink-3, #8a8599); font-size: 10px; }
-.ycp-tick.is-on { fill: var(--purple-700, #643a93); font-weight: 600; }
 .ycp-fill-top { stop-color: var(--purple-600, #6d3fb0); stop-opacity: 0.14; }
 .ycp-fill-bottom { stop-color: var(--purple-600, #6d3fb0); stop-opacity: 0; }
-.ycp-line { fill: none; stroke: var(--purple-600, #6d3fb0); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .ycp-step { fill: none; stroke: var(--amber, #d98a00); stroke-width: 1.25; stroke-dasharray: 3 3; opacity: 0.85; }
-.ycp-dot { fill: var(--purple-600, #6d3fb0); stroke: var(--surface, #fff); stroke-width: 2; }
-.ycp-cross { stroke: var(--purple-200, #dccbf3); stroke-width: 1; }
-.ycp-key { display: inline-block; width: 14px; height: 0; margin-left: 10px; border-top: 2px solid var(--purple-600, #6d3fb0); border-radius: 2px; }
-.ycp-key--step { border-top: 1.5px dashed var(--amber, #d98a00); }
-.ycp-tip { position: absolute; top: 40px; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line, #e4e2ea); border-radius: 10px; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(28, 26, 36, 0.08); color: var(--ink-2, #4a4658); font-size: 11.5px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
-.ycp-tip b { color: var(--ink, #1c1a24); font-size: 12px; font-weight: 600; }
 @media (max-width: 1100px) {
   .ycp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ycp-two { grid-template-columns: 1fr; }
 }
 .ycp-wrap { display: block; min-width: 200px; white-space: normal; line-height: 1.4; }
+
+/* 17 Dec 2026: a curve's FX forward fields and build checks side by side in one plain box */
+.ycv-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+.ycv-pair h4 { margin: 0 0 10px; color: var(--ink, #1c1a24); font-size: 14px; font-weight: 600; }
+.ycv-pair .kvt { margin: 0; }
+@media (max-width: 900px) { .ycv-pair { grid-template-columns: 1fr; } }
+.ycp-points .prd-table { width: 100%; }
+.ycp-points .bp-rows__scroll { border: 1px solid var(--line-2, #ece9f0); border-radius: 12px; overflow: hidden; }
+
+/* the curve chart: full width, a header with what it shows, the shape in four facts, then the plot */
+.ycg { position: relative; margin: 0; padding: 16px 18px 12px; border: 1px solid var(--line-2, #ece9f0); border-radius: 12px; background: var(--surface, #fff); }
+.ycg__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+.ycg__title { display: grid; gap: 3px; max-width: 640px; }
+.ycg__title b { color: var(--ink, #1c1a24); font-size: 15px; font-weight: 600; }
+.ycg__title span { color: var(--ink-3, #6b6680); font-size: 12.5px; line-height: 1.45; }
+.ycg__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ycg__modes { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--surface-2, #f4f3f7); }
+.ycg__modes button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--ink-3, #6b6680); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.ycg__modes button.is-on { background: var(--surface, #fff); color: var(--purple-700, #643a93); box-shadow: 0 1px 2px rgba(27, 27, 31, 0.08); }
+.ycg__chip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border: 1px solid var(--line-2, #e6e3ec); border-radius: 999px; background: var(--surface, #fff); color: var(--ink-3, #6b6680); font: inherit; font-size: 12.5px; cursor: pointer; }
+.ycg__chip i { display: inline-block; width: 16px; border-top: 2px dashed currentColor; opacity: 0.5; }
+.ycg__chip.is-on { color: var(--ink, #1c1a24); border-color: var(--line, #dcd8e4); }
+.ycg__chip--fwd.is-on i { border-top-color: var(--amber, #d98a00); opacity: 1; }
+.ycg__chip--prev.is-on i { border-top: 2px dotted var(--ink-3, #8a8599); opacity: 1; }
+.ycg__facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 12px 0 4px; padding: 10px 14px; border-radius: 10px; background: var(--surface-2, #f8f8fa); }
+.ycg__facts div { display: grid; gap: 2px; }
+.ycg__facts dt { color: var(--ink-3, #6b6680); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.ycg__facts dd { margin: 0; color: var(--ink, #1c1a24); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ycg__facts dd.is-up { color: var(--green-ink, #157a43); }
+.ycg__facts dd.is-down { color: var(--red-ink, #c62828); }
+.ycg__plot { position: relative; }
+.ycg__plot svg { display: block; overflow: visible; outline: none; cursor: crosshair; }
+.ycg__plot svg:focus-visible { box-shadow: 0 0 0 2px var(--purple-200, #dccbf3); border-radius: 6px; }
+.ycg__tick { fill: var(--ink-3, #8a8599); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ycg__tenor { font-size: 11.5px; font-weight: 500; }
+.ycg__tenor.is-on { fill: var(--purple-700, #643a93); font-weight: 600; }
+.ycg__axis { fill: var(--ink-4, #aaa5b6); font-size: 10.5px; }
+.ycg__col { stroke: var(--line-2, #f1eff5); stroke-width: 1; }
+.ycg__line { fill: none; stroke: var(--purple-600, #6d3fb0); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.ycg__prev { fill: none; stroke: var(--ink-3, #8a8599); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.ycg__dot { fill: var(--purple-600, #6d3fb0); stroke: var(--surface, #fff); stroke-width: 2; transition: r 0.12s; }
+.ycg__cross { stroke: var(--purple-300, #c4a8ea); stroke-width: 1; stroke-dasharray: 3 3; }
+.ycg__probe { fill: var(--surface, #fff); stroke: var(--purple-600, #6d3fb0); stroke-width: 2; }
+.ycg__probe--prev { stroke: var(--ink-3, #8a8599); }
+.ycg__tip { position: absolute; top: 12px; z-index: 2; display: grid; gap: 3px; min-width: 200px; padding: 9px 12px; border: 1px solid var(--line, #e4e2ea); border-radius: 10px; background: var(--surface, #fff); box-shadow: 0 8px 24px rgba(27, 27, 31, 0.1); color: var(--ink-3, #6b6680); font-size: 12px; pointer-events: none; }
+.ycg__tip b { color: var(--ink, #1c1a24); font-size: 12.5px; font-weight: 600; }
+.ycg__tip span { display: flex; justify-content: space-between; gap: 16px; }
+.ycg__tip em { color: var(--ink, #1c1a24); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ycg__tip small { color: var(--ink-4, #aaa5b6); font-size: 11px; }
+.ycg__tip-move em { color: var(--purple-700, #643a93); }
+
+/* Points and Graph: what the shown version was built from, as our fact cards (17 Dec 2026) */
+.ycp-facts .fact-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ycp-facts .fact-card--icon { padding: 13px 16px; border: 1px solid var(--line-2, #ece9f0); }
+.ycp-facts .fact-card--icon:hover { transform: none; }
+.ycp-facts .fact-card__icon { width: 30px; height: 30px; border-radius: 9px; }
+.ycp-facts .fact-card__icon svg { width: 15px; height: 15px; }
+.ycp-facts .fact-card__value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.ycp-facts .ycp-err { font-weight: 400; }
+@media (max-width: 1100px) { .ycp-facts .fact-cards { grid-template-columns: 1fr; } }
+
+/* Curve Build Monitor (17 Dec 2026, laid out as the Revaluation run): spaced drawer buttons */
+.ycm-drawer .drawer__foot { gap: 8px; }

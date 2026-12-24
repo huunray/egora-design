@@ -15,7 +15,7 @@ installLabelFix();
  * list that opens under it (or above, near the bottom of the screen): the picked option ticked, a search box when the
  * list is long, full keyboard use (↑ ↓ Home End, Enter, Esc, type to jump). A hidden native <select> stays underneath
  * with the same id, value and options, so labels, forms and the create pages' quick fill keep working.
- * options: [{ value, label, disabled? }] · onChange(value)
+ * options: [{ value, label, short?, hint?, tag?, tagTone?, disabled? }]; tag is a small code chip at the right of the option (23 Dec 2026) · onChange(value); hint is a small line under the option (what it means); short is what the closed field shows when the list text is long
  */
 export default function Dropdown({ id, name, value, options, onChange, placeholder = 'Select…', disabled = false, clearable = false, required, invalid, className = 'field__input', ariaLabel, title, searchable, onMouseDown }) {
   const autoId = useId();
@@ -157,7 +157,7 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
       >
         <span className="dd-trigger__text">
           {chosen?.flagCode && <Flag code={chosen.flagCode} size={18} className="dd-flag" />}
-          {chosen ? chosen.label : placeholder}
+          {chosen ? (chosen.short ?? chosen.label) : placeholder}
         </span>
         <ChevronDown className="dd-trigger__chev" size={16} aria-hidden="true" />
       </button>
@@ -187,10 +187,12 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => pick(o)}
                   >
-                    <span className={o.flagCode ? 'dd-opt__text' : undefined}>
+                    <span className={o.flagCode ? 'dd-opt__text' : o.hint ? 'dd-opt__two' : undefined}>
                       {o.flagCode && <Flag code={o.flagCode} size={18} className="dd-flag" />}
                       {o.label}
+                      {o.hint && <small className="dd-opt__hint">{o.hint}</small>}
                     </span>
+                    {o.tag && <span className={`dd-opt__tag${o.tagTone ? ` dd-opt__tag--${o.tagTone}` : ''}`}>{o.tag}</span>}
                     {on && <Check size={14} aria-hidden="true" />}
                   </li>
                 );

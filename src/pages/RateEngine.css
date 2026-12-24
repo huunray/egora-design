@@ -417,16 +417,6 @@
   margin: 0;
   color: var(--ink, #1b1b1f);
 }
-.rte-demo {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line, #dcdae2);
-  font-size: 11.5px;
-  color: var(--ink-3, #57575f);
-}
 
 /* board rates and quotes */
 .rte-split {

@@ -2,6 +2,19 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './Modal.css';
 
+// the page behind stays still while any dialog is open; counted so a dialog opened over another doesn't unlock it early
+let openCount = 0;
+let savedOverflow = '';
+const lockPage = () => {
+  if (openCount++ === 0) {
+    savedOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  return () => {
+    if (--openCount === 0) document.body.style.overflow = savedOverflow;
+  };
+};
+
 /**
  * Centred dialog. tone colours the icon tile: neutral | danger | warning.
  * `actions` renders in the footer; focus moves into the dialog when it opens.
@@ -23,6 +36,8 @@ export default function Modal({ open, onClose, title, description, icon: Icon, t
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
+
+  useEffect(() => (open ? lockPage() : undefined), [open]);
 
   if (!open) return null;
 

@@ -47,6 +47,11 @@
   align-items: start;
 }
 
+/* a one-page form: no step panel, the form takes the full width */
+.deal-form.deal-form--plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .deal-form__main {
   min-width: 0;
 }
@@ -1087,5 +1092,87 @@
 
   .fs-panel {
     position: static;
+  }
+}
+
+/* the stacked layout's form box 20% narrower and centred, its header aligned over it (17 Dec 2026); the two-column
+   layout keeps its full width */
+.deal-form--stacked,
+.page-header--form:has(~ .deal-form--stacked) {
+  box-sizing: border-box;
+  width: 80%;
+  margin-inline: auto;
+}
+
+@media (max-width: 1100px) {
+  .deal-form--stacked,
+  .page-header--form:has(~ .deal-form--stacked) {
+    width: 100%;
+  }
+}
+
+/* with the Form sections panel (20 Dec 2026): 20% less space either side (8% each, was 10%) and a compact panel, close
+   to the old Deal Setup strip; side space 15% less again on 20 Dec (6.8% each, was 8%) */
+.deal-form--stacked:not(.deal-form--plain),
+.page-header--form:has(~ .deal-form--stacked:not(.deal-form--plain)) {
+  width: 86.4%;
+}
+
+.deal-form--stacked:not(.deal-form--plain) {
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.deal-form--stacked .fs-panel {
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.deal-form--stacked .fs-panel__top {
+  gap: 6px;
+  padding: 0 0 10px;
+}
+
+.deal-form--stacked .fs-panel__top h2 {
+  font-size: 11px;
+}
+
+.deal-form--stacked .fs-panel__meta {
+  font-size: 11px;
+}
+
+.deal-form--stacked .fs-panel__bar {
+  height: 4px;
+}
+
+.deal-form--stacked .fs-panel__list {
+  gap: 4px;
+}
+
+.deal-form--stacked .fs-step {
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 8px;
+}
+
+.deal-form--stacked .fs-step__label {
+  font-size: 12.5px;
+}
+
+.deal-form--stacked .fs-step__tick {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 1100px) {
+  .deal-form--stacked:not(.deal-form--plain),
+  .page-header--form:has(~ .deal-form--stacked:not(.deal-form--plain)) {
+    width: 100%;
+  }
+
+  .deal-form--stacked:not(.deal-form--plain) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

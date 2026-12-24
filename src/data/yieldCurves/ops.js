@@ -31,6 +31,20 @@ const PUBLISHED = {
   'NGN.GOVT.YLD.10Y': 18.3,
   'NGN.NIBOR.ON': 18.9,
   'NGN.NIBOR.1Y': 20.6,
+  // 17 Dec 2026: inputs of the added curves
+  'NGN.NIBOR.1M': 19.2,
+  'GBP.SONIA.1M': 4.7, 'GBP.SONIA.3M': 4.62, 'GBP.SONIA.6M': 4.5, 'GBP.SONIA.OIS.1Y': 4.3, 'GBP.SONIA.OIS.2Y': 4.05,
+  'EUR.ESTR.1M': 2.9, 'EUR.ESTR.3M': 2.82, 'EUR.ESTR.6M': 2.7, 'EUR.ESTR.OIS.1Y': 2.55, 'EUR.ESTR.OIS.2Y': 2.4,
+  'NGN.TBILL.1M': 17.2, 'NGN.TBILL.3M': 17.8, 'NGN.TBILL.6M': 18.3, 'NGN.TBILL.1Y': 18.9,
+  'NGN.REPO.ON': 16.2, 'NGN.REPO.1M': 16.8, 'NGN.REPO.3M': 17.3, 'NGN.REPO.6M': 17.9,
+  'USD.DEP.ON': 4.35, 'USD.DEP.1M': 4.4, 'USD.DEP.3M': 4.45, 'USD.DEP.6M': 4.5, 'USD.DEP.1Y': 4.55,
+  'NGN.NITTY.1M': 17.4, 'NGN.NITTY.3M': 18.0, 'NGN.NITTY.6M': 18.6, 'NGN.NITTY.1Y': 19.1,
+  'EUR.EURIBOR.1M': 2.95, 'EUR.EURIBOR.3M': 3.0, 'EUR.EURIBOR.6M': 3.05, 'EUR.EURIBOR.1Y': 3.1,
+  'NGN.TBILL.YLD.1M': 17.9, 'NGN.TBILL.YLD.3M': 18.6, 'NGN.TBILL.YLD.6M': 19.2, 'NGN.TBILL.YLD.9M': 19.6, 'NGN.TBILL.YLD.1Y': 20.1,
+  'USD.UST.YLD.3M': 4.35, 'USD.UST.YLD.1Y': 4.2, 'USD.UST.YLD.2Y': 4.05, 'USD.UST.YLD.5Y': 4.1, 'USD.UST.YLD.10Y': 4.3,
+  'FGN.EURO.YLD.2Y': 7.9, 'FGN.EURO.YLD.5Y': 9.1, 'FGN.EURO.YLD.10Y': 10.2,
+  'EURNGN.OFFICIAL.CLOSE': 1755.4, 'EURNGN.FWD.1M': 21.5, 'EURNGN.FWD.3M': 66.2, 'EURNGN.FWD.6M': 135.8, 'EURNGN.FWD.1Y': 280.4,
+  'GBPNGN.OFFICIAL.CLOSE': 2026.9, 'GBPNGN.FWD.1M': 24.1, 'GBPNGN.FWD.3M': 74.6, 'GBPNGN.FWD.6M': 152.3, 'GBPNGN.FWD.1Y': 314.7,
 };
 const PREVIOUS = { 'NGN.NIBOR.6M': 20.05, 'NGN.NIBOR.3M': 19.75 };
 
@@ -48,7 +62,12 @@ export function inputValue(code, date, tenor = '') {
   }
   const h = (md.history[code] ?? []).filter((x) => x.status === 'Official' && x.date === date && (x.tenor ?? '') === (code === 'USDNGN.FWD.POINTS' ? tenor : ''));
   if (h.length) return h.at(-1).value;
-  return PREVIOUS[code] ?? (PUBLISHED[code] != null ? Math.round(PUBLISHED[code] * 0.996 * 10000) / 10000 : null);
+  const base = PREVIOUS[code] ?? (PUBLISHED[code] != null ? PUBLISHED[code] * 0.996 : null);
+  if (base == null) return null;
+  // 17 Dec 2026: days before the previous one (the curve history) drift a little, so each day's curve differs
+  const back = Math.round((Date.parse(prevBusinessDay(BUSINESS_DATE)) - Date.parse(date)) / 864e5);
+  if (back <= 0) return Math.round(base * 10000) / 10000;
+  return Math.round(base * (1 - back * 0.0011 + Math.sin(back * 1.3 + code.length) * 0.004) * 10000) / 10000;
 }
 const mdVersionOf = (date) => {
   const v = mdState().versions.filter((x) => x.date === date && x.cls === 'Official EOD' && x.status === 'Published').at(-1);
@@ -113,11 +132,13 @@ function runBuilds(date, versions, results, { trigger = 'MarketDataPublished', o
       }
     });
 }
+// how many business days of curve versions the seed keeps (17 Dec 2026: ten, so Points and Graph has a history to pick from)
+const HISTORY_DAYS = 10;
 function seed() {
   const versions = [];
-  const prev = prevBusinessDay(BUSINESS_DATE);
-  const prevResults = {};
-  runBuilds(prev, versions, prevResults);
+  const days = [];
+  for (let d = BUSINESS_DATE, i = 1; i < HISTORY_DAYS; i += 1) days.unshift((d = prevBusinessDay(d)));
+  days.forEach((d) => runBuilds(d, versions, {}));
   const results = {};
   runBuilds(BUSINESS_DATE, versions, results);
   return { versions, results, audit: [] };

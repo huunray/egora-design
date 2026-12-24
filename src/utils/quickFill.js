@@ -131,7 +131,7 @@ function sampleLei() {
 function sampleText(el, form) {
   const c = context();
   const label = labelOf(el);
-  const page = window.location.pathname;
+  const page = window.location.pathname.replace(/^\/egora-design(?=\/)/, '');
   const hint = exampleOf(el);
 
   if (el.type === 'password') return generateTempPassword(approvedPolicies());
@@ -214,7 +214,7 @@ function sampleText(el, form) {
 function preferredOptions(el, options, form) {
   const c = context();
   const label = labelOf(el);
-  const page = window.location.pathname;
+  const page = window.location.pathname.replace(/^\/egora-design(?=\/)/, '');
   const text = (o) => o.textContent;
   if (/time ?zone/i.test(label) && page.includes('/countries/')) return options.filter((o) => c.country.tz.test(text(o)));
   if (page.includes('/countries/') && /currency/i.test(label)) return options.filter((o) => text(o).startsWith(c.country.ccy));

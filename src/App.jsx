@@ -33,9 +33,7 @@ import AdditionalInfoDetailsPage from './pages/AdditionalInfoDetailsPage.jsx';
 import ContactListPage from './pages/ContactListPage.jsx';
 import ContactFormPage from './pages/ContactFormPage.jsx';
 import ContactDetailsPage from './pages/ContactDetailsPage.jsx';
-import TradingBooksListPage from './pages/TradingBooksListPage.jsx';
-import TradingBookFormPage from './pages/TradingBookFormPage.jsx';
-import TradingBookDetailsPage from './pages/TradingBookDetailsPage.jsx';
+import { TbFormPage, TbListPage, TbViewPage } from './pages/TradingBookSimplePages.jsx'; // simpler trading books (22 Dec 2026); the older pages stay in the folder
 import DealsListPage from './pages/DealsListPage.jsx';
 import DealFormPage from './pages/DealFormPage.jsx';
 import DealDetailsPage from './pages/DealDetailsPage.jsx';
@@ -46,11 +44,13 @@ import EodOperationsPage from './pages/EodOperationsPage.jsx';
 import EodPythonEditorPage from './pages/EodPythonEditorPage.jsx';
 import EodScheduleFormPage from './pages/EodScheduleFormPage.jsx';
 import AccountingPage from './pages/AccountingPage.jsx';
-import AccBookFormPage from './pages/AccBookFormPage.jsx';
-import AccBookDetailsPage from './pages/AccBookDetailsPage.jsx';
-import AccEventFormPage from './pages/AccEventFormPage.jsx';
-import AccEventDetailsPage from './pages/AccEventDetailsPage.jsx';
-import { BookMappingNewPage, RuleDefinitionNewPage, RuleMappingNewPage } from './pages/AccRuleCreatePages.jsx';
+// Accounting Books redone 21 Dec 2026; AccBookFormPage / AccBookDetailsPage are parked
+import { AccBookNewPage, AccBookViewPage } from './pages/AccBookPages.jsx';
+// Accounting Events redone 21 Dec 2026 (AccEventPages); the earlier AccEventFormPage / AccEventDetailsPage are parked, not routed
+import { AccEventNewPage, AccEventViewPage } from './pages/AccEventPages.jsx';
+import { AccRuleEditPage, AccRuleNewPage } from './pages/AccPostingRulePages.jsx';
+import { AccRoleNewPage, AccRoleViewPage } from './pages/AccRolePages.jsx';
+import { BookMappingNewPage, RuleMappingNewPage } from './pages/AccRuleCreatePages.jsx';
 import { BookMappingViewPage, RuleDefinitionViewPage, RuleMappingViewPage } from './pages/AccRuleViewPages.jsx';
 import SettlementPage from './pages/SettlementPage.jsx';
 import { SetNewPage, SetViewPage } from './components/SetShared.jsx';
@@ -77,7 +77,7 @@ import WorkflowAuthorityDetailsPage from './pages/WorkflowAuthorityDetailsPage.j
 import { ToastProvider } from './components/Toast.jsx';
 import { SuccessProvider } from './components/SuccessDialog.jsx';
 import { CASH_FLOW_BASE, CHARGES_BASE, COLLATERAL_BASE, DEBT_BASE, NAV_ROUTES, PRODUCTS_BASE } from './config/navigation.js';
-import { ACCOUNTING_ENABLED } from './config/features.js';
+import { ACCOUNTING_ENABLED, ACCOUNTING_EVENTS_ENABLED } from './config/features.js';
 import { DashboardNewPage, DashboardTemplatesPage, DashboardViewPage, DashboardsListPage } from './pages/DashboardPages.jsx';
 import { BR_BASE } from './config/businessRules.js';
 import { BrApprovalsPage, BrCatalogPage, BrDecisionViewPage, BrReviewPage, BrRuleSummaryPage } from './pages/BrCatalogPages.jsx';
@@ -127,10 +127,16 @@ import { MARKET_RISK_BASE, MARKET_RISK_SECTIONS } from './config/marketRisk.js';
 import { LIMIT_BASE, OLD_LIMIT_BASE } from './config/limits.js';
 
 // Routes with a real page; every other nav route falls back to the placeholder.
-const BUILT_ROUTES = new Set([CAL_BASE, ...FO_ROUTE_LIST.map(([seg]) => `/operation/${seg}`), '/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/business-rules']);
+const BUILT_ROUTES = new Set([CAL_BASE, ...FO_ROUTE_LIST.map(([seg]) => `/operation/${seg}`), '/home', '/static-data', '/operation/my-deals', '/configuration/limits', '/configuration/eod-setup', '/operation/eod-operations', '/configuration/accounting', '/configuration/settlement', '/configuration/dashboards', '/configuration/trading-books', '/configuration/business-rules']);
 const isBuilt = (path) =>
   BUILT_ROUTES.has(path) || path === CHARGES_BASE || path === CASH_FLOW_BASE || path === COLLATERAL_BASE || path === DEBT_BASE ||
   path.startsWith('/administration/') || path.startsWith('/posting/') || path.startsWith(`${PRODUCTS_BASE}/`) || path.startsWith(`${MARKET_RISK_BASE}/`) || path.startsWith('/business-process/') || path.startsWith(`${AUDIT_BASE}/`) || ['/static-data/account/', '/static-data/countries/', '/static-data/currency/', '/static-data/domain-manager/', '/static-data/holiday-calendar/', '/static-data/legal-entity/', '/static-data/trading-books/', `${RATE_BASE}/`, RATE_SOURCES_PATH].some((p) => path.startsWith(p));
+
+// an address that moved: the same page at its new place, the rest of the path and the query kept
+function OldAddress({ from, to }) {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${to}${pathname.slice(from.length)}${search}`} replace />;
+}
 
 // old System Role Authorities addresses open the matching role
 function OldRoleAuthorities() {
@@ -342,19 +348,27 @@ export default function App() {
           <Route path="/operation/posting/*" element={<Navigate to="/posting" replace />} />
           <Route path="/workflow/batch-deals/:ref" element={<BatchDealDetailsPage mode="review" />} />
           {/* Configuration › Accounting: hidden for now (config/features.js) */}
-          {ACCOUNTING_ENABLED && (
+          {/* Configuration › Accounting: Accounting Events back on 7 Dec 2026; the other sections stay hidden (config/features.js) */}
+          {(ACCOUNTING_ENABLED || ACCOUNTING_EVENTS_ENABLED) && (
             <>
               <Route path="/configuration/accounting" element={<AccountingPage />} />
-              <Route path="/configuration/accounting/books/new" element={<AccBookFormPage />} />
-              <Route path="/configuration/accounting/books/:id" element={<AccBookDetailsPage />} />
-              <Route path="/configuration/accounting/events/new" element={<AccEventFormPage />} />
-              <Route path="/configuration/accounting/events/:id" element={<AccEventDetailsPage />} />
-              <Route path="/configuration/accounting/rules/new" element={<RuleDefinitionNewPage />} />
+              <Route path="/configuration/accounting/events/new" element={<AccEventNewPage />} />
+              <Route path="/configuration/accounting/events/:id" element={<AccEventViewPage />} />
+            </>
+          )}
+          {ACCOUNTING_ENABLED && (
+            <>
+              <Route path="/configuration/accounting/books/new" element={<AccBookNewPage />} />
+              <Route path="/configuration/accounting/books/:id" element={<AccBookViewPage />} />
+              <Route path="/configuration/accounting/rules/new" element={<AccRuleNewPage />} />
               <Route path="/configuration/accounting/rules/mapping/new" element={<RuleMappingNewPage />} />
               <Route path="/configuration/accounting/rules/book-mapping/new" element={<BookMappingNewPage />} />
               <Route path="/configuration/accounting/rules/definition/:id" element={<RuleDefinitionViewPage />} />
               <Route path="/configuration/accounting/rules/mapping/:id" element={<RuleMappingViewPage />} />
               <Route path="/configuration/accounting/rules/book-mapping/:id" element={<BookMappingViewPage />} />
+              <Route path="/configuration/accounting/rules/:id" element={<AccRuleEditPage />} />
+              <Route path="/configuration/accounting/roles/new" element={<AccRoleNewPage />} />
+              <Route path="/configuration/accounting/roles/:id" element={<AccRoleViewPage />} />
             </>
           )}
           {/* Configuration › Settlement: SSI, Transfer Workbench, Netting Rules, Settlement Controls. Agents moved to Legal Entity,
@@ -393,10 +407,14 @@ export default function App() {
           <Route path="/configuration/eod-setup/processors/python/:id" element={<EodPythonEditorPage />} />
           <Route path="/configuration/eod-setup/schedules/new" element={<EodScheduleFormPage />} />
           <Route path="/configuration/eod-setup/schedules/:id/edit" element={<EodScheduleFormPage />} />
-          <Route path="/static-data/trading-books/trading-books" element={<TradingBooksListPage />} />
-          <Route path="/static-data/trading-books/trading-books/new" element={<TradingBookFormPage />} />
-          <Route path="/static-data/trading-books/trading-books/:id/edit" element={<TradingBookFormPage />} />
-          <Route path="/static-data/trading-books/trading-books/:id" element={<TradingBookDetailsPage />} />
+          {/* Trading Books: Configuration since 20 Dec 2026 (was Static Data); old addresses forward */}
+          <Route path="/configuration/trading-books" element={<TbListPage />} />
+          <Route path="/configuration/trading-books/new" element={<TbFormPage />} />
+          <Route path="/configuration/trading-books/:id/edit" element={<TbFormPage />} />
+          <Route path="/configuration/trading-books/:id" element={<TbViewPage />} />
+          <Route path="/static-data/trading-books/trading-books/*" element={<OldAddress from="/static-data/trading-books/trading-books" to="/configuration/trading-books" />} />
+          {/* Accounting was its own module at /accounting 20–21 Dec 2026: those addresses open under Configuration */}
+          <Route path="/accounting/*" element={<OldAddress from="/accounting" to="/configuration/accounting" />} />
           {/* Legal Entity Types moved into Domain Data */}
           <Route path="/static-data/legal-entity/legal-entity-types/*" element={<Navigate to="/static-data/domain-manager/domains-values?domain=legalEntityType" replace />} />
           <Route path="/static-data/legal-entity/legal-entity" element={<LegalEntityListPage />} />

@@ -1,0 +1,49 @@
+/* Posting › Overview and Event log (22 Dec 2026) — prefix pso-. Colours come from the theme tokens. */
+
+/* what the engine does to every event: small numbered chips joined by chevrons */
+.pso-flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.pso-flow li { display: inline-flex; align-items: center; gap: 3px; }
+.pso-flow__step { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px 0 3px; border: 1px solid var(--line, #eceaf1); border-radius: 999px; background: var(--surface, #fff); font-size: 11.5px; font-weight: 500; color: var(--ink-2, #44434d); }
+.pso-flow__no { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 600; background: var(--purple-50, #f5f1ff); color: var(--purple-700, #5a3fc0); }
+.pso-flow__arrow { width: 12px; height: 12px; color: var(--ink-3, #a3a1ad); }
+
+/* Needs attention beside Setup in force, the same height */
+.pso-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.pso-pair > .panel { height: 100%; margin: 0; }
+.pso-pair > .panel { display: flex; flex-direction: column; }
+
+/* Needs attention: three tiles side by side, filling the panel */
+.pso-tiles { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 24px 18px; }
+.pso-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--line, #eceaf1); border-radius: 10px; background: var(--surface-2, #fafafc); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
+.pso-tile:hover { border-color: var(--purple-200, #d9cdf7); background: var(--surface, #fff); box-shadow: 0 2px 10px rgba(60, 36, 100, 0.06); }
+.pso-tile__n { font-size: 22px; line-height: 1.1; font-weight: 600; color: var(--ink, #1b1b1f); font-variant-numeric: tabular-nums; }
+.pso-tile__n.is-amber { color: var(--amber-ink, #92600a); }
+.pso-tile__n.is-red { color: var(--red-ink, #b42318); }
+.pso-tile__n.is-blue { color: var(--blue-ink, #2457c5); }
+.pso-tile__n.is-zero { color: var(--ink-3, #a3a1ad); }
+.pso-tile__text { min-height: calc(2 * 1.35em); font-size: 12.5px; line-height: 1.35; color: var(--ink-2, #44434d); }
+.pso-tile__go { position: absolute; top: 12px; right: 12px; color: var(--ink-3, #c2c0ca); transition: transform 0.15s, color 0.15s; }
+.pso-tile:hover .pso-tile__go { color: var(--purple-600, #6a4bd6); transform: translateX(2px); }
+
+/* Setup in force: shown only; the lines share the panel's height, divided by a hairline */
+.pso-rows { flex: 1; list-style: none; margin: 0; padding: 0 24px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.pso-rows li { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.pso-row__text { flex-shrink: 0; font-size: 13px; color: var(--ink-2, #44434d); }
+.pso-row__lead { flex: 1; min-width: 24px; height: 1px; background-image: radial-gradient(circle, var(--line-3, #cfccd8) 0.8px, transparent 1px); background-size: 6px 2px; background-repeat: repeat-x; background-position: left center; opacity: 0.9; }
+.pso-row__n { min-width: 26px; text-align: right; font-size: 13.5px; font-weight: 600; color: var(--ink, #1b1b1f); font-variant-numeric: tabular-nums; }
+
+/* small grey-stroke button: Open, See all */
+.pso-open { flex-shrink: 0; height: 26px; padding: 0 10px; border: 1px solid var(--line-2, #e1dee8); border-radius: 6px; background: var(--surface, #fff); font: inherit; font-size: 12px; font-weight: 500; color: var(--ink-2, #44434d); cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
+.pso-open:hover { border-color: var(--purple-200, #d9cdf7); background: var(--purple-50, #f5f1ff); color: var(--purple-700, #5a3fc0); }
+
+/* the event cell: bold ID over when and where it came from */
+.pso-event { display: flex; flex-direction: column; gap: 1px; }
+.pso-event b { font-weight: 600; color: var(--ink, #1b1b1f); }
+.pso-event small { font-size: 11.5px; color: var(--ink-3, #6b6b75); white-space: nowrap; }
+
+@media (max-width: 1000px) { .pso-pair { grid-template-columns: 1fr; } }
+
+/* five counts in one row */
+.pso-page .fact-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .pso-page .fact-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pso-page .fact-card__label { white-space: nowrap; letter-spacing: 0.03em; }

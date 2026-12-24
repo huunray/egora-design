@@ -20,7 +20,7 @@ import { useToast } from '../components/Toast.jsx';
 import { TickList } from '../components/CalendarBits.jsx';
 import { FixingDrawer, FixingPill, RateClock, ReviewPanel, RPill, Titled, Two } from '../components/RateBits.jsx';
 import { ANSWER, BOARD_STATUS, EXC_CLASS, EXC_STATUS, EXC_TYPES, QUOTE_STATUS, SOURCE_STATE, fDay, fDuration, fMoney, fStamp, fVal, ratePath } from '../data/rates/config.js';
-import { CONDITIONS, MAPPING, SEGMENTS, SOURCES, USD_CLOSE, absMin, allInstruments, boardInForce, getRate, instName, isDerived, nowStamp, quoteCurrencies, quoteRate, sourceName, sourceState, typeOf } from '../data/rates/engine.js';
+import { MAPPING, SEGMENTS, SOURCES, USD_CLOSE, absMin, allInstruments, boardInForce, getRate, instName, isDerived, nowStamp, quoteCurrencies, quoteRate, sourceName, typeOf } from '../data/rates/engine.js';
 import { rates, useRates } from '../data/rates/store.js';
 import { useFixingParam } from './RateFixingPages.jsx';
 import './RateEngine.css';
@@ -39,14 +39,13 @@ export function SourcesPage() {
       <PageHeader title={<Titled title="Rate Sources" help="Where quotes come from. Each source has its own connector, its own instrument codes, and its own health." />} actions={<RateClock />} />
       <div className="rte-cards">
         {SOURCE_CARDS.map((x) => {
-          const st = sourceState(s.cond[x.key]);
           const primary = active.filter((t) => t.sources[0] === x.key);
           const backup = active.filter((t) => t.sources.indexOf(x.key) > 0);
           return (
             <article key={x.key} className="rte-card">
               <header>
                 <b>{x.name}</b>
-                <RPill map={SOURCE_STATE} value={st} />
+                <RPill map={SOURCE_STATE} value={s.cond[x.key] ?? 'healthy'} />
               </header>
               <p>{x.provides}</p>
               <dl>
@@ -55,10 +54,6 @@ export function SourcesPage() {
                 <dt>Fallback or cross-check for</dt>
                 <dd>{backup.map((t) => t.key).join(', ') || '—'}</dd>
               </dl>
-              <label className="rte-demo">
-                <span>Condition (demonstration)</span>
-                <Dropdown value={s.cond[x.key]} options={CONDITIONS} onChange={(v) => rates.setCondition(x.key, v)} ariaLabel={`${x.name} condition`} />
-              </label>
             </article>
           );
         })}

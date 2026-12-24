@@ -8,7 +8,7 @@ import { createStore } from '../messaging/common.js';
 import { CURRENT_USER } from '../mockData.js';
 import { todayIso } from '../../utils/format.js';
 import * as E from './engine.js';
-import { fDay, ratePath } from './config.js';
+import { EXC_CLASS, EXC_TYPES, fDay, ratePath } from './config.js';
 
 const startDate = () => {
   let d = todayIso();
@@ -61,6 +61,23 @@ export const pendingFixings = (s) => s.fixings.filter((f) => f.status === 'PENDI
 export const openExceptions = (s) => s.exceptions.filter(E.isOpen);
 export const useFixingBadge = () => pendingFixings(useRates()).length;
 export const useExceptionBadge = () => openExceptions(useRates()).length;
+
+// Home › My Work › Needs your attention: every open rate exception, blocking ones first
+export function useRateExceptions() {
+  const s = useRates();
+  return useMemo(
+    () =>
+      openExceptions(s).map((e) => ({
+        id: e.id,
+        cls: e.cls,
+        clsLabel: EXC_CLASS[e.cls]?.[0] ?? e.cls,
+        title: `${EXC_TYPES[e.type]?.label ?? e.type} · ${E.SOURCES.some((x) => x.key === e.subject) ? E.sourceName(e.subject) : E.instName(s, e.subject)}`,
+        meta: e.status === 'ACKNOWLEDGED' ? `Rates · acknowledged${e.owner ? ` by ${e.owner}` : ''}` : 'Rates · open',
+        path: ratePath.exception(e.id),
+      })),
+    [s]
+  );
+}
 
 // Home › My Work: every item waiting for a second person; deciding there is the same as deciding on the record
 export function useRateTasks() {

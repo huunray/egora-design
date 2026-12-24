@@ -1,11 +1,14 @@
 /*
  * Field label helpers (16 Dec 2026).
- * - expandAcronyms: every acronym on a form carries its full meaning in brackets — "TOD" reads "TOD (Today)".
+ * - expandAcronyms: short codes on a form carry their meaning in brackets — "TOD" reads "TOD (Today)" (17 Dec 2026: only
+ *   the short day and currency codes, not FX, IFRS and other well-known acronyms).
  * - describeField: a short, plain-words explanation for any field label, used by the ⓘ that every form field
  *   now has (AutoFieldInfo). A field's own `info` text always wins; this only fills the gaps.
  */
 
-// Treasury and banking acronyms with their full meaning. Currency codes, SWIFT, ISO and ID stay as they are.
+// Only the short codes people may not read at once carry their meaning in brackets (17 Dec 2026, the user: "not
+// everything"): the value-date and day-boundary codes (TOD reads "TOD (Today)") and the currency shorthands. Well-known
+// acronyms (FX, MM, IFRS, FVOCI, NIBOR, SWIFT…) stay as they are, with no long meaning after them.
 export const ACRONYMS = {
   TOD: 'Today',
   TOM: 'Tomorrow',
@@ -15,72 +18,9 @@ export const ACRONYMS = {
   COB: 'Close of Business',
   EOM: 'End of Month',
   EOY: 'End of Year',
-  FX: 'Foreign Exchange',
-  MM: 'Money Market',
-  NDF: 'Non-Deliverable Forward',
-  NDS: 'Non-Deliverable Swap',
-  FRA: 'Forward Rate Agreement',
-  FRN: 'Floating Rate Note',
-  IRS: 'Interest Rate Swap',
-  CCS: 'Cross-Currency Swap',
-  MTM: 'Mark-to-Market',
-  YTM: 'Yield to Maturity',
-  DVP: 'Delivery versus Payment',
-  PVP: 'Payment versus Payment',
-  SSI: 'Standard Settlement Instructions',
-  GL: 'General Ledger',
-  CBN: 'Central Bank of Nigeria',
-  FGN: 'Federal Government of Nigeria',
-  DMO: 'Debt Management Office',
-  NTB: 'Nigerian Treasury Bill',
-  OMO: 'Open Market Operation',
-  CP: 'Commercial Paper',
-  ETF: 'Exchange-Traded Fund',
-  KYC: 'Know Your Customer',
-  AML: 'Anti-Money Laundering',
-  PEP: 'Politically Exposed Person',
-  SLA: 'Service Level Agreement',
-  BIC: 'Bank Identifier Code',
-  LEI: 'Legal Entity Identifier',
-  IBAN: 'International Bank Account Number',
-  VAT: 'Value Added Tax',
-  WHT: 'Withholding Tax',
-  TIN: 'Tax Identification Number',
-  BVN: 'Bank Verification Number',
-  RC: 'Registered Company',
-  NOP: 'Net Open Position',
-  OCI: 'Other Comprehensive Income',
-  FVOCI: 'Fair Value through Other Comprehensive Income',
-  FVTPL: 'Fair Value through Profit or Loss',
-  IFRS: 'International Financial Reporting Standards',
-  GAAP: 'Generally Accepted Accounting Principles',
-  RTGS: 'Real-Time Gross Settlement',
-  SOFR: 'Secured Overnight Financing Rate',
-  SONIA: 'Sterling Overnight Index Average',
-  NIBOR: 'Nigerian Interbank Offered Rate',
-  LIBOR: 'London Interbank Offered Rate',
-  GMRA: 'Global Master Repurchase Agreement',
-  ISDA: 'International Swaps and Derivatives Association',
-  CSA: 'Credit Support Annex',
-  CSCS: 'Central Securities Clearing System',
-  NIBSS: 'Nigeria Inter-Bank Settlement System',
-  CLS: 'Continuous Linked Settlement',
-  GPI: 'Global Payments Innovation',
-  MT: 'Message Type',
-  ACK: 'Acknowledged',
-  NACK: 'Not Acknowledged',
-  DDA: 'Demand Deposit Account',
   CCY: 'Currency',
   FCY: 'Foreign Currency',
   LCY: 'Local Currency',
-  SD: 'Static Data',
-  SME: 'Small and Medium Enterprise',
-  FI: 'Financial Institution',
-  JMS: 'Java Message Service',
-  API: 'Application Programming Interface',
-  OTP: 'One-Time Password',
-  IP: 'Internet Protocol',
-  UTC: 'Coordinated Universal Time',
 };
 
 const ACR_RE = new RegExp(`(?<![\\w/.\\-&])(${Object.keys(ACRONYMS).join('|')})(?![\\w/\\-&]|\\.\\w)(?!\\s*\\()`, 'g');

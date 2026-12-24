@@ -50,13 +50,13 @@ export default function ApprovalBanner({ record, name, subject, store, editTo, o
   }
 
   const recycle = pending.type === 'deactivate' && pending.values?.retired === true;
-  const what = { create: `New ${subject}`, edit: label ?? 'Changes', deactivate: recycle ? 'Recycle' : 'Deactivation' }[pending.type];
+  const what = { create: `New ${subject}`, edit: label ?? 'Changes', deactivate: recycle ? 'Recycle' : 'Deactivation', activate: 'Activation' }[pending.type];
   const own = pending.by === CURRENT_USER.name;
 
   const approve = () => {
     store.approve(record.id);
     toast(
-      pending.type === 'deactivate' ? `“${name}” ${recycle ? 'recycled' : 'deactivated'}` : pending.type === 'edit' ? `Changes to “${name}” approved` : `“${name}” approved`
+      pending.type === 'deactivate' ? `“${name}” ${recycle ? 'recycled' : 'deactivated'}` : pending.type === 'activate' ? `“${name}” activated` : pending.type === 'edit' ? `Changes to “${name}” approved` : `“${name}” approved`
     );
   };
 

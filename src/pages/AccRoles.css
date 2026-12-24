@@ -1,0 +1,28 @@
+/* Accounting › Account Roles (21 Dec 2026) */
+/* "Why roles exist": a small note that can be closed */
+.acr-note { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; border: 1px solid var(--line-2, #ebe9f0); border-radius: 12px; background: var(--surface, #fff); }
+.acr-note b { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.acr-note p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-3, #6b6b75); }
+.acr-note .icon-btn { flex-shrink: 0; }
+
+.acr-plain { margin: 0; padding: 14px; font-size: 13px; color: var(--ink-2, #3b3b45); }
+.acr-plain b { font-weight: 600; color: var(--ink, #1b1b1f); }
+.acr-code { margin-left: 4px; font-size: 12px; color: var(--ink-3, #6b6b75); }
+
+/* Edit mapping: product rows × classification columns of GL account dropdowns */
+.acr-grid { display: flex; flex-direction: column; gap: 8px; }
+.acr-grid table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.acr-grid th { padding: 6px 6px 6px 0; font-size: 12.5px; font-weight: 500; color: var(--ink-3, #6b6b75); text-align: left; }
+.acr-grid tbody th { width: 120px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.acr-grid thead th:first-child { width: 120px; }
+.acr-grid td { padding: 3px 6px 3px 0; }
+.acr-grid .field { margin: 0; }
+.acr-grid .field > .field__label { display: none; }
+.form-layout .acr-grid td .field__input:not(textarea),
+.form-layout .acr-grid td .dd-trigger { height: 32px; min-height: 32px; padding-top: 0; padding-bottom: 0; font-size: 12.5px; }
+/* the note in a subtle amber (21 Dec 2026) */
+.acr-note { border-color: var(--amber-200, #f3dfae); background: var(--amber-50, #fffaeb); }
+.acr-note b { color: var(--amber-800, #7a4b06); }
+.acr-note p { color: var(--amber-900, #6b4a12); opacity: 0.85; }
+.acr-note .icon-btn { color: var(--amber-700, #94600b); }
+.acr-note .icon-btn:hover { background: var(--amber-100, #fdf0cf); }

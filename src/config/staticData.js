@@ -76,19 +76,7 @@ const GROUPS = [
       { slug: 'contact', label: 'Contact', description: 'People to reach at each legal entity.' },
     ],
   },
-  {
-    slug: 'trading-books',
-    label: 'Trading Book',
-    icon: Library,
-    description: 'Books that own every deal — ownership, accounting, valuation cut-off and settlement calendars.',
-    tables: [
-      {
-        slug: 'trading-books',
-        label: 'Trading Book',
-        description: 'Create, view, update and deactivate trading books.',
-      },
-    ],
-  },
+  // Trading Book moved to Configuration › Trading Books on 20 Dec 2026
   {
     slug: 'domain-manager',
     label: 'Domain Data',

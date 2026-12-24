@@ -204,3 +204,5 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.team-books-add { display: inline-block; width: 260px; }
+.team-books-add .field { margin: 0; }

@@ -1,0 +1,88 @@
+/* Posting › Journals (22 Dec 2026): tabs, the journal panel from the right, balances, results, New manual journal */
+.pjn-page { display: flex; flex-direction: column; gap: 16px; }
+.pjn-page > .panel,
+.pjn-page > .callout { margin: 0; }
+.pjn-two { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pjn-two b { font-weight: 600; color: var(--ink, #1b1b1f); }
+.pjn-two small { font-size: 11.5px; color: var(--ink-3, #6b6b75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Balances: the book picker above its table */
+.pjn-bal__pick { max-width: 420px; padding: 16px 20px 12px; }
+.pjn-bal__pick .field { margin: 0; }
+
+/* the journal panel */
+.pjn-drawer .drawer__panel { width: min(640px, 100vw); }
+.pjn-drawer__title { display: inline-flex; align-items: center; gap: 10px; }
+.pjn-drawer__title .pill { font-size: 11.5px; }
+.pjn-view { display: flex; flex-direction: column; gap: 22px; padding: 4px 24px 28px; }
+.pjn-view section { display: flex; flex-direction: column; }
+.pjn-h { margin: 0 0 2px; font-size: 13.5px; font-weight: 600; color: var(--ink, #1b1b1f); }
+.pjn-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.pjn-fact { display: flex; flex-direction: column; gap: 4px; padding: 11px 14px; border: 1px solid var(--line, #eceaf1); border-radius: 10px; background: var(--surface-2, #fafafb); }
+.pjn-fact dt { font-size: 11.5px; color: var(--ink-3, #6b6b75); }
+.pjn-fact dd { margin: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13.5px; font-weight: 600; color: var(--ink, #1b1b1f); overflow-wrap: anywhere; }
+.pjn-fact dd small { font-size: 11.5px; font-weight: 400; color: var(--ink-3, #6b6b75); }
+.pjn-ws { padding: 10px; }
+.pjn-lines { background: var(--surface, #fff); border: 1px solid var(--line, #eceaf1); border-radius: 8px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.pjn-lines th { border-top: 0; }
+.pjn-lines td { padding: 8px 16px; border-top: 1px solid var(--line, #f0eef4); }
+.pjn-lines th.is-num,
+.pjn-lines td.is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pjn-view .callout { margin: 0; }
+.pjn-reject { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.pjn-reject > span { display: inline-flex; justify-content: flex-end; gap: 8px; }
+.pjn-note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3, #6b6b75); }
+
+/* New manual journal: Dr/Cr · GL account · Amount · remove, in the dotted workspace */
+.ace-entry.pjn-entry { grid-template-columns: 90px minmax(0, 1fr) minmax(140px, 240px) 34px; }
+.pjn-subhead { align-items: center; }
+.pjn-run { font-size: 12.5px; color: var(--ink-3, #6b6b75); }
+.pjn-run b { font-weight: 600; color: var(--ink, #1b1b1f); font-variant-numeric: tabular-nums; }
+.pjn-run b.is-ok { color: var(--green-ink, #18794e); }
+.pjn-run b.is-bad { color: var(--red-ink, #b42318); }
+.pjn-entry .field__input { text-align: left; }
+.pjn-entry:not(.ace-entry--head) > .field:nth-child(3) .field__input { text-align: right; font-variant-numeric: tabular-nums; }
+.pjn-src { display: block; max-width: 340px; }
+.pjn-nowrap { white-space: nowrap; }
+
+/* GL hand-off › Create batches: the waiting journals to tick */
+.pgl-summary { margin: 0; font-size: 12.5px; color: var(--ink-3, #6b6b75); }
+.pgl-pick { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line, #eceaf1); border-radius: 10px; overflow: hidden; }
+.pgl-pick li + li { border-top: 1px solid var(--line, #f0eef4); }
+.pgl-pick label { display: grid; grid-template-columns: 18px minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; cursor: pointer; font-size: 13px; }
+.pgl-pick input { accent-color: var(--accent, #6b3fa0); }
+/* GL hand-off: four cards across (the overview's grid holds five) */
+.pjn-page .fact-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* a batch's journals sit in the narrower record column: the source gives way so the status stays in view */
+.pse-main .pjn-src { max-width: 190px; }
+.pse-main .pjn-two small { max-width: 190px; }
+.pse-main .pjn-batch-jnl .table td { white-space: normal; }
+.pse-main .pjn-batch-jnl .table td .pill { white-space: nowrap; }
+
+/* Trading books, simpler (22 Dec 2026): the Link accounting book picker */
+.tbs-pick { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.tbs-pick__opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #e6e6ea); border-radius: 8px; cursor: pointer; background: var(--surface, #fff); }
+.tbs-pick__opt input { margin-top: 3px; accent-color: var(--accent, #4f46e5); }
+.tbs-pick__opt.is-on { border-color: var(--accent, #4f46e5); background: var(--accent-soft, #f4f3ff); }
+.tbs-pick__opt.is-off { cursor: not-allowed; opacity: 0.6; }
+.tbs-pick__opt .pjn-two small { white-space: normal; }
+.tbs-main .fact-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tbs-pick__opt .pjn-two b { font-size: 13.5px; }
+.tbs-pick__opt .pjn-two small { font-size: 12px; }
+.tbs-has { margin: 0 0 12px; }
+.tbs-main .fact-card--icon { gap: 10px; padding: 14px 12px; }
+/* the link pop-up (22 Dec 2026): name over classification on the left, the standard as a coloured chip on the right */
+.tbs-pick__opt { align-items: center; }
+.tbs-pick__opt input { margin-top: 0; }
+.tbs-pick__opt > .pjn-two { flex: 1; min-width: 0; }
+.tbs-std { flex-shrink: 0; margin-left: auto; min-width: 92px; justify-content: center; padding: 2px 9px; font-size: 12px; }
+/* the accounting books on the trading book form: a heading with Link accounting book at the top right, then a small table */
+.tbs-acc { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tbs-acc__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.tbs-acc .btn.tbs-acc__add { display: inline-flex; align-items: center; gap: 5px; height: 30px; min-height: 0; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
+/* a tighter table: shorter rows and header, smaller name line */
+.tbs-acc .table th { padding-top: 7px; padding-bottom: 7px; }
+.tbs-acc .table td { padding-top: 6px; padding-bottom: 6px; }
+.tbs-acc .table .pjn-two b { font-size: 12.5px; }
+.tbs-acc .table .pjn-two small { font-size: 11.5px; }
+.tbs-acc .tbs-std { padding: 1px 8px; font-size: 11.5px; min-width: 84px; }

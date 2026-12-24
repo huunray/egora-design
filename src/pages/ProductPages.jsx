@@ -85,7 +85,10 @@ export function ProductList({ def, newButton = false }) {
         searchPlaceholder="Search ID, code or name"
         filters={filters}
         actions={
-          newButton && (
+          // def.newMenu: New opens a menu first (Revaluation settings: the product category, 16 Dec 2026)
+          newButton && def.newMenu ? (
+            def.newMenu({})
+          ) : newButton && (
             <Button block={false} className="btn--sm" onClick={() => navigate(`${def.base}/new`)}>
               <Plus size={15} />
               {typeof newButton === 'string' ? newButton : `New ${def.one.toLowerCase()}`}
@@ -148,6 +151,14 @@ const asPairs = (x) => x.columns?.length === 2 && x.columns[0] === 'Attribute' &
 /* ---------- form ---------- */
 // lead: a control that takes the place of the read-only Product Type (the New Product form's Product Type dropdown)
 // `badge`: shown after the status pill on the title line (New Product: the category in use)
+// a plain (one-page) form shows every step's sections on the one page, in def.formOrder (section titles) when given
+// (Curves, 17 Dec 2026: no step panel, the instruments last)
+const oneForm = (def, tabs) => {
+  if (!def.plain || tabs.length < 2) return tabs;
+  const order = def.formOrder ?? [];
+  const rank = (s) => (order.includes(s.title) ? order.indexOf(s.title) : order.length);
+  return [{ id: tabs[0].id, label: tabs[0].label, sections: tabs.flatMap((t) => t.sections).sort((x, y) => rank(x) - rank(y)) }];
+};
 export function ProductForm({ def, rec, onDone, children, lead, title, subtitle, badge, actions }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -162,7 +173,7 @@ export function ProductForm({ def, rec, onDone, children, lead, title, subtitle,
   const classic = def.flow === 'classic';
   const ctx = ctxOf(def, rec, v, deals);
   const errors = errorsOf(def, ctx, rec);
-  const tabs = tabsOf(def, ctx);
+  const tabs = oneForm(def, tabsOf(def, ctx));
   const progress = progressOf(def, ctx);
   const dirty = JSON.stringify(v) !== JSON.stringify(start);
   const leaveTo = rec ? null : listPath(def);
@@ -266,7 +277,8 @@ export function ProductForm({ def, rec, onDone, children, lead, title, subtitle,
         wide={wide}
         onSubmit={onSubmit}
         onQuickFill={quickFill}
-        note={<StepButtons areas={steps} area={current.id} onArea={setArea} />}
+        plain={def.plain || steps.length < 2}
+        note={def.plain || steps.length < 2 ? undefined : <StepButtons areas={steps} area={current.id} onArea={setArea} />}
         actions={
           <>
             <Button type="button" block={false} variant="outline" onClick={() => leave(rec ? recordPath(def, rec.id) : leaveTo)}>
@@ -457,7 +469,7 @@ function MiniList({ def, id }) {
           <li key={r.id}>
             <button type="button" className={`picker__item${r.id === id ? ' is-current' : ''}`} aria-current={r.id === id ? 'true' : undefined} onClick={() => navigate(recordPath(def, r.id))}>
               <span className="picker__title country-mini__name">
-                <span className="country-mini__name-text">{r.v.name || r.v.code}</span>
+                <span className="country-mini__name-text">{def.nameOf?.(r) ?? (r.v.name || r.v.code)}</span>
               </span>
               <span className="picker__subtitle">{`${r.id} · ${statusText(def, r)}`}</span>
             </button>
@@ -532,7 +544,7 @@ function ProductView({ def, id }) {
   }
   // the product view's sections (14 Dec 2026): scope, dates and tenor, and settlement as designed boxes; every other
   // section of fields as a two-column table
-  const shown = tabs.map((t) => ({ ...t, sections: t.sections.map((x) => (asPairs(x) ? { title: x.title, fields: x.rows, as: 'table' } : x.fields ? { ...x, as: TILE_SECTIONS.test(x.title) ? 'tiles' : 'table' } : x)) }));
+  const shown = tabs.map((t) => ({ ...t, sections: t.sections.map((x) => (asPairs(x) ? { title: x.title, fields: x.rows, as: 'table' } : x.fields ? { ...x, as: TILE_SECTIONS.test(x.title) ? 'tiles' : 'table', split: Boolean(def.splitTables) } : x)) }));
   const name = r.v.code || r.v.name || r.id;
   const banner = { ...r, activity: r.activity };
   return (
@@ -542,9 +554,13 @@ function ProductView({ def, id }) {
         title={
           <span className="page-header__title-combo">
             {def.one}
+            {def.newMenu ? (
+              def.newMenu({ compact: true })
+            ) : (
             <button type="button" className="prd-plus" aria-label={`New ${def.one}`} title={`New ${def.one}`} onClick={() => navigate(`${def.base}/new`)}>
               <Plus size={16} />
             </button>
+            )}
           </span>
         }
         actions={

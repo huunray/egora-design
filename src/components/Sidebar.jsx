@@ -7,6 +7,7 @@ import { entryAt, entryHolds, navigationFor } from '../config/navigation.js';
 import { useAppVersion } from '../state/appVersion.js';
 import { ICON, ICON_SM } from '../config/icons.js';
 import { useBankProfile } from '../data/bankProfile.js';
+import useLeaveGuard from '../hooks/useLeaveGuard.jsx';
 import './Sidebar.css';
 
 // Sidebar looks: the normal white one, a dark purple one, and a grey one. The choice lasts for the current
@@ -52,7 +53,10 @@ function ThemeSwitch({ theme, onChange }) {
 
 
 // A parent item opens its sub-menu as a second panel beside the (then collapsed) main sidebar — no dropdowns
-function NavItem({ item, collapsed, panelOpen, onPanel }) {
+// a module's first page: its first entry, or the first page inside it when that entry has pages of its own
+const firstPage = (item) => item.children[0]?.children?.[0]?.to ?? item.children[0]?.to;
+
+function NavItem({ item, collapsed, panelOpen, onPanel, onGo }) {
   const { pathname, search } = useLocation();
   const Icon = item.icon;
 
@@ -79,7 +83,8 @@ function NavItem({ item, collapsed, panelOpen, onPanel }) {
         className={`nav__link${panelOpen ? ' is-open-parent' : active ? ' is-active-parent' : ''}`}
         aria-expanded={panelOpen}
         aria-haspopup="true"
-        onClick={() => onPanel(item.id)}
+        // another module opens on its first page straight away (16 Dec 2026); the module you are in folds / unfolds its menu
+        onClick={() => (active || !firstPage(item) ? onPanel(item.id) : onGo(firstPage(item)))}
       >
         <Icon className="nav__icon" {...ICON} />
         <span className="nav__label">
@@ -190,6 +195,8 @@ function SubPanel({ item, theme, minimized, onMin }) {
 
 export default function Sidebar({ collapsed, onToggle, panelId, onPanel, panelMin, onPanelMin }) {
   const navigate = useNavigate();
+  const { guard, dialog } = useLeaveGuard();
+  const go = (to) => guard(() => navigate(to));
   const [theme, setTheme] = useSidebarTheme();
   const version = useAppVersion();
   const bank = useBankProfile();
@@ -221,7 +228,7 @@ export default function Sidebar({ collapsed, onToggle, panelId, onPanel, panelMi
       <nav className="sidebar__nav" aria-label="Main">
         <ul className="nav__list">
           {nav.map((item) => (
-            <NavItem key={item.id} item={item} collapsed={collapsed} panelOpen={panelId === item.id} onPanel={onPanel} />
+            <NavItem key={item.id} item={item} collapsed={collapsed} panelOpen={panelId === item.id} onPanel={onPanel} onGo={go} />
           ))}
         </ul>
       </nav>
@@ -250,6 +257,7 @@ export default function Sidebar({ collapsed, onToggle, panelId, onPanel, panelMi
       </div>
     </aside>
     {panelItem && <SubPanel key={panelItem.id} item={panelItem} theme={theme} minimized={panelMin} onMin={onPanelMin} />}
+    {dialog}
     </>
   );
 }

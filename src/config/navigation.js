@@ -57,7 +57,8 @@ import { DEALING_SECTIONS, dealingSectionAt } from './dealingTools.js';
 import { MARKET_RISK_SECTIONS } from './marketRisk.js';
 import { LIMIT_BASE, LIMIT_SECTIONS, limitSectionAt } from './limits.js';
 import { POSTING_SECTIONS } from './posting.js';
-import { useOpenExceptions, usePendingEvents, usePendingJournals, usePendingRules } from '../data/posting/store.js';
+import { useOpenExceptions, usePendingEvents, usePendingRules } from '../data/posting/store.js';
+import { usePendingJnlCount } from '../data/posting/journals.js';
 import { STATIC_DATA_GROUPS } from './staticData.js';
 import { RATE_SECTIONS, RATE_SOURCES_PATH } from '../data/rates/config.js';
 import { useExceptionBadge, useFixingBadge } from '../data/rates/store.js';
@@ -65,7 +66,7 @@ import { MESSAGING_SHOWN } from './messaging.js';
 import { ACCRUAL_SECTIONS, accrualSectionAt } from './accruals.js';
 import { NOTIFY_SECTIONS } from './notifications.js';
 import { AUDIT_SECTIONS } from './audit.js';
-import { ACCOUNTING_ENABLED } from './features.js';
+import { ACCOUNTING_ENABLED, ACCOUNTING_EVENTS_ENABLED } from './features.js';
 import { BR_BASE, BR_SECTIONS, brSectionAt } from './businessRules.js';
 import { CAL_BASE, CAL_SECTIONS, calSectionAt } from '../data/calendars/config.js';
 import { useBrApprovals, waitingCount } from '../data/businessRules.js';
@@ -75,20 +76,23 @@ const useBrWaiting = () => waitingCount(useBrApprovals());
 
 // Configuration › Accounting's sections: each is a `?tab=` of the Accounting page, listed under Accounting in the sub-menu.
 // `seg` is the path segment its records open under (/configuration/accounting/<seg>/:id), so the section stays highlighted there.
-export const ACCOUNTING_BASE = '/configuration/accounting';
+export const ACCOUNTING_BASE = '/configuration/accounting'; // back under Configuration since 21 Dec 2026 (its own sidebar module 20–21 Dec)
 export const ACCOUNTING_SECTIONS = [
   { tab: 'books', label: 'Accounting Books', seg: 'books' },
-  { tab: 'events', label: 'Accounting Events', seg: 'events' },
-  { tab: 'rules', label: 'Accounting Rules', seg: 'rules' },
-  { tab: 'audit', label: 'Audit Trail' },
+  { tab: 'events', label: 'Events', seg: 'events' },
+  { tab: 'rules', label: 'Posting Rules', seg: 'rules' },
+  { tab: 'roles', label: 'Account Roles', seg: 'roles' }, // 21 Dec 2026
+  // Audit Trail taken off 21 Dec 2026: the Audit module covers it (AccAuditTab kept, unused)
 ];
+// the sections switched on (config/features.js): all of them, or Accounting Events alone
+export const ACCOUNTING_SHOWN = ACCOUNTING_ENABLED ? ACCOUNTING_SECTIONS : ACCOUNTING_SECTIONS.filter((s) => ACCOUNTING_EVENTS_ENABLED && s.tab === 'events');
 // the section showing at this address, or null when it is outside Accounting
 export const accountingSectionAt = (pathname, search) => {
   if (pathname === ACCOUNTING_BASE) {
     const tab = new URLSearchParams(search).get('tab');
-    return ACCOUNTING_SECTIONS.find((s) => s.tab === tab) ?? ACCOUNTING_SECTIONS[0];
+    return ACCOUNTING_SHOWN.find((s) => s.tab === tab) ?? ACCOUNTING_SHOWN[0] ?? null;
   }
-  return ACCOUNTING_SECTIONS.find((s) => s.seg && pathname.startsWith(`${ACCOUNTING_BASE}/${s.seg}/`)) ?? null;
+  return ACCOUNTING_SHOWN.find((s) => s.seg && pathname.startsWith(`${ACCOUNTING_BASE}/${s.seg}/`)) ?? null;
 };
 
 // Configuration › Settlement's sections (EGR-BRD-SET-001), the same way: a `?tab=` each, records under /configuration/settlement/<seg>/:id.
@@ -152,7 +156,7 @@ const MR_ICONS = {
 const MESSAGING_ICONS = { 'gpi-tracker': Radar, 'product-map': Route, incoming: MailOpen, outgoing: Send, exceptions: AlertOctagon, setup: Settings2, senders: SendToBack, templates: FileStack, catalogue: Library };
 
 const RATE_BADGES = { fixings: useFixingBadge, exceptions: useExceptionBadge };
-const POSTING_BADGES = { events: { useBadge: usePendingEvents }, rules: { useBadge: usePendingRules }, journals: { useBadge: usePendingJournals }, exceptions: { useBadge: useOpenExceptions, badgeTone: 'red' } };
+const POSTING_BADGES = { events: { useBadge: usePendingEvents }, rules: { useBadge: usePendingRules }, journals: { useBadge: usePendingJnlCount }, exceptions: { useBadge: useOpenExceptions, badgeTone: 'red' } };
 
 // Items with `children` render as collapsible groups; everything else is a direct link.
 // Child icons aren't shown in the sidebar — they're used for page-level visuals (e.g. empty states).
@@ -210,6 +214,8 @@ export const NAVIGATION = [
       { label: 'Debt Instruments', to: DEBT_BASE, icon: Landmark },
       { label: 'Charges', to: CHARGES_BASE, icon: Receipt },
       { label: 'Cash Flow', to: CASH_FLOW_BASE, icon: Waves },
+      // Trading Books: moved here from Static Data on 20 Dec 2026
+      { label: 'Trading Books', to: '/configuration/trading-books', icon: Library },
       // Processes is off the menu (18 Nov 2026); its page and route are kept at /configuration/processes
       // Limits folds out into its pages, Limit Types first
       {
@@ -219,15 +225,15 @@ export const NAVIGATION = [
         sectionAt: limitSectionAt,
         children: LIMIT_SECTIONS.filter((s) => !s.hidden).map((s) => ({ label: s.label, to: s.to, tab: s.tab })),
       },
-      // hidden for now (config/features.js); its pages are kept
-      ...(ACCOUNTING_ENABLED
+      // Accounting (back under Configuration 21 Dec 2026): Accounting Books · Events · Posting Rules · Account Roles, each a ?tab= page
+      ...(ACCOUNTING_SHOWN.length
         ? [
             {
               label: 'Accounting',
-              to: ACCOUNTING_BASE,
+              to: `${ACCOUNTING_BASE}?tab=${ACCOUNTING_SHOWN[0].tab}`,
               icon: BookOpen,
               sectionAt: accountingSectionAt,
-              children: ACCOUNTING_SECTIONS.map((s) => ({ label: s.label, to: `${ACCOUNTING_BASE}?tab=${s.tab}`, tab: s.tab })),
+              children: ACCOUNTING_SHOWN.map((s) => ({ label: s.label, to: `${ACCOUNTING_BASE}?tab=${s.tab}`, tab: s.tab })),
             },
           ]
         : []),
@@ -277,7 +283,8 @@ export const NAVIGATION = [
     id: 'posting',
     label: 'Posting',
     icon: FileStack,
-    children: POSTING_SECTIONS.map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(POSTING_BADGES[s.seg] ?? {}) })),
+    // Events off this menu since 21 Dec 2026 (Configuration › Accounting has them); Posting rules back 22 Dec 2026, alongside Configuration › Accounting's own
+    children: POSTING_SECTIONS.filter((s) => !s.hidden).map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(POSTING_BADGES[s.seg] ?? {}) })),
   },
   // Messaging: Financial Messages (Kachasi spec v103) — the landing page, then its four screens
   {

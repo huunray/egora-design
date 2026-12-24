@@ -627,6 +627,15 @@ function otherRules() {
       evaluations30d: 18420,
       versions: [live(2, '2026-10-01', riskDecisions)],
     }),
+    // conditions for Accounting › Posting rules (23 Dec 2026): a posting rule attaches these; it is used only when each says Yes
+    ...[
+      ['acct.cond-liability', 'Deposit taking deals', 'Is this deal money the bank has taken in?', ['direction', 'productClass'], [d('DT1', 'Money market taking', 'A money market deal where the bank borrows.', 'Financial Controller', [cond('direction', '=', 'Sell'), cond('productClass', '=', 'Money Market')], [setOut('Applies', 'Yes')])], 3120],
+      ['acct.cond-foreign-ccy', 'Foreign currency deals', 'Is this deal settled in a foreign currency?', ['settleCcy'], [d('FC1', 'Settled outside naira', 'Deals settled in USD, EUR, GBP or CNY.', 'Financial Controller', [cond('settleCcy', 'in', ['USD', 'EUR', 'GBP', 'CNY'])], [setOut('Applies', 'Yes')])], 2480],
+      ['acct.cond-large-deals', 'Large deals', 'Is this deal above USD 10 million?', ['amount'], [d('LD1', 'Above USD 10m', 'Deals above USD 10,000,000 equivalent.', 'Financial Controller', [cond('amount', '>', 10000000)], [setOut('Applies', 'Yes')])], 960],
+      ['acct.cond-govt-cpty', 'Government counterparties', 'Is the counterparty a government body?', ['segment'], [d('GC1', 'Government segment', 'Counterparties in the Government segment.', 'Financial Controller', [cond('segment', '=', 'Government')], [setOut('Applies', 'Yes')])], 740],
+    ].map(([key, name, question, terms, decisions, evaluations30d]) =>
+      light({ key, name, domain: 'Eligibility', module: 'Accounting', question, outputs: [{ name: 'Applies', values: YN }], owner: 'Financial Controller', terms, evaluations30d, versions: [live(1, '2026-10-01', decisions)] })
+    ),
   ];
 }
 

@@ -10,14 +10,35 @@ import InfoTip from './InfoTip.jsx';
 import Flag from './Flag.jsx';
 import { expandAcronyms } from '../utils/fieldText.js';
 import { currencyFlagCode, findCurrency } from '../data/currencies.js';
+import { findCountry } from '../data/countries.js';
 
 // the flags a lookup gives a record (currencies, currency pairs), overlapped like the Pairs table
 // a lookup with no flags of its own shows one when its records carry a currency or a country (accounts, entities…)
+const isCurrency = (c) => Boolean(findCurrency(c) && currencyFlagCode(findCurrency(c)));
+// rate indices named without their currency
+const INDEX_CCY = { SOFR: 'USD', SONIA: 'GBP', EURIBOR: 'EUR', ESTR: 'EUR', TONA: 'JPY', SARON: 'CHF', CORRA: 'CAD', NIBOR: 'NGN', NITTY: 'NGN' };
+// 17 Dec 2026: a record whose own code is market data shows its flags too: a currency (NGN), a pair (USD/NGN or USDNGN,
+// both flags), an index or curve named after its currency (NGN.NIBOR, NGN.GOVT.YIELD) or a known index (SOFR → USD),
+// and a security's ISIN (NG… → Nigeria)
+const codeFlags = (code) => {
+  if (typeof code !== 'string') return [];
+  const id = code.trim().toUpperCase();
+  if (/^[A-Z]{3}$/.test(id) && isCurrency(id)) return [id];
+  const pair = id.match(/^([A-Z]{3})\/?([A-Z]{3})$/);
+  if (pair && isCurrency(pair[1]) && isCurrency(pair[2])) return [pair[1], pair[2]];
+  const lead = id.match(/^([A-Z]{3})\./);
+  if (lead && isCurrency(lead[1])) return [lead[1]];
+  if (INDEX_CCY[id]) return [INDEX_CCY[id]];
+  const isin = id.match(/^([A-Z]{2})[A-Z0-9]{9}\d$/);
+  if (isin && findCountry(isin[1])) return [isin[1]];
+  return [];
+};
 const autoFlags = (r) => {
   const c = typeof r?.currency === 'string' ? r.currency : null;
   if (c && /^[A-Z]{3}$/.test(c) && currencyFlagCode(findCurrency(c) ?? { code: c })) return [c];
   const k = [r?.iso2, r?.country, r?.countryOfResidence].find((x) => typeof x === 'string' && /^[A-Z]{2}$/.test(x));
-  return k ? [k] : [];
+  if (k) return [k];
+  return codeFlags(r?.code ?? r?.id);
 };
 // a two-letter code is a country's own; a three-letter one is a currency, shown by its issuing country
 const flagOf = (c) => (c.length === 2 ? c : currencyFlagCode(findCurrency(c) ?? { code: c }));
@@ -229,6 +250,9 @@ function LookupDialog({ cfg, multiple, selected, filter, addLabel, canRemove, on
   };
 
   const withLogos = rows.some((r) => (cfg.logo ? cfg.logo(r) : r.logo));
+  const flagsOf = (r) => (cfg.flags ? cfg.flags(r) : autoFlags(r));
+  // in a list where records have flags, one without (an international ISIN…) gets a globe in the same slot
+  const withFlags = !withLogos && rows.some((r) => flagsOf(r).length > 0);
 
   return createPortal(
     <div className="lookup" role="presentation">
@@ -282,7 +306,15 @@ function LookupDialog({ cfg, multiple, selected, filter, addLabel, canRemove, on
                         {logo ? <img src={logo} alt="" /> : <b>{String(label).charAt(0)}</b>}
                       </span>
                     ) : (
-                      <Flags codes={cfg.flags ? cfg.flags(r) : autoFlags(r)} />
+                      (() => {
+                        const codes = flagsOf(r);
+                        if (codes.length || !withFlags) return <Flags codes={codes} />;
+                        return (
+                          <span className="lookup__flags lookup__flags--none" aria-hidden="true">
+                            <Globe size={14} />
+                          </span>
+                        );
+                      })()
                     )}
                     <span className="lookup__option-text">
                       <span className="lookup__option-top">

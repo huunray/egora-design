@@ -59,7 +59,8 @@ export const ANSWER = {
   PREVIOUS: ['Previous', 'blue'],
   MISSING: ['Missing', 'red'],
 };
-export const SOURCE_STATE = { UP: ['Healthy', 'green'], DEGRADED: ['Degraded', 'amber'], DOWN: ['Down — circuit open', 'red'] };
+// how each source is behaving (§12.3), one status per source
+export const SOURCE_STATE = { healthy: ['Healthy', 'green'], down: ['Down', 'red'], stale: ['Stale quotes', 'amber'], wrong: ['Wrong values', 'amber'] };
 export const QUOTE_STATUS = { VALID: ['Valid', 'green'], CONSUMED: ['Consumed', 'blue'], EXPIRED: ['Expired', 'slate'] };
 export const BOARD_STATUS = { 'In force': 'green', 'Pending approval': 'amber', Superseded: 'slate', Declined: 'slate' };
 export const TYPE_STATUS = { Active: 'green', 'Pending approval': 'amber', 'Active · change pending': 'amber', Draft: 'slate', Retired: 'slate' };

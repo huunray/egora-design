@@ -1,0 +1,38 @@
+/* Accounting › Accounting Books (21 Dec 2026) */
+.acb-none { color: var(--ink-3, #6b6b75); }
+.acb-r { text-align: right !important; }
+.acb-link { font-weight: 600; color: var(--purple-700, #643a93); text-decoration: none; }
+.acb-link:hover { text-decoration: underline; }
+
+/* the book's actions: small, minimal */
+.acb-actions { display: inline-flex; gap: 6px; }
+.acb-btn.btn { height: 30px; padding: 0 12px; font-size: 12.5px; border-radius: 8px; }
+.acb-btn.btn--outline,
+.acb-btn.btn:not(.acb-btn--primary) { border: 1px solid var(--line, #dcdae3); background: var(--surface, #fff); color: var(--ink-2, #3b3b45); box-shadow: none; }
+
+.acb-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.acb-main > .tabs { margin-bottom: -2px; }
+.acb-block-head { justify-content: space-between; }
+.acb-cls b { font-weight: 600; }
+.acb-cls span { font-weight: 400; color: var(--ink-2, #3b3b45); }
+.acb-history { padding: 14px 16px; }
+
+/* Edit on the book: the Overview turns into the fields */
+.acb-edit { display: flex; flex-direction: column; gap: 4px; padding: 4px 18px 16px; border: 1px solid var(--line-2, #ebe9f0); border-radius: 12px; background: var(--surface, #fff); }
+.acb-edit__foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line-2, #ebe9f0); }
+
+/* link / unlink / close dialogs */
+.acb-modal { display: flex; flex-direction: column; gap: 12px; }
+.acb-modal__text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2, #3b3b45); }
+.acb-pick { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; padding-right: 2px; }
+.acb-pick__item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border: 1px solid var(--line-2, #ebe9f0); border-radius: 10px; cursor: pointer; }
+.acb-pick__item input { margin-top: 3px; accent-color: var(--purple-600, #6b4fd8); }
+.acb-pick__item.is-on { border-color: var(--purple-300, #c4b0ec); background: var(--purple-50, #f7f2fd); }
+.acb-pick__item.is-off { cursor: not-allowed; opacity: 0.6; }
+.acb-pick__item:not(.is-off):hover { border-color: var(--line-3, #c9c6d3); }
+.acb-rules td:nth-child(2),
+.acb-rules td:nth-child(4),
+.acb-rules td:nth-child(6) { white-space: nowrap; }
+/* balanced rows in the inline edit: Accounting standard · Functional currency · Lot cost method share one row */
+.acb-edit .form-section + .form-section .form-section__grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.acb-edit .form-section + .form-section .form-section__grid > * { grid-column: auto !important; }

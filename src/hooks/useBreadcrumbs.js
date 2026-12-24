@@ -33,7 +33,8 @@ import { TEAMS_BASE, findTeam, useTeams } from '../data/teams.js';
 import { findAuthority } from '../data/authorityRegistry.js';
 import { findAuditRow } from '../data/auditTrail.js';
 import { EOD_BASE, PYTHON_NEW, useEod } from '../data/eodSetup.js';
-import { ACC_BASE, eventLabel, useAccounting } from '../data/accounting.js';
+import { ACC_BASE, useAccounting } from '../data/accounting.js';
+import { findAccEvent, findRole as findAccRole, findRule, useAccEvents } from '../data/accEvents.js';
 import { BATCHES_BASE, DEALS_BASE, slugToRef } from '../config/dealProducts.js';
 import { DASHBOARDS_BASE, useDashboards } from '../data/dashboards.js';
 import { findTemplate } from '../config/dashboardCards.js';
@@ -93,6 +94,7 @@ export default function useBreadcrumbs() {
   useStaged();
   const eod = useEod();
   const acc = useAccounting();
+  useAccEvents();
   const dashboards = useDashboards();
   useRules();
   useTransfers();
@@ -158,7 +160,7 @@ export default function useBreadcrumbs() {
   const schedEdit = at(`${EOD_BASE}/schedules/:id/edit`);
   if (schedEdit) return [...SCHEDULES, { label: eod.schedules.find((s) => s.id === schedEdit.params.id)?.name ?? 'Not found' }, { label: 'Edit' }];
   // Configuration › Accounting › <tab> › <record> (› New / Edit)
-  const ACC = [HOME, { label: 'Configuration' }, { label: 'Accounting', to: ACC_BASE }];
+  const ACC = [HOME, { label: 'Configuration' }, { label: 'Accounting', to: ACC_BASE }]; // Configuration › Accounting since 21 Dec 2026
   const accTrail = (seg, tab, label, find) => {
     const list = { label, to: `${ACC_BASE}?tab=${tab}` };
     if (at(`${ACC_BASE}/${seg}/new`)) return [...ACC, list, { label: 'New' }];
@@ -168,7 +170,7 @@ export default function useBreadcrumbs() {
     if (view) return [...ACC, list, { label: find(view.params.id) ?? 'Not found' }];
     return null;
   };
-  const RULES = { label: 'Accounting Rules', to: `${ACC_BASE}?tab=rules` };
+  const RULES = { label: 'Posting Rules', to: `${ACC_BASE}?tab=rules` };
   const RULE_TABS = [
     ['definition', 'definition', 'Rule Definition', (id) => acc.rules.find((r) => r.id === id)?.name],
     ['mapping', 'mapping', 'Rule Mapping', (id) => {
@@ -186,8 +188,9 @@ export default function useBreadcrumbs() {
   }
   const accCrumbs =
     accTrail('books', 'books', 'Accounting Books', (id) => acc.books.find((b) => b.id === id)?.name) ??
-    accTrail('events', 'events', 'Accounting Events', (id) => eventLabel(acc.events.find((e) => e.id === id))) ??
-    accTrail('rules', 'rules', 'Accounting Rules', (id) => acc.rules.find((r) => r.id === id)?.name);
+    accTrail('events', 'events', 'Events', (id) => findAccEvent(decodeURIComponent(id))?.name) ??
+    accTrail('rules', 'rules', 'Posting Rules', (id) => findRule(decodeURIComponent(id))?.name) ??
+    accTrail('roles', 'roles', 'Account Roles', (id) => findAccRole(decodeURIComponent(id))?.name);
   if (accCrumbs) return accCrumbs;
   if (pathname === ACC_BASE) return [...ACC, { label: accountingSectionAt(pathname, search).label }];
   // Configuration › Settlement › <section> (› <tab>) › <record> / New
@@ -243,13 +246,13 @@ export default function useBreadcrumbs() {
   if (accView) return [HOME, STATIC_DATA, ACCOUNT_LIST, { label: accountNumber(accView.params.id) }];
 
   // Trading Books: single table, records identified by Book ID
-  const BOOK_LIST = { label: 'Trading Book', to: BOOKS_BASE };
-  if (at(BOOKS_BASE)) return [HOME, STATIC_DATA, { label: 'Trading Book' }];
-  if (at(`${BOOKS_BASE}/new`)) return [HOME, STATIC_DATA, BOOK_LIST, { label: 'New' }];
+  const BOOK_LIST = { label: 'Trading Books', to: BOOKS_BASE };
+  if (at(BOOKS_BASE)) return [HOME, { label: 'Configuration' }, { label: 'Trading Books' }];
+  if (at(`${BOOKS_BASE}/new`)) return [HOME, { label: 'Configuration' }, BOOK_LIST, { label: 'New' }];
   const bookEdit = at(`${BOOKS_BASE}/:id/edit`);
-  if (bookEdit) return [HOME, STATIC_DATA, BOOK_LIST, { label: bookEdit.params.id, to: `${BOOKS_BASE}/${bookEdit.params.id}` }, { label: 'Edit' }];
+  if (bookEdit) return [HOME, { label: 'Configuration' }, BOOK_LIST, { label: bookEdit.params.id, to: `${BOOKS_BASE}/${bookEdit.params.id}` }, { label: 'Edit' }];
   const bookView = at(`${BOOKS_BASE}/:id`);
-  if (bookView) return [HOME, STATIC_DATA, BOOK_LIST, { label: tradingBooks.find((x) => x.id === bookView.params.id)?.id ?? 'Not found' }];
+  if (bookView) return [HOME, { label: 'Configuration' }, BOOK_LIST, { label: tradingBooks.find((x) => x.id === bookView.params.id)?.id ?? 'Not found' }];
 
   // Legal Entity: single table (the type list now lives in Domain Data)
   const ENTITY_LIST = { label: 'Legal Entity', to: LE_BASE };

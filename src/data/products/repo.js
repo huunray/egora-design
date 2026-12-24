@@ -2,8 +2,8 @@
 import { Repeat } from 'lucide-react';
 import { addDays, daysBetween, rollDate, tenorDays } from '../dealMath.js';
 import { SECURITIES, cptySsis, findSecurity, freeHolding } from './deal-refs.js';
-import { CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, whoseSsiField, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
-import { ACCRUAL_FREQ, CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, IFRS9, INDICES, LK_CCY, LK_INDEX, LK_WHT, METHOD_INFO_SEC, PRICE_SOURCES, WHT_CODES, calendarOf, cpByShort, cpShort, cpTypeOf, currencyError, secMethods, wholeError } from './refs.js';
+import { periodDays, CODE_RE, PRODUCTS_BASE, TYPE_INFO, allProductsPath, categoryTypeOptions, confirmField, whoseSsiField, createProductStore, f, fillPolicy, isBlank, money, nextId, num, refStatus, round, seeded, show, today } from './core.js';
+import { CP_TYPES, CUSTOMER_TYPES, DAY_COUNTS, INDICES, LK_CCY, LK_INDEX, METHOD_INFO_SEC, PRICE_SOURCES, WHT_CODES, calendarOf, cpByShort, cpShort, cpTypeOf, currencyError, secMethods, wholeError } from './refs.js';
 import { agreementForDeal, haircutFor } from './collateral.js';
 import { workday } from './fx.js';
 
@@ -11,7 +11,11 @@ export const REPO_TENORS = ['1 day', '7 days', '14 days', '30 days', '60 days', 
 const bsb = (v) => v.type === 'REPO_BSB';
 const open = (v) => v.maturity === 'Open';
 const floating = (v) => v.rateType === 'Floating';
-const classicNa = (v) => (bsb(v) ? 'n/a: buy/sell-back' : null);
+const classicNa = (v) => (bsb(v) ? 'n/a: sell and buy back' : null);
+// a sell and buy back keeps the same three directions underneath, read as the bank does on the deal: Sell (sells now and
+// buys back, like a repo), Buy (buys now and sells back, like a reverse repo) or Both (16 Dec 2026)
+const BSB_DIR = { Repo: 'Sell', 'Reverse repo': 'Buy', Both: 'Both' };
+export const dirText = (v, d = v.direction) => (bsb(v) ? (BSB_DIR[d] ?? d) : d);
 const floatNa = (v) => (floating(v) ? null : 'n/a: not floating');
 
 export const repoDef = {
@@ -23,11 +27,12 @@ export const repoDef = {
   icon: Repeat,
   flow: 'summary',
   retire: 'Retire',
-  policyNew: ['rateType', 'dayCount', 'heldIn', 'allocation', 'minTenor', 'maxTenor', 'startRule', 'calendar', 'interestPay', 'method', 'cashSsi', 'secAccount', 'confirm', 'ifrs9', 'accrual', 'rollover', 'atMaturity', 'termBy', 'breakCost'],
+  policyNew: ['rateType', 'dayCount', 'heldIn', 'autoAlloc', 'allocation', 'minTenor', 'maxTenor', 'startRule', 'calendar', 'interestPay', 'method', 'cashSsi', 'confirm', 'ifrs9', 'accrual', 'atMaturity', 'termBy', 'breakCost'],
   policy: {
     rateType: 'Fixed',
     dayCount: 'ACT/365 Fixed',
     heldIn: 'Bank custody account',
+    autoAlloc: false,
     allocation: 'Lowest haircut first',
     minTenor: '1 day',
     maxTenor: '365 days',
@@ -37,14 +42,12 @@ export const repoDef = {
     interestPay: 'At maturity',
     method: 'CSD',
     cashSsi: 'Counterparty',
-    secAccount: 'Default custody account',
-    confirm: 'SWIFT',
+    confirm: ['SWIFT'],
     ifrs9: 'Amortised cost',
     accrual: 'Daily',
-    rollover: ['Cash only', 'Cash plus interest'],
     atMaturity: 'Repurchase',
-    termBy: 'Either by agreement',
-    breakCost: 'Replacement cost',
+    termBy: 'By agreement',
+    breakCost: 'Non-fixed fee',
   },
   // Three tabs since the 3 Dec 2026 review (7 Dec 2026 clean-up, as FX): General holds the product, scope, dates, tenor
   // and rate; Collateral stays; Settlement and Lifecycle holds the rest. Off the product: Banking Regime, Interest
@@ -70,8 +73,8 @@ export const repoDef = {
           title: 'Scope',
           whole: true,
           fields: [
-            f.sel('direction', 'Direction', ['Repo', 'Reverse repo', 'Both'], { req: true, info: 'Both: the dealer picks repo or reverse repo on each deal' }),
-            f.radio('maturity', 'Maturity', ['Term', 'Open'], { req: true, disabled: bsb, info: 'Whether deals have a fixed repurchase date (Term) or run until either side gives notice (Open). Term deals use the tenor range, rollover and default-at-maturity settings; open deals use the notice period and can pay interest monthly. A buy/sell-back is always term, because its forward price is fixed at the start.' }),
+            f.sel('direction', 'Direction', (v) => (bsb(v) ? Object.entries(BSB_DIR).map(([value, label]) => ({ value, label })) : ['Repo', 'Reverse repo', 'Both']), { req: true, info: 'Which side of the deal the bank takes. A classic repo is Repo (the bank borrows cash against its securities) or Reverse repo (the bank lends cash and takes securities in). A sell and buy back is Sell (the bank sells the securities now and buys them back later) or Buy (it buys now and sells back later). Both lets the dealer pick on each deal.' }),
+            f.radio('maturity', 'Maturity', ['Term', 'Open'], { req: true, disabled: bsb, info: 'Whether deals have a fixed repurchase date (Term) or run until either side gives notice (Open). Term deals use the tenor range and default-at-maturity settings; open deals use the notice period. A sell and buy back is always term, because its forward price is fixed at the start.' }),
             f.multi('cpTypes', 'Counterparty Types', CP_TYPES, { req: true }),
             f.looks('currencies', 'Currencies', LK_CCY, { req: true, info: 'The currencies in which the cash leg of a repo can be booked. Each one needs an active holiday calendar, because Egora uses it to move the start and repurchase dates onto business days. Deal capture only offers these currencies.' }),
           ],
@@ -82,8 +85,8 @@ export const repoDef = {
           fields: [
             f.date('from', 'Effective From', { req: true }),
             f.date('to', 'Effective To'),
-            f.sel('minTenor', 'Minimum Tenor', REPO_TENORS, { na: (v) => (open(v) ? 'n/a: open repo' : null) }),
-            f.sel('maxTenor', 'Maximum Tenor', REPO_TENORS, { na: (v) => (open(v) ? 'n/a: open repo' : null) }),
+            f.period('minTenor', 'Minimum Tenor', { na: (v) => (open(v) ? 'n/a: open repo' : null) }),
+            f.period('maxTenor', 'Maximum Tenor', { na: (v) => (open(v) ? 'n/a: open repo' : null), info: 'Type the number, then pick Days, Weeks, Months or Years. It can be longer than 365 days.' }),
           ],
         },
         {
@@ -93,7 +96,7 @@ export const repoDef = {
             f.num('notice', 'Notice Period (days)', { na: (v) => (open(v) ? null : 'n/a: term repo'), info: 'For open repos, the business days’ notice either side must give to end the deal. An open repo has no fixed repurchase date: when notice is given, the securities are returned and the cash repaid this many business days later, with interest to that date. Enter 0 to 5.' }),
             f.sel('startRule', 'Start Date Rule', ['T+0', 'T+1', 'T+2']),
             f.sel('calendar', 'Calendar', ['Deal currency', 'Deal currency and local currency']),
-            f.sel('interestPay', 'Interest Payment', (v) => (open(v) ? ['Upfront', 'At maturity', 'Monthly'] : ['Upfront', 'At maturity']), { info: 'Upfront: the interest is collected on the trade date' }),
+            f.sel('interestPay', 'Interest Payment', ['Upfront', 'At maturity'], { info: 'Upfront: the interest is collected on the trade date. Monthly is no longer offered (16 Dec 2026).' }),
           ],
         },
         {
@@ -110,7 +113,9 @@ export const repoDef = {
           title: 'Collateral',
           fields: [
             f.sel('heldIn', 'Collateral Held In', ['Bank custody account', 'Tri-party agent', 'Counterparty account']),
-            f.sel('allocation', 'Auto-allocation Order', ['Lowest haircut first', 'Shortest maturity first', 'Largest holding first']),
+            // optional: only some deals have their collateral allocated automatically (16 Dec 2026)
+            f.switch('autoAlloc', 'Auto Allocation', { info: 'On: Egora picks the collateral for each deal, in the order below. Off: the dealer picks it.' }),
+            f.sel('allocation', 'Auto-allocation Order', ['Lowest haircut first', 'Shortest maturity first', 'Largest holding first'], { na: (v) => (v.autoAlloc ? null : 'n/a: auto allocation is off') }),
           ],
         },
       ],
@@ -125,44 +130,33 @@ export const repoDef = {
           fields: [
             f.sel('method', 'Settlement Method', (v) => secMethods([v.method]), { info: 'How the securities leg of the repo settles, for example delivery against payment through the CSD; the list shows the active securities methods from Static Data › Domain Data › Settlement Method. Egora uses it to raise the securities instructions on the start and end legs, so collateral moves against the cash.' }),
             whoseSsiField('cashSsi'), // Counterparty is selected by default
-            f.sel('secAccount', 'Securities Account', ['Default custody account', 'Dealer chooses']),
+            // the securities account is picked in the workflow, not fixed on the product (16 Dec 2026)
             confirmField('REPO'),
-          ],
-        },
-        {
-          title: 'Accounting and Tax',
-          whole: true,
-          fields: [
-            f.sel('ifrs9', 'IFRS 9', IFRS9),
-            f.sel('accrual', 'Accrual Frequency', ACCRUAL_FREQ),
-            f.ro('recognition', 'Collateral Recognition', (v) => (v.direction === 'Both' ? 'Follows each deal’s direction' : v.direction === 'Repo' ? 'Stays on the bank’s balance sheet' : 'Off balance sheet, held as collateral')),
-            f.tick('whtApplies', 'WHT Applies'),
-            f.look('wht', 'WHT Code', LK_WHT, { na: (v) => (v.whtApplies ? null : 'n/a: WHT does not apply') }),
           ],
         },
         {
           title: 'Lifecycle',
           whole: true,
           fields: [
-            f.multi('rollover', 'Rollover Options', ['Cash only', 'Cash plus interest'], { na: (v) => classicNa(v) ?? (open(v) ? 'n/a: open repo' : null) }),
+            // Rollover is chosen on the deal (Maturity Instruction), not set on the product (16 Dec 2026)
             f.sel('atMaturity', 'Default at Maturity', ['Repurchase', 'Roll cash'], { na: (v) => (open(v) ? 'n/a: open repo' : null) }),
-            f.sel('termBy', 'Termination By', ['Either by agreement', 'The bank', 'The counterparty']),
-            f.sel('breakCost', 'Break Cost Method', ['Replacement cost', 'Fixed fee', 'None']),
+            f.sel('termBy', 'Termination By', ['By agreement', 'By the bank', 'By the counterparty']),
+            f.sel('breakCost', 'Break Cost', ['Fixed fee', 'Non-fixed fee', 'None'], { info: 'Fixed fee: a set amount. Non-fixed fee: worked out when the deal is ended early, for example the replacement cost.' }),
           ],
         },
         { title: 'Additional Information', whole: true, fields: [f.kv('attributes', 'Additional Information')] },
       ],
     },
   ],
-  blank: () => fillPolicy(repoDef, { code: '', name: '', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: '', dayCount: '', index: '', spread: '', heldIn: '', allocation: '', minTenor: '', maxTenor: '', notice: '', startRule: '', calendar: '', interestPay: '', method: '', cashSsi: '', secAccount: '', confirm: '', ifrs9: '', accrual: '', whtApplies: false, wht: '', rollover: [], atMaturity: '', termBy: '', breakCost: '' }, repoDef.policyNew),
+  blank: () => fillPolicy(repoDef, { code: '', name: '', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', regime: 'Conventional', cpTypes: [], currencies: [], from: today(), to: '', signs: [], description: '', rateType: '', dayCount: '', index: '', spread: '', heldIn: '', autoAlloc: false, allocation: '', minTenor: '', maxTenor: '', notice: '', startRule: '', calendar: '', interestPay: '', method: '', cashSsi: '', confirm: [], ifrs9: '', accrual: '', whtApplies: false, wht: '', atMaturity: '', termBy: '', breakCost: '' }, repoDef.policyNew),
   sample: () => ({ attributes: [{ key: 'Desk reference', value: 'RPD-REV-01' }], code: 'RR_CLASSIC_SME', name: 'SME Reverse Repo', cpTypes: ['SME'], currencies: ['NGN'], signs: ['Treasury'], description: 'Reverse repos with SME customers' }),
   onChange(key, val, v) {
     const p = {};
     if (key === 'type') {
       const next = { ...v, type: val };
-      if (val === 'REPO_BSB') Object.assign(p, { maturity: 'Term', rollover: [], notice: '' });
+      if (val === 'REPO_BSB') Object.assign(p, { maturity: 'Term', notice: '' });
     }
-    if (key === 'maturity') Object.assign(p, val === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: v.notice || '1' } : { notice: '', interestPay: 'At maturity', minTenor: '1 day', maxTenor: '365 days' });
+    if (key === 'maturity') Object.assign(p, val === 'Open' ? { minTenor: '', maxTenor: '', atMaturity: '', notice: v.notice || '1' } : { notice: '', interestPay: 'At maturity', minTenor: '1 day', maxTenor: '365 days' });
     if (key === 'rateType' && val !== 'Floating') Object.assign(p, { index: '', spread: '' });
     if (key === 'whtApplies' && !val) p.wht = '';
     return p;
@@ -172,12 +166,12 @@ export const repoDef = {
     if (v.code && !CODE_RE.test(v.code)) e.code = 'Use capital letters, digits and underscores only';
     else if (v.code && repoStore.getAll().some((r) => r.id !== rec?.id && r.v.code === v.code)) e.code = 'Product code already exists (RPC-001)';
     if (currencyError(v.currencies)) e.currencies = 'Currency inactive or missing a calendar (RPC-003)';
-    if (bsb(v) && open(v)) e.maturity = 'A buy/sell-back is always term';
+    if (bsb(v) && open(v)) e.maturity = 'A sell and buy back is always term';
     if (v.to && v.from && v.to <= v.from) e.to = 'Effective To must be after Effective From';
     if (floating(v) && (!v.index || isBlank(v.spread))) e[v.index ? 'spread' : 'index'] = 'Floating rate needs an index and spread (RPC-012)';
     else if (floating(v) && refStatus(INDICES, v.index) !== 'Active') e.index = 'Reference index is not active';
     if (open(v)) e.notice = wholeError(v.notice, 0, 5, 'Notice 0 to 5 business days');
-    else if (v.minTenor && v.maxTenor && tenorDays(v.maxTenor) < tenorDays(v.minTenor)) e.maxTenor = 'Must not be shorter than the minimum tenor';
+    else if (v.minTenor && v.maxTenor && periodDays(v.maxTenor) < periodDays(v.minTenor)) e.maxTenor = 'Must not be shorter than the minimum tenor';
     if (v.whtApplies && v.wht && refStatus(WHT_CODES, v.wht) !== 'Active') e.wht = 'WHT code is not active';
     return e;
   },
@@ -188,18 +182,18 @@ export const repoDef = {
       { header: 'Code', get: (r) => r.v.code, mono: true },
       { header: 'Name', get: (r) => r.v.name, wrap: true },
       { header: 'Type', get: (r) => r.v.type },
-      { header: 'Direction', get: (r) => r.v.direction },
+      { header: 'Direction', get: (r) => dirText(r.v) },
       { header: 'Maturity', get: (r) => r.v.maturity },
       { header: 'Currencies', get: (r) => r.v.currencies.join(', ') },
       { header: 'Version', get: (r) => `v${r.version}` },
     ],
     filters: [
       { key: 'type', label: 'Type', get: (r) => r.v.type },
-      { key: 'direction', label: 'Direction', get: (r) => r.v.direction },
+      { key: 'direction', label: 'Direction', get: (r) => dirText(r.v) },
       { key: 'maturity', label: 'Maturity', get: (r) => r.v.maturity },
     ],
   },
-  hero: (r) => ({ tag: r.v.code, title: r.v.name, subtitle: `${bsb(r.v) ? 'Buy/sell-back' : 'Classic'} · ${r.v.direction} · ${r.v.maturity}` }),
+  hero: (r) => ({ tag: r.v.code, title: r.v.name, subtitle: `${bsb(r.v) ? 'Sell and buy back' : 'Classic'} · ${dirText(r.v)} · ${r.v.maturity}` }),
   facts: (r, deals) => [['Currencies', r.v.currencies.join(', ')], ['Effective from', r.v.from, 'date'], ['Version', `v${r.version} · ${deals} ${deals === 1 ? 'deal' : 'deals'}`], ['Last updated', r.updatedAt, 'date']],
   retireMsg: (r) => `${r.v.code} will no longer be available in deal capture. Live deals run to maturity.`,
   signs: () => [], // Required Sign-offs is off the product (7 Dec 2026)
@@ -253,7 +247,7 @@ repoDef.sim = {
     c('Dates', !wk, wk ? 'The start date is not a business day' : open(v) ? 'The start date is a business day' : 'The start date is a business day, and maturity is moved to one', 'RPD-001', 'Use a business day as the start date.');
     if (!open(v)) {
       const t = tenorDays(d.tenor);
-      const ok = t >= tenorDays(v.minTenor || '1 day') && t <= tenorDays(v.maxTenor || '365 days');
+      const ok = t >= periodDays(v.minTenor || '1 day') && t <= periodDays(v.maxTenor || '365 days');
       c('Dates', ok, ok ? 'The tenor is in range' : 'The tenor is outside the product’s range', 'RPD-002', 'Use a tenor inside the range, or change Minimum and Maximum Tenor on General › Dates and Tenor.');
     }
     const a = agreementForDeal(d.cpty);
@@ -303,7 +297,7 @@ repoDef.sim = {
 /* ---------- seeds ---------- */
 const FI = 'Financial Institution';
 const S = (id, status, o) => {
-  const v = fillPolicy(repoDef, { ...repoDef.blank(), from: '2026-01-05', signs: ['Treasury', 'Finance'], currencies: ['NGN'], ...(o.maturity === 'Open' ? { minTenor: '', maxTenor: '', rollover: [], atMaturity: '', notice: '1' } : {}), ...(o.type === 'REPO_BSB' ? { rollover: [] } : {}), ...o });
+  const v = fillPolicy(repoDef, { ...repoDef.blank(), from: '2026-01-05', signs: ['Treasury', 'Finance'], currencies: ['NGN'], ...(o.maturity === 'Open' ? { minTenor: '', maxTenor: '', atMaturity: '', notice: '1' } : {}), ...o });
   return seeded(id, status, v, { signs: v.signs });
 };
 export const repoStore = createProductStore({
@@ -311,7 +305,7 @@ export const repoStore = createProductStore({
     S('PRD-000502', 'Active', { code: 'RR_CLASSIC_INTERBANK', name: 'Interbank Reverse Repo', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', cpTypes: [FI] }),
     S('PRD-000503', 'Active', { code: 'RP_CLASSIC_INTERBANK', name: 'Interbank Repo', type: 'REPO_CLASSIC', direction: 'Repo', maturity: 'Term', cpTypes: [FI] }),
     S('PRD-000504', 'Active', { code: 'RR_CLASSIC_OPEN', name: 'Open Reverse Repo', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Open', cpTypes: [FI] }),
-    S('PRD-000505', 'Active', { code: 'RR_BSB_INTERBANK', name: 'Interbank Buy/Sell-back', type: 'REPO_BSB', direction: 'Reverse repo', maturity: 'Term', cpTypes: [FI] }),
+    S('PRD-000505', 'Active', { code: 'RR_BSB_INTERBANK', name: 'Interbank Sell and Buy Back', type: 'REPO_BSB', direction: 'Reverse repo', maturity: 'Term', cpTypes: [FI] }),
     S('PRD-000506', 'Draft', { code: 'RR_CORP_SECURED', name: 'Corporate Reverse Repo', type: 'REPO_CLASSIC', direction: 'Reverse repo', maturity: 'Term', cpTypes: ['Corporate'], from: '2026-12-15' }),
     S('PRD-000507', 'Active', { code: 'RP_CBN_SLF', name: 'CBN Standing Lending Facility', type: 'REPO_CLASSIC', direction: 'Repo', maturity: 'Term', cpTypes: ['Central Bank'] }),
   ],

@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Lock, X } from 'lucide-react';
 import SearchField from './SearchField.jsx';
 import './TextField.css';
@@ -7,6 +8,7 @@ import InfoTip from './InfoTip.jsx';
 import { expandAcronyms } from '../utils/fieldText.js';
 import { flagFor } from '../utils/flagFor.js';
 import Flag from './Flag.jsx';
+import { unzoom } from '../utils/pageZoom.js';
 
 const SHOWN = 5;
 
@@ -36,15 +38,44 @@ export default function MultiSelectField({ label, options, value = [], onChange,
   const needle = q.trim().toLowerCase();
   const shown = list.filter((o) => !needle || o.label.toLowerCase().includes(needle));
 
+  // the list floats over the page (22 Dec 2026), so a dialog or panel never clips it: under the field, or over it near
+  // the bottom of the screen, at least as wide as the field
+  const popRef = useRef(null);
+  const [pos, setPos] = useState(null);
+  const place = () => {
+    const r = ref.current?.querySelector('.ms__trigger')?.getBoundingClientRect();
+    if (!r) return;
+    const want = 110 + Math.min(240, shown.length * 36);
+    const below = window.innerHeight - r.bottom - 8;
+    const up = below < Math.min(want, 260) && r.top > below;
+    const width = Math.max(r.width, 240);
+    setPos(unzoom({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), width, ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) }));
+  };
+  useLayoutEffect(() => {
+    if (open) place();
+    else setPos(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, shown.length]);
   useEffect(() => {
-    if (!open) return;
-    searchRef.current?.focus();
-    const away = (e) => !ref.current?.contains(e.target) && setOpen(false);
-    const esc = (e) => e.key === 'Escape' && setOpen(false);
+    if (!open) return undefined;
+    const away = (e) => !ref.current?.contains(e.target) && !popRef.current?.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === 'Escape' && (e.stopPropagation(), setOpen(false));
+    const move = (e) => (popRef.current?.contains(e.target) ? null : place());
     document.addEventListener('mousedown', away);
-    document.addEventListener('keydown', esc);
-    return () => (document.removeEventListener('mousedown', away), document.removeEventListener('keydown', esc));
+    document.addEventListener('keydown', esc, true);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', move, true);
+    return () => {
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', esc, true);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', move, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  useEffect(() => {
+    if (pos) searchRef.current?.focus({ preventScroll: true });
+  }, [Boolean(pos)]);
 
   const lockedVals = list.filter((o) => o.locked).map((o) => o.value);
   const toggle = (v) => !lockedVals.includes(v) && onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
@@ -72,8 +103,8 @@ export default function MultiSelectField({ label, options, value = [], onChange,
           {summary ?? (value.length ? `${value.length} selected` : placeholder)}
         </button>
         <ChevronDown className="field__chevron" size={16} />
-        {open && (
-          <div className="ms__pop" role="listbox" aria-multiselectable="true">
+        {open && pos && createPortal(
+          <div ref={popRef} className="ms__pop ms__pop--float" style={pos} role="listbox" aria-multiselectable="true">
             <div className="ms__search">
               <SearchField value={q} onChange={setQ} placeholder={searchPlaceholder} inputRef={searchRef} />
             </div>
@@ -104,7 +135,8 @@ export default function MultiSelectField({ label, options, value = [], onChange,
                 Done
               </button>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
       {chips && value.length > 0 && (
