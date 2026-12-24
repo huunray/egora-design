@@ -283,7 +283,7 @@ export const NAVIGATION = [
     id: 'posting',
     label: 'Posting',
     icon: FileStack,
-    // Events off this menu since 21 Dec 2026 (Configuration › Accounting has them); Posting rules back 22 Dec 2026, alongside Configuration › Accounting's own
+    // Events off this menu since 21 Dec 2026 (Configuration › Accounting has them); Posting rules off again 24 Dec 2026 (Configuration › Accounting has Posting Rules)
     children: POSTING_SECTIONS.filter((s) => !s.hidden).map((s) => ({ label: s.label, to: s.to, tab: s.tab, ...(POSTING_BADGES[s.seg] ?? {}) })),
   },
   // Messaging: Financial Messages (Kachasi spec v103) — the landing page, then its four screens

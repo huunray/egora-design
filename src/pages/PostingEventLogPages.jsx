@@ -15,8 +15,7 @@ import SearchField from '../components/SearchField.jsx';
 import FormSection from '../components/FormSection.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
-import SetupLayout from '../components/SetupLayout.jsx';
-import { useWideLayout } from '../components/LayoutToggle.jsx';
+import FormLayout from '../components/FormLayout.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { formatDay } from '../utils/format.js';
 import { POSTING_BASE, fmtNum } from '../data/posting/reference.js';
@@ -29,6 +28,7 @@ import {
 import { findAccEvent, ruleProductsOf, useAccEvents } from '../data/accEvents.js';
 import { jnlActions } from '../data/posting/journals.js';
 import { useTradingBooks } from '../data/tradingBooks.js';
+import { productName, useDeals } from '../data/deals.js';
 import './Posting.css';
 import './PostingOverview.css';
 import './CountryPages.css';
@@ -271,13 +271,14 @@ function Radios({ name, label, options, value, onChange }) {
   );
 }
 
-const START = { tradingBook: 'TBK000120', event: 'MTM', deal: 'DL2026/0000021', amounts: sampleAmounts('MTM'), cptyType: 'Bank', direction: 'Asset', settles: 'nostro', account: CUSTOMER_ACCOUNTS[0].no };
+const POSTABLE_DEALS = ['Activated', 'Matured', 'Liquidated'];
+const START = { tradingBook: 'TBK000120', event: 'MTM', deal: '', amounts: sampleAmounts('MTM'), cptyType: 'Bank', direction: 'Asset', settles: 'nostro', account: CUSTOMER_ACCOUNTS[0].no };
 
 function problemsOf(v) {
   const p = {};
   if (!v.tradingBook) p.tradingBook = 'Choose the trading book.';
   if (!v.event) p.event = 'Choose the event.';
-  if (!v.deal.trim()) p.deal = 'Enter the deal reference.';
+  if (!v.deal.trim()) p.deal = 'Choose the deal.';
   Object.entries(v.amounts).forEach(([k, x]) => {
     if (String(x).trim() === '' || Number.isNaN(Number(x))) p[`amt-${k}`] = 'Enter the amount as a number.';
   });
@@ -346,18 +347,22 @@ function EnginePreview({ sim, v }) {
           )}
         </article>
       ))}
-      {v.deal.trim() === '' && <p className="pse-none">Enter the deal reference to post.</p>}
+      {v.deal.trim() === '' && <p className="pse-none">Choose the deal to post.</p>}
     </section>
   );
 }
 
+// Post an event (24 Dec 2026): two panes, no layout switch — the inputs compact on the left, the engine's result on
+// the right, following every change. Cancel · Post event stay in the pinned bar at the bottom.
 export function PostingEventPostPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { wide, toggle } = useWideLayout();
   const acc = useAccEvents();
   const tbooks = useTradingBooks();
-  const [v, setV] = useState(START);
+  const deals = useDeals();
+  // the booked deals (Operation › Deals), searchable by reference, product or counterparty (24 Dec 2026)
+  const dealOptions = deals.filter((d) => POSTABLE_DEALS.includes(d.status)).map((d) => ({ value: d.ref, label: `${d.ref} · ${d.counterpartyName}`, hint: productName(d) }));
+  const [v, setV] = useState(() => ({ ...START, deal: dealOptions[0]?.value ?? '' }));
   const [tried, setTried] = useState(false);
   const sim = useMemo(() => simulate(v), [v, acc, tbooks]); // eslint-disable-line react-hooks/exhaustive-deps
   const problems = problemsOf(v);
@@ -376,77 +381,78 @@ export function PostingEventPostPage() {
   };
   const tbOptions = tbooks.filter((t) => t.status === 'Active').map((t) => ({ value: t.id, label: `${t.name} (${t.id})` }));
   return (
-    <div className={`pst-page prd-form pse-post${wide ? ' country-page--wide' : ''}`}>
-      <PageHeader backTo={LOG_PATH} title="Post an event" actions={toggle} />
-      <SetupLayout
-        plain
-        wide={wide}
-        areas={[{ id: 'event', label: 'Event' }]}
-        area="event"
-        onArea={() => {}}
-        progress={{ overall: { done: 0, total: 0 } }}
-        onSubmit={submit}
-        below={<EnginePreview sim={sim} v={v} />}
-        actions={
-          <>
-            <Button type="button" variant="outline" block={false} onClick={() => navigate(LOG_PATH)}>
-              Cancel
-            </Button>
-            <Button type="submit" block={false}>
-              Post event
-            </Button>
-          </>
-        }
-      >
-        <FormSection title="The event" stacked>
-          {/* the four (or more) fields in one row (22 Dec 2026) */}
-          <div className="form-section__full pse-row fl-own" style={{ '--pse-cols': Math.min(5, 3 + (ev?.amounts?.length ?? 0)) }}>
-          <div>
-            <SelectField label="Trading book" required searchable options={tbOptions} value={v.tradingBook} onChange={(e) => put({ tradingBook: e.target.value })} error={errors.tradingBook} />
-            <Hint>{sim.tb ? `Posts in ${sim.books.length ? sim.books.map((b) => b.book.name).join(' and ') : 'no accounting book'}.` : 'The accounting books it is linked to decide where the event posts.'}</Hint>
-          </div>
-          <div>
-            <SelectField label="Event" required options={acc.events.filter((x) => x.status === 'Active').map((x) => ({ value: x.key, label: x.name }))} value={v.event} onChange={(e) => pickEvent(e.target.value)} error={errors.event} />
-            {ev && <Hint>{ev.description}</Hint>}
-          </div>
-          <TextField label="Deal reference" required value={v.deal} onChange={(e) => put({ deal: e.target.value })} error={errors.deal} />
-          {(ev?.amounts ?? []).map((a) => (
-            <div key={a.name}>
-              <TextField
-                label={`${amountField(v.event, a.name)} (NGN)`}
-                required
-                inputMode="decimal"
-                value={v.amounts[a.name] ?? ''}
-                onChange={(e) => put({ amounts: { ...v.amounts, [a.name]: e.target.value } })}
-                error={errors[`amt-${a.name}`]}
-              />
-              <Hint>Named amount: {a.name}. A minus sign means a loss or a reversal.</Hint>
-            </div>
-          ))}
-          </div>
-        </FormSection>
-        <FormSection title="Counterparty and settlement" stacked>
-          <SelectField label="Counterparty type" options={COUNTERPARTY_TYPES.map((x) => ({ value: x, label: x }))} value={v.cptyType} onChange={(e) => put({ cptyType: e.target.value })} />
-          <SelectField label="Deal direction" options={DIRECTIONS.map((x) => ({ value: x, label: x }))} value={v.direction} onChange={(e) => put({ direction: e.target.value })} />
-          <div className="form-section__full pse-settle fl-own">
-            <Radios name="pse-settles" label="Settles through" options={SETTLES} value={v.settles} onChange={(x) => put({ settles: x })} />
-            {v.settles === 'customer' && (
-              <div>
-                <SelectField
-                  label="Customer account"
-                  required
-                  searchable
-                  options={CUSTOMER_ACCOUNTS.map((a) => ({ value: a.no, label: customerLabel(a), hint: `Balance NGN ${fmtNum(a.balance)}` }))}
-                  value={v.account}
-                  onChange={(e) => put({ account: e.target.value })}
-                  error={errors.account}
-                />
-                <Hint>The cash leg is posted to this account in core banking once, however many accounting books the event posts in.</Hint>
+    <div className="pst-page prd-form pse-post">
+      <PageHeader backTo={LOG_PATH} title="Post an event" />
+      <div className="pse-split">
+        <div className="pse-split__input">
+          <FormLayout
+            wide
+            laidOut
+            autoFill={false}
+            onSubmit={submit}
+          >
+            <FormSection title="The event" stacked>
+              <div className="form-section__full pse-col fl-own">
+                <div>
+                  <SelectField label="Trading book" required searchable options={tbOptions} value={v.tradingBook} onChange={(e) => put({ tradingBook: e.target.value })} error={errors.tradingBook} />
+                  <Hint>{sim.tb ? `Posts in ${sim.books.length ? sim.books.map((b) => b.book.name).join(' and ') : 'no accounting book'}.` : 'The accounting books it is linked to decide where the event posts.'}</Hint>
+                </div>
+                <div>
+                  <SelectField label="Event" required options={acc.events.filter((x) => x.status === 'Active').map((x) => ({ value: x.key, label: x.name }))} value={v.event} onChange={(e) => pickEvent(e.target.value)} error={errors.event} />
+                  {ev && <Hint>{ev.description}</Hint>}
+                </div>
+                <SelectField label="Deal reference" required searchable options={dealOptions} value={v.deal} onChange={(e) => put({ deal: e.target.value })} error={errors.deal} />
+                {(ev?.amounts ?? []).map((a) => (
+                  <div key={a.name}>
+                    <TextField
+                      label={`${amountField(v.event, a.name)} (NGN)`}
+                      required
+                      inputMode="decimal"
+                      value={v.amounts[a.name] ?? ''}
+                      onChange={(e) => put({ amounts: { ...v.amounts, [a.name]: e.target.value } })}
+                      error={errors[`amt-${a.name}`]}
+                    />
+                    <Hint>Named amount: {a.name}. A minus sign means a loss or a reversal.</Hint>
+                  </div>
+                ))}
               </div>
-            )}
-          </div>
-        </FormSection>
-      </SetupLayout>
+            </FormSection>
+            <FormSection title="Counterparty and settlement" stacked>
+              <div className="form-section__full pse-col fl-own">
+                <SelectField label="Counterparty type" options={COUNTERPARTY_TYPES.map((x) => ({ value: x, label: x }))} value={v.cptyType} onChange={(e) => put({ cptyType: e.target.value })} />
+                <SelectField label="Deal direction" options={DIRECTIONS.map((x) => ({ value: x, label: x }))} value={v.direction} onChange={(e) => put({ direction: e.target.value })} />
+                <Radios name="pse-settles" label="Settles through" options={SETTLES} value={v.settles} onChange={(x) => put({ settles: x })} />
+                {v.settles === 'customer' && (
+                  <div>
+                    <SelectField
+                      label="Customer account"
+                      required
+                      searchable
+                      options={CUSTOMER_ACCOUNTS.map((a) => ({ value: a.no, label: customerLabel(a), hint: `Balance NGN ${fmtNum(a.balance)}` }))}
+                      value={v.account}
+                      onChange={(e) => put({ account: e.target.value })}
+                      error={errors.account}
+                    />
+                    <Hint>The cash leg is posted to this account in core banking once, however many accounting books the event posts in.</Hint>
+                  </div>
+                )}
+              </div>
+            </FormSection>
+            {/* the buttons in the form's own box, bottom right; no pinned bar on this page (24 Dec 2026) */}
+            <div className="pse-actions">
+              <Button type="button" variant="outline" block={false} onClick={() => navigate(LOG_PATH)}>
+                Cancel
+              </Button>
+              <Button type="submit" block={false}>
+                Post event
+              </Button>
+            </div>
+          </FormLayout>
+        </div>
+        <div className="pse-split__result">
+          <EnginePreview sim={sim} v={v} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -6,7 +6,7 @@ export const POSTING_SECTIONS = [
   { seg: 'overview', label: 'Overview', singular: 'Overview' }, // 22 Dec 2026
   { seg: 'log', label: 'Event log', singular: 'Event' }, // 22 Dec 2026: events received; Post an event lives here
   { seg: 'events', label: 'Events', singular: 'Event', hidden: true }, // off the Posting menu 21 Dec 2026
-  { seg: 'rules', label: 'Posting rules', singular: 'Posting rule' }, // back on the Posting menu 22 Dec 2026 (the original wizard rules); Configuration › Accounting keeps its own Posting Rules
+  { seg: 'rules', label: 'Posting rules', singular: 'Posting rule', hidden: true }, // off the Posting menu 24 Dec 2026: Configuration › Accounting has Posting Rules (pages kept for journal/exception links)
   { seg: 'journals', label: 'Journals', singular: 'Journal' },
   { seg: 'handoff', label: 'GL hand-off', singular: 'Batch' },
   { seg: 'exceptions', label: 'Exceptions', singular: 'Exception' },

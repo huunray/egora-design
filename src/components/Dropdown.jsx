@@ -33,7 +33,7 @@ export default function Dropdown({ id, name, value, options, onChange, placehold
   const items = useMemo(() => [...(clearable && options.length ? [{ value: '', label: placeholder, placeholder: true }] : []), ...options.map((o) => ({ ...o, value: str(o.value), label: expandAcronyms(o.label), flagCode: flagFor(o) }))], [options, placeholder, clearable, required]);
   const chosen = items.find((o) => o.value === str(value) && !o.placeholder);
   const long = searchable ?? options.length > 8;
-  const shown = useMemo(() => (q.trim() ? items.filter((o) => !o.placeholder && String(o.label).toLowerCase().includes(q.trim().toLowerCase())) : items), [items, q]);
+  const shown = useMemo(() => (q.trim() ? items.filter((o) => !o.placeholder && `${o.label} ${o.hint ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())) : items), [items, q]);
 
   const place = () => {
     const r = btnRef.current?.getBoundingClientRect();
